@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { GetAppConfigStatus } from "@/services/config/status";
 import type { AppConfigSection } from "@/services/config/update-section";
@@ -64,12 +65,10 @@ const withJobValues = (cfg: AppConfig, jobs: JobInfo[]): AppConfig => {
   return { ...cfg, jobs: filled as unknown as AppConfigJobs };
 };
 
-// The backend formats timestamps as "YYYY-MM-DD HH:MM:SS" with no timezone
-// suffix. Normalizing to an ISO-ish "T" separator makes Date parsing reliable
-// across browsers (notably Safari, which can otherwise reject the space form).
+// The backend sends run times with their time zone
 const parseServerTimestamp = (value: string): number => {
   if (!value) return NaN;
-  return new Date(value.replace(" ", "T")).getTime();
+  return new Date(value).getTime();
 };
 
 // Renders a millisecond duration as an at-a-glance label: "45s", "5 min", "6
@@ -354,12 +353,12 @@ export default function JobsPage() {
                 {/* Next and last run, and Run Now */}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t pt-3">
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1" title={job.next_run || undefined}>
+                    <span className="flex items-center gap-1" title={formatDateAndTime(job.next_run) || undefined}>
                       <CalendarClock className="h-3.5 w-3.5" />
                       Next: {nextRunLabel}
                     </span>
                     {prevRunLabel && (
-                      <span className="flex items-center gap-1" title={job.prev_run || undefined}>
+                      <span className="flex items-center gap-1" title={formatDateAndTime(job.prev_run) || undefined}>
                         <History className="h-3.5 w-3.5" />
                         Last: {prevRunLabel}
                       </span>

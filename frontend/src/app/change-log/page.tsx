@@ -1,5 +1,7 @@
 "use client";
 
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
+
 import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { useSearchParams } from "next/navigation";
@@ -169,7 +171,7 @@ function BuildDetails() {
     },
     {
       label: "Built",
-      value: builtAt && !isNaN(builtAt.getTime()) ? builtAt.toLocaleString() : BUILD_INFO.buildDate,
+      value: formatDateAndTime(builtAt) || BUILD_INFO.buildDate,
     },
   ];
 

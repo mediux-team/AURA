@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { CreateDatabaseBackup, type DatabaseBackups_Response, GetDatabaseBackups } from "@/services/database/backups";
 import { DatabaseBackup, Loader2 } from "lucide-react";
@@ -145,7 +146,7 @@ export const ConfigSectionBackups: React.FC<ConfigSectionBackupsProps> = ({
                   >
                     <span className="break-all font-mono text-sm">{backup.name}</span>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(backup.created_at).toLocaleString()} · {formatDownloadSize(backup.size)}
+                      {formatDateAndTime(backup.created_at)} · {formatDownloadSize(backup.size)}
                     </span>
                   </li>
                 ))}

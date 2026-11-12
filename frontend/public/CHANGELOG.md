@@ -1,3 +1,12 @@
+## [0.9.121] - 2026-11-12
+
+### Fixed
+
+- Fixed issue where the Jobs page showed the wrong next and last run times when the browser wasn't in the server's timezone.
+- Dates are now all shown the same way, in the server's timezone.
+
+---
+
 ## [0.9.120] - 2026-11-11
 
 ### Added

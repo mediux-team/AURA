@@ -1,7 +1,7 @@
 "use client";
 
 import type { CollectionItem } from "@/app/collections/page";
-import { formatExactDateTime } from "@/helper/format-date-last-updates";
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { downloadImageFileForMediaItem } from "@/services/downloads/download-image";
 import { decode, isBlurhashValid } from "blurhash";
@@ -278,7 +278,7 @@ export function AssetImage({
                   ) : null}
 
                   <div className="mt-2 text-white/70">Last modified</div>
-                  <div className="text-white">{image.modified ? formatExactDateTime(image.modified) : "Unknown"}</div>
+                  <div className="text-white">{formatDateAndTime(image.modified) || "Unknown"}</div>
 
                   <div className="mt-2 text-white/70">File size</div>
                   <div className="text-white">{image.file_size ? formatDownloadSize(image.file_size) : "Unknown"}</div>
@@ -289,9 +289,7 @@ export function AssetImage({
       </div>
       {imageType === "mediux" && showDateModified && (
         <div className="mt-1 text-xs text-white/80 text-center w-full">
-          {typeof image === "object" && "modified" in image && image.modified
-            ? formatExactDateTime(image.modified)
-            : ""}
+          {typeof image === "object" && "modified" in image ? formatDateAndTime(image.modified) : ""}
         </div>
       )}
     </div>

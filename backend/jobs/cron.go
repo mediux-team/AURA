@@ -219,7 +219,7 @@ func addScheduledJob(key JobKey, spec string, job func()) error {
 func recordManualRun(key JobKey) {
 	mu.Lock()
 	defer mu.Unlock()
-	manualPrevRun[key] = time.Now().Format("2006-01-02 15:04:05")
+	manualPrevRun[key] = time.Now().Format(time.RFC3339)
 }
 
 // nextRunString returns the human-readable next run time for a scheduled job
@@ -268,11 +268,11 @@ func GetListOfJobs() []JobInfo {
 		if entryID, ok := jobEntryIDs[def.Key]; ok && entryID != 0 && c != nil {
 			entry := c.Entry(entryID)
 			if entry.ID != 0 {
-				info.NextRun = entry.Next.Format("2006-01-02 15:04:05")
+				info.NextRun = entry.Next.Format(time.RFC3339)
 				if manual, ok := manualPrevRun[def.Key]; ok {
 					info.PrevRun = manual
 				} else if !entry.Prev.IsZero() {
-					info.PrevRun = entry.Prev.Format("2006-01-02 15:04:05")
+					info.PrevRun = entry.Prev.Format(time.RFC3339)
 				}
 			}
 		}

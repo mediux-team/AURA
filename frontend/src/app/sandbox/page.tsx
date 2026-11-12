@@ -1,6 +1,6 @@
 "use client";
 
-import { formatExactDateTime } from "@/helper/format-date-last-updates";
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { formatImageTypeLabel } from "@/helper/format-image-type";
 import {
   type SandboxChange,
@@ -429,7 +429,7 @@ export default function SandboxPage() {
                                 episode_number: image.episode_number,
                               }) || image.type}
                               <span className="block text-xs text-muted-foreground">
-                                {formatExactDateTime(image.modified)}
+                                {formatDateAndTime(image.modified)}
                               </span>
                             </span>
                             <span className="flex shrink-0 gap-1">

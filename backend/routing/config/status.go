@@ -4,6 +4,7 @@ import (
 	"aura/config"
 	"aura/logging"
 	"aura/mediux"
+	"aura/utils"
 	"aura/utils/httpx"
 	"context"
 	"net/http"
@@ -25,6 +26,7 @@ type AppConfigStatus struct {
 	AuthDisabledByEnv bool          `json:"auth_disabled_by_env"`          // Whether AURA_DISABLE_AUTH has turned off authentication
 	SetupCodeRequired bool          `json:"setup_code_required,omitempty"` // Whether the setup code must be entered first
 	ConfigHasErrors   bool          `json:"config_has_errors"`             // Whether the required settings are entered, but have errors
+	ServerTimeZone    string        `json:"server_time_zone"`              // The server's IANA time zone, dates are shown in it
 }
 
 type configStatusResponse struct {
@@ -68,6 +70,7 @@ func currentConfigStatus(ctx context.Context) AppConfigStatus {
 		APIKeyConfigured:  config.Current.Auth.APIKeyHash != "",
 		AuthDisabledByEnv: config.AuthDisabledByEnv(),
 		ConfigHasErrors:   config.Loaded && !(config.Valid && config.MediuxValid && config.MediaServerValid) && config.Current.IsSetUp(),
+		ServerTimeZone:    utils.ServerTimeZone(),
 	}
 }
 

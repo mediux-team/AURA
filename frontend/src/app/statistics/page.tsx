@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { GetStatistics } from "@/services/statistics/get";
 import { Crown, RefreshCcw } from "lucide-react";
 
@@ -431,9 +432,7 @@ export default function StatisticsPage() {
             </Section>
           </div>
 
-          <p className="text-center text-xs text-muted-foreground">
-            Updated {new Date(stats.generated_at).toLocaleString()}
-          </p>
+          <p className="text-center text-xs text-muted-foreground">Updated {formatDateAndTime(stats.generated_at)}</p>
         </>
       )}
     </div>

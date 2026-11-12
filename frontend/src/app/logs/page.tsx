@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { ClearLogFiles } from "@/services/logs/clear";
@@ -469,7 +470,7 @@ function LogActionHeader({ action }: { action: LogAction }) {
         )}
       </div>
       <div className="text-xs text-muted-foreground">
-        {action.timestamp && <>{formatFullTimestamp(action.timestamp)}</>}
+        {action.timestamp && <>{formatDateAndTime(action.timestamp)}</>}
         {action.timestamp && action.elapsed_us !== undefined && " • "}
         {action.elapsed_us !== undefined && <>{formatElapsedMicroseconds(action.elapsed_us)}</>}
       </div>
@@ -490,13 +491,4 @@ function formatElapsedMicroseconds(us: number): string {
   if (us < 1000) return `${us} µs`;
   if (us < 1_000_000) return `${(us / 1000).toFixed(2)} ms`;
   return `${(us / 1_000_000).toFixed(2)} s`;
-}
-
-function formatFullTimestamp(dateString: string): string {
-  const d = new Date(dateString);
-  const pad = (n: number, z = 2) => String(n).padStart(z, "0");
-  const hours = d.getHours();
-  const am_pm = hours >= 12 ? "PM" : "AM";
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
-  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()} ${pad(hour12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${am_pm}`;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import {
   AlertTriangle,
   ArrowBigUpDash,
@@ -108,13 +109,7 @@ const SavedSetsTableRow: React.FC<{
       return Math.max(max, Number.isFinite(t) ? t : 0);
     }, 0);
     if (!latest) return "Never";
-    const latestDate = new Date(latest);
-    return `${latestDate.toLocaleDateString("en-US")} at ${latestDate.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "numeric",
-      second: "numeric",
-      hour12: true,
-    })}`;
+    return formatDateAndTime(latest) || "Never";
   }, [posterSets]);
 
   const isSelected = bulkEditSelectedItems.has(

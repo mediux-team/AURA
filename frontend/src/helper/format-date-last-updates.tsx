@@ -43,43 +43,53 @@ export const formatLastUpdatedDate = (lastUpdateString: string, dateCreatedStrin
   }
 };
 
-export const formatExactDateTime = (dateString: string) => {
-  try {
-    if (!dateString) {
-      return "Invalid Date";
-    }
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) throw new Error();
+const TIME_ZONE_KEY = "aura-server-time-zone";
 
-    const pad = (n: number) => n.toString().padStart(2, "0");
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+// isTimeZone reports whether the browser knows the time zone
+const isTimeZone = (timeZone: string) => {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return true;
   } catch {
-    return "Invalid Date";
+    return false;
   }
 };
 
-export const formatUnixSeconds = (unixSeconds: number) => {
-  if (!unixSeconds) return "";
-  return new Date(unixSeconds * 1000).toLocaleString("en-US", {
-    month: "2-digit",
-    day: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
+// The last server time zone seen, so dates are right before the config status loads
+let serverTimeZone: string | undefined = (() => {
+  try {
+    const saved = localStorage.getItem(TIME_ZONE_KEY);
+    return saved && isTimeZone(saved) ? saved : undefined;
+  } catch {
+    return undefined;
+  }
+})();
+
+// setServerTimeZone sets the time zone dates are shown in, the browser's when it's empty
+export const setServerTimeZone = (timeZone: string | undefined) => {
+  const next = timeZone && isTimeZone(timeZone) ? timeZone : undefined;
+  if (next === serverTimeZone) return;
+  serverTimeZone = next;
+  try {
+    if (next) localStorage.setItem(TIME_ZONE_KEY, next);
+    else localStorage.removeItem(TIME_ZONE_KEY);
+  } catch {
+    // Without localStorage, it's set again when the config status loads
+  }
 };
 
-// A date like 10/18/2026 at 1:00:07 AM, empty when there's no date
+// A date like 11/11/2026 at 1:00:07 PM in the server's time zone, empty when there's no date
 export const formatDateAndTime = (value: string | number | Date | undefined | null) => {
   if (!value) return "";
   const date = new Date(value);
   if (isNaN(date.getTime()) || date.getTime() <= 0) return "";
-  return `${date.toLocaleDateString("en-US")} at ${date.toLocaleTimeString("en-US", {
+  const day = date.toLocaleDateString("en-US", { timeZone: serverTimeZone });
+  const time = date.toLocaleTimeString("en-US", {
+    timeZone: serverTimeZone,
     hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
     hour12: true,
-  })}`;
+  });
+  return `${day} at ${time}`;
 };

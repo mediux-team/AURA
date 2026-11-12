@@ -349,9 +349,9 @@ func getOverallResults(result *AutoDownloadResult) {
 	}
 }
 
-// formatReasonDate is a date for a reason, in the server's time zone with the zone, as MediUX dates are in UTC
+// formatReasonDate is a date for a reason, in the server's time zone, as MediUX dates are in UTC
 func formatReasonDate(t time.Time) string {
-	return t.Local().Format("2006-01-02 15:04:05 MST")
+	return utils.FormatDisplayDate(t)
 }
 
 func checkImageDates(

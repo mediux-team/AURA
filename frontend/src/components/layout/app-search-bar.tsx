@@ -1,7 +1,7 @@
 "use client";
 
 import { type SettingsSearchEntry, searchSettings, settingURL } from "@/helper/config/settings-search";
-import { formatUnixSeconds } from "@/helper/format-date-last-updates";
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { HandleSearch } from "@/services/search/api-search";
 import {
@@ -528,7 +528,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                           {mediaSectionTitle} ({filteredMediaItems.length})
                           {searchResultMediaItemLastUpdate > 0 && (
                             <span className="ml-auto text-[10px] text-muted-foreground whitespace-nowrap">
-                              (Last Update: {formatUnixSeconds(searchResultMediaItemLastUpdate)})
+                              (Last Update: {formatDateAndTime(searchResultMediaItemLastUpdate * 1000)})
                             </span>
                           )}
                         </h3>
@@ -613,7 +613,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                           MediUX Users ({filteredMediuxUsers.length})
                           {searchResultMediuxUserLastUpdate > 0 && (
                             <span className="ml-auto text-[10px] text-muted-foreground whitespace-nowrap">
-                              (Last Update: {formatUnixSeconds(searchResultMediuxUserLastUpdate)})
+                              (Last Update: {formatDateAndTime(searchResultMediuxUserLastUpdate * 1000)})
                             </span>
                           )}
                         </h3>

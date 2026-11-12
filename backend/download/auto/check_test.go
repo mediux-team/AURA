@@ -64,7 +64,7 @@ func TestFormatReasonDate(t *testing.T) {
 	time.Local = time.FixedZone("EST", -5*60*60)
 
 	// A MediUX date in UTC is shown in the server's time zone
-	if got := formatReasonDate(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)); got != "2026-01-01 22:04:05 EST" {
+	if got := formatReasonDate(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)); got != "1/1/2026 at 10:04:05 PM" {
 		t.Errorf("formatReasonDate = %q", got)
 	}
 }

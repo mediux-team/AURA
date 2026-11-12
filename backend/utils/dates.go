@@ -1,7 +1,10 @@
 package utils
 
 import (
+	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -74,4 +77,33 @@ func isAllDigits(s string) bool {
 		}
 	}
 	return len(s) > 0
+}
+
+// DisplayDateFormat is how dates are shown, the same as the frontend shows them
+const DisplayDateFormat = "1/2/2006 at 3:04:05 PM"
+
+// FormatDisplayDate is a date as it's shown, in the server's time zone
+func FormatDisplayDate(t time.Time) string {
+	return t.Local().Format(DisplayDateFormat)
+}
+
+// ServerTimeZone is the server's IANA time zone, like America/New_York, empty when it isn't known
+func ServerTimeZone() string {
+	if tz := strings.TrimPrefix(os.Getenv("TZ"), ":"); tz != "" {
+		if _, err := time.LoadLocation(tz); err == nil {
+			return tz
+		}
+	}
+	if name := time.Local.String(); name != "" && name != "Local" {
+		return name
+	}
+	// Without TZ, the time zone is the one /etc/localtime links to
+	if target, err := filepath.EvalSymlinks("/etc/localtime"); err == nil {
+		if _, zone, found := strings.Cut(target, "zoneinfo/"); found {
+			if _, err := time.LoadLocation(zone); err == nil {
+				return zone
+			}
+		}
+	}
+	return ""
 }

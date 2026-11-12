@@ -14,4 +14,5 @@ export interface AppStatusResponse {
   auth_disabled_by_env?: boolean; // AURA_DISABLE_AUTH has turned off authentication
   setup_code_required?: boolean; // The setup code must be entered first
   config_has_errors?: boolean; // The required settings are entered, but have errors
+  server_time_zone?: string; // The server's IANA time zone, dates are shown in it
 }

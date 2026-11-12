@@ -6423,6 +6423,10 @@ const docTemplate = `{
                 "set_title": {
                     "type": "string"
                 },
+                "source": {
+                    "description": "What added the download that failed, empty for failures from before it was saved",
+                    "type": "string"
+                },
                 "status": {
                     "type": "string"
                 },
@@ -7883,6 +7887,10 @@ const docTemplate = `{
                 "needs_setup": {
                     "description": "Whether the app needs initial setup",
                     "type": "boolean"
+                },
+                "server_time_zone": {
+                    "description": "The server's IANA time zone, dates are shown in it",
+                    "type": "string"
                 },
                 "setup_code_required": {
                     "description": "Whether the setup code must be entered first",

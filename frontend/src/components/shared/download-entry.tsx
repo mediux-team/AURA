@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { downloadSource, sourceLabel } from "@/helper/format-download-source";
 import { formatImageTypeLabel } from "@/helper/format-image-type";
 import { RemoveDownloadHistoryEntry } from "@/services/downloads/history-remove";
@@ -104,11 +105,7 @@ const SetDetails: React.FC<{ title: string; id: string; creator: string }> = ({ 
 const retryStatus = (entry: DownloadHistoryEntry, maxRetries: number) => {
   if (!entry.set_id) return "";
   if (entry.next_retry_at) {
-    const next = new Date(entry.next_retry_at);
-    const time = next.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-    const day =
-      next.toDateString() === new Date().toDateString() ? time : `${next.toLocaleDateString("en-US")} at ${time}`;
-    return `Retry ${entry.retry_count + 1} of ${maxRetries} at ${day}`;
+    return `Retry ${entry.retry_count + 1} of ${maxRetries} on ${formatDateAndTime(entry.next_retry_at)}`;
   }
   if (entry.retry_count >= maxRetries) {
     return `Retried ${entry.retry_count} ${entry.retry_count === 1 ? "time" : "times"}, no more automatic retries`;

@@ -1,3 +1,4 @@
+import { setServerTimeZone } from "@/helper/format-date-last-updates";
 import type { AppConfigStatus_Response } from "@/services/config/status";
 import { GetAppConfigStatus } from "@/services/config/status";
 import { create } from "zustand";
@@ -62,3 +63,6 @@ export const useOnboardingStore = create<OnboardingStore>()(
     }
   )
 );
+
+// Dates are shown in the server's time zone
+useOnboardingStore.subscribe((state) => setServerTimeZone(state.status?.server_time_zone));
