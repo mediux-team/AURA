@@ -192,7 +192,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 	}
 
 	// What is saved now, so an image that fails keeps what was saved before
-	previousImages := savedImagesBySet(ctx, queueItem.MediaItem)
+	before := savedBeforeJob(ctx, queueItem.MediaItem)
 
 	// A redownload gets the sets' latest images, as images that failed before weren't saved
 	if queueItem.Source == models.SourceRedownload {
@@ -210,6 +210,8 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 	progress := newJobProgress(job.ID, queueItem.MediaItem.Title, jobImages(queueItem))
 	progress.publish(nil)
 
+	downloadedSets := map[string]bool{}
+	failedImages := []models.ImageFile{}
 	for i, posterSet := range queueItem.PosterSets {
 		if stop.Err() != nil {
 			stopped()
@@ -308,6 +310,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			if r.Err.Message != "" {
 				setErrors = append(setErrors, fmt.Sprintf("%s: %s", utils.GetFileDownloadName(queueItem.MediaItem.Title, r.Image), r.Err.Message))
 				result.FailureReason = r.Err.Message
+				failedImages = append(failedImages, r.Image)
 			} else {
 				downloaded = append(downloaded, r.Image)
 			}
@@ -315,13 +318,14 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			imageResults = append(imageResults, result)
 		}
 		database.RecordDownloadEvent(ctx, event)
+		downloadedSets[posterSet.ID] = len(downloaded) > 0
 		if wasStopped {
 			stopped()
 			return
 		}
 
 		// Only the images that downloaded are saved, so the ones that failed are tried again
-		queueItem.PosterSets[i].Images = imagesToSave(posterSet.Images, results, previousImages[posterSet.ID])
+		queueItem.PosterSets[i].Images = imagesToSave(posterSet.Images, results, before.images[posterSet.ID])
 
 		// Per-set notification (success/warning/error)
 		SendNotification(
@@ -356,10 +360,12 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		return
 	}
 
-	// The sets were just downloaded
-	for i := range queueItem.PosterSets {
-		queueItem.PosterSets[i].LastDownloaded = time.Now()
+	// A set keeps its saved date when none of its images downloaded
+	for i, posterSet := range queueItem.PosterSets {
+		queueItem.PosterSets[i].LastDownloaded = setDownloadDate(downloadedSets[posterSet.ID], before.dates[posterSet.ID])
 	}
+	// What a failed image was for stays as it was saved, so the next auto download check tries it again
+	queueItem.MediaItem = keepChangesForFailedImages(queueItem.MediaItem, before.item, failedImages)
 	upsertErr := database.UpsertSavedItem(ctx, queueItem)
 	if upsertErr.Message != "" {
 		fileErrors = append(fileErrors, upsertErr.Message)
@@ -511,26 +517,110 @@ func downloadKind(source string) string {
 	return models.DownloadKindDownload
 }
 
-// savedImagesBySet is the images saved for the item now, by set ID and image
-func savedImagesBySet(ctx context.Context, item models.MediaItem) map[string]map[string]models.ImageFile {
-	bySet := map[string]map[string]models.ImageFile{}
+// savedBefore is what was saved for the item before the job
+type savedBefore struct {
+	item   *models.MediaItem                      // nil when the item isn't saved yet
+	images map[string]map[string]models.ImageFile // By set ID and image
+	dates  map[string]time.Time                   // When each set was last downloaded, by set ID
+}
+
+// savedBeforeJob is what is saved for the item now
+func savedBeforeJob(ctx context.Context, item models.MediaItem) (before savedBefore) {
+	before.images = map[string]map[string]models.ImageFile{}
+	before.dates = map[string]time.Time{}
 	saved, Err := getSavedSets(ctx, models.DBFilter{ItemTMDB_ID: item.TMDB_ID, ItemLibraryTitle: item.LibraryTitle, ItemsPerPage: -1})
 	if Err.Message != "" {
-		return bySet
+		return before
 	}
 	for _, savedItem := range saved.Items {
 		if savedItem.MediaItem.Edition != item.Edition {
 			continue
 		}
+		before.item = &savedItem.MediaItem
 		for _, set := range savedItem.PosterSets {
 			images := map[string]models.ImageFile{}
 			for _, image := range set.Images {
 				images[imageKey(image)] = image
 			}
-			bySet[set.ID] = images
+			before.images[set.ID] = images
+			before.dates[set.ID] = set.LastDownloaded
 		}
 	}
-	return bySet
+	return before
+}
+
+// setDownloadDate is when a set was last downloaded after the job, a new set is saved with now
+func setDownloadDate(downloaded bool, saved time.Time) time.Time {
+	if downloaded || saved.IsZero() {
+		return time.Now()
+	}
+	return saved
+}
+
+// keepChangesForFailedImages is the item to save, with the file, season or episode a failed image was for kept as it was saved
+func keepChangesForFailedImages(item models.MediaItem, saved *models.MediaItem, failed []models.ImageFile) models.MediaItem {
+	if saved == nil || len(failed) == 0 {
+		return item
+	}
+	item = item.Clone()
+	for _, image := range failed {
+		switch image.Type {
+		case "poster", "backdrop":
+			if item.Movie != nil && saved.Movie != nil {
+				item.Movie.File = saved.Movie.File
+			}
+			if item.Series != nil && saved.Series != nil {
+				item.Series.Location = saved.Series.Location
+			}
+		case "season_poster", "titlecard":
+			if item.Series == nil || image.SeasonNumber == nil {
+				continue
+			}
+			number := *image.SeasonNumber
+			savedSeason := findSeason(saved.Series, number)
+			if savedSeason == nil {
+				// A new season is left out, so it's still new
+				item.Series.Seasons = slices.DeleteFunc(item.Series.Seasons, func(s models.MediaItemSeason) bool { return s.SeasonNumber == number })
+				continue
+			}
+			season := findSeason(item.Series, number)
+			if image.Type != "titlecard" || season == nil || image.EpisodeNumber == nil {
+				continue
+			}
+			episodeNumber := *image.EpisodeNumber
+			savedEpisode := findEpisode(savedSeason, episodeNumber)
+			if savedEpisode == nil {
+				// A new episode is left out, so it's still new
+				season.Episodes = slices.DeleteFunc(season.Episodes, func(e models.MediaItemEpisode) bool { return e.EpisodeNumber == episodeNumber })
+				continue
+			}
+			if episode := findEpisode(season, episodeNumber); episode != nil {
+				episode.File = savedEpisode.File
+			}
+		}
+	}
+	return item
+}
+
+func findSeason(series *models.MediaItemSeries, number int) *models.MediaItemSeason {
+	if series == nil {
+		return nil
+	}
+	for i := range series.Seasons {
+		if series.Seasons[i].SeasonNumber == number {
+			return &series.Seasons[i]
+		}
+	}
+	return nil
+}
+
+func findEpisode(season *models.MediaItemSeason, number int) *models.MediaItemEpisode {
+	for i := range season.Episodes {
+		if season.Episodes[i].EpisodeNumber == number {
+			return &season.Episodes[i]
+		}
+	}
+	return nil
 }
 
 // imagesToSave is the set's images to save after downloading. A failed image keeps what was saved before, or isn't saved if it's new to the set.
