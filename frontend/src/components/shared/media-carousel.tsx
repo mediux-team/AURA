@@ -1,5 +1,6 @@
 import { setRefsToFormItems, sortFormItems } from "@/helper/download-modal/set-to-form-item";
 import { formatLastUpdatedDate } from "@/helper/format-date-last-updates";
+import { setPageHref } from "@/helper/set-page-href";
 import { CircleAlert, Database, User, ZoomInIcon } from "lucide-react";
 
 import Link from "next/link";
@@ -44,6 +45,14 @@ export function MediaCarousel({
 
   const { setPosterSets, setIncludedItems, setSetBaseInfo } = usePosterSetsStore();
   const { setMediaItem } = useMediaStore();
+  const setHref = setPageHref({
+    id: set.id,
+    type: set.type,
+    libraryTitle: mediaItem.library_title,
+    tmdbID: mediaItem.tmdb_id,
+    edition: mediaItem.edition,
+  });
+
   const goToSetPage = () => {
     setPosterSets([set]);
     setIncludedItems(includedItems || {});
@@ -58,7 +67,7 @@ export function MediaCarousel({
       popularity_global: set.popularity_global,
     });
     setMediaItem(mediaItem);
-    router.push(`/sets/${set.id}`);
+    router.push(setHref);
   };
 
   const { setSearchQuery } = useSearchQueryStore();
@@ -105,7 +114,7 @@ export function MediaCarousel({
       <div className="flex flex-col">
         <div className="flex flex-row items-center justify-between mb-1">
           <Link
-            href={`/sets/${set.id}`}
+            href={setHref}
             className="text-primary-dynamic hover:text-primary cursor-pointer text-md font-semibold ml-1 w-3/4"
             onClick={(e) => {
               e.stopPropagation();
@@ -174,7 +183,7 @@ export function MediaCarousel({
               </Popover>
             )}
             <Link
-              href={`/sets/${set.id}`}
+              href={setHref}
               className="btn"
               onClick={(e) => {
                 e.stopPropagation();
