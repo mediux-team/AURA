@@ -28,11 +28,12 @@ func StreamDownloadQueueEvents(w http.ResponseWriter, r *http.Request) {
 	ch := downloadqueue.QueueBroadcaster.Subscribe()
 	defer downloadqueue.QueueBroadcaster.Unsubscribe(ch)
 
-	jobs, Err := database.GetAllDownloadQueueJobs(ctx)
+	// The snapshot has the job IDs, the Download Queue page gets the jobs a page at a time
+	jobIDs, Err := database.GetDownloadQueueJobIDs(ctx)
 	if Err.Message != "" {
-		jobs = []database.DownloadQueueJob{}
+		jobIDs = []int64{}
 	}
-	stream.Send(downloadqueue.QueueEvent{Type: "snapshot", Jobs: jobs})
+	stream.Send(downloadqueue.QueueEvent{Type: "snapshot", JobIDs: jobIDs})
 	// So the progress shows straight away while jobs are downloading
 	for _, progress := range downloadqueue.QueueBroadcaster.AllProgress() {
 		stream.Send(downloadqueue.QueueEvent{Type: "job_progress", Progress: &progress})

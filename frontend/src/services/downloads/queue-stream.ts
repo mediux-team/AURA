@@ -3,14 +3,14 @@ import { log } from "@/lib/logger";
 import type { DownloadQueueEvent } from "@/types/database/download-queue";
 
 export interface DownloadQueueStreamHandlers {
-  onSnapshot: (jobs: DownloadQueueEvent["jobs"]) => void;
+  onSnapshot: (jobIds: number[]) => void;
   onJobAdded: (job: NonNullable<DownloadQueueEvent["job"]>) => void;
   onJobStarted: (job: NonNullable<DownloadQueueEvent["job"]>) => void;
   onJobProgress: (progress: NonNullable<DownloadQueueEvent["progress"]>) => void;
   onJobFinished: (job: NonNullable<DownloadQueueEvent["job"]>) => void;
   onJobRemoved: (job: NonNullable<DownloadQueueEvent["job"]>) => void;
   onQueueCleared: () => void;
-  onQueueReordered: (jobs: DownloadQueueEvent["jobs"]) => void;
+  onQueueReordered: () => void;
 }
 
 // Subscribes to live download queue updates over Server-Sent Events.
@@ -22,7 +22,7 @@ export const subscribeToDownloadQueue = (handlers: Partial<DownloadQueueStreamHa
       const evt: DownloadQueueEvent = JSON.parse(event.data);
       switch (evt.type) {
         case "snapshot":
-          handlers.onSnapshot?.(evt.jobs ?? []);
+          handlers.onSnapshot?.(evt.job_ids ?? []);
           break;
         case "job_added":
           if (evt.job) handlers.onJobAdded?.(evt.job);
@@ -43,7 +43,7 @@ export const subscribeToDownloadQueue = (handlers: Partial<DownloadQueueStreamHa
           handlers.onQueueCleared?.();
           break;
         case "queue_reordered":
-          handlers.onQueueReordered?.(evt.jobs ?? []);
+          handlers.onQueueReordered?.();
           break;
       }
     } catch (error) {

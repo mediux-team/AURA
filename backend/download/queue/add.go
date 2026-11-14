@@ -52,9 +52,7 @@ func AddToQueueJob(ctx context.Context, saveItem models.DBSavedItem) (jobID int6
 		if moveErr.Message != "" {
 			logAction.AppendWarning("move_ahead", moveErr.Message)
 		} else if moved {
-			if jobs, jobsErr := database.GetAllDownloadQueueJobs(ctx); jobsErr.Message == "" {
-				QueueBroadcaster.Publish(QueueEvent{Type: "queue_reordered", Jobs: jobs})
-			}
+			QueueBroadcaster.Publish(QueueEvent{Type: "queue_reordered"})
 		}
 	}
 

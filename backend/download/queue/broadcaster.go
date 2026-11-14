@@ -5,15 +5,46 @@ import (
 	"cmp"
 	"slices"
 	"sync"
+	"time"
 )
 
 // QueueEvent is broadcast to all subscribed SSE clients whenever the
 // download queue changes.
 type QueueEvent struct {
-	Type     string                      `json:"type"` // "snapshot" | "job_added" | "job_started" | "job_progress" | "job_finished" | "job_removed" | "queue_cleared" | "queue_reordered"
-	Job      *database.DownloadQueueJob  `json:"job,omitempty"`
-	Jobs     []database.DownloadQueueJob `json:"jobs,omitempty"`
-	Progress *QueueProgress              `json:"progress,omitempty"`
+	Type     string                     `json:"type"` // "snapshot" | "job_added" | "job_started" | "job_progress" | "job_finished" | "job_removed" | "queue_cleared" | "queue_reordered"
+	Job      *database.DownloadQueueJob `json:"-"`
+	EventJob *QueueEventJob             `json:"job,omitempty"`     // The job, without its item
+	JobIDs   []int64                    `json:"job_ids,omitempty"` // The jobs in the queue, for the snapshot
+	Progress *QueueProgress             `json:"progress,omitempty"`
+}
+
+// QueueEventJob is a job sent with an event. Its item isn't sent, the Download Queue page gets it with the page.
+type QueueEventJob struct {
+	ID             int64      `json:"id"`
+	TMDB_ID        string     `json:"tmdb_id"`
+	LibraryTitle   string     `json:"library_title"`
+	Edition        string     `json:"edition"`
+	MediaItemTitle string     `json:"media_item_title"`
+	Source         string     `json:"source"`
+	Status         string     `json:"status"`
+	ResultMessage  string     `json:"result_message"`
+	ResultErrors   []string   `json:"result_errors"`
+	ResultWarnings []string   `json:"result_warnings"`
+	CreatedAt      time.Time  `json:"created_at"`
+	StartedAt      *time.Time `json:"started_at,omitempty"`
+	FinishedAt     *time.Time `json:"finished_at,omitempty"`
+}
+
+// eventJob is the job to send with an event
+func eventJob(job *database.DownloadQueueJob) *QueueEventJob {
+	if job == nil {
+		return nil
+	}
+	return &QueueEventJob{
+		ID: job.ID, TMDB_ID: job.TMDB_ID, LibraryTitle: job.LibraryTitle, Edition: job.Edition, MediaItemTitle: job.MediaItemTitle,
+		Source: job.Payload.Source, Status: job.Status, ResultMessage: job.ResultMessage, ResultErrors: job.ResultErrors,
+		ResultWarnings: job.ResultWarnings, CreatedAt: job.CreatedAt, StartedAt: job.StartedAt, FinishedAt: job.FinishedAt,
+	}
 }
 
 // QueueProgress is how far a running job is
@@ -77,6 +108,7 @@ func (b *broadcaster) Unsubscribe(ch chan QueueEvent) {
 func (b *broadcaster) Publish(evt QueueEvent) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	evt.EventJob = eventJob(evt.Job)
 	switch evt.Type {
 	case "job_progress":
 		if b.progress == nil {

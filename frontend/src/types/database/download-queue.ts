@@ -19,6 +19,19 @@ export interface DownloadQueueJob {
   finished_at?: string;
 }
 
+// A job sent with a Download Queue event, without its item
+export type DownloadQueueEventJob = Omit<DownloadQueueJob, "item"> & { source: string };
+
+// One page of the Download Queue
+export interface DownloadQueuePage {
+  jobs: DownloadQueueJob[]; // The page's jobs, downloading first then in the order they download
+  total: number; // The jobs of the chosen source
+  all_total: number; // Every job in the queue
+  processing: DownloadQueueJob[]; // The jobs downloading now, without their item
+  next_job_id: number; // The job that downloads next, 0 when none is waiting
+  sources: Record<string, number>; // How many jobs each source added
+}
+
 export type DownloadQueueEventType =
   | "snapshot"
   | "job_added"
@@ -51,8 +64,8 @@ export interface DownloadQueueProgress {
 
 export interface DownloadQueueEvent {
   type: DownloadQueueEventType;
-  job?: DownloadQueueJob;
-  jobs?: DownloadQueueJob[];
+  job?: DownloadQueueEventJob;
+  job_ids?: number[]; // The jobs in the queue, for the snapshot
   progress?: DownloadQueueProgress;
 }
 

@@ -64,7 +64,7 @@ import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { DBPosterSetDetail, DBSavedItem, PosterSet } from "@/types/database/db-poster-set";
-import type { DownloadQueueJob, DownloadQueueProgress } from "@/types/database/download-queue";
+import type { DownloadQueueProgress } from "@/types/database/download-queue";
 import type { MediaItem, SelectedTypes } from "@/types/media-and-posters/media-item-and-library";
 import type { BaseSetInfo, CollectionItemImageFile, ImageFile, SetSummary } from "@/types/media-and-posters/sets";
 import {
@@ -881,9 +881,9 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   useEffect(() => {
     if (!followingQueue) return;
     return subscribeToDownloadQueue({
-      onSnapshot: (jobs) => {
+      onSnapshot: (jobIds) => {
         // A job that isn't in the queue anymore already finished
-        const inQueue = new Set((jobs ?? []).map((job) => job.id));
+        const inQueue = new Set(jobIds);
         for (const jobId of Object.keys(queueJobsRef.current).map(Number)) {
           if (!inQueue.has(jobId)) finishQueueJob(jobId, "completed");
         }
@@ -907,7 +907,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           );
         }
       },
-      onJobFinished: (job: DownloadQueueJob) => {
+      onJobFinished: (job) => {
         const errors = job.result_errors?.length ? job.result_errors.join("\n") : undefined;
         finishQueueJob(job.id, job.status === "error" ? "failed" : "completed", errors);
       },

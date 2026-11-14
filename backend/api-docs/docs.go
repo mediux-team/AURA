@@ -2181,7 +2181,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Retrieve the current items in the download queue, each with its status (pending, processing, success, warning, error). This endpoint allows clients to monitor the progress of queued download tasks and identify any issues that may have occurred during processing.",
+                "description": "Retrieve a page of the items in the download queue, the ones downloading first. Each item has its status (pending or processing). The response also has the jobs downloading now, the job that downloads next, and how many jobs each source added.",
                 "consumes": [
                     "application/json"
                 ],
@@ -2192,6 +2192,26 @@ const docTemplate = `{
                     "Download"
                 ],
                 "summary": "Download Queue - Get Items",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Max jobs to return (default 20, -1 for all)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Offset for pagination (default 0)",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only the jobs this source added, like auto_download or plex_refresh",
+                        "name": "source",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -4133,10 +4153,9 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Type of the item set (show, movie, or collection)",
+                        "description": "Type of the item set (show, movie, or collection). Without it, a show library's set is a show set, and a movie library's set is a movie set, or a collection set when it isn't one.",
                         "name": "set_type",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
@@ -6397,6 +6416,10 @@ const docTemplate = `{
                 "media_item_title": {
                     "type": "string"
                 },
+                "media_item_type": {
+                    "description": "movie or show, from its library",
+                    "type": "string"
+                },
                 "media_item_year": {
                     "type": "integer"
                 },
@@ -8269,11 +8292,38 @@ const docTemplate = `{
         "routes_download.GetAllDownloadQueueItems_Response": {
             "type": "object",
             "properties": {
+                "all_total": {
+                    "description": "Every job in the queue",
+                    "type": "integer"
+                },
                 "jobs": {
+                    "description": "The page's jobs, downloading first then in the order they download",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/database.DownloadQueueJob"
                     }
+                },
+                "next_job_id": {
+                    "description": "The job that downloads next, 0 when none is waiting",
+                    "type": "integer"
+                },
+                "processing": {
+                    "description": "The jobs downloading now, without their item",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/database.DownloadQueueJob"
+                    }
+                },
+                "sources": {
+                    "description": "How many jobs each source added",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "total": {
+                    "description": "The jobs of the chosen source",
+                    "type": "integer"
                 }
             }
         },

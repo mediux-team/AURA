@@ -49,8 +49,8 @@ func (s *SQliteDB) EnqueueDownloadQueueJob(ctx context.Context, item models.DBSa
 	}
 
 	q := `
-INSERT INTO DownloadQueueJobs (tmdb_id, library_title, edition, media_item_title, payload)
-VALUES (?, ?, ?, ?, ?)
+INSERT INTO DownloadQueueJobs (tmdb_id, library_title, edition, media_item_title, payload, source)
+VALUES (?, ?, ?, ?, ?, ?)
 RETURNING id;
 `
 	err = s.conn.QueryRowContext(ctx, q,
@@ -59,6 +59,7 @@ RETURNING id;
 		edition,
 		title,
 		string(payload),
+		item.Source,
 	).Scan(&jobID)
 	if err != nil {
 		logAction.SetError("DB: INSERT DownloadQueueJobs failed", err.Error(), map[string]any{"error": err.Error()})
@@ -289,11 +290,11 @@ func (s *SQliteDB) MoveDownloadQueueJobAheadOfOthers(ctx context.Context, jobID 
 UPDATE DownloadQueueJobs
 SET created_at = datetime((
     SELECT MIN(created_at) FROM DownloadQueueJobs
-    WHERE status = 'pending' AND id != ? AND COALESCE(json_extract(payload, '$.source'), '') != 'download_window'
+    WHERE status = 'pending' AND id != ? AND source != 'download_window'
 ), '-1 second')
 WHERE id = ? AND status = 'pending' AND EXISTS (
     SELECT 1 FROM DownloadQueueJobs
-    WHERE status = 'pending' AND id != ? AND COALESCE(json_extract(payload, '$.source'), '') != 'download_window'
+    WHERE status = 'pending' AND id != ? AND source != 'download_window'
 );
 `, jobID, jobID, jobID)
 	if err != nil {

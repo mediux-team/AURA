@@ -64,10 +64,6 @@ func MoveToTopOfQueue(ctx context.Context, jobID int64) (Err logging.LogErrorInf
 		return *logAction.Error
 	}
 
-	jobs, Err := database.GetAllDownloadQueueJobs(ctx)
-	if Err.Message != "" {
-		return Err
-	}
-	QueueBroadcaster.Publish(QueueEvent{Type: "queue_reordered", Jobs: jobs})
+	QueueBroadcaster.Publish(QueueEvent{Type: "queue_reordered"})
 	return logging.LogErrorInfo{}
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { downloadSource, sourceLabel } from "@/helper/format-download-source";
+import { sourceLabel } from "@/helper/format-download-source";
 import { GetDownloadHistory } from "@/services/downloads/history-get";
 import { RemoveAllDownloadHistory } from "@/services/downloads/history-remove";
 import { GetAllDownloadQueueItems } from "@/services/downloads/queue-get";
@@ -8,7 +8,7 @@ import { RemoveAllFromQueue } from "@/services/downloads/queue-remove";
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import { toast } from "sonner";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
@@ -28,7 +28,11 @@ import { useFailedDownloadsStore } from "@/lib/stores/global-store-failed-downlo
 import { useDownloadQueuePageStore } from "@/lib/stores/page-store-download-queue";
 
 import type { APIResponse } from "@/types/api/api-response";
-import type { DownloadHistoryEntry, DownloadQueueJob, DownloadQueueProgress } from "@/types/database/download-queue";
+import type {
+  DownloadHistoryEntry,
+  DownloadQueueProgress,
+  DownloadQueuePage as QueuePage,
+} from "@/types/database/download-queue";
 import { ITEMS_PER_PAGE_OPTIONS } from "@/types/ui-options";
 
 // PerPageSelect picks how many cards each page shows
@@ -92,21 +96,22 @@ const withoutJob = (progress: Record<number, DownloadQueueProgress>, jobId: numb
   return rest;
 };
 
-// pageOf returns one page of the list, and the number of pages
-const pageOf = <T,>(list: T[], page: number, perPage: number) => ({
-  items: list.slice((page - 1) * perPage, page * perPage),
-  totalPages: Math.max(1, Math.ceil(list.length / perPage)),
-});
+// pageCount is the number of pages for the total, at least one
+const pageCount = (total: number, perPage: number) => Math.max(1, Math.ceil(total / perPage));
+
+// How long changes wait before the page loads again, so a burst of changes loads it once
+const REFRESH_DELAY_MS = 500;
 
 const DownloadQueuePage: React.FC = () => {
-  // States - Queue
-  const [jobs, setJobs] = useState<DownloadQueueJob[]>([]);
+  // States - Queue, the page of it shown
+  const [queue, setQueue] = useState<QueuePage | null>(null);
   const [progress, setProgress] = useState<Record<number, DownloadQueueProgress>>({}); // By job ID
   const [queueLoading, setQueueLoading] = useState(true);
   const [queueError, setQueueError] = useState<APIResponse<unknown> | null>(null);
 
-  // States - History
+  // States - History, the page of it shown
   const [historyEntries, setHistoryEntries] = useState<DownloadHistoryEntry[]>([]);
+  const [historyTotal, setHistoryTotal] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState<APIResponse<unknown> | null>(null);
   const [maxRetries, setMaxRetries] = useState(0);
@@ -122,71 +127,101 @@ const DownloadQueuePage: React.FC = () => {
 
   const setFailedCount = useFailedDownloadsStore((state) => state.setFailedCount);
 
-  // A quiet fetch updates the list without the loader, for changes while the page is open
-  const fetchHistory = useCallback(
-    async (quiet = false) => {
-      try {
-        if (!quiet) setHistoryLoading(true);
-        const response = await GetDownloadHistory();
-        if (response.status === "error") {
-          setHistoryError(response);
-          return;
-        }
-        setHistoryEntries(response.data?.entries || []);
-        setMaxRetries(response.data?.max_retries ?? 0);
-        setHistoryError(null);
-        setFailedCount(response.data?.total ?? response.data?.entries?.length ?? 0);
-      } finally {
-        setHistoryLoading(false);
-      }
-    },
-    [setFailedCount]
-  );
+  // Only the latest request updates the page, when pages are changed quickly
+  const queueRequest = useRef(0);
+  const historyRequest = useRef(0);
 
-  // Initial queue load (SSE also sends a snapshot on connect, but this avoids a loading flash on slow connections)
-  const fetchQueueEntries = useCallback(async () => {
-    try {
-      setQueueLoading(true);
-      const response = await GetAllDownloadQueueItems();
+  // A quiet fetch updates the page without the loader, for changes while the page is open
+  const fetchQueue = useCallback(
+    async (quiet = false) => {
+      const request = ++queueRequest.current;
+      if (!quiet) setQueueLoading(true);
+      const source = sourceFilter === "all" ? "" : sourceFilter;
+      const response = await GetAllDownloadQueueItems(queuePerPage, (queuePage - 1) * queuePerPage, source);
+      if (request !== queueRequest.current) return;
       if (response.status === "error") {
         setQueueError(response);
-        return;
+      } else {
+        setQueue(response.data ?? null);
+        setQueueError(null);
       }
-      setJobs(response.data?.jobs || []);
-      setQueueError(null);
-    } finally {
       setQueueLoading(false);
-    }
+    },
+    [queuePage, queuePerPage, sourceFilter]
+  );
+
+  const fetchHistory = useCallback(
+    async (quiet = false) => {
+      const request = ++historyRequest.current;
+      if (!quiet) setHistoryLoading(true);
+      const response = await GetDownloadHistory(historyPerPage, (historyPage - 1) * historyPerPage);
+      if (request !== historyRequest.current) return;
+      if (response.status === "error") {
+        setHistoryError(response);
+      } else {
+        setHistoryEntries(response.data?.entries || []);
+        setHistoryTotal(response.data?.total ?? 0);
+        setMaxRetries(response.data?.max_retries ?? 0);
+        setHistoryError(null);
+        setFailedCount(response.data?.total ?? 0);
+      }
+      setHistoryLoading(false);
+    },
+    [historyPage, historyPerPage, setFailedCount]
+  );
+
+  // Each tab loads its page when it opens, and quietly when its page, per page or source changes
+  const queueLoaded = useRef(false);
+  useEffect(() => {
+    void fetchQueue(queueLoaded.current);
+    queueLoaded.current = true;
+  }, [fetchQueue]);
+  const historyLoaded = useRef(false);
+  useEffect(() => {
+    void fetchHistory(historyLoaded.current);
+    historyLoaded.current = true;
+  }, [fetchHistory]);
+
+  // The stream's handlers use the latest fetches, without subscribing again
+  const fetchQueueRef = useRef(fetchQueue);
+  const fetchHistoryRef = useRef(fetchHistory);
+  useEffect(() => {
+    fetchQueueRef.current = fetchQueue;
+    fetchHistoryRef.current = fetchHistory;
+  }, [fetchQueue, fetchHistory]);
+
+  // Changes come in bursts, like a Plex refresh adding many jobs, so each tab loads once after them
+  const refreshTimers = useRef<Partial<Record<"queue" | "history", ReturnType<typeof setTimeout>>>>({});
+  const scheduleRefresh = useCallback((tab: "queue" | "history") => {
+    if (refreshTimers.current[tab]) return;
+    refreshTimers.current[tab] = setTimeout(() => {
+      refreshTimers.current[tab] = undefined;
+      void (tab === "queue" ? fetchQueueRef.current(true) : fetchHistoryRef.current(true));
+    }, REFRESH_DELAY_MS);
+  }, []);
+  useEffect(() => {
+    const timers = refreshTimers.current;
+    return () => Object.values(timers).forEach((timer) => clearTimeout(timer));
   }, []);
 
+  // Live updates over SSE. The events have no jobs, the page is loaded again after them.
   useEffect(() => {
-    fetchQueueEntries();
-    fetchHistory();
-  }, [fetchQueueEntries, fetchHistory]);
-
-  // Live updates over SSE, replacing the old 2s HTTP polling.
-  useEffect(() => {
+    let connected = false;
     const unsubscribe = subscribeToDownloadQueue({
-      onSnapshot: (snapshotJobs) => {
-        setJobs(snapshotJobs ?? []);
+      onSnapshot: () => {
         setProgress({});
-        setQueueLoading(false);
-        setQueueError(null);
+        // The page was just loaded, a snapshot after that is a reconnect
+        if (connected) scheduleRefresh("queue");
+        connected = true;
       },
       onJobAdded: (job) => {
-        // The snapshot query can race a real add, so the job may already be
-        // in state by the time this event arrives - don't append a duplicate.
-        setJobs((prev) => (prev.some((j) => j.id === job.id) ? prev : [...prev, job]));
+        scheduleRefresh("queue");
         // A retried failure counts its retry
-        fetchHistory(true);
+        if (job.source === "retry") scheduleRefresh("history");
       },
       onJobStarted: (job) => {
         setProgress((prev) => withoutJob(prev, job.id));
-        // The started job is processing, and is added if it was missing
-        const started: DownloadQueueJob = { ...job, status: "processing" };
-        setJobs((prev) =>
-          prev.some((j) => j.id === job.id) ? prev.map((j) => (j.id === job.id ? started : j)) : [...prev, started]
-        );
+        scheduleRefresh("queue");
       },
       onJobProgress: (jobProgress) => {
         setProgress((prev) => ({
@@ -195,27 +230,24 @@ const DownloadQueuePage: React.FC = () => {
         }));
       },
       onJobFinished: (job) => {
-        // Server always clears the job on finish, so drop it here too.
         setProgress((prev) => withoutJob(prev, job.id));
-        setJobs((prev) => prev.filter((j) => j.id !== job.id));
-        // A job finishing means a new history entry may exist.
-        fetchHistory(true);
+        scheduleRefresh("queue");
+        // A job finishing means a new failure may exist
+        scheduleRefresh("history");
       },
       onJobRemoved: (job) => {
         setProgress((prev) => withoutJob(prev, job.id));
-        setJobs((prev) => prev.filter((j) => j.id !== job.id));
+        scheduleRefresh("queue");
       },
       onQueueCleared: () => {
-        setJobs([]);
         setProgress({});
+        scheduleRefresh("queue");
       },
-      onQueueReordered: (reorderedJobs) => {
-        setJobs(reorderedJobs ?? []);
-      },
+      onQueueReordered: () => scheduleRefresh("queue"),
     });
 
     return unsubscribe;
-  }, [fetchHistory]);
+  }, [scheduleRefresh]);
 
   const onClearQueue = async () => {
     const response = await RemoveAllFromQueue();
@@ -236,33 +268,27 @@ const DownloadQueuePage: React.FC = () => {
     await fetchHistory();
   };
 
-  // Finished jobs get recorded to History, so the queue only shows pending/processing.
-  const activeJobs = jobs
-    .filter((j) => j.status === "pending" || j.status === "processing")
-    .sort((a, b) => (a.status === b.status ? 0 : a.status === "processing" ? -1 : 1));
+  const jobs = queue?.jobs ?? [];
+  const processingJobs = queue?.processing ?? [];
+  const allTotal = queue?.all_total ?? 0;
 
-  const processingJobs = activeJobs.filter((j) => j.status === "processing");
-  const firstWaitingJob = activeJobs.find((j) => j.status === "pending");
-
-  // The sources of the jobs in the queue, and the jobs from the chosen one
-  const sources = [...new Set(activeJobs.map((job) => downloadSource(job.item.source)))].sort((a, b) =>
-    sourceLabel(a).localeCompare(sourceLabel(b))
-  );
+  // The sources of the jobs in the queue
+  const sources = Object.keys(queue?.sources ?? {}).sort((a, b) => sourceLabel(a).localeCompare(sourceLabel(b)));
   // A source without jobs left shows them all
-  const shownSource = sources.includes(sourceFilter) ? sourceFilter : "all";
-  const shownJobs =
-    shownSource === "all" ? activeJobs : activeJobs.filter((job) => downloadSource(job.item.source) === shownSource);
+  useEffect(() => {
+    if (queue && sourceFilter !== "all" && !queue.sources[sourceFilter]) setSourceFilter("all");
+  }, [queue, sourceFilter]);
 
-  const queuePageItems = pageOf(shownJobs, queuePage, queuePerPage);
-  const historyPageItems = pageOf(historyEntries, historyPage, historyPerPage);
+  const queueTotalPages = pageCount(queue?.total ?? 0, queuePerPage);
+  const historyTotalPages = pageCount(historyTotal, historyPerPage);
 
   // A page that's gone, after jobs finish or entries are removed, shows the last page
   useEffect(() => {
-    if (queuePage > queuePageItems.totalPages) setQueuePage(queuePageItems.totalPages);
-  }, [queuePage, queuePageItems.totalPages]);
+    if (queuePage > queueTotalPages) setQueuePage(queueTotalPages);
+  }, [queuePage, queueTotalPages]);
   useEffect(() => {
-    if (historyPage > historyPageItems.totalPages) setHistoryPage(historyPageItems.totalPages);
-  }, [historyPage, historyPageItems.totalPages]);
+    if (historyPage > historyTotalPages) setHistoryPage(historyTotalPages);
+  }, [historyPage, historyTotalPages]);
 
   return (
     <div className="container mx-auto p-4 min-h-screen flex flex-col items-center">
@@ -284,9 +310,9 @@ const DownloadQueuePage: React.FC = () => {
           ) : (
             <>
               <div className="w-full flex flex-wrap items-center justify-end gap-2 mb-2">
-                {activeJobs.length > 0 && (
+                {allTotal > 0 && (
                   <SourceSelect
-                    value={shownSource}
+                    value={sources.includes(sourceFilter) ? sourceFilter : "all"}
                     sources={sources}
                     onChange={(value) => {
                       setSourceFilter(value);
@@ -294,7 +320,7 @@ const DownloadQueuePage: React.FC = () => {
                     }}
                   />
                 )}
-                {activeJobs.length > 0 && (
+                {allTotal > 0 && (
                   <PerPageSelect
                     value={queuePerPage}
                     onChange={(value) => {
@@ -310,7 +336,7 @@ const DownloadQueuePage: React.FC = () => {
                   title="Clear Download Queue?"
                   description="Are you sure you want to remove all items from the download queue? Items downloading now are stopped once the images already downloading finish. This action cannot be undone."
                   onConfirm={onClearQueue}
-                  disabled={jobs.length === 0}
+                  disabled={allTotal === 0}
                 >
                   Clear Queue
                 </ConfirmDestructiveDialogActionButton>
@@ -323,35 +349,35 @@ const DownloadQueuePage: React.FC = () => {
                       key={job.id}
                       progress={progress[job.id] ?? null}
                       processingTitle={job.media_item_title}
-                      waiting={index === 0 ? activeJobs.length - processingJobs.length : 0}
+                      waiting={index === 0 ? allTotal - processingJobs.length : 0}
                     />
                   ))}
                 </div>
               )}
 
-              {activeJobs.length === 0 ? (
+              {allTotal === 0 ? (
                 <p className="text-gray-500">
                   No download queue entries found. Add some items to the queue to get started.
                 </p>
               ) : (
                 <>
                   <ResponsiveGrid size="larger">
-                    {queuePageItems.items.map((job) => (
+                    {jobs.map((job) => (
                       <DownloadEntryCard
                         key={job.id}
                         mode="queue"
                         job={job}
-                        fetchQueueEntries={fetchQueueEntries}
-                        canMoveToTop={job.status === "pending" && job.id !== firstWaitingJob?.id}
+                        fetchQueueEntries={() => fetchQueue(true)}
+                        canMoveToTop={job.status === "pending" && job.id !== queue?.next_job_id}
                       />
                     ))}
                   </ResponsiveGrid>
                   <CustomPagination
                     currentPage={queuePage}
-                    totalPages={queuePageItems.totalPages}
+                    totalPages={queueTotalPages}
                     setCurrentPage={setQueuePage}
                     scrollToTop={true}
-                    filterItemsLength={shownJobs.length}
+                    filterItemsLength={queue?.total ?? 0}
                     itemsPerPage={queuePerPage}
                   />
                 </>
@@ -378,7 +404,7 @@ const DownloadQueuePage: React.FC = () => {
                   page.
                 </p>
                 <div className="flex items-center gap-2 ml-auto">
-                  {historyEntries.length > 0 && (
+                  {historyTotal > 0 && (
                     <PerPageSelect
                       value={historyPerPage}
                       onChange={(value) => {
@@ -394,19 +420,19 @@ const DownloadQueuePage: React.FC = () => {
                     title="Clear Failed Downloads?"
                     description="Are you sure you want to remove all failed downloads from this list? This action cannot be undone."
                     onConfirm={onClearHistory}
-                    disabled={historyEntries.length === 0}
+                    disabled={historyTotal === 0}
                   >
                     Clear Failed
                   </ConfirmDestructiveDialogActionButton>
                 </div>
               </div>
 
-              {historyEntries.length === 0 ? (
+              {historyTotal === 0 ? (
                 <p className="text-gray-500">No failed downloads.</p>
               ) : (
                 <>
                   <ResponsiveGrid size="larger">
-                    {historyPageItems.items.map((entry) => (
+                    {historyEntries.map((entry) => (
                       <DownloadEntryCard
                         key={entry.id}
                         mode="history"
@@ -418,10 +444,10 @@ const DownloadQueuePage: React.FC = () => {
                   </ResponsiveGrid>
                   <CustomPagination
                     currentPage={historyPage}
-                    totalPages={historyPageItems.totalPages}
+                    totalPages={historyTotalPages}
                     setCurrentPage={setHistoryPage}
                     scrollToTop={true}
-                    filterItemsLength={historyEntries.length}
+                    filterItemsLength={historyTotal}
                     itemsPerPage={historyPerPage}
                   />
                 </>

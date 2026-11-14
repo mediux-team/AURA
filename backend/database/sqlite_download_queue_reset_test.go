@@ -105,11 +105,11 @@ func TestMoveDownloadQueueJobToTop(t *testing.T) {
 
 func TestMoveDownloadQueueJobAheadOfOthers(t *testing.T) {
 	db := openTestMediaDB(t)
-	exec(t, db.conn, `INSERT INTO DownloadQueueJobs (id, tmdb_id, library_title, media_item_title, payload, status, created_at) VALUES
-		(1, '1', 'Movies', 'Auto', '{"source":"auto_download"}', 'pending', '2026-01-01 00:00:05'),
-		(2, '2', 'Movies', 'Upgrade', '{"source":"auto_upgrade"}', 'pending', '2026-01-01 00:00:06'),
-		(3, '3', 'Movies', 'First Window', '{"source":"download_window"}', 'pending', '2026-01-01 00:00:07'),
-		(4, '4', 'Movies', 'Second Window', '{"source":"download_window"}', 'pending', '2026-01-01 00:00:08')`)
+	exec(t, db.conn, `INSERT INTO DownloadQueueJobs (id, tmdb_id, library_title, media_item_title, payload, status, created_at, source) VALUES
+		(1, '1', 'Movies', 'Auto', '{"source":"auto_download"}', 'pending', '2026-01-01 00:00:05', 'auto_download'),
+		(2, '2', 'Movies', 'Upgrade', '{"source":"auto_upgrade"}', 'pending', '2026-01-01 00:00:06', 'auto_upgrade'),
+		(3, '3', 'Movies', 'First Window', '{"source":"download_window"}', 'pending', '2026-01-01 00:00:07', 'download_window'),
+		(4, '4', 'Movies', 'Second Window', '{"source":"download_window"}', 'pending', '2026-01-01 00:00:08', 'download_window')`)
 
 	for _, id := range []int64{3, 4} {
 		if moved, Err := db.MoveDownloadQueueJobAheadOfOthers(testContext(), id); Err.Message != "" || !moved {

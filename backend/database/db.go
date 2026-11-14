@@ -10,7 +10,7 @@ import (
 	"errors"
 )
 
-const LATEST_DB_VERSION = 18
+const LATEST_DB_VERSION = 19
 
 var Client DB
 
@@ -151,6 +151,12 @@ type DB interface {
 
 	// Get All Download Queue Jobs
 	GetAllDownloadQueueJobs(ctx context.Context) (jobs []DownloadQueueJob, Err logging.LogErrorInfo)
+
+	// Get one page of the Download Queue, with the jobs downloading and the count of each source
+	GetDownloadQueuePage(ctx context.Context, source string, limit, offset int) (page DownloadQueuePage, Err logging.LogErrorInfo)
+
+	// Get the IDs of the jobs in the Download Queue
+	GetDownloadQueueJobIDs(ctx context.Context) (ids []int64, Err logging.LogErrorInfo)
 
 	// Delete a single Download Queue Job by ID
 	DeleteDownloadQueueJob(ctx context.Context, jobID int64) (Err logging.LogErrorInfo)
@@ -607,6 +613,20 @@ func GetAllDownloadQueueJobs(ctx context.Context) (jobs []DownloadQueueJob, Err 
 		return []DownloadQueueJob{}, logging.Error_DBClientNotInitialized()
 	}
 	return Client.GetAllDownloadQueueJobs(ctx)
+}
+
+func GetDownloadQueuePage(ctx context.Context, source string, limit, offset int) (page DownloadQueuePage, Err logging.LogErrorInfo) {
+	if Client == nil {
+		return DownloadQueuePage{}, logging.Error_DBClientNotInitialized()
+	}
+	return Client.GetDownloadQueuePage(ctx, source, limit, offset)
+}
+
+func GetDownloadQueueJobIDs(ctx context.Context) (ids []int64, Err logging.LogErrorInfo) {
+	if Client == nil {
+		return []int64{}, logging.Error_DBClientNotInitialized()
+	}
+	return Client.GetDownloadQueueJobIDs(ctx)
 }
 
 func DeleteDownloadQueueJob(ctx context.Context, jobID int64) (Err logging.LogErrorInfo) {

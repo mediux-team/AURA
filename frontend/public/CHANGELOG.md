@@ -1,10 +1,11 @@
-## [0.9.121] - 2026-11-12
+## [0.9.121] - 2026-11-13
 
 ### Fixed
 
 - Fixed issue where the Jobs page showed the wrong next and last run times when the browser wasn't in the server's timezone.
 - Dates are now all shown the same way, in the server's timezone.
 - Fixed issue where a set showed as downloaded when all of its images failed, and Auto Download didn't try failed images again after the file, season or episode changed.
+- Fixed the Download Queue page loading slowly when a lot of items were in the queue, like after a Plex refresh.
 
 ---
 

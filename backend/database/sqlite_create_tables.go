@@ -371,7 +371,8 @@ CREATE TABLE DownloadQueueJobs (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     started_at DATETIME,
     finished_at DATETIME,
-    worker_id TEXT NOT NULL DEFAULT ''
+    worker_id TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX idx_downloadqueuejobs_status ON DownloadQueueJobs(status, created_at);
 CREATE INDEX idx_downloadqueuejobs_item ON DownloadQueueJobs(tmdb_id, library_title, edition);
