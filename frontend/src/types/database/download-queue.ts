@@ -99,5 +99,6 @@ export interface DownloadHistoryEntry {
   next_retry_at: string | null; // When it's retried automatically, null when it isn't
   created_at: string;
   rating_key?: string;
+  media_item_type?: "movie" | "show"; // From its library, when the library is known
   source?: string; // What added the download that failed, empty for failures from before it was saved
 }

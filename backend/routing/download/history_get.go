@@ -54,6 +54,9 @@ func GetDownloadHistory(w http.ResponseWriter, r *http.Request) {
 		if ratingKey, found := cache.LibraryStore.GetRatingKeyByTMDBID(entries[i].LibraryTitle, entries[i].TMDB_ID); found {
 			entries[i].RatingKey = ratingKey
 		}
+		if section, found := cache.LibraryStore.GetSectionByTitle(entries[i].LibraryTitle); found {
+			entries[i].MediaItemType = section.Type
+		}
 	}
 
 	response.Entries = entries

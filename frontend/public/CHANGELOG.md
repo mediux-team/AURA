@@ -1,5 +1,9 @@
 ## [0.9.121] - 2026-11-13
 
+### Added
+
+- Added links to the set page from the set ID, and to the media item page from failed downloads.
+
 ### Fixed
 
 - Fixed issue where the Jobs page showed the wrong next and last run times when the browser wasn't in the server's timezone.

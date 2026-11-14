@@ -3,6 +3,7 @@
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { downloadSource, sourceLabel } from "@/helper/format-download-source";
 import { formatImageTypeLabel } from "@/helper/format-image-type";
+import { setPageHref } from "@/helper/set-page-href";
 import { RemoveDownloadHistoryEntry } from "@/services/downloads/history-remove";
 import { RetryDownloadHistoryEntry } from "@/services/downloads/history-retry";
 import { MoveQueueItemToTop } from "@/services/downloads/queue-move";
@@ -83,12 +84,23 @@ const countSelectedImages = (posterSets: DBPosterSetDetail[]) =>
     );
   }, 0);
 
-// SetDetails is the set's name, then its ID and creator
-const SetDetails: React.FC<{ title: string; id: string; creator: string }> = ({ title, id, creator }) => (
+// SetDetails is the set's name, then its ID linking to its page, and its creator
+const SetDetails: React.FC<{ title: string; id: string; creator: string; href: string }> = ({
+  title,
+  id,
+  creator,
+  href,
+}) => (
   <div className="w-full">
     <span className="text-sm text-muted-foreground">Set: {title}</span>
     <div className="flex flex-row items-center justify-between gap-2 rounded-sm hover:bg-muted/50">
-      <span className="text-primary text-sm shrink-0">{id}</span>
+      {id ? (
+        <Link href={href} className="text-primary hover:underline text-sm shrink-0">
+          {id}
+        </Link>
+      ) : (
+        <span className="text-primary text-sm shrink-0">{id}</span>
+      )}
       {creator && (
         <div className="flex items-center gap-1">
           <CreatorAvatar username={creator} className="rounded-lg mr-1 w-4 h-4" iconClassName="w-4 h-4" />
@@ -344,6 +356,25 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
             >
               {title}
             </Link>
+          ) : !isQueue && ratingKey ? (
+            <Link
+              href={"/media-item/"}
+              className="text-primary hover:underline text-md"
+              onClick={() => {
+                // The media item page gets the full item with its rating key
+                setMediaItem({
+                  tmdb_id: props.entry.tmdb_id,
+                  library_title: props.entry.library_title,
+                  edition: props.entry.edition,
+                  rating_key: ratingKey,
+                  type: props.entry.media_item_type,
+                  title: props.entry.media_item_title,
+                  year: props.entry.media_item_year,
+                } as MediaItem);
+              }}
+            >
+              {title}
+            </Link>
           ) : (
             <span className="text-md">{title}</span>
           )}
@@ -381,7 +412,19 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
         {isQueue ? (
           <>
             {posterSets.map((set) => (
-              <SetDetails key={set.id} title={set.title} id={set.id} creator={set.user_created} />
+              <SetDetails
+                key={set.id}
+                title={set.title}
+                id={set.id}
+                creator={set.user_created}
+                href={setPageHref({
+                  id: set.id,
+                  type: set.type,
+                  libraryTitle,
+                  tmdbID: mediaItem?.tmdb_id,
+                  edition,
+                })}
+              />
             ))}
             {collectionImages && !collectionOnly && (
               <span className="w-full text-sm text-muted-foreground">
@@ -391,7 +434,19 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
           </>
         ) : (
           props.entry.set_id && (
-            <SetDetails title={props.entry.set_title} id={props.entry.set_id} creator={props.entry.set_creator} />
+            <SetDetails
+              title={props.entry.set_title}
+              id={props.entry.set_id}
+              creator={props.entry.set_creator}
+              href={setPageHref({
+                id: props.entry.set_id,
+                // A movie's set can be a movie or collection set, the backend finds which
+                type: props.entry.media_item_type === "show" ? "show" : "",
+                libraryTitle,
+                tmdbID: props.entry.tmdb_id,
+                edition,
+              })}
+            />
           )
         )}
 

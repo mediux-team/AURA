@@ -31,7 +31,8 @@ type DownloadHistoryEntry struct {
 	NextRetryAt     *time.Time                   `json:"next_retry_at"` // When it's retried automatically, nil when it isn't
 	CreatedAt       time.Time                    `json:"created_at"`
 	RatingKey       string                       `json:"rating_key,omitempty"`
-	Source          string                       `json:"source"` // What added the download that failed, empty for failures from before it was saved
+	MediaItemType   string                       `json:"media_item_type,omitempty"` // movie or show, from its library
+	Source          string                       `json:"source"`                    // What added the download that failed, empty for failures from before it was saved
 }
 
 // DownloadRetryDelays is how long a failed download waits before each automatic retry, it's retried this many times
