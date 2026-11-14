@@ -12,6 +12,10 @@
 - Fixed the Download Queue page loading slowly when a lot of items were in the queue, like after a Plex refresh.
 - Fixed the set page showing the last set opened instead of the one in the link, and not loading the set's latest images.
 
+### Updated
+
+- Updated the logos on the Media Item Ratings component.
+
 ---
 
 ## [0.9.120] - 2026-11-11

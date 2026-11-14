@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 
-import { AssetImage } from "@/components/shared/asset-image";
-
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 
 import type { Guid } from "@/types/media-and-posters/media-item-and-library";
@@ -17,19 +15,19 @@ const providerLogoMap: {
   [key: string]: { logoUrl: string; urlPrefix: string };
 } = {
   imdb: {
-    logoUrl: "/imdb-icon.png",
+    logoUrl: "/imdb-logo.svg",
     urlPrefix: "https://www.imdb.com/title/",
   },
   tmdb: {
-    logoUrl: "/tmdb-icon.svg",
+    logoUrl: "/tmdb-logo.svg",
     urlPrefix: "https://www.themoviedb.org/movie/",
   },
   tvdb: {
-    logoUrl: "/tvdb-icon.svg",
+    logoUrl: "/tvdb-logo.svg",
     urlPrefix: "https://thetvdb.com/dereferrer/",
   },
   rottentomatoes: {
-    logoUrl: "/rottentomatoes-icon.png",
+    logoUrl: "/rottentomatoes-logo.png",
     urlPrefix: "https://www.rottentomatoes.com/",
   },
   community: {
@@ -37,21 +35,66 @@ const providerLogoMap: {
     urlPrefix: "",
   },
   user: {
-    logoUrl: "/plex-icon.png",
+    logoUrl: "/plex-logo.svg",
     urlPrefix: "",
   },
 };
 
 // The user rating comes from the media server, so show that media server's logo
 const userRatingLogoMap: { [mediaServerType: string]: string } = {
-  Plex: "/plex-icon.png",
-  Silo: "/silo-icon.png",
+  Plex: "/plex-logo.svg",
+  Silo: "/silo-logo.svg",
 };
 
 type MediaItemRatingsProps = {
   guids: Guid[];
   mediaItemType: string;
   title: string;
+};
+
+const RATING = "inline-flex h-8 items-center gap-2";
+
+// How wide each logo's drawing is for its height, the empty space around it in the file is cut off
+const LOGO_RATIOS: { [logoUrl: string]: number } = {
+  "/imdb-logo.svg": 2.47,
+  "/tmdb-logo.svg": 1.39,
+  "/tvdb-logo.svg": 1.84,
+  "/rottentomatoes-logo.png": 3.45,
+  "/plex-logo.svg": 0.58,
+  "/silo-logo.svg": 1,
+  "/emby-logo.svg": 1,
+  "/jellyfin-logo.svg": 1,
+  "/mediux_logo.svg": 2.31,
+};
+
+// Every logo covers about the same area, so wide and square logos look the same size
+const LOGO_AREA = 480;
+
+// RatingLogo is a logo sized to look like the others
+function RatingLogo({ src, alt }: { src: string; alt: string }) {
+  const ratio = LOGO_RATIOS[src] ?? 1;
+  const height = Math.min(22, Math.max(13, Math.sqrt(LOGO_AREA / ratio)));
+  const width = height * ratio;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      width={Math.round(width)}
+      height={Math.round(height)}
+      className="shrink-0 select-none"
+      style={{ width, height, objectFit: "cover" }}
+      draggable={false}
+    />
+  );
+}
+
+// The names of the rating providers, for the logos
+const PROVIDER_NAMES: { [provider: string]: string } = {
+  imdb: "IMDb",
+  tmdb: "TMDB",
+  tvdb: "TVDB",
+  rottentomatoes: "Rotten Tomatoes",
+  user: "Your rating",
 };
 
 export function MediaItemRatings({ guids, mediaItemType, title }: MediaItemRatingsProps) {
@@ -122,9 +165,9 @@ export function MediaItemRatings({ guids, mediaItemType, title }: MediaItemRatin
   const tmdbID = guids?.find((g) => g.provider === "tmdb")?.id;
 
   return (
-    <div className="flex flex-wrap lg:flex-nowrap justify-center lg:justify-start items-center gap-4 tracking-wide">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
       {Object.entries(guidMap).map(([provider, info]) => (
-        <div key={provider} className="flex items-center gap-2">
+        <div key={provider} className={RATING}>
           {provider === "community" ? (
             <>
               {/* Display a star icon with the rating */}
@@ -133,47 +176,29 @@ export function MediaItemRatings({ guids, mediaItemType, title }: MediaItemRatin
                   <path d="M3.612 15.443c-.396.198-.86-.106-.746-.592l.83-4.73L.173 6.765c-.329-.32-.158-.888.283-.95l4.898-.696 2.189-4.327c.197-.39.73-.39.927 0l2.189 4.327 4.898.696c.441.062.612.63.282.95l-3.522 3.356.83 4.73c.114.486-.35.79-.746.592L8 13.187l-4.389 2.256z" />
                 </svg>
               </span>
-              {info.rating}
+              <span className="text-sm font-semibold">{info.rating}</span>
             </>
           ) : provider !== "user" ? (
             <>
-              <a href={info.linkUrl!} target="_blank" rel="noopener noreferrer">
-                <AssetImage
-                  image={info.logoUrl}
-                  imageType="url"
-                  aspect="logo"
-                  className="relative mt-2 w-[40px] h-[30px]"
-                  imageClassName="object-contain"
-                />
+              <a href={info.linkUrl!} target="_blank" rel="noopener noreferrer" className="inline-flex">
+                <RatingLogo src={info.logoUrl} alt={PROVIDER_NAMES[provider] ?? provider} />
               </a>
               {/* Only display rating if it exists */}
-              {info.rating && <span className="text-sm">{info.rating}</span>}
+              {info.rating && <span className="text-sm font-semibold">{info.rating}</span>}
             </>
           ) : (
             <>
-              <AssetImage
-                image={info.logoUrl}
-                imageType="url"
-                aspect="logo"
-                className="relative mt-2 w-[40px] h-[30px]"
-                imageClassName="object-contain"
-              />
+              <RatingLogo src={info.logoUrl} alt={PROVIDER_NAMES[provider] ?? provider} />
               {/* Only display rating if it exists */}
-              {info.rating && <span className="text-sm">{info.rating}</span>}
+              {info.rating && <span className="text-sm font-semibold">{info.rating}</span>}
             </>
           )}
         </div>
       ))}
 
       {tmdbID && mediuxURL && (
-        <a href={mediuxURL} target="_blank" rel="noopener noreferrer" className="border-none">
-          <AssetImage
-            image={"/mediux_logo.svg"}
-            imageType="url"
-            aspect="logo"
-            className="relative sm:mt-5 w-[50px] h-[45px]"
-            imageClassName="object-contain border-none"
-          />
+        <a href={mediuxURL} target="_blank" rel="noopener noreferrer" className={RATING}>
+          <RatingLogo src="/mediux_logo.svg" alt="MediUX" />
         </a>
       )}
     </div>
