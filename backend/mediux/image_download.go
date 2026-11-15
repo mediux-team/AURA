@@ -23,12 +23,14 @@ func GetImage(ctx context.Context, assetID string, formatDate string, imageQuali
 	imageType = ""
 	Err = logging.LogErrorInfo{}
 
-	// Determine the folder path based on qualityParam
+	// Each quality has its own cache folder, so a thumb is never served for a bigger image
 	var folderPath string
 	switch imageQuality {
 	case ImageQualityOriginal:
 		folderPath = FullTempImageFolder
-	case ImageQualityOptimized, ImageQualityThumb:
+	case ImageQualityOptimized:
+		folderPath = OptimizedTempImageFolder
+	case ImageQualityThumb:
 		folderPath = ThumbsTempImageFolder
 	}
 

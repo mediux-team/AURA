@@ -53,7 +53,7 @@ func Get(ctx context.Context, days int) (stats Statistics, Err logging.LogErrorI
 	stats.Collections.CollectionImages = stats.Downloads.AllTime.CollectionImages
 
 	// The MediUX images cached on disk
-	stats.Data.ImageCacheBytes, stats.Data.ImageCacheFiles = folderSize(mediux.FullTempImageFolder, mediux.ThumbsTempImageFolder)
+	stats.Data.ImageCacheBytes, stats.Data.ImageCacheFiles = folderSize(mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder)
 
 	// Today's numbers, then the daily numbers of the range
 	RecordSnapshot(ctx, stats.Library.Totals, stats.SetsApplied)

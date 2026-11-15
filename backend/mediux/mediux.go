@@ -17,10 +17,12 @@ const (
 )
 
 var ThumbsTempImageFolder string
+var OptimizedTempImageFolder string
 var FullTempImageFolder string
 
 func init() {
 	ThumbsTempImageFolder = path.Join(config.ConfigPath, "temp-images", "mediux", "thumbs")
+	OptimizedTempImageFolder = path.Join(config.ConfigPath, "temp-images", "mediux", "optimized")
 	FullTempImageFolder = path.Join(config.ConfigPath, "temp-images", "mediux", "full")
 }
 
