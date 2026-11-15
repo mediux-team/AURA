@@ -3,6 +3,7 @@
 import type { CollectionItem } from "@/app/collections/page";
 import { formatDownloadProgressShortText, formatDownloadProgressText } from "@/helper/format-download-progress";
 import { formatDownloadSize } from "@/helper/format-download-size";
+import { makePlural } from "@/helper/make_plural";
 import { upsertSavedSets } from "@/helper/media-item-update-saved-sets";
 import { AddNewItemToDB } from "@/services/database/add";
 import type { DownloadResult } from "@/services/database/add";
@@ -25,7 +26,7 @@ import {
 } from "lucide-react";
 import { z } from "zod";
 
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import React from "react";
 import type { ControllerRenderProps } from "react-hook-form";
 import { useForm, useWatch } from "react-hook-form";
@@ -253,6 +254,8 @@ export interface DownloadModalProps {
   collectionImages?: { collection: CollectionItem; images: CollectionItemImageFile[] };
   // What opens the download window, the download icon when it isn't set
   trigger?: React.ReactNode;
+  // A box set's window opens with the items already saved from the creator hidden
+  hideSavedDefault?: boolean;
 }
 
 // The key of the collection images in the download progress
@@ -397,15 +400,34 @@ function SettingSwitch({
 
 const DownloadModal: React.FC<DownloadModalProps> = ({
   baseSetInfo,
-  formItems,
+  formItems: allFormItems,
   autoDownloadDefault = true, // Default to true if not provided
   onDownloadComplete,
   sharedLibraryTitles = [],
   collectionImages,
   trigger,
+  hideSavedDefault = false,
 }) => {
   const router = useRouter();
   const [isMounted, setIsMounted] = useState(false);
+
+  // A box set can hide the items already saved from the creator, so only what's about to download shows.
+  // The saved items are kept from when the window opened, so they don't vanish as they download.
+  const canHideSaved = baseSetInfo.type === "boxset";
+  const [hideSaved, setHideSaved] = useState(false);
+  const [savedAtOpen, setSavedAtOpen] = useState<Set<string>>(new Set());
+  const savedFromCreator = (item: FormItemDisplay) =>
+    !!item.MediaItem.db_saved_sets?.some(
+      (set) => set.id === item.Set.id || set.user_created?.toLowerCase() === baseSetInfo.user_created?.toLowerCase()
+    );
+  // The items shown and downloaded
+  const formItems = useMemo(
+    () =>
+      canHideSaved && hideSaved
+        ? allFormItems.filter((item) => !savedAtOpen.has(getItemFormKey(item.MediaItem)))
+        : allFormItems,
+    [allFormItems, canHideSaved, hideSaved, savedAtOpen]
+  );
 
   // True when formItems spans more than one library (e.g. the same title also downloading
   // to another library), so each item's card can be labeled with which library it belongs to.
@@ -553,7 +575,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
 
   // The selections the window opens with, from the download defaults
   const defaultFormValues = (): z.infer<typeof formSchema> => ({
-    selectedOptionsByItem: formItems.reduce(
+    selectedOptionsByItem: allFormItems.reduce(
       (acc, item) => {
         acc[getItemFormKey(item.MediaItem)] = {
           types: [
@@ -607,12 +629,12 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   }, [watchSelectedOptions]);
 
   // The window's items, which stay the same when a download marks an item saved
-  const formItemsKey = formItems
+  const formItemsKey = allFormItems
     .map((item) => `${getItemFormKey(item.MediaItem)}:${item.Set.type}:${item.Set.id}`)
     .join("|");
 
   useEffect(() => {
-    const dups = findDuplicateMediaItems(formItems);
+    const dups = findDuplicateMediaItems(allFormItems);
     setDuplicates(
       Object.fromEntries(
         Object.entries(dups)
@@ -1254,12 +1276,14 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                   )}
                 </div>
                 <div className={cn("flex min-w-0 flex-1 flex-col", isDisabled && "opacity-50")}>
-                  <span
-                    className="line-clamp-2 font-semibold leading-snug [overflow-wrap:anywhere]"
-                    onDoubleClick={() => setMediaItem(item.MediaItem)}
+                  {/* The title opens the item's page */}
+                  <Link
+                    href="/media-item/"
+                    className="line-clamp-2 w-fit font-semibold leading-snug [overflow-wrap:anywhere] hover:text-[var(--primary-dynamic)] hover:underline"
+                    onClick={() => setMediaItem(item.MediaItem)}
                   >
                     {item.MediaItem.title}
-                  </span>
+                  </Link>
                   <span className="truncate text-[13px] text-muted-foreground">
                     {[/\(\d{4}\)$/.test(item.MediaItem.title) ? "" : item.MediaItem.year, item.MediaItem.library_title]
                       .filter(Boolean)
@@ -1761,6 +1785,8 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           // The selections only reset when the window opens, so a download in progress keeps them
           form.reset(defaultFormValues());
           setAutoAddNewCollectionItems(defaultAutoAddNewCollectionItems);
+          setHideSaved(hideSavedDefault);
+          setSavedAtOpen(new Set(allFormItems.filter(savedFromCreator).map((item) => getItemFormKey(item.MediaItem))));
         } else {
           handleClose();
         }
@@ -1806,9 +1832,26 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
             </DialogDescription>
           </DialogHeader>
 
-          {formItems.length > 0 ? (
+          {allFormItems.length > 0 ? (
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3">
+                {/* Hide the items already saved from the creator */}
+                {canHideSaved && savedAtOpen.size > 0 && (
+                  <div className={cn(panelClass, "border-border bg-secondary/30 py-3")}>
+                    <SettingSwitch
+                      label="Hide Already Saved"
+                      description={`Hide the ${savedAtOpen.size} ${makePlural(savedAtOpen.size, "item")} already saved from ${baseSetInfo.user_created}'s sets. Hidden items aren't downloaded.`}
+                      checked={hideSaved}
+                      disabled={isMounted}
+                      onCheckedChange={setHideSaved}
+                    />
+                  </div>
+                )}
+                {formItems.length === 0 && (
+                  <p className="py-2 text-center text-sm text-muted-foreground">
+                    Everything in this box set is already saved from {baseSetInfo.user_created}.
+                  </p>
+                )}
                 {/* The collection's own poster and backdrop */}
                 {collectionImages &&
                   collectionImageTypes.length > 0 &&

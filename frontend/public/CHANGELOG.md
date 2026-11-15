@@ -3,6 +3,8 @@
 ### Added
 
 - Added Upgrade Available, Missing Image Types and Updated Since Downloaded filters to a Creator's page.
+- Added a Hide Already Saved option to the Download Modal for Box Sets, so only the items not already saved from the Creator are shown and downloaded.
+- Added a link to the Media Item page from the item titles in the Download Modal.
 
 ### Fixed
 
