@@ -12,10 +12,10 @@ import { GetMediaItemDetails } from "@/services/mediaserver/get-media-item-detai
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Check,
-  CircleAlert,
   Database,
   DatabaseZap,
   Download,
+  Info,
   Loader,
   OctagonMinus,
   RefreshCcw,
@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { z } from "zod";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import React from "react";
 import type { ControllerRenderProps } from "react-hook-form";
 import { useForm, useWatch } from "react-hook-form";
@@ -34,13 +34,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { AssetImage } from "@/components/shared/asset-image";
-import DownloadModalPopover from "@/components/shared/download-modal-popover";
 import { DownloadProgressBar } from "@/components/shared/download-progress-bar";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogClose,
@@ -53,8 +51,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Form, FormField } from "@/components/ui/form";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
 import { Lead } from "@/components/ui/typography";
 
 import { cn } from "@/lib/cn";
@@ -89,7 +88,7 @@ interface AssetTypeFormValues {
   source?: SourceType;
 }
 
-type TaskStatus = "pending" | "in-progress" | "completed" | "failed" | "skipped";
+export type TaskStatus = "pending" | "in-progress" | "completed" | "failed" | "skipped";
 
 type AddToDBTaskPayload = {
   kind: "addToDB";
@@ -252,6 +251,8 @@ export interface DownloadModalProps {
   sharedLibraryTitles?: string[];
   // A collection set's own poster and backdrop, and the media server collection they apply to
   collectionImages?: { collection: CollectionItem; images: CollectionItemImageFile[] };
+  // What opens the download window, the download icon when it isn't set
+  trigger?: React.ReactNode;
 }
 
 // The key of the collection images in the download progress
@@ -298,6 +299,102 @@ const findDuplicateMediaItems = (items: FormItemDisplay[]): DuplicateMap => {
   }, {});
 };
 
+// The look of the window's panels, labels and chips
+const panelClass = "flex flex-col gap-4 rounded-xl border p-4 transition-colors";
+export const sectionLabelClass = "text-xs font-medium tracking-wider text-muted-foreground uppercase";
+const statusChipClass =
+  "inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap cursor-pointer";
+export const typeChipClass = (checked: boolean, disabled: boolean) =>
+  cn(
+    "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors",
+    checked
+      ? "border-[var(--primary-dynamic)] bg-[var(--primary-dynamic)]/15 text-foreground"
+      : "border-border text-muted-foreground hover:text-foreground",
+    disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"
+  );
+
+// TypeChipIcon shows how a type's download went, or a check when it's selected
+export function TypeChipIcon({ status, checked }: { status?: TaskStatus; checked: boolean }) {
+  if (status === "completed") return <Check className="h-3.5 w-3.5 text-green-400" strokeWidth={3} />;
+  if (status === "failed") return <X className="h-3.5 w-3.5 text-red-400" strokeWidth={3} />;
+  if (status === "in-progress") return <Loader className="h-3.5 w-3.5 animate-spin" />;
+  if (status === "skipped") return <Check className="h-3.5 w-3.5 text-amber-300" strokeWidth={3} />;
+  if (checked) return <Check className="h-3.5 w-3.5 text-[var(--primary-dynamic)]" strokeWidth={3} />;
+  return null;
+}
+
+// HelpIcon opens its help on a click or tap
+function HelpIcon({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <PopoverHelp
+      ariaLabel={`About ${label}`}
+      className="w-64 text-xs leading-snug"
+      trigger={
+        <button
+          type="button"
+          aria-label={`About ${label}`}
+          className="rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+        >
+          <Info className="h-3.5 w-3.5" />
+        </button>
+      }
+    >
+      {children}
+    </PopoverHelp>
+  );
+}
+
+// SettingSwitch is a setting with a switch. When compact its description opens from a help icon.
+function SettingSwitch({
+  label,
+  description,
+  compact = false,
+  checked,
+  disabled = false,
+  onCheckedChange,
+}: {
+  label: string;
+  description: string;
+  compact?: boolean;
+  checked: boolean;
+  disabled?: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  const id = useId();
+
+  if (compact) {
+    return (
+      <div className="flex items-center justify-between gap-4">
+        <span className="flex items-center gap-1">
+          <label
+            htmlFor={id}
+            className={cn("text-sm font-medium", disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer")}
+          >
+            {label}
+          </label>
+          <HelpIcon label={label}>{description}</HelpIcon>
+        </span>
+        <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
+      </div>
+    );
+  }
+
+  return (
+    <label
+      className={cn(
+        "flex items-center justify-between gap-4",
+        disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
+      )}
+    >
+      <span className="flex flex-col">
+        <span className="text-sm font-medium">{label}</span>
+        <span className="text-xs text-muted-foreground">{description}</span>
+      </span>
+      <Switch checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
+    </label>
+  );
+}
+
 const DownloadModal: React.FC<DownloadModalProps> = ({
   baseSetInfo,
   formItems,
@@ -305,6 +402,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   onDownloadComplete,
   sharedLibraryTitles = [],
   collectionImages,
+  trigger,
 }) => {
   const router = useRouter();
   const [isMounted, setIsMounted] = useState(false);
@@ -312,6 +410,9 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   // True when formItems spans more than one library (e.g. the same title also downloading
   // to another library), so each item's card can be labeled with which library it belongs to.
   const showLibraryNames = new Set(formItems.map((item) => item.MediaItem.library_title)).size > 1;
+
+  // With more than one item the settings show their descriptions from a help icon
+  const compact = formItems.length > 1;
 
   // Download Progress
   const [progress, setProgress] = useState<DownloadProgress>({
@@ -450,26 +551,29 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     return supportedTypes.filter((type) => !existingTypes.has(type));
   };
 
+  // The selections the window opens with, from the download defaults
+  const defaultFormValues = (): z.infer<typeof formSchema> => ({
+    selectedOptionsByItem: formItems.reduce(
+      (acc, item) => {
+        acc[getItemFormKey(item.MediaItem)] = {
+          types: computeAssetTypes(item).filter((type) => downloadDefaults.includes(type)),
+          autodownload: autoDownloadDefault,
+          autoupgrade: defaultAutoUpgrade,
+          addToDBOnly: defaultAddToDBOnly,
+          source: item.Set.type === "movie" || item.Set.type === "collection" ? item.Set.type : undefined,
+        };
+        return acc;
+      },
+      {} as z.infer<typeof formSchema>["selectedOptionsByItem"]
+    ),
+    collectionTypes: defaultCollectionTypes,
+  });
+
   // Define Form
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     mode: "onChange",
-    defaultValues: {
-      selectedOptionsByItem: formItems.reduce(
-        (acc, item) => {
-          acc[getItemFormKey(item.MediaItem)] = {
-            types: computeAssetTypes(item).filter((type) => downloadDefaults.includes(type)),
-            autodownload: autoDownloadDefault,
-            autoupgrade: defaultAutoUpgrade,
-            addToDBOnly: defaultAddToDBOnly,
-            source: item.Set.type === "movie" || item.Set.type === "collection" ? item.Set.type : undefined,
-          };
-          return acc;
-        },
-        {} as z.infer<typeof formSchema>["selectedOptionsByItem"]
-      ),
-      collectionTypes: defaultCollectionTypes,
-    },
+    defaultValues: defaultFormValues(),
   });
 
   const watchSelectedOptions = useWatch({
@@ -480,36 +584,6 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     control: form.control,
     name: "collectionTypes",
   });
-
-  // Reset form on mount
-  useEffect(() => {
-    form.reset({
-      selectedOptionsByItem: formItems.reduce(
-        (acc, item) => {
-          acc[getItemFormKey(item.MediaItem)] = {
-            types: computeAssetTypes(item).filter((type) => downloadDefaults.includes(type)),
-            autodownload: autoDownloadDefault,
-            autoupgrade: defaultAutoUpgrade,
-            addToDBOnly: defaultAddToDBOnly,
-            source: item.Set.type === "movie" || item.Set.type === "collection" ? item.Set.type : undefined,
-          };
-          return acc;
-        },
-        {} as z.infer<typeof formSchema>["selectedOptionsByItem"]
-      ),
-      collectionTypes: defaultCollectionTypes,
-    });
-    // defaultCollectionTypes comes from collectionImages and downloadDefaults
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    formItems,
-    form,
-    autoDownloadDefault,
-    downloadDefaults,
-    defaultAddToDBOnly,
-    defaultAutoUpgrade,
-    collectionImages,
-  ]);
 
   useEffect(() => {
     // If all the form items are set to "Add to Database Only", change button text
@@ -525,6 +599,11 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       }));
     }
   }, [watchSelectedOptions]);
+
+  // The window's items, which stay the same when a download marks an item saved
+  const formItemsKey = formItems
+    .map((item) => `${getItemFormKey(item.MediaItem)}:${item.Set.type}:${item.Set.id}`)
+    .join("|");
 
   useEffect(() => {
     const dups = findDuplicateMediaItems(formItems);
@@ -560,7 +639,9 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           });
         }
       });
-  }, [formItems, form]);
+    // formItems is rebuilt when an item is saved, formItemsKey only changes when the items do
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formItemsKey, form]);
 
   useEffect(() => {
     const calculateSizes = () => {
@@ -949,10 +1030,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
 
     // Check download status from task state
     const status = getAssetStatus(getItemFormKey(item.MediaItem), assetType);
-    const isDownloaded = status === "completed";
-    const isFailed = status === "failed";
     const isLoading = status === "in-progress";
-    const isSkipped = status === "skipped";
 
     // Check if *this assetType* is already downloaded in another set (using DBSavedSets)
     const downloadedSetForType = item.MediaItem?.db_saved_sets?.find(
@@ -981,78 +1059,54 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       }
     })();
 
+    const label = `${DOWNLOAD_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === assetType)?.label}${numberOfAssetType > 1 ? "s" : ""}`;
+
     return (
-      <FormItem key={`${field.name}-${assetType}`} className="flex flex-row items-start space-x-2">
-        <FormControl className="mt-1">
-          <Checkbox
-            checked={isChecked}
-            disabled={isDisabled}
-            onCheckedChange={(checked) => {
-              const newTypes = checked ? [...types, assetType] : types.filter((type: string) => type !== assetType);
+      <button
+        key={`${field.name}-${assetType}`}
+        type="button"
+        aria-pressed={isChecked}
+        disabled={isDisabled}
+        className={cn(typeChipClass(isChecked, isDisabled), isLoading && "animate-pulse")}
+        onClick={() => {
+          const checked = !isChecked;
+          const newTypes = checked ? [...types, assetType] : types.filter((type: string) => type !== assetType);
 
-              // Update duplicates tracking
-              if (checked && isDuplicate) {
-                setDuplicates((prev) => ({
-                  ...prev,
-                  [getItemFormKey(item.MediaItem)]: {
-                    ...prev[getItemFormKey(item.MediaItem)],
-                    selectedType: item.Set.type as "movie" | "collection",
-                  },
-                }));
-              } else if (!checked && isDuplicate) {
-                setDuplicates((prev) => ({
-                  ...prev,
-                  [getItemFormKey(item.MediaItem)]: {
-                    ...prev[getItemFormKey(item.MediaItem)],
-                    selectedType: "",
-                  },
-                }));
-              }
+          // Update duplicates tracking
+          if (checked && isDuplicate) {
+            setDuplicates((prev) => ({
+              ...prev,
+              [getItemFormKey(item.MediaItem)]: {
+                ...prev[getItemFormKey(item.MediaItem)],
+                selectedType: item.Set.type as "movie" | "collection",
+              },
+            }));
+          } else if (!checked && isDuplicate) {
+            setDuplicates((prev) => ({
+              ...prev,
+              [getItemFormKey(item.MediaItem)]: {
+                ...prev[getItemFormKey(item.MediaItem)],
+                selectedType: "",
+              },
+            }));
+          }
 
-              field.onChange({
-                ...(field.value ?? {}),
-                types: newTypes,
-                autodownload: newTypes.length === 0 ? false : field.value?.autodownload,
-                addToDBOnly: newTypes.length === 0 ? false : field.value?.addToDBOnly,
-                source: item.Set.type === "movie" || item.Set.type === "collection" ? item.Set.type : undefined,
-              });
-            }}
-            className="h-5 w-5 sm:h-4 sm:w-4 cursor-pointer"
-          />
-        </FormControl>
-        <FormLabel className={cn("text-md font-normal cursor-pointer", isLoading ? "animate-pulse text-primary" : "")}>
-          {DOWNLOAD_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === assetType)?.label}
-          {numberOfAssetType > 1 && `s`}
-          {numberOfAssetType > 1 && <span className="text-xs text-muted-foreground">({numberOfAssetType})</span>}
-        </FormLabel>
-        {isDownloaded ? (
-          <Check className="h-4 w-4 text-green-500 mt-1" strokeWidth={3} />
-        ) : isFailed ? (
-          <X className="h-4 w-4 text-destructive mt-1" strokeWidth={3} />
-        ) : isLoading ? (
-          <Loader className="h-4 w-4 mt-1 animate-spin" />
-        ) : isSkipped ? (
-          <Check className="h-4 w-4 text-yellow-500 mt-1" strokeWidth={3} />
-        ) : isDownloadedInAnotherSet ? (
-          <PopoverHelp
-            ariaLabel="Type already downloaded in another set"
-            side="bottom"
-            className="max-w-xs"
-            trigger={<TriangleAlert className="h-4 w-4 mt-1 text-yellow-500 cursor-help" />}
-          >
-            <div className="flex items-center">
-              <CircleAlert className="h-5 w-5 text-yellow-500 mr-2" />
-              <span className="text-xs">
-                {DOWNLOAD_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === assetType)?.label}{" "}
-                {DOWNLOAD_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === assetType)?.label?.endsWith("s")
-                  ? "have"
-                  : "has"}{" "}
-                already been downloaded in set {downloadedSetForType?.id} by user {downloadedSetForType?.user_created}.
-              </span>
-            </div>
-          </PopoverHelp>
-        ) : null}
-      </FormItem>
+          field.onChange({
+            ...(field.value ?? {}),
+            types: newTypes,
+            autodownload: newTypes.length === 0 ? false : field.value?.autodownload,
+            addToDBOnly: newTypes.length === 0 ? false : field.value?.addToDBOnly,
+            source: item.Set.type === "movie" || item.Set.type === "collection" ? item.Set.type : undefined,
+          });
+        }}
+      >
+        <TypeChipIcon status={status} checked={isChecked} />
+        {label}
+        {numberOfAssetType > 1 && (
+          <span className="text-xs text-muted-foreground tabular-nums">{numberOfAssetType}</span>
+        )}
+        {isDownloadedInAnotherSet && !status && <TriangleAlert className="h-3.5 w-3.5 text-amber-300" />}
+      </button>
     );
   };
 
@@ -1071,53 +1125,50 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         control={form.control}
         name="collectionTypes"
         render={({ field }) => (
-          <div
-            className={cn("rounded-md border p-4 rounded-lg mb-4", {
-              "border-green-500": tasks.length > 0 && tasks.every((t) => t.status === "completed"),
-              "border-destructive": tasks.some((t) => t.status === "failed"),
-            })}
+          <section
+            className={cn(
+              panelClass,
+              tasks.some((t) => t.status === "failed")
+                ? "border-red-500/40 bg-red-500/5"
+                : tasks.length > 0 && tasks.every((t) => t.status === "completed")
+                  ? "border-green-500/40 bg-green-500/5"
+                  : "border-border bg-secondary/30"
+            )}
           >
-            <FormLabel className="text-md font-normal mb-4">Collection: {collection.title}</FormLabel>
-            <div className="flex flex-wrap gap-4">
-              {collectionImageTypes.map((type) => {
-                const status = statusOf(type);
-                return (
-                  <FormItem key={type} className="flex flex-row items-start space-x-2">
-                    <FormControl className="mt-1">
-                      <Checkbox
-                        checked={field.value?.includes(type) ?? false}
-                        onCheckedChange={(checked) =>
-                          field.onChange(
-                            checked ? [...(field.value ?? []), type] : (field.value ?? []).filter((t) => t !== type)
-                          )
-                        }
-                        className="h-5 w-5 sm:h-4 sm:w-4 cursor-pointer"
-                      />
-                    </FormControl>
-                    <FormLabel
-                      className={cn(
-                        "text-md font-normal cursor-pointer",
-                        status === "in-progress" ? "animate-pulse text-primary" : ""
-                      )}
-                    >
-                      {DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === type)?.label}
-                    </FormLabel>
-                    {status === "completed" ? (
-                      <Check className="h-4 w-4 text-green-500 mt-1" strokeWidth={3} />
-                    ) : status === "failed" ? (
-                      <X className="h-4 w-4 text-destructive mt-1" strokeWidth={3} />
-                    ) : status === "in-progress" ? (
-                      <Loader className="h-4 w-4 mt-1 animate-spin" />
-                    ) : null}
-                  </FormItem>
-                );
-              })}
+            <div className="flex flex-col">
+              <span className="font-semibold [overflow-wrap:anywhere]">{collection.title}</span>
+              <span className="text-[13px] text-muted-foreground">Collection</span>
             </div>
-            <p className="text-xs text-muted-foreground mt-2">
+            <div className="flex flex-col gap-2">
+              <span className={sectionLabelClass}>Collection images</span>
+              <div className="flex flex-wrap gap-2">
+                {collectionImageTypes.map((type) => {
+                  const status = statusOf(type);
+                  const checked = field.value?.includes(type) ?? false;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      aria-pressed={checked}
+                      className={cn(typeChipClass(checked, false), status === "in-progress" && "animate-pulse")}
+                      onClick={() =>
+                        field.onChange(
+                          !checked ? [...(field.value ?? []), type] : (field.value ?? []).filter((t) => t !== type)
+                        )
+                      }
+                    >
+                      <TypeChipIcon status={status} checked={checked} />
+                      {DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === type)?.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
               Applied to the collection on your media server when the Download Queue gets to them. Collection images
               aren't saved, so Auto Download doesn't update them.
             </p>
-          </div>
+          </section>
         )}
       />
     );
@@ -1129,6 +1180,17 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     const possibleFutureAssetTypes = getPossibleFutureAssetTypes(item);
     // Calculate disabled state
     const isDisabled = Boolean(isDuplicate && isDuplicate.selectedType && isDuplicate.selectedType !== item.Set.type);
+
+    // The types another saved set downloads, by set
+    const downloadedElsewhere: { set: NonNullable<MediaItem["db_saved_sets"]>[number]; labels: string[] }[] = [];
+    for (const assetType of [...existingAssetTypes, ...possibleFutureAssetTypes]) {
+      const set = item.MediaItem?.db_saved_sets?.find((s) => s.id !== item.Set.id && s.selected_types?.[assetType]);
+      if (!set) continue;
+      const label = DOWNLOAD_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === assetType)?.label ?? assetType;
+      const group = downloadedElsewhere.find((g) => g.set.id === set.id);
+      if (group) group.labels.push(label);
+      else downloadedElsewhere.push({ set, labels: [label] });
+    }
 
     // Calculate whether the item is already in the database
     const isInDatabase =
@@ -1143,6 +1205,11 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     // Calculate whether the item has any error tasks
     const itemProgress = progress.items[getItemFormKey(item.MediaItem)];
     const hasErrorTasks = itemProgress ? itemProgress.tasks.some((t) => t.status === "failed") : false;
+
+    // When its job in the Download Queue finishes, the item's poster reloads
+    const downloadedJobID = itemProgress?.tasks
+      .map((t) => (t.status === "completed" && t.payload.kind === "addToQueue" ? t.payload.jobId : undefined))
+      .find((jobID) => jobID !== undefined);
     const allSuccessful = itemProgress
       ? itemProgress.tasks.length > 0 &&
         itemProgress.tasks.every((t) => t.status === "completed" || t.status === "skipped")
@@ -1153,58 +1220,69 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         key={`${getItemFormKey(item.MediaItem)}-${item.Set.type}`}
         control={form.control}
         name={`selectedOptionsByItem.${getItemFormKey(item.MediaItem)}`}
-        render={({ field }) => (
-          <div
-            className={cn("rounded-md border p-4 rounded-lg mb-4", {
-              "border-green-500": isInDatabaseWithSet || allSuccessful,
-              "border-yellow-500": isInDatabase && !isInDatabaseWithSet,
-              "border-destructive": hasErrorTasks,
-            })}
-          >
-            <FormLabel
-              className="text-md font-normal mb-4"
-              onDoubleClick={() => {
-                setMediaItem(item.MediaItem);
-              }}
+        render={({ field }) => {
+          const optionsDisabled = isDisabled || field.value?.types?.length === 0;
+          return (
+            <section
+              className={cn(
+                panelClass,
+                hasErrorTasks
+                  ? "border-red-500/40 bg-red-500/5"
+                  : allSuccessful
+                    ? "border-green-500/40 bg-green-500/5"
+                    : "border-border bg-secondary/30"
+              )}
             >
-              <span className="flex items-center justify-between w-full">
-                {item.MediaItem.title} {/\(\d{4}\)$/.test(item.MediaItem.title) ? "" : `(${item.MediaItem.year})`}
-                {item.MediaItem && item.MediaItem.db_saved_sets && item.MediaItem.db_saved_sets.length > 0 && (
-                  <Popover modal={true}>
-                    <PopoverTrigger>
-                      <Database
-                        className={cn(
-                          "h-4 w-4 ml-2 cursor-pointer",
-                          isInDatabaseWithSet ? "text-green-500" : "text-yellow-500"
-                        )}
-                      />
-                    </PopoverTrigger>
-                    <PopoverContent
-                      className={cn(
-                        "max-w-[400px] rounded-lg shadow-lg border-2 p-2 flex flex-col items-center justify-center",
-                        isInDatabaseWithSet ? "border-green-800" : "border-yellow-800"
-                      )}
-                    >
-                      <div className="flex items-center mb-2">
-                        <CircleAlert className="h-5 w-5 text-yellow-500 mr-2" />
-                        <span className="text-sm text-muted-foreground">
-                          This media item already exists in your database
-                        </span>
-                      </div>
-                      <div className="text-xs text-muted-foreground mb-2">
-                        You have previously saved it in the following sets
-                      </div>
-                      <ul className="space-y-2">
-                        {item.MediaItem.db_saved_sets.map((set) => (
-                          <li key={set.id} className="flex items-center rounded-md px-2 py-1 shadow-sm">
-                            <Button
-                              variant="outline"
-                              className={cn(
-                                "flex items-center transition-colors rounded-md px-2 py-1 cursor-pointer text-sm",
-                                set.id.toString() === item.Set.id.toString()
-                                  ? "text-green-600  hover:bg-green-100  hover:text-green-600"
-                                  : "text-yellow-600 hover:bg-yellow-100 hover:text-yellow-700"
-                              )}
+              {/* The item, and whether it's saved already */}
+              <div className="flex items-center gap-3">
+                <div className="w-10 shrink-0 overflow-hidden rounded-md bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5">
+                  {downloadedJobID ? (
+                    <AssetImage
+                      image={`/api/images/media/item?rating_key=${item.MediaItem.rating_key}&image_type=poster&cb=${downloadedJobID}`}
+                      imageType="url"
+                      className="w-full"
+                      frame={false}
+                    />
+                  ) : (
+                    <AssetImage image={item.MediaItem} imageType="item" className="w-full" frame={false} />
+                  )}
+                </div>
+                <div className={cn("flex min-w-0 flex-1 flex-col", isDisabled && "opacity-50")}>
+                  <span
+                    className="line-clamp-2 font-semibold leading-snug [overflow-wrap:anywhere]"
+                    onDoubleClick={() => setMediaItem(item.MediaItem)}
+                  >
+                    {item.MediaItem.title}
+                  </span>
+                  <span className="truncate text-[13px] text-muted-foreground">
+                    {[/\(\d{4}\)$/.test(item.MediaItem.title) ? "" : item.MediaItem.year, item.MediaItem.library_title]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </div>
+                <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                  {isInDatabase && (
+                    <Popover modal={true}>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          className={cn(
+                            statusChipClass,
+                            isInDatabaseWithSet ? "bg-green-500/15 text-green-400" : "bg-amber-400/15 text-amber-300"
+                          )}
+                        >
+                          <Database className="h-3 w-3" />
+                          {isInDatabaseWithSet ? "Saved" : "Saved in another set"}
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="flex w-72 flex-col gap-2 p-3">
+                        <span className="text-sm font-medium">Already in your saved sets</span>
+                        <div className="flex flex-col gap-1">
+                          {item.MediaItem.db_saved_sets?.map((set) => (
+                            <button
+                              key={set.id}
+                              type="button"
+                              className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-secondary cursor-pointer"
                               aria-label={`View saved set ${set.id} ${set.user_created ? `by ${set.user_created}` : ""}`}
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -1214,71 +1292,80 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                                 router.push("/saved-sets");
                               }}
                             >
-                              Set ID: {set.id}
-                              {set.user_created ? ` by ${set.user_created}` : ""}
-                            </Button>
-                          </li>
-                        ))}
-                      </ul>
-                    </PopoverContent>
-                  </Popover>
-                )}
-                {baseSetInfo.type === "boxset" &&
-                  isDuplicate &&
-                  isDuplicate.selectedType !== "" &&
-                  isDuplicate.selectedType !== item.Set.type && (
-                    <Popover modal={true}>
-                      <PopoverTrigger>
-                        <TriangleAlert className="h-4 w-4 text-yellow-500 cursor-help" />
-                      </PopoverTrigger>
-                      <PopoverContent className="max-w-[400px] w-60">
-                        <div className="text-sm text-yellow-500">
-                          This item is selected in the{" "}
-                          {isDuplicate.selectedType === "movie" ? "Movie Set" : "Collection Set"}.
+                              <span className="truncate">
+                                {set.user_created ? `${set.user_created} · ` : ""}
+                                <span className="text-[var(--primary-dynamic)]">{set.id}</span>
+                              </span>
+                              {set.id.toString() === item.Set.id.toString() && (
+                                <span className="text-xs text-green-400">This set</span>
+                              )}
+                            </button>
+                          ))}
                         </div>
-                        {(() => {
-                          const img = isDuplicate.options.find((o) => o.type === isDuplicate.selectedType)?.image;
-                          return (
-                            img && <AssetImage className="mt-2" image={img} imageType="mediux" matchedToItem={false} />
-                          );
-                        })()}
                       </PopoverContent>
                     </Popover>
                   )}
-              </span>
-            </FormLabel>
+                  {baseSetInfo.type === "boxset" &&
+                    isDuplicate &&
+                    isDuplicate.selectedType !== "" &&
+                    isDuplicate.selectedType !== item.Set.type && (
+                      <Popover modal={true}>
+                        <PopoverTrigger asChild>
+                          <button type="button" className={cn(statusChipClass, "bg-amber-400/15 text-amber-300")}>
+                            <TriangleAlert className="h-3 w-3" />
+                            {isDuplicate.selectedType === "movie" ? "In the Movie Set" : "In the Collection Set"}
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-60">
+                          <div className="text-sm text-amber-300">
+                            This item is selected in the{" "}
+                            {isDuplicate.selectedType === "movie" ? "Movie Set" : "Collection Set"}.
+                          </div>
+                          {(() => {
+                            const img = isDuplicate.options.find((o) => o.type === isDuplicate.selectedType)?.image;
+                            return (
+                              img && (
+                                <AssetImage className="mt-2" image={img} imageType="mediux" matchedToItem={false} />
+                              )
+                            );
+                          })()}
+                        </PopoverContent>
+                      </Popover>
+                    )}
+                </div>
+              </div>
 
-            {showLibraryNames && (
-              <p className="text-xs text-muted-foreground -mt-3 mb-3">{item.MediaItem.library_title}</p>
-            )}
-
-            <div className="space-y-2">
-              {existingAssetTypes.map((assetType) => (
-                <div key={assetType}>
-                  {renderFormItemAssetType(
-                    field as ControllerRenderProps<
-                      {
-                        selectedOptionsByItem: Record<string, AssetTypeFormValues>;
-                      },
-                      `selectedOptionsByItem.${string}`
-                    >,
-                    assetType,
-                    item
+              {/* Image types */}
+              <div className="flex flex-col gap-2">
+                <span className={sectionLabelClass}>Image types</span>
+                <div className="flex flex-wrap gap-2">
+                  {existingAssetTypes.map((assetType) =>
+                    renderFormItemAssetType(
+                      field as ControllerRenderProps<
+                        {
+                          selectedOptionsByItem: Record<string, AssetTypeFormValues>;
+                        },
+                        `selectedOptionsByItem.${string}`
+                      >,
+                      assetType,
+                      item
+                    )
                   )}
                 </div>
-              ))}
+              </div>
 
               {possibleFutureAssetTypes.length > 0 && (
-                <>
-                  <div className="flex items-center space-x-2">
-                    <FormLabel className={`text-md font-normal` + (isDisabled ? " text-gray-500" : "")}>
-                      Possible Future Types
-                    </FormLabel>
-                    <DownloadModalPopover type="possible-future-types" />
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-1">
+                    <span className={sectionLabelClass}>Possible future types</span>
+                    <HelpIcon label="Possible future types">
+                      These image types aren&apos;t in this set yet. Selecting them saves the type for this set, so Auto
+                      Download can download them when they&apos;re added.
+                    </HelpIcon>
                   </div>
-                  {possibleFutureAssetTypes.map((assetType) => (
-                    <div key={`future-${assetType}`}>
-                      {renderFormItemAssetType(
+                  <div className="flex flex-wrap gap-2">
+                    {possibleFutureAssetTypes.map((assetType) =>
+                      renderFormItemAssetType(
                         field as ControllerRenderProps<
                           {
                             selectedOptionsByItem: Record<string, AssetTypeFormValues>;
@@ -1287,77 +1374,60 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                         >,
                         assetType,
                         item
-                      )}
-                    </div>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Types another saved set downloads */}
+              {downloadedElsewhere.length > 0 && (
+                <div className="flex flex-col gap-1 text-xs text-amber-300">
+                  {downloadedElsewhere.map(({ set, labels }) => (
+                    <p key={set.id} className="flex items-start gap-1.5">
+                      <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {labels.join(", ")} already downloaded in set {set.id}
+                        {set.user_created ? ` by ${set.user_created}` : ""}
+                      </span>
+                    </p>
                   ))}
-                </>
+                </div>
               )}
 
-              <FormLabel className={`text-md font-normal` + (isDisabled ? " text-gray-500" : "")}>
-                Download Options
-              </FormLabel>
-              <FormItem className="flex items-center space-x-2">
-                <FormControl>
-                  <Checkbox
-                    checked={isDisabled || field.value?.types?.length === 0 ? false : field.value?.addToDBOnly || false}
-                    disabled={isDisabled || field.value?.types?.length === 0}
-                    onCheckedChange={(checked) => {
-                      field.onChange({
-                        ...(field.value ?? {}),
-                        addToDBOnly: checked,
-                      });
-                    }}
-                    className="h-5 w-5 sm:h-4 sm:w-4 cursor-pointer"
+              {/* Settings */}
+              <div className="flex flex-col gap-3 border-t border-border pt-4">
+                <SettingSwitch
+                  label="Add to Database Only"
+                  description="Save the set without downloading any images now"
+                  compact={compact}
+                  checked={optionsDisabled ? false : field.value?.addToDBOnly || false}
+                  disabled={optionsDisabled}
+                  onCheckedChange={(checked) => field.onChange({ ...(field.value ?? {}), addToDBOnly: checked })}
+                />
+                <SettingSwitch
+                  label="Auto Download"
+                  description="Check this set for new images and image updates on your Auto Download schedule"
+                  compact={compact}
+                  checked={optionsDisabled ? false : field.value?.autodownload || false}
+                  disabled={optionsDisabled}
+                  onCheckedChange={(checked) => field.onChange({ ...(field.value ?? {}), autodownload: checked })}
+                />
+                {/* Only does something while Automatically Upgrade Sets is on */}
+                {autoUpgradeSets && (
+                  <SettingSwitch
+                    label="Auto Upgrade"
+                    description="Replace this set with a favorite creator's set when there is one"
+                    compact={compact}
+                    checked={optionsDisabled ? false : field.value?.autoupgrade !== false}
+                    disabled={optionsDisabled}
+                    onCheckedChange={(checked) => field.onChange({ ...(field.value ?? {}), autoupgrade: checked })}
                   />
-                </FormControl>
-                <FormLabel className="text-md font-normal cursor-pointer">Add to Database Only</FormLabel>
-
-                <DownloadModalPopover type="add-to-db-only" />
-              </FormItem>
-              <FormItem className="flex items-center space-x-2">
-                <FormControl>
-                  <Checkbox
-                    checked={
-                      isDisabled || field.value?.types?.length === 0 ? false : field.value?.autodownload || false
-                    }
-                    disabled={isDisabled || field.value?.types?.length === 0}
-                    onCheckedChange={(checked) => {
-                      field.onChange({
-                        ...(field.value ?? {}),
-                        autodownload: checked,
-                      });
-                    }}
-                    className="h-5 w-5 sm:h-4 sm:w-4 cursor-pointer"
-                  />
-                </FormControl>
-                <FormLabel className="text-md font-normal cursor-pointer">Auto Download</FormLabel>
-                <DownloadModalPopover type="autodownload" />
-              </FormItem>
-              {/* Only does something while Automatically Upgrade Sets is on */}
-              {autoUpgradeSets && (
-                <FormItem className="flex items-center space-x-2">
-                  <FormControl>
-                    <Checkbox
-                      checked={
-                        isDisabled || field.value?.types?.length === 0 ? false : field.value?.autoupgrade !== false
-                      }
-                      disabled={isDisabled || field.value?.types?.length === 0}
-                      onCheckedChange={(checked) => {
-                        field.onChange({
-                          ...(field.value ?? {}),
-                          autoupgrade: checked === true,
-                        });
-                      }}
-                      className="h-5 w-5 sm:h-4 sm:w-4 cursor-pointer"
-                    />
-                  </FormControl>
-                  <FormLabel className="text-md font-normal cursor-pointer">Auto Upgrade</FormLabel>
-                  <DownloadModalPopover type="autoupgrade" />
-                </FormItem>
-              )}
-            </div>
-          </div>
-        )}
+                )}
+              </div>
+            </section>
+          );
+        }}
       />
     );
   };
@@ -1681,6 +1751,8 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     <Dialog
       onOpenChange={(open) => {
         if (open) {
+          // The selections only reset when the window opens, so a download in progress keeps them
+          form.reset(defaultFormValues());
           setAutoAddNewCollectionItems(defaultAutoAddNewCollectionItems);
         } else {
           handleClose();
@@ -1688,45 +1760,48 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       }}
     >
       <DialogTrigger asChild>
-        <Download className="mr-2 h-5 w-5 sm:h-7 sm:w-7 cursor-pointer active:scale-95 hover:text-primary" />
+        {trigger ?? (
+          <Download className="mr-2 h-5 w-5 sm:h-7 sm:w-7 cursor-pointer active:scale-95 hover:text-primary" />
+        )}
       </DialogTrigger>
 
       <DialogPortal>
         <DialogOverlay />
-        <DialogContent
-          className={cn("z-50", "max-h-[85vh] overflow-y-auto", "sm:max-w-[700px]", "border border-primary")}
-        >
-          <DialogHeader>
-            <DialogTitle onClick={LOG_VALUES}>{baseSetInfo.title}</DialogTitle>
-            <div className="flex items-center justify-center sm:justify-start">
-              <Avatar className="rounded-lg mr-1 w-4 h-4">
-                <AvatarImage
-                  src={`/api/images/mediux/avatar?username=${baseSetInfo.user_created}`}
-                  className="w-4 h-4"
-                />
-                <AvatarFallback className="">
-                  <User className="w-4 h-4" />
-                </AvatarFallback>
-              </Avatar>
-              <Link href={`/user/${baseSetInfo.user_created}`} className="hover:underline">
-                {baseSetInfo.user_created}
-              </Link>
-            </div>
-            <DialogDescription>
-              <Link
-                href={getMediuxBaseUrl()}
-                className="hover:text-primary transition-colors text-sm text-muted-foreground"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {baseSetInfo.type === "boxset" ? "Boxset" : "Set"} ID: {baseSetInfo.id}
-              </Link>
+        <DialogContent className="z-50 max-h-[85vh] w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto sm:max-w-[640px] [&>*]:min-w-0">
+          <DialogHeader className="gap-1 text-left">
+            <DialogTitle onClick={LOG_VALUES} className="text-lg [overflow-wrap:anywhere]">
+              {baseSetInfo.title}
+            </DialogTitle>
+            <DialogDescription asChild>
+              <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+                <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
+                  <AvatarImage src={`/api/images/mediux/avatar?username=${baseSetInfo.user_created}`} />
+                  <AvatarFallback>
+                    <User className="h-3 w-3" />
+                  </AvatarFallback>
+                </Avatar>
+                <Link
+                  href={`/user/${baseSetInfo.user_created}`}
+                  className="truncate text-foreground/90 hover:underline"
+                >
+                  {baseSetInfo.user_created}
+                </Link>
+                <span aria-hidden="true">·</span>
+                <Link
+                  href={getMediuxBaseUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 hover:text-[var(--primary-dynamic)]"
+                >
+                  {baseSetInfo.type === "boxset" ? "Boxset" : "Set"} {baseSetInfo.id}
+                </Link>
+              </div>
             </DialogDescription>
           </DialogHeader>
 
           {formItems.length > 0 ? (
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3">
                 {/* The collection's own poster and backdrop */}
                 {collectionImages &&
                   collectionImageTypes.length > 0 &&
@@ -1742,7 +1817,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                     !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
                 ) &&
                   !watchCollectionTypes?.length && (
-                    <div className="text-sm text-destructive">
+                    <div className="text-sm text-red-400">
                       No image types selected for download. Please select at least one image type to download.
                     </div>
                   )}
@@ -1757,42 +1832,27 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                       watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.autodownload &&
                       !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
                   ) && (
-                    <FormItem className="flex items-center space-x-2 mb-4">
-                      <FormControl>
-                        <Checkbox
-                          checked={autoAddNewCollectionItems}
-                          onCheckedChange={(checked) => setAutoAddNewCollectionItems(checked ? true : false)}
-                        />
-                      </FormControl>
-                      <FormLabel className="text-md font-normal cursor-pointer">
-                        Auto Add New Collection Items
-                      </FormLabel>
-                      <DownloadModalPopover type="auto-add-new-collection-items" />
-                    </FormItem>
+                    <section className={cn(panelClass, "border-border bg-secondary/30")}>
+                      <SettingSwitch
+                        label="Auto Add New Collection Items"
+                        description="Download the images for movies added to this collection later"
+                        checked={autoAddNewCollectionItems}
+                        onCheckedChange={(checked) => setAutoAddNewCollectionItems(checked)}
+                      />
+                    </section>
                   )}
 
-                <div>
-                  {/* Number of Images and Total Download Size (only if there are images to download) */}
-                  {selectedSizes.fileCount > 0 &&
-                    formItems.some((item) => !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly) && (
-                      <>
-                        <div className="text-sm text-muted-foreground">Number of Images: {selectedSizes.fileCount}</div>
-                        <div className="text-sm text-muted-foreground">
-                          Total Download Size: ~{formatDownloadSize(selectedSizes.downloadSize)}
-                        </div>
-                      </>
-                    )}
-
+                <div className="flex flex-col gap-1 text-xs text-muted-foreground empty:hidden">
                   {/* Silo uses one item for every library it is in, so the images apply to all of them */}
                   {sharedLibraryTitles.length > 1 && (
-                    <div className="text-sm text-muted-foreground mt-1">
+                    <div>
                       * This will apply to all versions of this item in all libraries ({sharedLibraryTitles.join(", ")})
                     </div>
                   )}
 
                   {/* Always show the database-only message if any item is set to Add to DB Only or has types selected */}
                   {formItems.some((item) => watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly) && (
-                    <div className="text-sm text-muted-foreground mt-1">
+                    <div>
                       * Will add{" "}
                       {(() => {
                         const titles = formItems
@@ -1805,13 +1865,13 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
 
                         if (titles.length === 0) return "";
                         if (titles.length === 1)
-                          return <span className="font-medium text-yellow-500">{`'${titles[0]}' `}</span>;
+                          return <span className="font-medium text-amber-300">{`'${titles[0]}' `}</span>;
                         if (titles.length === 2)
                           return (
                             <>
-                              <span className="font-medium text-yellow-500">{`'${titles[0]}'`}</span>
+                              <span className="font-medium text-amber-300">{`'${titles[0]}'`}</span>
                               {" and "}
-                              <span className="font-medium text-yellow-500">{`'${titles[1]}' `}</span>
+                              <span className="font-medium text-amber-300">{`'${titles[1]}' `}</span>
                             </>
                           );
 
@@ -1819,12 +1879,12 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                           <>
                             {titles.slice(0, -1).map((title, idx) => (
                               <Fragment key={title}>
-                                <span className="font-medium text-yellow-500">{`'${title}'`}</span>
+                                <span className="font-medium text-amber-300">{`'${title}'`}</span>
                                 {idx < titles.length - 2 ? ", " : ""}
                               </Fragment>
                             ))}
                             {" and "}
-                            <span className="font-medium text-yellow-500">{`'${titles[titles.length - 1]}' `}</span>
+                            <span className="font-medium text-amber-300">{`'${titles[titles.length - 1]}' `}</span>
                           </>
                         );
                       })()}
@@ -1897,13 +1957,26 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                   </div>
                 )}
 
-                <DialogFooter>
-                  <div className="flex space-x-4 justify-end w-full">
+                <DialogFooter className="flex-row flex-wrap items-center gap-3 border-t border-border pt-4 sm:justify-between">
+                  {/* The count and size, on two lines on a phone */}
+                  {selectedSizes.fileCount > 0 &&
+                    formItems.some((item) => !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly) && (
+                      <span className="flex flex-col text-xs leading-snug text-muted-foreground tabular-nums sm:flex-row sm:gap-1.5 sm:text-sm">
+                        <span>
+                          {selectedSizes.fileCount} {selectedSizes.fileCount === 1 ? "image" : "images"}
+                        </span>
+                        <span aria-hidden="true" className="hidden sm:inline">
+                          ·
+                        </span>
+                        <span>~{formatDownloadSize(selectedSizes.downloadSize)}</span>
+                      </span>
+                    )}
+                  <div className="ml-auto flex gap-2">
                     {/* Cancel button to close the modal */}
                     <DialogClose asChild>
                       <Button
-                        className="text-destructive border-1 shadow-none hover:text-red-500 cursor-pointer"
-                        variant="ghost"
+                        className="cursor-pointer"
+                        variant="outline"
                         onClick={() => {
                           handleClose();
                         }}
@@ -1921,8 +1994,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                           watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
                       ) && (
                         <Button
-                          variant={"outline"}
-                          className="cursor-pointer hover:text-primary hover:brightness-120 transition-colors"
+                          className="cursor-pointer"
                           disabled={
                             // Disable if no items are selected and nothing is set to "Add to DB Only"
                             (selectedSizes.fileCount === 0 &&
@@ -1947,7 +2019,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                                 <>
                                   <Loader className="h-4 w-4 animate-spin" />
                                   {progress.totalPlanned > 0 && done !== total && (
-                                    <span className="ml-2 text-muted-foreground tabular-nums">
+                                    <span className="ml-2 opacity-80 tabular-nums">
                                       {done}/{total}
                                     </span>
                                   )}
@@ -1979,7 +2051,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                         !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly
                     ) && (
                       <Button
-                        className="cursor-pointer hover:text-primary hover:brightness-120 transition-colors"
+                        className="cursor-pointer"
                         variant="secondary"
                         onClick={() => {
                           form.reset();

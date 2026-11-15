@@ -11,10 +11,12 @@
 - Fixed issue where a set showed as downloaded when all of its images failed, and Auto Download didn't try failed images again after the file, season or episode changed.
 - Fixed the Download Queue page loading slowly when a lot of items were in the queue, like after a Plex refresh.
 - Fixed the set page showing the last set opened instead of the one in the link, and not loading the set's latest images.
+- Fixed issue where Sets page would sometimes showing a blurry backdrop.
 
 ### Updated
 
 - Updated the logos on the Media Item Ratings component.
+- Updated the Download Modal with new UI.
 
 ---
 

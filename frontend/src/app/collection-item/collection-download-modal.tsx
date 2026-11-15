@@ -4,7 +4,7 @@ import type { CollectionItem } from "@/app/collections/page";
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { DownloadImageFileForCollectionItem } from "@/services/downloads/download-collection-image";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Download, LoaderIcon, User, X } from "lucide-react";
+import { Download, LoaderIcon, User, X } from "lucide-react";
 import { z } from "zod";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -14,10 +14,10 @@ import { useForm, useWatch } from "react-hook-form";
 import Link from "next/link";
 
 import { AssetImage } from "@/components/shared/asset-image";
+import { type TaskStatus, sectionLabelClass } from "@/components/shared/download-modal";
 import { DownloadProgressBar } from "@/components/shared/download-progress-bar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogClose,
@@ -30,7 +30,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import { Form, FormField } from "@/components/ui/form";
 
 import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
@@ -270,6 +270,30 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
     });
   };
 
+  // How each image's download went
+  const statusOf = (text?: string): TaskStatus | undefined => {
+    const lower = text?.toLowerCase() ?? "";
+    if (lower.startsWith("downloading")) return "in-progress";
+    if (lower.startsWith("downloaded")) return "completed";
+    if (lower.startsWith("failed")) return "failed";
+    return undefined;
+  };
+
+  const images = [
+    posterImage && {
+      name: "poster" as const,
+      label: "Poster",
+      image: posterImage,
+      status: statusOf(progress.poster_progress),
+    },
+    backdropImage && {
+      name: "backdrop" as const,
+      label: "Backdrop",
+      image: backdropImage,
+      status: statusOf(progress.backdrop_progress),
+    },
+  ].filter((image) => !!image);
+
   return (
     <Dialog
       onOpenChange={(open) => {
@@ -283,137 +307,149 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
       </DialogTrigger>
       <DialogPortal>
         <DialogOverlay />
-        <DialogContent
-          className={cn("z-50", "max-h-[80vh] overflow-y-auto", "sm:max-w-[700px]", "border border-primary")}
-        >
-          <DialogHeader>
-            <DialogTitle onClick={logInfoForPage}>{set.title}</DialogTitle>
-            <DialogDescription>
-              <div className="flex items-center justify-center sm:justify-start">
-                <Avatar className="rounded-lg mr-1 w-4 h-4">
-                  <AvatarImage src={`/api/images/mediux/avatar?username=${set.user_created}`} className="w-4 h-4" />
-                  <AvatarFallback className="">
-                    <User className="w-4 h-4" />
+        <DialogContent className="z-50 max-h-[85vh] w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto sm:max-w-[640px] [&>*]:min-w-0">
+          <DialogHeader className="gap-1 text-left">
+            <DialogTitle onClick={logInfoForPage} className="text-lg [overflow-wrap:anywhere]">
+              {set.title}
+            </DialogTitle>
+            <DialogDescription asChild>
+              <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+                <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
+                  <AvatarImage src={`/api/images/mediux/avatar?username=${set.user_created}`} />
+                  <AvatarFallback>
+                    <User className="h-3 w-3" />
                   </AvatarFallback>
                 </Avatar>
-                <Link href={`/user/${set.user_created}`} className="hover:underline">
+                <Link href={`/user/${set.user_created}`} className="truncate text-foreground/90 hover:underline">
                   {set.user_created}
                 </Link>
+                <span aria-hidden="true">·</span>
+                <Link
+                  href={`https://mediux.io/${set.type}-set/${set.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 hover:text-[var(--primary-dynamic)]"
+                >
+                  Set {set.id}
+                </Link>
+                <span aria-hidden="true">·</span>
+                <span className="truncate">{item.library_title}</span>
               </div>
             </DialogDescription>
-            <DialogDescription>Library: {item.library_title}</DialogDescription>
-            <DialogDescription>Collection ID: {set.id}</DialogDescription>
           </DialogHeader>
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {posterImage && (
-                  <FormField
-                    control={form.control}
-                    name="poster"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-col items-center border rounded-md p-4">
-                        <FormLabel className="font-medium mb-2">Poster</FormLabel>
-                        <FormControl>
-                          <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                        </FormControl>
-                        {posterImage && (
+            <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3">
+              {/* The collection's images, picked by clicking them, green when downloaded and red when failed */}
+              <section className="flex flex-col gap-3 rounded-xl border border-border bg-secondary/30 p-4">
+                <div className="flex flex-col">
+                  <span className="font-semibold [overflow-wrap:anywhere]">{item.title}</span>
+                  <span className="text-[13px] text-muted-foreground">Collection</span>
+                </div>
+                <span className={sectionLabelClass}>Collection images</span>
+                <div
+                  className={cn(
+                    "grid items-start gap-3",
+                    images.length > 1 ? "grid-cols-[3fr_8fr]" : "max-w-48 grid-cols-1"
+                  )}
+                >
+                  {images.map(({ name, label, image, status }) => (
+                    <FormField
+                      key={name}
+                      control={form.control}
+                      name={name}
+                      render={({ field }) => (
+                        <button
+                          type="button"
+                          aria-pressed={field.value}
+                          aria-label={label}
+                          title={label}
+                          className={cn(
+                            "w-full overflow-hidden rounded-lg shadow-md shadow-black/30 ring-2 transition cursor-pointer",
+                            status === "completed"
+                              ? "ring-green-500"
+                              : status === "failed"
+                                ? "ring-red-500"
+                                : field.value
+                                  ? "ring-[var(--primary-dynamic)]"
+                                  : "opacity-50 ring-transparent hover:opacity-75",
+                            status === "in-progress" && "animate-pulse"
+                          )}
+                          onClick={() => field.onChange(!field.value)}
+                        >
                           <AssetImage
-                            image={posterImage}
+                            image={image}
                             imageType="mediux"
-                            aspect="poster"
-                            className="w-32 h-auto mt-2 rounded shadow"
+                            aspect={name === "poster" ? "poster" : "backdrop"}
+                            className="w-full"
+                            frame={false}
                           />
-                        )}
-                      </FormItem>
-                    )}
-                  />
-                )}
-                {backdropImage && (
-                  <FormField
-                    control={form.control}
-                    name="backdrop"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-col items-center border rounded-md p-4">
-                        <FormLabel className="font-medium mb-2">Backdrop</FormLabel>
-                        <FormControl>
-                          <Checkbox checked={field.value} onCheckedChange={field.onChange} />
-                        </FormControl>
-                        {backdropImage && (
-                          <AssetImage image={backdropImage} imageType="mediux" aspect="backdrop" className="w-full" />
-                        )}
-                      </FormItem>
-                    )}
-                  />
-                )}
-              </div>
+                        </button>
+                      )}
+                    />
+                  ))}
+                </div>
+              </section>
 
-              {numberOfImagesSelected > 0 ? (
-                <>
-                  <div className="text-sm text-muted-foreground">Number of Images: {numberOfImagesSelected}</div>
-                  <div className="text-sm text-muted-foreground">Total Download Size: ~{sizeOfImagesSelected}</div>
-                </>
-              ) : (
-                <div className="text-sm text-destructive">
+              {numberOfImagesSelected === 0 && (
+                <div className="text-sm text-red-400">
                   No image types selected for download. Please select at least one image type to download.
                 </div>
               )}
 
+              {/* Progress */}
               {progressValues.value > 0 && (
-                <div className="w-full">
-                  <DownloadProgressBar
-                    value={progressValues.value}
-                    label={[progress.poster_progress, progress.backdrop_progress].find((status) =>
-                      status?.toLowerCase().startsWith("downloading")
-                    )}
-                    hasErrors={!!(errors.poster_error || errors.backdrop_error)}
-                  />
-
-                  {(progress.poster_progress || progress.backdrop_progress) && (
-                    <div className="space-y-1 mt-2">
-                      <div className="text-xs font-semibold mb-1">Progress</div>
-                      {progress.poster_progress && <div>{getProgressStatus(progress.poster_progress)}</div>}
-                      {progress.backdrop_progress && <div>{getProgressStatus(progress.backdrop_progress)}</div>}
-                    </div>
+                <DownloadProgressBar
+                  value={progressValues.value}
+                  label={[progress.poster_progress, progress.backdrop_progress].find((status) =>
+                    status?.toLowerCase().startsWith("downloading")
                   )}
+                  hasErrors={!!(errors.poster_error || errors.backdrop_error)}
+                />
+              )}
 
-                  {(errors.poster_error || errors.backdrop_error) && (
-                    <div className="space-y-1 mt-2">
-                      <div className="text-xs font-semibold mb-1 text-red-600">Errors</div>
-                      {errors.poster_error && (
-                        <div className="text-red-600 flex items-center gap-1">
-                          <X className="mr-1 h-4 w-4" />
-                          Poster: {errors.poster_error}
-                        </div>
-                      )}
-                      {errors.backdrop_error && (
-                        <div className="text-red-600 flex items-center gap-1">
-                          <X className="mr-1 h-4 w-4" />
-                          Backdrop: {errors.backdrop_error}
-                        </div>
-                      )}
-                    </div>
-                  )}
+              {/* Errors */}
+              {(errors.poster_error || errors.backdrop_error) && (
+                <div className="flex flex-col gap-1 text-sm text-red-400">
+                  {[errors.poster_error, errors.backdrop_error]
+                    .filter((error) => !!error)
+                    .map((error) => (
+                      <p key={error} className="flex items-center gap-1.5">
+                        <X className="h-4 w-4 shrink-0" />
+                        {error}
+                      </p>
+                    ))}
                 </div>
               )}
 
-              <DialogFooter>
-                {/* Cancel button to close the modal */}
-                <DialogClose asChild>
+              {/* The count and size, on two lines on a phone, then the buttons */}
+              <DialogFooter className="flex-row flex-wrap items-center gap-3 border-t border-border pt-4 sm:justify-between">
+                {numberOfImagesSelected > 0 && (
+                  <span className="flex flex-col text-xs leading-snug text-muted-foreground tabular-nums sm:flex-row sm:gap-1.5 sm:text-sm">
+                    <span>
+                      {numberOfImagesSelected} {numberOfImagesSelected === 1 ? "image" : "images"}
+                    </span>
+                    <span aria-hidden="true" className="hidden sm:inline">
+                      ·
+                    </span>
+                    <span>~{sizeOfImagesSelected}</span>
+                  </span>
+                )}
+                <div className="ml-auto flex gap-2">
+                  <DialogClose asChild>
+                    <Button variant="outline" className="cursor-pointer" onClick={() => handleClose()}>
+                      {cancelButtonText}
+                    </Button>
+                  </DialogClose>
                   <Button
-                    className="text-destructive border-1 shadow-none hover:text-red-500 cursor-pointer"
-                    variant="ghost"
-                    onClick={() => {
-                      handleClose();
-                    }}
+                    type="submit"
+                    className="cursor-pointer"
+                    disabled={isMounted || (!form.watch("poster") && !form.watch("backdrop"))}
                   >
-                    {cancelButtonText}
+                    {isMounted ? <LoaderIcon className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                    {downloadButtonText}
                   </Button>
-                </DialogClose>
-                <Button type="submit" disabled={!form.watch("poster") && !form.watch("backdrop")}>
-                  {downloadButtonText}
-                </Button>
+                </div>
               </DialogFooter>
             </form>
           </Form>
@@ -421,37 +457,6 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
       </DialogPortal>
     </Dialog>
   );
-};
-
-// Helper for status styling and icon
-const getProgressStatus = (status?: string) => {
-  if (!status) return null;
-  const lower = status.toLowerCase();
-  if (lower.startsWith("downloading")) {
-    return (
-      <span className="flex items-center gap-1 text-muted-foreground">
-        <LoaderIcon className="mr-1 animate-spin h-4 w-4" />
-        {status}
-      </span>
-    );
-  }
-  if (lower.startsWith("downloaded")) {
-    return (
-      <span className="flex items-center gap-1 text-green-600">
-        <Check className="mr-1 h-4 w-4" />
-        {status}
-      </span>
-    );
-  }
-  if (lower.startsWith("failed")) {
-    return (
-      <span className="flex items-center gap-1 text-red-600">
-        <X className="mr-1 h-4 w-4" />
-        {status}
-      </span>
-    );
-  }
-  return <span>{status}</span>;
 };
 
 export default CollectionsDownloadModal;

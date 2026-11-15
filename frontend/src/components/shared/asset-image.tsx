@@ -31,6 +31,7 @@ interface AssetImageProps {
   priority?: boolean;
   matchedToItem?: boolean;
   includedItems?: { [key: string]: IncludedItem };
+  frame?: boolean; // The rounded border around the image, off when the image is in its own frame
 }
 
 /**
@@ -94,6 +95,7 @@ export function AssetImage({
   priority = false,
   matchedToItem = false,
   includedItems,
+  frame = true,
 }: AssetImageProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -225,7 +227,8 @@ export function AssetImage({
     <div className={className}>
       <div
         className={cn(
-          "relative overflow-hidden rounded-md border border-primary-dynamic/40 hover:border-primary-dynamic transition-all duration-300 group",
+          "relative overflow-hidden transition-all duration-300 group",
+          frame && "rounded-md border border-primary-dynamic/40 hover:border-primary-dynamic",
           getAspectRatioClass(aspect)
         )}
         onDoubleClick={
