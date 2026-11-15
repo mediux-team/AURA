@@ -127,7 +127,7 @@ func favoriteSetsByRank(ctx context.Context, logAction *logging.LogAction, favor
 			continue
 		}
 		byItem := map[string][]models.SetRef{}
-		for _, set := range append(slices.Clone(sets.MovieSets), sets.ShowSets...) {
+		for _, set := range slices.Concat(sets.MovieSets, sets.ShowSets, sets.CollectionSets) {
 			for _, id := range set.ItemIDs {
 				byItem[id] = append(byItem[id], set)
 			}
@@ -150,12 +150,17 @@ func queuedItems(ctx context.Context) map[string]bool {
 }
 
 // bestSet returns the best ranked creator's most popular set for the item, unranked sets last, and the creator's rank from 0.
-// has, when given, keeps only the sets it returns true for.
+// A movie can also come from a collection set, after the creator's movie sets. has, when given, keeps only the sets it returns true for.
 func bestSet(item models.MediaItem, setsByRank []map[string][]models.SetRef, has func(set models.SetRef) bool) (models.SetRef, int, bool) {
 	for rank, byItem := range setsByRank {
 		candidates := []models.SetRef{}
 		for _, set := range byItem[item.TMDB_ID] {
-			if set.Type == item.Type && (has == nil || has(set)) {
+			if set.Type == "collection" && item.Type == "movie" {
+				set = collectionSetForItem(set, item.TMDB_ID)
+			} else if set.Type != item.Type {
+				continue
+			}
+			if has == nil || has(set) {
 				candidates = append(candidates, set)
 			}
 		}
@@ -163,6 +168,12 @@ func bestSet(item models.MediaItem, setsByRank []map[string][]models.SetRef, has
 			continue
 		}
 		slices.SortStableFunc(candidates, func(a, b models.SetRef) int {
+			if (a.Type == "collection") != (b.Type == "collection") {
+				if a.Type == "collection" {
+					return 1
+				}
+				return -1
+			}
 			if byRank := comparePopularity(a.PopularityGlobal, b.PopularityGlobal); byRank != 0 {
 				return byRank
 			}
@@ -171,6 +182,13 @@ func bestSet(item models.MediaItem, setsByRank []map[string][]models.SetRef, has
 		return candidates[0], rank, true
 	}
 	return models.SetRef{}, 0, false
+}
+
+// collectionSetForItem is the collection set with only the movie's images, so the other movies' images aren't applied to it
+func collectionSetForItem(set models.SetRef, tmdbID string) models.SetRef {
+	set.Images = slices.DeleteFunc(slices.Clone(set.Images), func(image models.ImageFile) bool { return image.ItemTMDB_ID != tmdbID })
+	set.ItemIDs = []string{tmdbID}
+	return set
 }
 
 // comparePopularity puts the most popular first and the sets that aren't ranked last

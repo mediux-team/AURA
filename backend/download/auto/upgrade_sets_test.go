@@ -180,3 +180,44 @@ func TestUpgradeSavedSetsKeepsTypesTheFavoriteDoesntHave(t *testing.T) {
 		t.Fatalf("queued = %+v", *queued)
 	}
 }
+
+func TestUpgradeSavedSetsToCollectionSet(t *testing.T) {
+	day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	// The best ranked creator only has the movie in a collection set
+	collection := withImages(withImages(testSet("first-collection", "first", "collection", 0, day, "1", "2"), "1", "poster"), "2", "poster")
+	creatorSets := map[string]models.CreatorSetsResponse{
+		"first":  {CollectionSets: []models.SetRef{collection}},
+		"second": {MovieSets: []models.SetRef{withImages(testSet("second-1", "second", "movie", 0, day, "1"), "1", "poster")}},
+	}
+	saved := []models.DBSavedItem{savedItem("1", "movie", savedSet("old-1", "second", "collection", false, models.SelectedTypes{Poster: true}))}
+	queued := setupUpgradeTest(t, creatorSets, &saved)
+	config.Current.UserPreferences.DownloadDefaults = []string{"poster"}
+
+	if _, Err := UpgradeSavedSets(testContext()); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	got := queuedByID(*queued)
+	if len(got["1"].PosterSets) != 1 || got["1"].PosterSets[0].ID != "first-collection" {
+		t.Fatalf("queued = %+v, want the collection set", *queued)
+	}
+	// Only the movie's own images
+	if images := got["1"].PosterSets[0].Images; len(images) != 1 || images[0].ItemTMDB_ID != "1" {
+		t.Errorf("images = %+v, want only movie 1's poster", images)
+	}
+}
+
+func TestBestSetMovieSetsBeforeCollectionSets(t *testing.T) {
+	day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	byItem := map[string][]models.SetRef{"1": {
+		testSet("collection", "a", "collection", 1, day, "1", "2"),
+		testSet("movie", "a", "movie", 0, day, "1"),
+	}}
+	set, _, found := bestSet(models.MediaItem{TMDB_ID: "1", Type: "movie"}, []map[string][]models.SetRef{byItem}, nil)
+	if !found || set.ID != "movie" {
+		t.Errorf("best set = %q, %v, want the creator's movie set", set.ID, found)
+	}
+	// A show never gets a collection set
+	if _, _, found := bestSet(models.MediaItem{TMDB_ID: "1", Type: "show"}, []map[string][]models.SetRef{byItem}, nil); found {
+		t.Error("a show got a collection set")
+	}
+}
