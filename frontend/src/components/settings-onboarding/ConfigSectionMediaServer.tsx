@@ -53,10 +53,10 @@ interface ConfigSectionMediaServerProps {
 const SERVER_TYPES = ["Plex", "Emby", "Jellyfin", "Silo"];
 // Logo of each media server type, shown in the type list
 const SERVER_TYPE_ICONS: Record<string, string> = {
-  Plex: "/plex-icon.png",
-  Emby: "/emby-icon.png",
-  Jellyfin: "/jellyfin-icon.png",
-  Silo: "/silo-icon.png",
+  Plex: "/plex-logo.svg",
+  Emby: "/emby-logo.svg",
+  Jellyfin: "/jellyfin-logo.svg",
+  Silo: "/silo-logo.svg",
 };
 const USER_ID_REQUIRED_TYPES = new Set<string>(["Emby", "Jellyfin", "Silo"]);
 const DEFAULT_PORTS: Record<string, string> = { Plex: "32400", Emby: "8096", Jellyfin: "8096", Silo: "8090" };
@@ -503,7 +503,7 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
               handleOpenPlexOAuthWindow();
             }}
           >
-            <img src="/plex-icon.png" alt="Plex" className="mr-3 w-8 h-8" />
+            <img src="/plex-logo.svg" alt="Plex" className="mr-3 w-8 h-8" />
             <Button
               variant="ghost"
               size="sm"
