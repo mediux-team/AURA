@@ -80,6 +80,7 @@ export interface DBSavedSet {
   id: string;
   user_created: string;
   selected_types: SelectedTypes;
+  last_downloaded?: string; // When the set's images were last downloaded
 }
 
 export interface SelectedTypes {

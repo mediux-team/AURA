@@ -1,7 +1,6 @@
 "use client";
 
-import { setRefsToFormItems } from "@/helper/download-modal/set-to-form-item";
-import { formatLastUpdatedDate } from "@/helper/format-date-last-updates";
+import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import {
   type CreatorSetsQuery,
@@ -9,58 +8,52 @@ import {
   type CreatorTabCounts,
   GetCreatorSets,
 } from "@/services/mediux/creator-sets";
-import { ArrowDownAZ, ArrowDownZA, ClockArrowDown, ClockArrowUp } from "lucide-react";
+import { GetUserFollowingAndHiding } from "@/services/mediux/get-user-follow-hiding";
+import { ExternalLink, EyeOff, Heart } from "lucide-react";
 
 import { useEffect, useMemo, useState } from "react";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 
-import { AssetImage } from "@/components/shared/asset-image";
 import { RenderBoxsetDisplay, RenderShowAndCollectionDisplay } from "@/components/shared/boxset-display";
-import { CreatorAvatar } from "@/components/shared/creator-avatar";
 import { CustomPagination } from "@/components/shared/custom-pagination";
-import DownloadModal from "@/components/shared/download-modal";
 import { ErrorMessage } from "@/components/shared/error-message";
+import { FilterUser } from "@/components/shared/filter-user";
 import { LoadTimingBadge } from "@/components/shared/load-timing-badge";
 import Loader from "@/components/shared/loader";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { RefreshProgress } from "@/components/shared/refresh-progress";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
-import { SelectItemsPerPage } from "@/components/shared/select-items-per-page";
-import { SortControl } from "@/components/shared/select-sort";
-import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Lead, P } from "@/components/ui/typography";
+import { Avatar, AvatarImage } from "@/components/ui/avatar";
 
 import { cn } from "@/lib/cn";
+import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
+import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useUserPageStore } from "@/lib/stores/page-store-user";
 
 import { useFirstPageOnSearch, usePagedLoad } from "@/hooks/use-paged-load";
 import { useRefreshing } from "@/hooks/use-refreshing";
 
-import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
-import { TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS, USER_PAGE_FILTER_IN_DB_OPTIONS } from "@/types/ui-options";
+import type { IncludedItem } from "@/types/media-and-posters/sets";
+import type { MediuxUserInfo } from "@/types/mediux/mediux-user-follow-hide";
+import type { TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS } from "@/types/ui-options";
 
 // The order tabs are shown in, and picked in when a tab has no sets
-const TABS: { value: CreatorTab; label: string; count: keyof CreatorTabCounts }[] = [
-  { value: "showSets", label: "Show Sets", count: "show_sets" },
-  { value: "movieSets", label: "Movie Sets", count: "movie_sets" },
-  { value: "collectionSets", label: "Collection Sets", count: "collection_sets" },
-  { value: "boxSets", label: "Box Sets", count: "box_sets" },
+// The short label is for a phone
+const TABS: { value: CreatorTab; label: string; short: string; count: keyof CreatorTabCounts }[] = [
+  { value: "showSets", label: "Show Sets", short: "Shows", count: "show_sets" },
+  { value: "movieSets", label: "Movie Sets", short: "Movies", count: "movie_sets" },
+  { value: "collectionSets", label: "Collection Sets", short: "Collections", count: "collection_sets" },
+  { value: "boxSets", label: "Box Sets", short: "Box Sets", count: "box_sets" },
 ];
+// With these filters a box set's download window hides the items already saved from the creator
+const HIDE_SAVED_FILTERS: TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS[] = ["notInDB", "otherSetInDB", "upgradeAvailable"];
 // Only a selected library has pages
 const hasPages = (q: CreatorSetsQuery) => !!q.library;
 
 const TAB_PICK_ORDER: CreatorTab[] = ["boxSets", "showSets", "movieSets", "collectionSets"];
 const countFor = (counts: CreatorTabCounts, tab: CreatorTab) => counts[TABS.find((t) => t.value === tab)!.count];
-
-const getNextInDbFilter = (current: TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS): TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS => {
-  const cycle: TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS[] = ["", ...USER_PAGE_FILTER_IN_DB_OPTIONS.map((opt) => opt.value)];
-  return cycle[(cycle.indexOf(current) + 1) % cycle.length];
-};
 
 // A creator's sets, matched, filtered, sorted and paged by aura
 export default function UserSetPage() {
@@ -77,6 +70,8 @@ export default function UserSetPage() {
     setSortOption,
     sortOrder,
     setSortOrder,
+    lastLibrary,
+    setLastLibrary,
   } = useUserPageStore();
   const hasHydrated = useUserPageStore((state) => state.hasHydrated);
 
@@ -138,66 +133,125 @@ export default function UserSetPage() {
     }
   }, [shown, loading, library, activeTab, setCurrentPage]);
 
-  const selectLibrary = (title: string) => {
-    setLibrary(library === title ? "" : title);
+  // Opens a library's sets, on the tab with the most important sets first
+  const openLibrary = (title: string) => {
+    setLibrary(title);
     setActiveTab("boxSets");
     setCurrentPage(1);
     setFilterInDB("");
     setSearchQuery("");
   };
+  const selectLibrary = (title: string) => {
+    if (title === library) return;
+    setLastLibrary(title);
+    openLibrary(title);
+  };
+
+  // Open the library picked last, or the one with the most sets
+  useEffect(() => {
+    if (library || !shown || shown.query.username !== username || shown.query.library) return;
+    const libraries = shown.data.libraries.filter((section) => section.sets > 0);
+    if (libraries.length === 0) return;
+    const remembered = libraries.find((section) => section.title === lastLibrary);
+    const mostSets = libraries.reduce((best, section) => (section.sets > best.sets ? section : best));
+    openLibrary((remembered ?? mostSets).title);
+    // openLibrary only sets state
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [library, shown, username, lastLibrary]);
+
+  const favoriteCreators = useUserPreferencesStore((state) => state.favoriteCreators);
+  const [avatarStatus, setAvatarStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
+
+  // The creators you follow and hide on MediUX
+  const [mediuxUsers, setMediuxUsers] = useState<MediuxUserInfo[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void GetUserFollowingAndHiding().then((response) => {
+      if (!cancelled) setMediuxUsers(response.data?.users ?? []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const mediuxUser = mediuxUsers.find((user) => sameName(user.username, username));
+  // The rank auto download uses, hidden creators aren't ranked
+  const favoriteRank = mediuxUser?.hide
+    ? 0
+    : favoriteCreators
+        .filter((name) => !mediuxUsers.some((user) => user.hide && sameName(user.username, name)))
+        .findIndex((name) => sameName(name, username)) + 1;
+  const mediuxSiteLink = useOnboardingStore((state) => state.status?.mediux_site_link) || "https://mediux.io";
 
   const includedItems: { [tmdb_id: string]: IncludedItem } = data?.included_items ?? {};
   const totals = data?.totals;
-  const hasSets = !!totals && totals.show_sets + totals.movie_sets + totals.collection_sets + totals.box_sets > 0;
-  const libraryCounts = library && data && shown?.query.library === library ? data.counts : totals;
-  const libraryHasSets = !!data && TABS.some((tab) => countFor(data.counts, tab.value) > 0);
-
-  const filterBadge = (
-    <div className="w-full flex items-center mb-2">
-      <Label htmlFor="filter-out-in-db" className="text-lg font-semibold mr-2">
-        Filter:
-      </Label>
-      <Badge
-        key="filter-out-in-db"
-        className={cn(
-          "cursor-pointer text-sm active:scale-95 hover:brightness-120",
-          filterInDB === "inDB" && "bg-green-600 text-white",
-          filterInDB === "notInDB" && "bg-red-600 text-white",
-          filterInDB === "otherSetInDB" && "bg-yellow-600 text-white"
-        )}
-        variant={filterInDB !== "" ? "default" : "outline"}
-        onClick={() => {
-          setFilterInDB(getNextInDbFilter(filterInDB));
-          setCurrentPage(1);
-        }}
-      >
-        {filterInDB === ""
-          ? "All Items"
-          : USER_PAGE_FILTER_IN_DB_OPTIONS.find((option) => option.value === filterInDB)?.label || "Filter"}
-      </Badge>
-    </div>
-  );
+  const totalSets = totals ? totals.show_sets + totals.movie_sets + totals.collection_sets + totals.box_sets : 0;
+  const hasSets = totalSets > 0;
+  const librariesWithSets = data?.libraries.filter((section) => section.sets > 0) ?? [];
+  const libraryLoaded = !!library && shown?.query.library === library;
+  const libraryHasSets = !!data && libraryLoaded && TABS.some((tab) => countFor(data.counts, tab.value) > 0);
+  const shownTabs = data && libraryLoaded ? TABS.filter((tab) => countFor(data.counts, tab.value) > 0) : [];
 
   return (
-    <div className="flex flex-col">
-      {/* Header */}
-      <div className="flex flex-col items-center mt-8 mb-4 gap-2">
-        <h1 className="text-4xl font-extrabold text-center mb-2 tracking-tight text-primary flex items-center justify-center gap-2">
-          <span className="text-white opacity-80">Sets by</span>
-          <span className="text-primary">{username}</span>
-          <CreatorAvatar username={username} className="rounded-lg w-7 h-7 ml-2 align-middle" iconClassName="w-7 h-7" />
-        </h1>
-        <LoadTimingBadge
-          label="User"
-          startedAt={timing.startedAt}
-          finishedAt={timing.finishedAt}
-          urlMatch="/api/mediux/sets/user"
-        />
+    <div className="flex flex-col px-4 pb-20 sm:px-8">
+      {/* Profile */}
+      <div className="flex items-center gap-4 pt-6 pb-5 sm:gap-5 sm:pt-10 sm:pb-8">
+        {/* Only when the creator has an avatar */}
+        <Avatar
+          className={cn(
+            "h-16 w-16 shrink-0 rounded-2xl shadow-lg shadow-black/30 ring-1 ring-white/10 sm:h-20 sm:w-20",
+            avatarStatus !== "loaded" && "hidden"
+          )}
+        >
+          <AvatarImage src={`/api/images/mediux/avatar?username=${username}`} onLoadingStatusChange={setAvatarStatus} />
+        </Avatar>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">{username}</h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
+            {hasSets && (
+              <span>
+                {totalSets.toLocaleString()} {makePlural(totalSets, "set")}
+                {librariesWithSets.length > 0 &&
+                  ` in ${librariesWithSets.length} ${librariesWithSets.length === 1 ? "library" : "libraries"}`}
+              </span>
+            )}
+            {favoriteRank > 0 && (
+              <span className="inline-flex h-6 items-center rounded-full bg-amber-400/15 px-2.5 text-xs font-medium text-amber-300">
+                Favorite #{favoriteRank}
+              </span>
+            )}
+            {mediuxUser?.follow && !mediuxUser.hide && (
+              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-pink-500/15 px-2.5 text-xs font-medium text-pink-300">
+                <Heart className="h-3 w-3 fill-current" />
+                Following
+              </span>
+            )}
+            {mediuxUser?.hide && (
+              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-secondary px-2.5 text-xs font-medium text-muted-foreground">
+                <EyeOff className="h-3 w-3" />
+                Hidden on MediUX
+              </span>
+            )}
+            <a
+              href={`${mediuxSiteLink}/user/${username}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-foreground/80 hover:text-foreground hover:underline"
+            >
+              MediUX profile
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+          <LoadTimingBadge
+            label="User"
+            startedAt={timing.startedAt}
+            finishedAt={timing.finishedAt}
+            urlMatch="/api/mediux/sets/user"
+          />
+        </div>
       </div>
 
-      {refreshing && (
-        <RefreshProgress title={`Getting the sets for ${username} from MediUX`} className="mx-4 w-auto sm:mx-8" />
-      )}
+      {refreshing && <RefreshProgress title={`Getting the sets for ${username} from MediUX`} className="mb-4" />}
 
       {/* First load, while the sets are fetched from MediUX */}
       {!data && !error && (
@@ -219,176 +273,129 @@ export default function UserSetPage() {
       )}
 
       {data && hasSets && (
-        <div className="min-h-screen px-4 sm:px-8 pb-20">
-          {/* Set counts, for the library if one is selected */}
-          {libraryCounts && (
-            <div className="flex flex-wrap gap-3 justify-center">
-              {TAB_PICK_ORDER.map((tab) => TABS.find((t) => t.value === tab)!)
-                .filter((tab) => libraryCounts[tab.count] > 0)
-                .map((tab) => (
-                  <div
-                    key={tab.value}
-                    className="flex items-center gap-2 bg-background border border-border rounded-lg px-4 py-2 shadow-sm"
-                  >
-                    <span className="font-semibold text-primary">{tab.label}</span>
-                    <Badge variant="secondary" className="text-xs px-2 py-1">
-                      {libraryCounts[tab.count]}
-                    </Badge>
+        <>
+          {/* Toolbar, it stays under the navbar while the sets scroll */}
+          <div className="sticky top-[69px] z-30 -mx-4 mb-6 border-b border-border bg-background/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              {/* The tabs, they scroll sideways on a phone */}
+              <div className="min-w-0 flex-1 overflow-x-auto scrollbar-hide">
+                {shownTabs.length > 0 && (
+                  <div role="tablist" className="flex gap-1 rounded-lg bg-secondary/60 p-1 sm:inline-flex">
+                    {shownTabs.map((tab) => {
+                      const active = activeTab === tab.value;
+                      return (
+                        <button
+                          key={tab.value}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          className={cn(
+                            "inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-medium transition-colors sm:flex-none sm:px-3",
+                            active
+                              ? "bg-[var(--primary-dynamic)] text-primary-foreground shadow-sm"
+                              : "text-muted-foreground hover:text-foreground"
+                          )}
+                          onClick={() => {
+                            if (active) return;
+                            setActiveTab(tab.value);
+                            setCurrentPage(1);
+                          }}
+                        >
+                          <span className="sm:hidden">{tab.short}</span>
+                          <span className="max-sm:hidden">{tab.label}</span>
+                          <span
+                            className={cn(
+                              "text-xs tabular-nums",
+                              active ? "text-primary-foreground/75" : "text-muted-foreground/70"
+                            )}
+                          >
+                            {countFor(data.counts, tab.value).toLocaleString()}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
-                ))}
-            </div>
-          )}
-
-          {/* Library Selection */}
-          <div className="w-full max-w-3xl mt-6">
-            <div className="flex flex-col sm:flex-row mb-4 mt-2">
-              <Label htmlFor="library-filter" className="text-lg font-semibold mb-2 sm:mb-0 sm:mr-4">
-                Libraries:
-              </Label>
-              <div className="flex flex-wrap sm:flex-nowrap gap-2">
-                {data.libraries.map((section) => (
-                  <Badge
-                    key={section.title}
-                    variant={library === section.title ? "default" : "outline"}
-                    onClick={() => selectLibrary(section.title)}
-                    className={cn(
-                      "cursor-pointer text-sm active:scale-95 hover:brightness-120",
-                      !!library && library !== section.title && "opacity-50 hover:opacity-100"
-                    )}
-                  >
-                    {section.title} ({section.sets})
-                  </Badge>
-                ))}
+                )}
               </div>
+
+              {/* Library, sort and filters, on their own line on a phone */}
+              <FilterUser
+                className="shrink-0 max-sm:w-full"
+                libraries={librariesWithSets}
+                library={library}
+                selectLibrary={selectLibrary}
+                filterInDB={filterInDB}
+                setFilterInDB={setFilterInDB}
+                sortOption={sortOption}
+                setSortOption={setSortOption}
+                sortOrder={sortOrder}
+                setSortOrder={setSortOrder}
+                setCurrentPage={setCurrentPage}
+                itemsPerPage={itemsPerPage}
+                setItemsPerPage={setItemsPerPage}
+              />
             </div>
           </div>
 
-          {!library ? (
-            <div className="flex justify-center mt-8">
-              <ErrorMessage
-                isWarning={true}
-                error={ReturnErrorMessage<string>("No library selected. Select one to get started.")}
-              />
-            </div>
-          ) : shown?.query.library !== library ? (
+          {!libraryLoaded ? (
             <div className="flex justify-center mt-4">
-              <Loader message={`Matching sets to ${library}`} />
+              <Loader message={library ? `Matching sets to ${library}` : `Loading sets for ${username}`} />
             </div>
           ) : !libraryHasSets ? (
-            <>
-              <div className="flex justify-center">{filterBadge}</div>
-              <div className="flex justify-center mt-8">
-                <ErrorMessage
-                  error={ReturnErrorMessage<string>(
-                    `No sets found in ${library} library${
-                      filterInDB === "inDB"
-                        ? " that exist in your database"
-                        : filterInDB === "notInDB"
-                          ? " that are missing from your database"
-                          : filterInDB === "otherSetInDB"
-                            ? " that are in other sets in your database"
-                            : ""
-                    }${searchQuery ? ` for search query "${searchQuery}"` : ""}`
-                  )}
-                />
-              </div>
-            </>
+            <div className="flex justify-center mt-8">
+              <ErrorMessage
+                error={ReturnErrorMessage<string>(
+                  `No sets found in ${library} library${
+                    filterInDB === "inDB"
+                      ? " that are saved from this creator"
+                      : filterInDB === "notInDB"
+                        ? " that are missing from your database"
+                        : filterInDB === "otherSetInDB"
+                          ? " that are saved from other creators"
+                          : filterInDB === "upgradeAvailable"
+                            ? " that can upgrade sets from lower ranked creators"
+                            : filterInDB === "missingTypes"
+                              ? " with image types you haven't downloaded"
+                              : filterInDB === "updatedSinceDownload"
+                                ? " updated since you downloaded them"
+                                : ""
+                  }${searchQuery ? ` for search query "${searchQuery}"` : ""}`
+                )}
+              />
+            </div>
           ) : (
-            <div className="flex flex-col items-center mt-4 mb-4">
-              {filterBadge}
-
-              {/* Items Per Page Selection */}
-              <div className="w-full flex items-center mb-2">
-                <SelectItemsPerPage
-                  setCurrentPage={setCurrentPage}
-                  itemsPerPage={itemsPerPage}
-                  setItemsPerPage={setItemsPerPage}
-                />
+            <>
+              <div className={cn(loading && "opacity-60 transition-opacity")}>
+                {data.tab === "movieSets" ? (
+                  <ResponsiveGrid size="regular" className="gap-4 max-sm:grid-cols-1">
+                    {data.sets.map((set) => (
+                      <RenderShowAndCollectionDisplay key={set.id} set={set} includedItems={includedItems} card tile />
+                    ))}
+                  </ResponsiveGrid>
+                ) : data.tab === "boxSets" ? (
+                  <div className="flex flex-col gap-4">
+                    {data.boxsets.map((boxset) => (
+                      <RenderBoxsetDisplay
+                        key={`${boxset.id}-boxset`}
+                        includedItems={includedItems}
+                        set={boxset}
+                        hideSavedDefault={HIDE_SAVED_FILTERS.includes(filterInDB)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    {data.sets.map((set) => (
+                      <RenderShowAndCollectionDisplay
+                        key={`${set.id}-${data.tab}`}
+                        set={set}
+                        includedItems={includedItems}
+                        card
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
-
-              {/* Sort Control */}
-              <div className="w-full flex items-center mb-4">
-                <SortControl
-                  options={[
-                    {
-                      value: "dateLastUpdate",
-                      label: "Date Updated",
-                      ascIcon: <ClockArrowUp />,
-                      descIcon: <ClockArrowDown />,
-                      type: "date" as const,
-                    },
-                    {
-                      value: "title",
-                      label: "Title",
-                      ascIcon: <ArrowDownAZ />,
-                      descIcon: <ArrowDownZA />,
-                      type: "string" as const,
-                    },
-                  ]}
-                  sortOption={sortOption}
-                  sortOrder={sortOrder}
-                  setSortOption={(value) => {
-                    setSortOption(value as "title" | "dateLastUpdate");
-                    if (value === "title") setSortOrder("asc");
-                    else if (value === "dateLastUpdate") setSortOrder("desc");
-                  }}
-                  setSortOrder={setSortOrder}
-                />
-              </div>
-
-              <Tabs
-                value={activeTab}
-                onValueChange={(val) => {
-                  if (!TABS.some((tab) => tab.value === val)) return;
-                  setActiveTab(val as CreatorTab);
-                  setCurrentPage(1);
-                }}
-                className="mt-2 w-full"
-              >
-                <TabsList className="flex flex-wrap w-full rounded-none bg-transparent gap-2 justify-start px-2 mb-2 border-b">
-                  {TABS.filter((tab) => countFor(data.counts, tab.value) > 0).map((tab) => (
-                    <TabsTrigger
-                      key={tab.value}
-                      value={tab.value}
-                      className="flex-1 cursor-pointer text-primary data-[state=active]:bg-primary data-[state=active]:text-background dark:data-[state=active]:bg-primary dark:data-[state=active]:text-background hover:brightness-120 active:scale-95"
-                    >
-                      {tab.label} ({countFor(data.counts, tab.value)})
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-
-                <div className={cn("mt-4", loading && "opacity-60 transition-opacity")}>
-                  {data.tab === "movieSets" ? (
-                    <TabsContent value="movieSets" forceMount>
-                      <ResponsiveGrid size="regular">
-                        {data.sets.map((set) => (
-                          <MovieSetCard key={set.id} set={set} includedItems={includedItems} />
-                        ))}
-                      </ResponsiveGrid>
-                    </TabsContent>
-                  ) : data.tab === "boxSets" ? (
-                    <TabsContent value="boxSets" forceMount>
-                      <div className="divide-y divide-primary-dynamic/20 space-y-6">
-                        {data.boxsets.map((boxset) => (
-                          <div key={`${boxset.id}-boxset`} className="pb-6">
-                            <RenderBoxsetDisplay includedItems={includedItems} set={boxset} />
-                          </div>
-                        ))}
-                      </div>
-                    </TabsContent>
-                  ) : (
-                    <TabsContent value={data.tab} forceMount>
-                      <div className="divide-y divide-primary-dynamic/20 space-y-6">
-                        {data.sets.map((set) => (
-                          <div key={`${set.id}-${data.tab}`} className="pb-6">
-                            <RenderShowAndCollectionDisplay includedItems={includedItems} set={set} />
-                          </div>
-                        ))}
-                      </div>
-                    </TabsContent>
-                  )}
-                </div>
-              </Tabs>
 
               {/* Pagination */}
               <CustomPagination
@@ -399,81 +406,13 @@ export default function UserSetPage() {
                 filterItemsLength={data.total}
                 itemsPerPage={data.per_page}
               />
-            </div>
+            </>
           )}
-        </div>
+        </>
       )}
 
       {/* Refresh Button */}
       <RefreshButton onClick={() => void handleRefresh()} refreshing={refreshing} />
-    </div>
-  );
-}
-
-function MovieSetCard({ set, includedItems }: { set: SetRef; includedItems: { [tmdb_id: string]: IncludedItem } }) {
-  const setImages = set.images ?? [];
-  const poster = setImages.find((image) => image.type === "poster");
-  const backdrop = setImages.find((image) => image.type === "backdrop");
-  return (
-    <div
-      className="relative flex flex-col items-center p-2 border rounded-md"
-      style={{
-        background: "oklch(0.16 0.0202 282.55)",
-        opacity: "0.95",
-        padding: "0.5rem",
-      }}
-    >
-      <div className="relative w-full mb-1">
-        {/* Download Button - absolute top right */}
-        <div className="absolute top-0 right-0 z-10">
-          <DownloadModal baseSetInfo={set} formItems={setRefsToFormItems([set], includedItems)} />
-        </div>
-        {/* Set Name */}
-        <P className="text-primary-dynamic text-sm font-semibold w-full mb-1 truncate pr-10">{set.title}</P>
-      </div>
-
-      {/* Set User Name */}
-      <div className="flex items-center justify-start w-full mb-1">
-        <div className="flex items-center gap-1">
-          <CreatorAvatar username={set.user_created} className="rounded-lg mr-1 w-4 h-4" />
-          <Link
-            href={`/user/${set.user_created}`}
-            className="text-sm hover:text-primary cursor-pointer underline truncate"
-            style={{ wordBreak: "break-word" }}
-          >
-            {set.user_created}
-          </Link>
-        </div>
-      </div>
-
-      {/* Last Update */}
-      <Lead className="text-sm text-muted-foreground w-full mb-2">
-        Last Update: {formatLastUpdatedDate(set.date_updated, set.date_created || setImages[0]?.modified || "")}
-      </Lead>
-
-      {/* Poster */}
-      {poster && (
-        <AssetImage
-          image={poster}
-          imageType="mediux"
-          aspect="poster"
-          className="w-full mb-2"
-          includedItems={includedItems}
-          matchedToItem={true}
-        />
-      )}
-
-      {/* Backdrop */}
-      {backdrop && (
-        <AssetImage
-          image={backdrop}
-          imageType="mediux"
-          aspect="backdrop"
-          className="w-full"
-          includedItems={includedItems}
-          matchedToItem={true}
-        />
-      )}
     </div>
   );
 }

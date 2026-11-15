@@ -5,6 +5,7 @@
 - Added Upgrade Available, Missing Image Types and Updated Since Downloaded filters to a Creator's page.
 - Added a Hide Already Saved option to the Download Modal for Box Sets, so only the items not already saved from the Creator are shown and downloaded.
 - Added a link to the Media Item page from the item titles in the Download Modal.
+- Added a Following and Hidden on MediUX badge to a Creator's page, next to their Favorite Creator rank.
 
 ### Fixed
 
@@ -15,6 +16,12 @@
 - Fixed issue where the In Database filter on a Creator's page didn't show sets for items saved with another of the Creator's sets.
 - Fixed issue where the Not in Database filter on a Creator's page showed sets that only had items missing from the library.
 - Fixed issue where the In Database (Other Creators) filter on a Creator's page didn't match the Creator's name if the capitalization was different.
+
+### Updated
+
+- Updated the Creator's page with new UI.
+- Updated the Creator's page to open the last used library, or the one with the most sets.
+- Updated the Box Sets on a Creator's page to show a strip of the posters.
 
 ---
 

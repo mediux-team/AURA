@@ -40,12 +40,21 @@ export const HOME_PAGE_FILTER_IN_DB_OPTIONS: {
 
 // Has Sets Available Filter Options (Home Page)
 export type TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS = "" | "hasSetsAvailable" | "noSetsAvailable";
-// In Database Filter Options (User Page) - includes "otherSetInDB" to filter items that are in the database but only in other sets, not the current set
-export type TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS = TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS | "otherSetInDB";
+// In Database Filter Options (User Page) - "otherSetInDB" is items saved only with other creators' sets,
+// "upgradeAvailable" is items saved from lower ranked creators, "missingTypes" is saved sets with Download Defaults types not downloaded,
+// "updatedSinceDownload" is saved sets updated after they were last downloaded
+export type TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS =
+  TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS | "otherSetInDB" | "upgradeAvailable" | "missingTypes" | "updatedSinceDownload";
 export const USER_PAGE_FILTER_IN_DB_OPTIONS: {
   value: TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS;
   label: string;
-}[] = [...HOME_PAGE_FILTER_IN_DB_OPTIONS, { value: "otherSetInDB", label: "In Database (Other Sets)" }];
+}[] = [
+  ...HOME_PAGE_FILTER_IN_DB_OPTIONS,
+  { value: "otherSetInDB", label: "In Database (Other Creators)" },
+  { value: "upgradeAvailable", label: "Upgrade Available" },
+  { value: "missingTypes", label: "Missing Image Types" },
+  { value: "updatedSinceDownload", label: "Updated Since Downloaded" },
+];
 
 // Ignored Filter Options
 export type TYPE_FILTER_IGNORED_OPTIONS =
