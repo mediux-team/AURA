@@ -27,9 +27,10 @@ import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { MediaItemFilter } from "@/components/shared/filter-media-item";
 import Loader from "@/components/shared/loader";
-import { MediaCarousel } from "@/components/shared/media-carousel";
+import { MediaCarousel, isMovieSet } from "@/components/shared/media-carousel";
 import { MediaItemDetails } from "@/components/shared/media-item-details";
 import { PopoverHelp } from "@/components/shared/popover-help";
+import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { SortControl } from "@/components/shared/select-sort";
 import { Button } from "@/components/ui/button";
 
@@ -575,6 +576,25 @@ const MediaItemPage = () => {
     setMediaItem(item);
   };
 
+  const hasTitleCards =
+    mediaItem?.type === "show" &&
+    (posterSets ?? []).some((set) => Array.isArray(set.images) && set.images.some((img) => img.type === "titlecard"));
+
+  // How many filters hide sets of this item, for the Filters button
+  const languageFilterOn =
+    !!filterByLanguage &&
+    filterByLanguage.length > 0 &&
+    !filterByLanguage.some((lang) => lang === "") &&
+    (posterSets ?? []).some((set) =>
+      set.images.some((img) => img.language && !filterByLanguage.includes(img.language))
+    );
+  const activeFilterCount = [
+    !showHiddenUsers && hiddenCount > 0,
+    showOnlyTitlecardSets && hasTitleCards,
+    showOnlyDownloadDefaults,
+    languageFilterOn,
+  ].filter(Boolean).length;
+
   // Calculate number of active filters
   const numberOfActiveFilters = useMemo(() => {
     let count = 0;
@@ -642,6 +662,9 @@ const MediaItemPage = () => {
     );
   }
 
+  // A movie with only movie sets shows them in a grid
+  const tileSets = (posterSets ?? []).length > 0 && (posterSets ?? []).every(isMovieSet);
+
   return (
     <>
       <DimmedBackground
@@ -680,149 +703,133 @@ const MediaItemPage = () => {
           {/* The sets need the full media item to know which seasons and episodes exist */}
           {!isLoading && !hasError && posterSets && posterSets.length > 0 && mediaItem && (
             <>
-              <div
-                className="flex flex-col w-full mb-4 gap-4 justify-center items-center sm:justify-between sm:items-center sm:flex-row"
-                style={{
-                  background: "oklch(0.16 0.0202 282.55)",
-                  opacity: "0.95",
-                  padding: "0.5rem",
-                }}
-              >
-                {/* Left column: Filters */}
-                <MediaItemFilter
-                  numberOfActiveFilters={numberOfActiveFilters}
-                  hiddenCount={hiddenCount}
-                  showHiddenUsers={showHiddenUsers}
-                  handleShowHiddenUsers={handleShowHiddenUsers}
-                  hasTitleCards={
-                    mediaItem?.type === "show"
-                      ? posterSets.some(
-                          (set) => Array.isArray(set.images) && set.images.some((img) => img.type === "titlecard")
-                        )
-                      : false
-                  }
-                  showOnlyTitlecardSets={showOnlyTitlecardSets}
-                  handleShowSetsWithTitleCardsOnly={handleShowSetsWithTitleCardsOnly}
-                  showOnlyDownloadDefaults={showOnlyDownloadDefaults}
-                  filterByLanguage={filterByLanguage}
-                  setFilterByLanguage={setFilterByLanguage}
-                />
+              {/* Toolbar, it stays under the navbar while the sets scroll */}
+              <div className="sticky top-[69px] z-30 -mx-4 mb-6 border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:-mx-6 lg:px-6">
+                <div className="flex items-center gap-x-2">
+                  <h2 className="min-w-0 truncate text-lg font-semibold sm:text-xl">
+                    {filteredPosterSets && filteredPosterSets.length !== posterSets.length
+                      ? `${filteredPosterSets.length} of ${posterSets.length}`
+                      : posterSets.length}{" "}
+                    {makePlural(posterSets.length, "set")}
+                  </h2>
+                  {filteredPosterSets && filteredPosterSets.length !== posterSets.length && (
+                    <span className="flex shrink-0 items-center text-muted-foreground">
+                      <PopoverHelp ariaLabel="help-filters">
+                        <p className="mb-2">
+                          {filteredPosterSets.length === 0 ? "All" : filteredPosterSets.length} of your{" "}
+                          {makePlural(posterSets.length, "Poster Set")} are being hidden by{" "}
+                          {`${numberOfActiveFilters ? `${numberOfActiveFilters} active ${makePlural(numberOfActiveFilters, "filter")}` : "no filters"}`}
+                          .
+                        </p>
+                        <ul className="list-disc list-inside mb-2">
+                          {hiddenCount > 0 && (
+                            <li>
+                              You have {hiddenCount} {makePlural(hiddenCount, "hidden user")}.
+                            </li>
+                          )}
+                          {mediaItem?.type === "show" &&
+                            showOnlyTitlecardSets &&
+                            posterSets.some(
+                              (set) => Array.isArray(set.images) && set.images.some((img) => img.type === "titlecard")
+                            ) && <li>You are filtering to show only titlecard sets.</li>}
+                          {showOnlyDownloadDefaults && downloadDefaultsTypes && downloadDefaultsTypes.length > 0 && (
+                            <li>You are filtering to show only sets with your selected download default types.</li>
+                          )}
+                          {hiddenByLanguageCount > 0 && (
+                            <li>
+                              You have {hiddenByLanguageCount} {makePlural(hiddenByLanguageCount, "hidden set")} due to
+                              language filters.
+                            </li>
+                          )}
+                        </ul>
 
-                {/* Right column: sort options */}
-                <div className="flex items-center sm:justify-end sm:ml-4">
-                  <SortControl
-                    options={[
-                      {
-                        value: "date",
-                        label: "Date Updated",
-                        ascIcon: <CalendarArrowUp />,
-                        descIcon: <CalendarArrowDown />,
-                        type: "date",
-                      },
-                      {
-                        value: "user",
-                        label: "User Name",
-                        ascIcon: <ArrowDownAZ />,
-                        descIcon: <ArrowDownZA />,
-                        type: "string",
-                      },
-                      {
-                        value: "popularity",
-                        label: "Popularity",
-                        ascIcon: <ChartBarIncreasing />,
-                        descIcon: <ChartBarDecreasing />,
-                        type: "number" as const,
-                      },
-                      ...(mediaItem?.type === "movie"
-                        ? [
-                            {
-                              value: "numberOfItemsInCollection",
-                              label: "Number in Collection",
-                              ascIcon: <ArrowDown01 />,
-                              descIcon: <ArrowDown10 />,
-                              type: "number" as const,
-                            },
-                          ]
-                        : []),
-                      ...(mediaItem?.type === "show"
-                        ? [
-                            {
-                              value: "numberOfSeasons",
-                              label: "Number of Seasons",
-                              ascIcon: <ArrowDown01 />,
-                              descIcon: <ArrowDown10 />,
-                              type: "number" as const,
-                            },
-                            {
-                              value: "numberOfTitlecards",
-                              label: "Number of Titlecards",
-                              ascIcon: <ArrowDown01 />,
-                              descIcon: <ArrowDown10 />,
-                              type: "number" as const,
-                            },
-                          ]
-                        : []),
-                    ]}
-                    sortOption={sortOption}
-                    sortOrder={sortOrder}
-                    setSortOption={(option) => setSortOption(sortType, option)}
-                    setSortOrder={(order) => setSortOrder(sortType, order)}
-                    showLabel={false}
-                  />
-                </div>
-              </div>
-
-              <div className="text-center mb-4">
-                {filteredPosterSets && filteredPosterSets.length !== posterSets.length ? (
-                  <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                    <span>
-                      Showing {filteredPosterSets.length} of {posterSets.length}{" "}
-                      {makePlural(posterSets.length, "Poster Set")}
+                        <p>
+                          You can adjust your filters using the checkboxes on this page. You can also adjust your
+                          default download image types in{" "}
+                          <Link href="/settings#preferences-section" className="underline">
+                            User Preferences
+                          </Link>
+                          .
+                        </p>
+                      </PopoverHelp>
                     </span>
-                    <PopoverHelp ariaLabel="help-filters">
-                      <p className="mb-2">
-                        {filteredPosterSets.length === 0 ? "All" : filteredPosterSets.length} of your{" "}
-                        {makePlural(posterSets.length, "Poster Set")} are being hidden by{" "}
-                        {`${numberOfActiveFilters ? `${numberOfActiveFilters} active ${makePlural(numberOfActiveFilters, "filter")}` : "no filters"}`}
-                        .
-                      </p>
-                      <ul className="list-disc list-inside mb-2">
-                        {hiddenCount > 0 && (
-                          <li>
-                            You have {hiddenCount} {makePlural(hiddenCount, "hidden user")}.
-                          </li>
-                        )}
-                        {mediaItem?.type === "show" &&
-                          showOnlyTitlecardSets &&
-                          posterSets.some(
-                            (set) => Array.isArray(set.images) && set.images.some((img) => img.type === "titlecard")
-                          ) && <li>You are filtering to show only titlecard sets.</li>}
-                        {showOnlyDownloadDefaults && downloadDefaultsTypes && downloadDefaultsTypes.length > 0 && (
-                          <li>You are filtering to show only sets with your selected download default types.</li>
-                        )}
-                        {hiddenByLanguageCount > 0 && (
-                          <li>
-                            You have {hiddenByLanguageCount} {makePlural(hiddenByLanguageCount, "hidden set")} due to
-                            language filters.
-                          </li>
-                        )}
-                      </ul>
-
-                      <p>
-                        You can adjust your filters using the checkboxes on this page. You can also adjust your default
-                        download image types in{" "}
-                        <Link href="/settings#preferences-section" className="underline">
-                          User Preferences
-                        </Link>
-                        .
-                      </p>
-                    </PopoverHelp>
+                  )}
+                  <div className="ml-auto flex shrink-0 items-center gap-2">
+                    <SortControl
+                      compact
+                      options={[
+                        {
+                          value: "date",
+                          label: "Date Updated",
+                          ascIcon: <CalendarArrowUp />,
+                          descIcon: <CalendarArrowDown />,
+                          type: "date",
+                        },
+                        {
+                          value: "user",
+                          label: "User Name",
+                          ascIcon: <ArrowDownAZ />,
+                          descIcon: <ArrowDownZA />,
+                          type: "string",
+                        },
+                        {
+                          value: "popularity",
+                          label: "Popularity",
+                          ascIcon: <ChartBarIncreasing />,
+                          descIcon: <ChartBarDecreasing />,
+                          type: "number" as const,
+                        },
+                        ...(mediaItem?.type === "movie"
+                          ? [
+                              {
+                                value: "numberOfItemsInCollection",
+                                label: "Number in Collection",
+                                ascIcon: <ArrowDown01 />,
+                                descIcon: <ArrowDown10 />,
+                                type: "number" as const,
+                              },
+                            ]
+                          : []),
+                        ...(mediaItem?.type === "show"
+                          ? [
+                              {
+                                value: "numberOfSeasons",
+                                label: "Number of Seasons",
+                                ascIcon: <ArrowDown01 />,
+                                descIcon: <ArrowDown10 />,
+                                type: "number" as const,
+                              },
+                              {
+                                value: "numberOfTitlecards",
+                                label: "Number of Titlecards",
+                                ascIcon: <ArrowDown01 />,
+                                descIcon: <ArrowDown10 />,
+                                type: "number" as const,
+                              },
+                            ]
+                          : []),
+                      ]}
+                      sortOption={sortOption}
+                      sortOrder={sortOrder}
+                      setSortOption={(option) => setSortOption(sortType, option)}
+                      setSortOrder={(order) => setSortOrder(sortType, order)}
+                      showLabel={false}
+                      className="mb-0"
+                    />
+                    <MediaItemFilter
+                      numberOfActiveFilters={activeFilterCount}
+                      hiddenCount={hiddenCount}
+                      showHiddenUsers={showHiddenUsers}
+                      handleShowHiddenUsers={handleShowHiddenUsers}
+                      hasTitleCards={hasTitleCards}
+                      showOnlyTitlecardSets={showOnlyTitlecardSets}
+                      handleShowSetsWithTitleCardsOnly={handleShowSetsWithTitleCardsOnly}
+                      showOnlyDownloadDefaults={showOnlyDownloadDefaults}
+                      filterByLanguage={filterByLanguage}
+                      setFilterByLanguage={setFilterByLanguage}
+                    />
                   </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    {posterSets.length} {makePlural(posterSets.length, "Poster Set")}
-                  </p>
-                )}
+                </div>
               </div>
 
               {filteredPosterSets && filteredPosterSets.length === 0 && posterSets.length > 0 && (
@@ -862,20 +869,40 @@ const MediaItemPage = () => {
                 </div>
               )}
 
-              <div className="divide-y divide-primary-dynamic/20 space-y-6">
-                {/* Display the first 3 filtered sets */}
-                {(filteredPosterSets ?? []).map((set) => (
-                  <MediaCarousel
-                    key={set.id}
-                    set={set}
-                    includedItems={posterSetsIncludedItems || undefined}
-                    mediaItem={mediaItem}
-                    onMediaItemChange={handleMediaItemChange}
-                    dimNotFound={true}
-                    otherLibraryMediaItems={otherLibraryMediaItems}
-                  />
-                ))}
-              </div>
+              {/* Movie sets share rows by the view density when there are no collection sets, otherwise one per row */}
+              {tileSets ? (
+                <ResponsiveGrid size="regular" className="gap-4 max-sm:grid-cols-1">
+                  {(filteredPosterSets ?? []).map((set) => (
+                    <div key={set.id} className="min-w-0">
+                      <MediaCarousel
+                        set={set}
+                        includedItems={posterSetsIncludedItems || undefined}
+                        mediaItem={mediaItem}
+                        onMediaItemChange={handleMediaItemChange}
+                        dimNotFound={true}
+                        otherLibraryMediaItems={otherLibraryMediaItems}
+                        card
+                        tile
+                      />
+                    </div>
+                  ))}
+                </ResponsiveGrid>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {(filteredPosterSets ?? []).map((set) => (
+                    <MediaCarousel
+                      key={set.id}
+                      set={set}
+                      includedItems={posterSetsIncludedItems || undefined}
+                      mediaItem={mediaItem}
+                      onMediaItemChange={handleMediaItemChange}
+                      dimNotFound={true}
+                      otherLibraryMediaItems={otherLibraryMediaItems}
+                      card
+                    />
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>

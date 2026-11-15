@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Filter, Settings } from "lucide-react";
+import { Check, SlidersHorizontal } from "lucide-react";
 
 import { useState } from "react";
 
@@ -365,10 +365,14 @@ export function MediaItemFilter({
   return (
     <Dialog open={modalOpen} onOpenChange={setModalOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className={cn(numberOfActiveFilters > 0 && "ring-1 ring-primary ring-offset-1")}>
-          <Settings className="h-5 w-5" />
-          Preferences & Filters {numberOfActiveFilters > 0 && `(${numberOfActiveFilters})`}
-          <Filter className="h-5 w-5" />
+        <Button variant="outline" aria-label="Preferences & Filters" className="h-9 gap-2 cursor-pointer max-sm:px-2.5">
+          <SlidersHorizontal className="h-4 w-4" />
+          <span className="max-sm:sr-only">Preferences & Filters</span>
+          {numberOfActiveFilters > 0 && (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--primary-dynamic)] px-1.5 text-xs font-bold text-primary-foreground">
+              {numberOfActiveFilters}
+            </span>
+          )}
         </Button>
       </DialogTrigger>
       <DialogContent

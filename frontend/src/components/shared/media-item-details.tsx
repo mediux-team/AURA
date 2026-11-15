@@ -2,6 +2,7 @@
 
 import { IgnoreItemInDB, StopIgnoringItemInDB } from "@/services/database/ignore";
 import {
+  Check,
   ChevronDown,
   Database,
   EyeClosedIcon,
@@ -25,8 +26,6 @@ import { ManualImportModal } from "@/components/shared/media-item-manual-import-
 import { MediaItemRatingModal } from "@/components/shared/media-item-rating-modal";
 import { MediaItemRatings } from "@/components/shared/media-item-ratings";
 import { RefreshMetadataModal } from "@/components/shared/media-item-refresh-modal";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -35,13 +34,25 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { H1, Lead } from "@/components/ui/typography";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { H1 } from "@/components/ui/typography";
 
 import { cn } from "@/lib/cn";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
+
+// formatRuntime is a duration in milliseconds like 2h 43m
+const formatRuntime = (ms: number) => {
+  const minutes = Math.round(ms / 60000);
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+};
+
+// formatFileSize is a file size like 61.2 GB
+const formatFileSize = (bytes: number) =>
+  bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${(bytes / 1024 ** 2).toFixed(0)} MB`;
 
 type MediaItemDetailsProps = {
   mediaItem?: MediaItem;
@@ -77,6 +88,7 @@ export function MediaItemDetails({
   const { setSearchQuery } = useSearchQueryStore();
 
   const [currentPosterIndex, setCurrentPosterIndex] = useState(0);
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
 
   // Action Modals
   const [isRefreshMetadataModalOpen, setIsRefreshMetadataModalOpen] = useState(false);
@@ -164,304 +176,304 @@ export function MediaItemDetails({
     toast.success(`No longer ignoring ${title}`);
   };
 
+  // Swiping the poster shows the item's other posters, a double click goes back to the first
+  const showPoster = (step: number) => {
+    if (!posterImageKeys?.length) return;
+    setCurrentPosterIndex((prev) => (prev + step + posterImageKeys.length) % posterImageKeys.length);
+  };
+  const swipe = (startX: number | undefined, endX: number) => {
+    if (startX === undefined) return;
+    if (endX - startX > 50) showPoster(-1);
+    else if (startX - endX > 50) showPoster(1);
+  };
+  const hasPoster = !!posterImageKeys && posterImageKeys.length > 0;
+
+  // The item's details on one line, with dots between them
+  const statusLower = status.toLowerCase();
+  const statusClass = statusLower.startsWith("returning")
+    ? "text-green-400"
+    : ["ended", "cancelled", "canceled"].includes(statusLower)
+      ? "text-red-400"
+      : "";
+  const details: React.ReactNode[] = [];
+  if (year) details.push(<span key="year">{year}</span>);
+  if (contentRating)
+    details.push(
+      <span key="content-rating" className="rounded border border-muted-foreground/50 px-1.5 text-xs leading-5">
+        {contentRating}
+      </span>
+    );
+  if (status && !(mediaItemType === "movie" && statusLower === "released"))
+    details.push(
+      <span key="status" className={statusClass}>
+        {statusLower.startsWith("returning") ? "Continuing" : status}
+      </span>
+    );
+  if (mediaItemType === "movie" && movieDuration > 0)
+    details.push(<span key="runtime">{formatRuntime(movieDuration)}</span>);
+  if (mediaItem?.edition) details.push(<span key="edition">{mediaItem.edition}</span>);
+  if (seasonCount > 0)
+    details.push(
+      <span key="seasons">
+        {seasonCount} {seasonCount === 1 ? "season" : "seasons"}
+      </span>
+    );
+  if (episodeCount > 0)
+    details.push(
+      <span key="episodes">
+        {episodeCount} {episodeCount === 1 ? "episode" : "episodes"}
+      </span>
+    );
+
   return (
-    <div>
-      <div className="flex flex-col lg:flex-row pt-30 items-center lg:items-start text-center lg:text-left">
-        {/* Poster Image */}
-        {posterImageKeys && posterImageKeys.length > 0 && (
+    <div className="pt-24 lg:pt-36">
+      <div
+        className={cn(
+          "grid gap-x-4 gap-y-5 lg:gap-x-9",
+          hasPoster
+            ? "grid-cols-[120px_minmax(0,1fr)] sm:grid-cols-[160px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)]"
+            : "grid-cols-1"
+        )}
+      >
+        {/* Poster */}
+        {hasPoster && (
           <div
-            className="flex-shrink-0 mb-4 lg:mb-0 lg:mr-8 flex justify-center"
+            className="self-end lg:row-span-2"
             onDoubleClick={() => setCurrentPosterIndex(0)}
             onTouchStart={(e) => {
               touchStartXRef.current = e.touches[0].clientX;
             }}
             onTouchEnd={(e) => {
-              const startX = touchStartXRef.current;
-              const endX = e.changedTouches[0].clientX;
-              if (startX !== undefined) {
-                if (endX - startX > 50) {
-                  setCurrentPosterIndex((prev) => (prev - 1 + posterImageKeys.length) % posterImageKeys.length);
-                } else if (startX - endX > 50) {
-                  setCurrentPosterIndex((prev) => (prev + 1) % posterImageKeys.length);
-                }
-              }
+              swipe(touchStartXRef.current, e.changedTouches[0].clientX);
               touchStartXRef.current = undefined;
             }}
             onMouseDown={(e) => {
               mouseStartXRef.current = e.clientX;
             }}
             onMouseUp={(e) => {
-              const startX = mouseStartXRef.current;
-              const endX = e.clientX;
-              if (startX !== undefined) {
-                if (endX - startX > 50) {
-                  setCurrentPosterIndex((prev) => (prev - 1 + posterImageKeys.length) % posterImageKeys.length);
-                } else if (startX - endX > 50) {
-                  setCurrentPosterIndex((prev) => (prev + 1) % posterImageKeys.length);
-                }
-              }
+              swipe(mouseStartXRef.current, e.clientX);
               mouseStartXRef.current = undefined;
             }}
           >
             <AssetImage
               image={`/api/images/media/item?rating_key=${mediaItem?.rating_key}&image_rating_key=${posterImageKeys[currentPosterIndex]}&image_type=poster&cb=${Date.now()}`}
               imageType="url"
-              className="w-[200px] h-auto transition-transform hover:scale-105 select-none"
+              className="w-full h-auto rounded-xl shadow-2xl shadow-black/50 select-none"
             />
           </div>
         )}
 
-        {/* Title and Summary */}
-        <div className="flex flex-col items-center lg:items-start">
-          <H1 className="mb-1">{title}</H1>
-          {/* Hide summary on mobile */}
-          <Lead className="text-primary-dynamic max-w-xl hidden lg:block">{summary}</Lead>
-
-          {/* Year, Content Rating And External Ratings/Links */}
-          <div className="flex flex-wrap lg:flex-nowrap justify-center lg:justify-start items-center gap-4 tracking-wide mt-4">
-            {/* Year */}
-            {year && <Badge className="flex items-center text-sm">{year}</Badge>}
-
-            {/* Content Rating */}
-            {contentRating && <Badge className="flex items-center text-sm">{contentRating}</Badge>}
-
-            {/* Edition */}
-            {mediaItem?.edition && <Badge className="flex items-center text-sm">Edition: {mediaItem.edition}</Badge>}
-
-            {status ? (
-              <Badge
-                className={cn(
-                  "flex items-center text-sm",
-                  (status.toLowerCase() === "ended" ||
-                    status.toLowerCase() === "cancelled" ||
-                    status.toLowerCase() === "canceled") &&
-                    "bg-red-700 text-white",
-                  status.toLowerCase().startsWith("returning") && "bg-green-700 text-white"
-                )}
-              >
-                {status.toLowerCase().startsWith("returning") ? "Continuing" : status}
-              </Badge>
-            ) : null}
-          </div>
-
-          {/* External Ratings/Links from GUIDs */}
-          <div className="flex flex-wrap lg:flex-nowrap justify-center lg:justify-start items-center gap-4 tracking-wide mt-4">
-            <MediaItemRatings guids={guids} mediaItemType={mediaItemType} title={title} />
-          </div>
-        </div>
-      </div>
-
-      {/* Library Information */}
-      {libraryTitle ? (
-        <div className="flex flex-wrap lg:flex-nowrap justify-center lg:justify-start items-center gap-4 tracking-wide mt-0 md:mt-2">
-          <Lead className="text-md text-primary-dynamic ml-1">
-            <span className="font-semibold">{libraryTitle} Library</span>{" "}
-          </Lead>
-        </div>
-      ) : null}
-
-      {/* Other Media Item Information */}
-      {otherMediaItem ? (
-        <div className="flex flex-wrap lg:flex-nowrap justify-center lg:justify-start items-center gap-4 tracking-wide mt-1">
-          <Lead className="text-md text-primary-dynamic ml-1">
-            Also available in{" "}
-            <Link
-              href={"/media-item/"}
-              onClick={() => {
-                setMediaItem(otherMediaItem);
-                router.push("/media-item/");
-              }}
-              className="text-primary-dynamic hover:text-primary underline"
-            >
-              {otherMediaItem.library_title}
-            </Link>{" "}
-            Library
-          </Lead>
-        </div>
-      ) : null}
-
-      {/* Show Existence in Database */}
-      {mediaItem && !isIgnoredLocal && (
-        <div className="flex flex-wrap lg:flex-nowrap justify-center lg:justify-start items-center gap-4 tracking-wide mt-2">
-          <Lead
-            className={cn("text-md", isInDBLocal ? "hover:cursor-pointer text-green-500" : "text-red-500")}
-            onClick={() => {
-              if (isInDBLocal) handleSavedSetsPageClick();
-            }}
-          >
-            <Database className="inline ml-1 mr-1" /> {isInDBLocal ? "Already in Database" : "Not in Database"}
-          </Lead>
-        </div>
-      )}
-
-      {/* Show Existence in Database */}
-      {mediaItem && isIgnoredLocal && (
-        <div className="flex flex-wrap lg:flex-nowrap justify-center lg:justify-start items-center gap-4 tracking-wide mt-2">
-          {ignoreModeLocal === "always" ? (
-            <Lead className="text-md text-red-500">
-              <EyeOffIcon className="inline ml-1 mr-1" size={16} /> This item is set to be always ignored
-            </Lead>
-          ) : ignoreModeLocal === "until-set-available" ? (
-            <Lead className="text-md text-orange-500">
-              <EyeClosedIcon className="inline ml-1 mr-1" size={16} /> This item is set to be temporarily ignored until
-              a set is available
-            </Lead>
-          ) : (
-            <Lead className="text-md text-yellow-500">
-              <EyeClosedIcon className="inline ml-1 mr-1" size={16} /> This item is set to be temporarily ignored until
-              a new set is available
-            </Lead>
+        {/* Title and details */}
+        <div className="flex min-w-0 flex-col gap-2 self-end lg:gap-3">
+          <H1 className={cn("mb-0 leading-tight", title.length > 28 ? "text-2xl lg:text-5xl" : "text-3xl lg:text-6xl")}>
+            {title}
+          </H1>
+          {details.length > 0 && (
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground lg:text-base">
+              {details.flatMap((detail, index) =>
+                index === 0
+                  ? [detail]
+                  : [
+                      <span key={`dot-${index}`} aria-hidden="true">
+                        ·
+                      </span>,
+                      detail,
+                    ]
+              )}
+            </p>
           )}
         </div>
-      )}
 
-      {/* Actions */}
-      <div className="flex flex-wrap lg:flex-nowrap justify-center lg:justify-start items-center gap-4 tracking-wide mt-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className={cn("gap-2 px-3", "border border-border shadow-sm", "hover:bg-secondary/80")}
-            >
-              Actions
-              <ChevronDown className="h-4 w-4 opacity-80" />
-            </Button>
-          </DropdownMenuTrigger>
+        {/* Ratings, summary and status, under the poster on a phone */}
+        <div className={cn("flex min-w-0 flex-col gap-4", hasPoster && "col-span-2 lg:col-span-1 lg:col-start-2")}>
+          <MediaItemRatings guids={guids} mediaItemType={mediaItemType} title={title} />
 
-          <DropdownMenuContent align="start" side="bottom" className="min-w-[220px]">
-            <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsRefreshMetadataModalOpen(true)}>
-              <RefreshCcw className="mr-2 h-4 w-4" />
-              Refresh Metadata
-            </DropdownMenuItem>
-            {/* Rating is only supported for Plex and Silo */}
-            {(serverType === "Plex" || serverType === "Silo") && (
-              <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsRatingModalOpen(true)}>
-                <Star className="mr-2 h-4 w-4" />
-                Rate {mediaItemType === "movie" ? "Movie" : "Show"}
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsManualImportModalOpen(true)}>
-              <FileIcon className="mr-2 h-4 w-4" />
-              Manual YAML Import
-            </DropdownMenuItem>
-            {mediaItem && mediaItem.type === "show" && mediaItem.series && (
-              <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsViewCurrentImagesModalOpen(true)}>
-                <ImageIcon className="mr-2 h-4 w-4" />
-                View Current Images
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuSeparator />
-            {isInDBLocal ? (
-              <DropdownMenuItem
-                className="cursor-pointer"
-                onSelect={() => {
-                  setSearchQuery(`${title} Y:${year}: ID:${tmdbID}: L:${libraryTitle}:`);
-                  router.push("/saved-sets");
-                }}
-              >
-                <Database className="mr-2 h-4 w-4" />
-                View in Saved Sets
-              </DropdownMenuItem>
-            ) : isIgnoredLocal ? (
-              <DropdownMenuItem
-                className="cursor-pointer"
-                onSelect={() => {
-                  void handleStopIgnoringClick();
-                }}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Remove Ignore Status
-              </DropdownMenuItem>
-            ) : (
-              <>
-                <DropdownMenuItem
-                  className="cursor-pointer text-destructive focus:text-destructive"
-                  onSelect={() => {
-                    void handleAddToIgnoredClick("always");
-                  }}
+          {summary && (
+            <div className="flex max-w-[60ch] flex-col items-start gap-1">
+              <p className={cn("text-base leading-relaxed text-foreground/90", !isSummaryOpen && "line-clamp-3")}>
+                {summary}
+              </p>
+              {summary.length > 220 && (
+                <button
+                  type="button"
+                  className="text-sm font-semibold text-[var(--primary-dynamic)] hover:underline cursor-pointer"
+                  onClick={() => setIsSummaryOpen((open) => !open)}
                 >
-                  <EyeOffIcon className="text-red-500" size={20} />
-                  Always Ignore
-                </DropdownMenuItem>
+                  {isSummaryOpen ? "Less" : "More"}
+                </button>
+              )}
+            </div>
+          )}
 
-                {!mediaItem?.has_mediux_sets && currentSetsAvailable.length === 0 && (
-                  <DropdownMenuItem
-                    className="cursor-pointer text-orange-500 focus:text-orange-800"
-                    onSelect={() => {
-                      void handleAddToIgnoredClick("until-set-available");
-                    }}
-                  >
-                    <EyeClosedIcon className="text-orange-500" size={20} />
-                    Ignore Until Set is Available
-                  </DropdownMenuItem>
+          {/* Status, library and actions */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {mediaItem && isIgnoredLocal ? (
+              <span
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium",
+                  ignoreModeLocal === "always"
+                    ? "bg-red-500/15 text-red-400"
+                    : ignoreModeLocal === "until-set-available"
+                      ? "bg-orange-500/15 text-orange-400"
+                      : "bg-yellow-500/15 text-yellow-400"
                 )}
+              >
+                {ignoreModeLocal === "always" ? <EyeOffIcon size={14} /> : <EyeClosedIcon size={14} />}
+                {ignoreModeLocal === "always"
+                  ? "Always ignored"
+                  : ignoreModeLocal === "until-set-available"
+                    ? "Ignored until a set is available"
+                    : "Ignored until a new set is available"}
+              </span>
+            ) : mediaItem && isInDBLocal ? (
+              <button
+                type="button"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-green-500/15 px-3 text-sm font-medium text-green-400 hover:bg-green-500/25 cursor-pointer"
+                onClick={handleSavedSetsPageClick}
+              >
+                <Check size={14} />
+                In database
+              </button>
+            ) : mediaItem ? (
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted px-3 text-sm text-muted-foreground">
+                <Database size={14} />
+                Not in database
+              </span>
+            ) : null}
 
-                {currentSetsAvailable.length > 0 && (
-                  <DropdownMenuItem
-                    className="cursor-pointer text-yellow-500 focus:text-yellow-800"
-                    onSelect={() => {
-                      void handleAddToIgnoredClick("until-new-set-available");
-                    }}
-                  >
-                    <EyeClosedIcon className="text-yellow-500" size={20} />
-                    Ignore Until New Set is Available
-                  </DropdownMenuItem>
+            {libraryTitle && (
+              <span className="text-sm text-muted-foreground">
+                {libraryTitle} library{serverType ? ` · ${serverType}` : ""}
+                {otherMediaItem && (
+                  <>
+                    {" · Also in "}
+                    <Link
+                      href={"/media-item/"}
+                      onClick={() => {
+                        setMediaItem(otherMediaItem);
+                        router.push("/media-item/");
+                      }}
+                      className="text-[var(--primary-dynamic)] hover:underline"
+                    >
+                      {otherMediaItem.library_title}
+                    </Link>
+                  </>
                 )}
-              </>
+              </span>
             )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
 
-      {/* Season/Episode Information */}
-      {mediaItemType === "show" && seasonCount > 0 && episodeCount > 0 ? (
-        <div className="flex flex-wrap lg:flex-nowrap justify-center lg:justify-start items-center gap-4 tracking-wide mt-2">
-          <Lead className="flex items-center text-md text-primary-dynamic ml-1">
-            {seasonCount} {seasonCount > 1 ? "Seasons" : "Season"} with {episodeCount}{" "}
-            {episodeCount > 1 ? "Episodes" : "Episode"} in {serverType}
-          </Lead>
-        </div>
-      ) : null}
+            {mediaItemType === "movie" && mediaItem?.movie?.file?.path && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-muted-foreground cursor-pointer">
+                    <FileIcon className="h-4 w-4" />
+                    File
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-[min(90vw,420px)] space-y-2 text-sm">
+                  <p className="break-all text-foreground">{moviePath}</p>
+                  <p className="text-muted-foreground">
+                    {[movieSize ? formatFileSize(movieSize) : "", movieDuration ? formatRuntime(movieDuration) : ""]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </PopoverContent>
+              </Popover>
+            )}
 
-      {/* Movie Information */}
-      <div className="lg:flex items-center text-white gap-8 tracking-wide mt-4">
-        {mediaItemType === "movie" ? (
-          <div className="flex flex-col w-full items-center">
-            <Accordion type="single" collapsible className="w-full">
-              <AccordionItem value="movie-details">
-                <AccordionTrigger className="text-primary font-semibold">Movie Details</AccordionTrigger>
-                <AccordionContent className="mt-2 text-sm text-muted-foreground space-y-2">
-                  {moviePath ? (
-                    <p>
-                      <span className="font-semibold">File Path:</span> {moviePath}
-                    </p>
-                  ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="h-10 w-full gap-2 px-4 cursor-pointer sm:ml-auto sm:w-auto">
+                  Actions
+                  <ChevronDown className="h-4 w-4 opacity-80" />
+                </Button>
+              </DropdownMenuTrigger>
 
-                  {movieSize ? (
-                    <p>
-                      <span className="font-semibold">File Size:</span>{" "}
-                      {movieSize >= 1024 * 1024 * 1024
-                        ? `${(movieSize / (1024 * 1024 * 1024)).toFixed(2)} GB`
-                        : `${(movieSize / (1024 * 1024)).toFixed(2)} MB`}
-                    </p>
-                  ) : null}
+              <DropdownMenuContent align="start" side="bottom" className="min-w-[220px]">
+                <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsRefreshMetadataModalOpen(true)}>
+                  <RefreshCcw className="mr-2 h-4 w-4" />
+                  Refresh Metadata
+                </DropdownMenuItem>
+                {/* Rating is only supported for Plex and Silo */}
+                {(serverType === "Plex" || serverType === "Silo") && (
+                  <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsRatingModalOpen(true)}>
+                    <Star className="mr-2 h-4 w-4" />
+                    Rate {mediaItemType === "movie" ? "Movie" : "Show"}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsManualImportModalOpen(true)}>
+                  <FileIcon className="mr-2 h-4 w-4" />
+                  Manual YAML Import
+                </DropdownMenuItem>
+                {mediaItem && mediaItem.type === "show" && mediaItem.series && (
+                  <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsViewCurrentImagesModalOpen(true)}>
+                    <ImageIcon className="mr-2 h-4 w-4" />
+                    View Current Images
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                {isInDBLocal ? (
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onSelect={() => {
+                      setSearchQuery(`${title} Y:${year}: ID:${tmdbID}: L:${libraryTitle}:`);
+                      router.push("/saved-sets");
+                    }}
+                  >
+                    <Database className="mr-2 h-4 w-4" />
+                    View in Saved Sets
+                  </DropdownMenuItem>
+                ) : isIgnoredLocal ? (
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onSelect={() => {
+                      void handleStopIgnoringClick();
+                    }}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Remove Ignore Status
+                  </DropdownMenuItem>
+                ) : (
+                  <>
+                    <DropdownMenuItem
+                      className="cursor-pointer text-destructive focus:text-destructive"
+                      onSelect={() => {
+                        void handleAddToIgnoredClick("always");
+                      }}
+                    >
+                      <EyeOffIcon className="text-red-500" size={20} />
+                      Always Ignore
+                    </DropdownMenuItem>
 
-                  {movieDuration ? (
-                    <p>
-                      <span className="font-semibold">Duration:</span>{" "}
-                      {movieDuration < 3600000
-                        ? `${Math.floor(movieDuration / 60000)} minutes`
-                        : `${Math.floor(movieDuration / 3600000)}hr ${Math.floor(
-                            (movieDuration % 3600000) / 60000
-                          )}min`}
-                    </p>
-                  ) : null}
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
+                    {!mediaItem?.has_mediux_sets && currentSetsAvailable.length === 0 && (
+                      <DropdownMenuItem
+                        className="cursor-pointer text-orange-500 focus:text-orange-800"
+                        onSelect={() => {
+                          void handleAddToIgnoredClick("until-set-available");
+                        }}
+                      >
+                        <EyeClosedIcon className="text-orange-500" size={20} />
+                        Ignore Until Set is Available
+                      </DropdownMenuItem>
+                    )}
+
+                    {currentSetsAvailable.length > 0 && (
+                      <DropdownMenuItem
+                        className="cursor-pointer text-yellow-500 focus:text-yellow-800"
+                        onSelect={() => {
+                          void handleAddToIgnoredClick("until-new-set-available");
+                        }}
+                      >
+                        <EyeClosedIcon className="text-yellow-500" size={20} />
+                        Ignore Until New Set is Available
+                      </DropdownMenuItem>
+                    )}
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-        ) : null}
+        </div>
       </div>
 
       {/*	Action Modals */}

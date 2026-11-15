@@ -1,7 +1,7 @@
 import { setRefsToFormItems, sortFormItems } from "@/helper/download-modal/set-to-form-item";
 import { formatLastUpdatedDate } from "@/helper/format-date-last-updates";
 import { setPageHref } from "@/helper/set-page-href";
-import { CircleAlert, Database, User, ZoomInIcon } from "lucide-react";
+import { Check, Download, User } from "lucide-react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent } from "@/components/ui/carousel";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Lead } from "@/components/ui/typography";
 
 import { cn } from "@/lib/cn";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
@@ -31,7 +30,12 @@ type MediaCarouselProps = {
   onMediaItemChange?: (item: MediaItem) => void;
   dimNotFound?: boolean;
   otherLibraryMediaItems?: MediaItem[];
+  card?: boolean; // Shown as a card, with a border when it's the saved set
+  tile?: boolean; // A card in a grid, its images above its details. A full width card on a phone.
 };
+
+// isMovieSet reports whether a set is one movie's
+export const isMovieSet = (set: SetRef) => set.type === "movie";
 
 export function MediaCarousel({
   set,
@@ -40,6 +44,8 @@ export function MediaCarousel({
   onMediaItemChange,
   dimNotFound,
   otherLibraryMediaItems,
+  card = false,
+  tile = false,
 }: MediaCarouselProps) {
   const router = useRouter();
 
@@ -102,6 +108,14 @@ export function MediaCarousel({
     (img): img is CollectionItemImageFile => img.type === "collection_poster" || img.type === "collection_backdrop"
   );
 
+  // This set is the one saved for the item
+  const savedSets = mediaItem?.db_saved_sets ?? [];
+  const isSavedSet = savedSets.some((dbSet) => dbSet.id === set.id);
+  const updated = formatLastUpdatedDate(set.date_updated, set.date_created);
+
+  // A tile shows its images above its details
+  const tileCard = card && tile;
+
   return (
     <Carousel
       opts={{
@@ -109,61 +123,64 @@ export function MediaCarousel({
         dragFree: true,
         slidesToScroll: "auto",
       }}
-      className="w-full"
+      className={cn(
+        "w-full",
+        card && "h-full rounded-2xl border bg-secondary/40 p-1.5 sm:p-5",
+        card && (isSavedSet ? "border-[var(--primary-dynamic)]" : "border-border"),
+        tileCard &&
+          "sm:flex sm:flex-col-reverse sm:justify-end sm:gap-3 sm:p-3 sm:[&_[data-slot=carousel-content]>div]:mb-0 sm:[&_[data-slot=carousel-item]]:basis-full!"
+      )}
     >
-      <div className="flex flex-col">
-        <div className="flex flex-row items-center justify-between mb-1">
-          <Link
-            href={setHref}
-            className="text-primary-dynamic hover:text-primary cursor-pointer text-md font-semibold ml-1 w-3/4"
-            onClick={(e) => {
-              e.stopPropagation();
-              goToSetPage();
-            }}
-          >
-            {set.title}
-          </Link>
-          <div className={cn("ml-auto flex space-x-2", set.title && set.title.length > 29 && "mb-5 xs:mb-0")}>
-            {mediaItem && mediaItem.db_saved_sets && mediaItem.db_saved_sets.length > 0 && (
+      <div
+        className={cn(
+          "mb-3 flex flex-wrap items-start gap-3",
+          card && "max-sm:px-1.5 max-sm:pt-1.5",
+          tileCard && "sm:mb-0 sm:min-w-0 sm:flex-1 sm:flex-col sm:flex-nowrap sm:gap-3"
+        )}
+      >
+        <div
+          className={cn("flex w-full min-w-0 flex-col gap-1.5 sm:w-auto sm:flex-1", tileCard && "sm:w-full sm:gap-1")}
+        >
+          {/* A collection set covers every movie in the collection */}
+          {set.type === "collection" && (
+            <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Collection</span>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={setHref}
+              className={cn(
+                "text-base font-semibold hover:underline cursor-pointer sm:text-lg",
+                tileCard && "sm:text-sm sm:leading-snug"
+              )}
+              onClick={(e) => {
+                e.stopPropagation();
+                goToSetPage();
+              }}
+            >
+              {set.title}
+            </Link>
+
+            {/* The saved set, it lists every set saved for the item */}
+            {isSavedSet && (
               <Popover modal={true}>
-                <PopoverTrigger>
-                  <Database
-                    className={cn(
-                      "h-5 w-5 sm:h-7 sm:w-7  ml-2 cursor-pointer",
-                      mediaItem.db_saved_sets.some((dbSet) => dbSet.id === set.id)
-                        ? "text-green-500"
-                        : "text-yellow-500"
-                    )}
-                  />
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-6 items-center gap-1 rounded-full bg-[var(--primary-dynamic)] px-2.5 text-xs font-bold text-primary-foreground cursor-pointer"
+                  >
+                    <Check className="h-3 w-3" strokeWidth={3} />
+                    Saved
+                  </button>
                 </PopoverTrigger>
-                <PopoverContent
-                  className={cn(
-                    "max-w-[400px] rounded-lg shadow-lg border-2 p-2 flex flex-col items-center justify-center",
-                    mediaItem.db_saved_sets.some((dbSet) => dbSet.id === set.id)
-                      ? "border-green-800"
-                      : "border-yellow-800"
-                  )}
-                >
-                  <div className="flex items-center mb-2">
-                    <CircleAlert className="h-5 w-5 text-yellow-500 mr-2" />
-                    <span className="text-sm text-muted-foreground">
-                      This media item already exists in your database
-                    </span>
-                  </div>
-                  <div className="text-xs text-muted-foreground mb-2">
-                    You have previously saved it in the following sets
-                  </div>
-                  <ul className="space-y-2">
-                    {mediaItem.db_saved_sets.map((dbSet) => (
-                      <li key={dbSet.id} className="flex items-center rounded-md px-2 py-1 shadow-sm">
+                <PopoverContent className="max-w-[400px] rounded-lg p-3 flex flex-col gap-2">
+                  <span className="text-sm text-muted-foreground">You saved this item with these sets</span>
+                  <ul className="flex flex-col gap-1.5">
+                    {savedSets.map((dbSet) => (
+                      <li key={dbSet.id}>
                         <Button
                           variant="outline"
-                          className={cn(
-                            "flex items-center transition-colors rounded-md px-2 py-1 cursor-pointer text-sm",
-                            dbSet.id.toString() === set.id.toString()
-                              ? "text-green-600  hover:bg-green-100  hover:text-green-600"
-                              : "text-yellow-600 hover:bg-yellow-100 hover:text-yellow-700"
-                          )}
+                          size="sm"
+                          className="w-full justify-start cursor-pointer"
                           aria-label={`View saved set ${dbSet.id} ${dbSet.user_created ? `by ${dbSet.user_created}` : ""}`}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -173,7 +190,7 @@ export function MediaCarousel({
                             router.push("/saved-sets");
                           }}
                         >
-                          Set ID: {dbSet.id}
+                          Set {dbSet.id}
                           {dbSet.user_created ? ` by ${dbSet.user_created}` : ""}
                         </Button>
                       </li>
@@ -182,53 +199,58 @@ export function MediaCarousel({
                 </PopoverContent>
               </Popover>
             )}
-            <Link
-              href={setHref}
-              className="btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                goToSetPage();
-              }}
-            >
-              <ZoomInIcon className="h-5 w-5 sm:h-7 sm:w-7 cursor-pointer active:scale-95 hover:text-primary" />
-            </Link>
-            <DownloadModal
-              baseSetInfo={set}
-              formItems={downloadModalFormItems}
-              sharedLibraryTitles={sharedLibraryTitles}
-              onDownloadComplete={onMediaItemChange}
-              collectionImages={
-                set.collection && collectionImages.length > 0
-                  ? { collection: set.collection, images: collectionImages }
-                  : undefined
-              }
-            />
           </div>
-        </div>
-        <div className="text-md text-muted-foreground mb-1 flex items-center">
-          <div className="ml-1 flex items-center gap-1">
-            <Avatar className="rounded-lg mr-1 w-4 h-4">
-              <AvatarImage src={`/api/images/mediux/avatar?username=${set.user_created}`} className="w-4 h-4" />
-              <AvatarFallback className="">
-                <User className="w-4 h-4" />
+
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <Avatar className="h-5 w-5 rounded-full">
+              <AvatarImage src={`/api/images/mediux/avatar?username=${set.user_created}`} className="h-5 w-5" />
+              <AvatarFallback>
+                <User className="h-3.5 w-3.5" />
               </AvatarFallback>
             </Avatar>
             <Link
               href={`/user/${set.user_created}`}
-              className="text-sm hover:text-primary cursor-pointer underline truncate"
-              style={{ wordBreak: "break-word" }}
+              className="font-medium text-foreground/90 hover:underline cursor-pointer truncate"
             >
               {set.user_created}
             </Link>
+            <span aria-hidden="true" className={cn(tileCard && "sm:hidden")}>
+              ·
+            </span>
+            <span className={cn(tileCard && "sm:w-full")}>
+              Updated {updated.charAt(0).toLowerCase() + updated.slice(1)}
+            </span>
           </div>
-        </div>
-        <Lead className="text-sm text-muted-foreground flex items-center mb-1 ml-1">
-          Last Update: {formatLastUpdatedDate(set.date_updated, set.date_created)}
-        </Lead>
 
-        {mediaItem && mediaItem.rating_key && mediaItem.title && (
-          <SetFileCounts mediaItem={mediaItem} set={set} includedItems={includedItems || {}} />
-        )}
+          {mediaItem && mediaItem.rating_key && mediaItem.title && (
+            <SetFileCounts mediaItem={mediaItem} set={set} includedItems={includedItems || {}} />
+          )}
+        </div>
+
+        <div className={cn("flex w-full shrink-0 items-center gap-2 sm:w-auto", tileCard && "sm:mt-auto sm:w-full")}>
+          <DownloadModal
+            baseSetInfo={set}
+            formItems={downloadModalFormItems}
+            sharedLibraryTitles={sharedLibraryTitles}
+            onDownloadComplete={onMediaItemChange}
+            collectionImages={
+              set.collection && collectionImages.length > 0
+                ? { collection: set.collection, images: collectionImages }
+                : undefined
+            }
+            trigger={
+              <Button
+                className={cn(
+                  "h-9 flex-1 gap-2 bg-[var(--primary-dynamic)] sm:flex-none font-semibold text-primary-foreground hover:bg-[var(--primary-dynamic)]/90 cursor-pointer",
+                  tileCard && "sm:flex-1"
+                )}
+              >
+                <Download className="h-4 w-4" />
+                Download
+              </Button>
+            }
+          />
+        </div>
       </div>
 
       <CarouselContent>

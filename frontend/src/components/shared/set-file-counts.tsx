@@ -1,8 +1,6 @@
 import { makePlural } from "@/helper/make_plural";
-import { AlertTriangle } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Lead } from "@/components/ui/typography";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
@@ -324,102 +322,81 @@ export function SetFileCounts({ mediaItem, set, includedItems }: SetFileCountsPr
   const movieResult = mediaItem.type === "movie" ? getMovieFileCounts() : null;
   const showResult = mediaItem.type === "show" ? getShowFileCounts() : null;
 
-  return (
-    <div>
-      {mediaItem.type === "movie" && movieResult && (
-        <>
-          {movieResult.collection && (
-            <Lead className="text-sm text-muted-foreground ml-1">{movieResult.collection}</Lead>
-          )}
-          {movieResult.primary && <Lead className="text-sm text-muted-foreground ml-1">{movieResult.primary}</Lead>}
-          {movieResult.secondary && (
-            <div className="flex items-center mb-2">
-              <Lead className="text-sm ml-1 text-yellow-500">{movieResult.secondary}</Lead>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button className="ml-1 text-muted-foreground hover:text-primary">
-                    <AlertTriangle className="text-yellow-500" size={16} />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent className="p-4 max-w-xs">
-                  <div>
-                    {"missingFromLibrary" in movieResult.breakdown &&
-                    movieResult.breakdown.missingFromLibrary.length > 0 ? (
-                      <div>
-                        <div className="font-semibold">Missing from Library</div>
-                        <ul className="text-sm list-disc list-inside">
-                          {movieResult.breakdown.missingFromLibrary.map((movie, idx) => (
-                            <li key={idx}>{movie.title}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : (
-                      <div className="text-sm text-muted-foreground">No missing items</div>
-                    )}
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-          )}
-        </>
-      )}
-      {mediaItem.type === "show" && showResult && (
-        <>
-          {showResult.line1 && <Lead className="text-sm text-muted-foreground ml-1">{showResult.line1}</Lead>}
-          {showResult.line2 && <Lead className="text-sm text-muted-foreground ml-1">{showResult.line2}</Lead>}
-          {showResult.hasMissing && (
-            <div className="flex items-center mb-2">
-              {showResult.missingFromSet.length > 0 && showResult.missingFromServer.length > 0 ? (
-                <Lead className="text-sm ml-1 text-yellow-500">
-                  {showResult.missingFromSet.length} {makePlural(showResult.missingFromSet.length, "item")} missing from
-                  set • {showResult.missingFromServer.length} {makePlural(showResult.missingFromServer.length, "item")}{" "}
-                  missing from server
-                </Lead>
-              ) : showResult.missingFromSet.length > 0 ? (
-                <Lead className="text-sm ml-1 text-yellow-500">
-                  {showResult.missingFromSet.length} {makePlural(showResult.missingFromSet.length, "item")} missing from
-                  set
-                </Lead>
-              ) : (
-                <Lead className="text-sm ml-1 text-yellow-500">
-                  {showResult.missingFromServer.length} {makePlural(showResult.missingFromServer.length, "item")}{" "}
-                  missing from server
-                </Lead>
-              )}
+  // A warning badge, it opens what's missing
+  const warningBadge = (label: string) => (
+    <span className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md bg-amber-400/15 px-2 text-xs font-medium text-amber-300">
+      {label}
+    </span>
+  );
 
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button className="ml-1 text-muted-foreground hover:text-primary">
-                    <AlertTriangle className="text-yellow-500" size={16} />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent className="p-4 max-w-xs">
-                  <div>
-                    {showResult.missingFromSet.length > 0 && (
-                      <>
-                        <div className="font-semibold">Missing from Set</div>
-                        <ul className="text-sm list-disc list-inside">
-                          {showResult.missingFromSet.map((item, idx) => item !== "" && <li key={idx}>{item}</li>)}
-                        </ul>
-                      </>
-                    )}
-                    {showResult.missingFromServer.length > 0 && (
-                      <>
-                        <div className="font-semibold mt-2">Missing from Server</div>
-                        <ul className="text-sm list-disc list-inside">
-                          {showResult.missingFromServer.map((item, idx) => item !== "" && <li key={idx}>{item}</li>)}
-                        </ul>
-                      </>
-                    )}
-                    {showResult.missingFromSet.length === 0 && showResult.missingFromServer.length === 0 && (
-                      <div className="text-sm text-muted-foreground">No missing items</div>
-                    )}
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-          )}
-        </>
+  const countsLine =
+    mediaItem.type === "movie" && movieResult
+      ? [movieResult.collection, movieResult.primary].filter(Boolean).join(" • ")
+      : showResult
+        ? [showResult.line1, showResult.line2].filter(Boolean).join(" • ")
+        : "";
+
+  return (
+    <div className="flex flex-col gap-2">
+      {countsLine && <p className="text-sm text-muted-foreground">{countsLine}</p>}
+
+      {mediaItem.type === "movie" && movieResult?.secondary && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <button type="button" className="flex w-fit cursor-pointer">
+              {warningBadge(movieResult.secondary)}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="p-4 max-w-xs">
+            {"missingFromLibrary" in movieResult.breakdown && movieResult.breakdown.missingFromLibrary.length > 0 ? (
+              <div>
+                <div className="font-semibold">Missing from Library</div>
+                <ul className="text-sm list-disc list-inside">
+                  {movieResult.breakdown.missingFromLibrary.map((movie, idx) => (
+                    <li key={idx}>{movie.title}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div className="text-sm text-muted-foreground">No missing items</div>
+            )}
+          </PopoverContent>
+        </Popover>
+      )}
+
+      {mediaItem.type === "show" && showResult?.hasMissing && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <button type="button" className="flex w-fit flex-wrap items-start gap-1.5 cursor-pointer">
+              {showResult.missingFromSet.length > 0 &&
+                warningBadge(
+                  `${showResult.missingFromSet.length} ${makePlural(showResult.missingFromSet.length, "item")} missing from the set`
+                )}
+              {showResult.missingFromServer.length > 0 &&
+                warningBadge(
+                  `${showResult.missingFromServer.length} ${makePlural(showResult.missingFromServer.length, "item")} not on your server`
+                )}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="p-4 max-w-xs">
+            {showResult.missingFromSet.length > 0 && (
+              <>
+                <div className="font-semibold">Missing from Set</div>
+                <ul className="text-sm list-disc list-inside">
+                  {showResult.missingFromSet.map((item, idx) => item !== "" && <li key={idx}>{item}</li>)}
+                </ul>
+              </>
+            )}
+            {showResult.missingFromServer.length > 0 && (
+              <>
+                <div className="font-semibold mt-2">Missing from Server</div>
+                <ul className="text-sm list-disc list-inside">
+                  {showResult.missingFromServer.map((item, idx) => item !== "" && <li key={idx}>{item}</li>)}
+                </ul>
+              </>
+            )}
+          </PopoverContent>
+        </Popover>
       )}
     </div>
   );
