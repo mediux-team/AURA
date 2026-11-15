@@ -131,7 +131,7 @@ export function AssetImage({
   const handleDownloadClick = async () => {
     if (imageType !== "mediux") return;
     if (!isMediuxImage(image)) return;
-    if (!includedItems || includedItems[image.item_tmdb_id] === undefined) return;
+    if (!includedItems?.[image.item_tmdb_id]?.media_item?.rating_key) return;
 
     const downloadName =
       image.type === "poster"
@@ -168,6 +168,11 @@ export function AssetImage({
 
   const isMediuxImage = (img: AssetImageProps["image"]): img is ImageFile =>
     typeof img === "object" && img !== null && "type" in img;
+
+  // The item's title, from MediUX when it isn't in the library
+  const includedItem = isMediuxImage(image) ? includedItems?.[image.item_tmdb_id] : undefined;
+  const itemTitle = includedItem?.media_item?.title || includedItem?.mediux_info?.title || "";
+  const itemInLibrary = !!includedItem?.media_item?.rating_key;
 
   const imageContent = (
     <>
@@ -253,20 +258,22 @@ export function AssetImage({
               <div className="w-full max-w-[90%] max-h-[85%] overflow-y-auto scrollbar-hide rounded-md border border-white/15 bg-black/60 p-2 backdrop-blur-sm">
                 <div className="mb-1 flex items-center justify-between">
                   <span className="text-[10px] uppercase tracking-widest text-white/70">Image Info</span>
-                  <Download
-                    className="h-3 w-3 md:h-4 md:w-4 lg:h-5 lg:w-5"
-                    onClick={() => {
-                      handleDownloadClick();
-                    }}
-                  />
+                  {itemInLibrary && (
+                    <Download
+                      className="h-3 w-3 md:h-4 md:w-4 lg:h-5 lg:w-5"
+                      onClick={() => {
+                        handleDownloadClick();
+                      }}
+                    />
+                  )}
                 </div>
 
                 <div className="space-y-0">
                   <div className="text-white">
                     {image.type === "poster"
-                      ? includedItems[image.item_tmdb_id].media_item.title + " Poster"
+                      ? itemTitle + " Poster"
                       : image.type === "backdrop"
-                        ? includedItems[image.item_tmdb_id].media_item.title + " Backdrop"
+                        ? itemTitle + " Backdrop"
                         : ""}
                   </div>
 

@@ -3,6 +3,7 @@
 ### Fixed
 
 - Fixed issue where Download Modal should cut off the Title and Year for a Media Item if there was a set downloaded already (on mobile).
+- Fixed issue where on a Creator’s page showed TMDB IDs instead of Titles in “Missing from Library”.
 
 ---
 

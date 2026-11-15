@@ -196,6 +196,10 @@ func TestFindMixedLibrary(t *testing.T) {
 		if tt.tab == TabShowSets && result.IncludedItems["1"].MediaItem.RatingKey != "s1" {
 			t.Errorf("included items = %+v, want the show", result.IncludedItems)
 		}
+		// A movie that isn't in the library still has MediUX's info, so its title can be shown
+		if missing, ok := result.IncludedItems["11"]; tt.tab == TabCollectionSets && (!ok || missing.MediuxInfo.TMDB_ID != "11" || missing.MediaItem.RatingKey != "") {
+			t.Errorf("included items = %+v, want movie 11 without a library item", result.IncludedItems)
+		}
 	}
 
 	result, _ := Find(testContext(), store, Query{Username: "creator"})

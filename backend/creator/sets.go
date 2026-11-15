@@ -456,15 +456,16 @@ func page(result *Result, total int, q Query) (start, end int) {
 	return start, end
 }
 
-// addIncludedItems adds MediUX's info and the library item for each item of the set in the library
+// addIncludedItems adds MediUX's info for each item of the set, and the library item when it's in the library
 func addIncludedItems(result *Result, set models.SetRef, info map[string]models.IncludedItem, items map[string]models.MediaItem) {
 	for _, id := range set.ItemIDs {
-		item, inLibrary := items[id]
 		included, hasInfo := info[id]
-		if !inLibrary || !hasInfo {
+		if !hasInfo {
 			continue
 		}
-		included.MediaItem = item
+		if item, inLibrary := items[id]; inLibrary {
+			included.MediaItem = item
+		}
 		result.IncludedItems[id] = included
 	}
 }
