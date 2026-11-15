@@ -2,49 +2,34 @@
 
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { downloadSource, sourceLabel } from "@/helper/format-download-source";
-import { formatImageTypeLabel } from "@/helper/format-image-type";
+import { formatImageTypeLabels } from "@/helper/format-image-type";
 import { setPageHref } from "@/helper/set-page-href";
 import { RemoveDownloadHistoryEntry } from "@/services/downloads/history-remove";
 import { RetryDownloadHistoryEntry } from "@/services/downloads/history-retry";
 import { MoveQueueItemToTop } from "@/services/downloads/queue-move";
 import { RemoveItemFromQueue } from "@/services/downloads/queue-remove";
-import { ArrowUpToLine, MoreHorizontal, RefreshCcw, RefreshCwOff, RotateCw, Trash2 } from "lucide-react";
+import { ArrowUpToLine, MoreHorizontal, RotateCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import React from "react";
 
-import Link from "next/link";
-
 import { AssetImage } from "@/components/shared/asset-image";
-import { CreatorAvatar } from "@/components/shared/creator-avatar";
 import { ConfirmDestructiveDialog } from "@/components/shared/dialog-destructive-action";
-import { renderTypeBadges } from "@/components/shared/saved-sets-shared";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Badge } from "@/components/ui/badge";
+import { ItemCard, type ItemCardChip, type ItemCardSet, selectedTypesList } from "@/components/shared/item-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Separator } from "@/components/ui/separator";
-import { H4 } from "@/components/ui/typography";
 
 import { cn } from "@/lib/cn";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 
-import type { DBPosterSetDetail, DBSavedItem } from "@/types/database/db-poster-set";
+import type { DBPosterSetDetail } from "@/types/database/db-poster-set";
 import type { DownloadHistoryEntry, DownloadQueueJob } from "@/types/database/download-queue";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
-
-const statusStyles: Record<DownloadHistoryEntry["status"], string> = {
-  success: "border-green-400 text-green-500",
-  warning: "border-yellow-400 text-yellow-500",
-  error: "border-red-400 text-red-500",
-};
 
 type DownloadEntryCardProps =
   | {
@@ -84,34 +69,16 @@ const countSelectedImages = (posterSets: DBPosterSetDetail[]) =>
     );
   }, 0);
 
-// SetDetails is the set's name, then its ID linking to its page, and its creator
-const SetDetails: React.FC<{ title: string; id: string; creator: string; href: string }> = ({
-  title,
-  id,
-  creator,
-  href,
-}) => (
-  <div className="w-full">
-    <span className="text-sm text-muted-foreground">Set: {title}</span>
-    <div className="flex flex-row items-center justify-between gap-2 rounded-sm hover:bg-muted/50">
-      {id ? (
-        <Link href={href} className="text-primary hover:underline text-sm shrink-0">
-          {id}
-        </Link>
-      ) : (
-        <span className="text-primary text-sm shrink-0">{id}</span>
-      )}
-      {creator && (
-        <div className="flex items-center gap-1">
-          <CreatorAvatar username={creator} className="rounded-lg mr-1 w-4 h-4" iconClassName="w-4 h-4" />
-          <Link href={`/user/${creator}`} className="text-primary hover:underline text-xs text-right">
-            {creator}
-          </Link>
-        </div>
-      )}
-    </div>
-  </div>
-);
+// failedImageGroups is the failed images by why they failed, each reason once with its images
+const failedImageGroups = (images: DownloadHistoryEntry["failed_images"]) => {
+  const groups = new Map<string, DownloadHistoryEntry["failed_images"]>();
+  for (const image of images) {
+    const reason = image.failure_reason || "No reason was given";
+    groups.set(reason, [...(groups.get(reason) ?? []), image]);
+  }
+  // Each reason with its images, runs of episodes shortened like S01 E01–E09 Titlecards
+  return [...groups.entries()].map(([reason, group]) => [reason, formatImageTypeLabels(group), group.length] as const);
+};
 
 // retryStatus says how many times a failure was retried, and when it's retried next
 const retryStatus = (entry: DownloadHistoryEntry, maxRetries: number) => {
@@ -125,14 +92,6 @@ const retryStatus = (entry: DownloadHistoryEntry, maxRetries: number) => {
   if (entry.retry_count > 0) return `Retried ${entry.retry_count} of ${maxRetries} times`;
   return "";
 };
-
-const hasSelectedTypes = (selected: DBPosterSetDetail["selected_types"] | undefined) =>
-  !!selected &&
-  (selected.poster ||
-    selected.backdrop ||
-    selected.season_poster ||
-    selected.special_season_poster ||
-    selected.titlecard);
 
 const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
   const { setMediaItem } = useMediaStore();
@@ -232,303 +191,218 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
     setRetrying(false);
   };
 
-  return (
-    <Card className="relative w-full max-w-md mx-auto">
-      <CardHeader>
-        {/* Top Left: Auto Download Icon or the Download Result */}
-        <div className="absolute top-2 left-2 flex items-center gap-2">
-          {collectionOnly ? null : isQueue ? (
-            posterSets.some((set) => set.auto_download) ? (
-              <Popover>
-                <PopoverTrigger asChild>
-                  <RefreshCcw className="text-green-500 cursor-help" size={24} />
-                </PopoverTrigger>
-                <PopoverContent className="p-2 max-w-xs">
-                  <p className="text-sm">
-                    Auto Download is enabled for this item. Once it's downloaded, it will be periodically checked for
-                    new updates based on your Auto Download settings.
-                  </p>
-                </PopoverContent>
-              </Popover>
-            ) : (
-              <Popover>
-                <PopoverTrigger asChild>
-                  <RefreshCwOff className="text-red-500 cursor-help" size={24} />
-                </PopoverTrigger>
-                <PopoverContent className="p-2 max-w-xs">
-                  <p className="text-sm">Auto Download is disabled for this item.</p>
-                </PopoverContent>
-              </Popover>
-            )
-          ) : (
-            <Badge variant="outline" className={cn("text-sm", statusStyles[props.entry.status])}>
-              {props.entry.status.toUpperCase()}
-            </Badge>
-          )}
-        </div>
+  // The poster, the collection's poster for an entry with only collection images
+  const poster = collectionOnly ? (
+    collectionPoster ? (
+      <AssetImage image={collectionPoster} imageType="mediux" aspect="poster" className="w-full" frame={false} />
+    ) : null
+  ) : ratingKey ? (
+    <AssetImage
+      image={isQueue ? mediaItem! : ({ rating_key: ratingKey } as MediaItem)}
+      imageType="item"
+      className="w-full"
+      frame={false}
+    />
+  ) : null;
 
-        {/* Top Right: Menu */}
-        <div className="absolute top-2 right-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="cursor-pointer p-1 hover:bg-muted/50 focus:bg-muted/50"
-                size="icon"
-                aria-label="Actions"
-              >
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {/* Retry, only a failure with a set can be retried */}
-              {!isQueue && props.entry.set_id && (
-                <DropdownMenuItem className="cursor-pointer" disabled={retrying} onClick={onRetry}>
-                  <RotateCw className={cn("ml-2", retrying && "animate-spin")} />
-                  Retry
-                </DropdownMenuItem>
-              )}
-
-              {/* Move to Top, for a waiting job */}
-              {isQueue && props.canMoveToTop && (
-                <DropdownMenuItem className="cursor-pointer" disabled={moving} onClick={onMoveToTop}>
-                  <ArrowUpToLine className="ml-2" />
-                  Move to Top
-                </DropdownMenuItem>
-              )}
-
-              <DropdownMenuItem className="text-destructive cursor-pointer" onClick={() => setConfirmDelete(true)}>
-                <Trash2 className="ml-2" />
-                {isQueue ? "Remove" : "Delete"}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        <ConfirmDestructiveDialog
-          open={confirmDelete}
-          onOpenChange={setConfirmDelete}
-          confirmText={isQueue ? "Remove" : "Delete Entry"}
-          title={isQueue ? "Remove from the Download Queue?" : "Delete History Entry?"}
-          description={
-            isQueue
-              ? props.job.status === "processing"
-                ? "This item is downloading. It stops once the images already downloading finish, and the set isn't saved. This action cannot be undone."
-                : "Are you sure you want to remove this item from the download queue? This action cannot be undone."
-              : "Are you sure you want to delete this download history entry? This action cannot be undone."
+  // The title opens the media item page
+  const titleLink = collectionOnly
+    ? {}
+    : isQueue
+      ? { titleHref: "/media-item/", onTitleClick: () => setMediaItem(mediaItem!) }
+      : ratingKey
+        ? {
+            titleHref: "/media-item/",
+            onTitleClick: () =>
+              setMediaItem({
+                tmdb_id: props.entry.tmdb_id,
+                library_title: props.entry.library_title,
+                edition: props.entry.edition,
+                rating_key: ratingKey,
+                type: props.entry.media_item_type,
+                title: props.entry.media_item_title,
+                year: props.entry.media_item_year,
+              } as MediaItem),
           }
-          onConfirm={onDeleteConfirm}
-        />
-      </CardHeader>
+        : {};
 
-      {/* Middle: Image, the collection poster for collection images */}
-      {collectionOnly && collectionPoster && (
-        <div className="flex justify-center">
-          <AssetImage
-            image={collectionPoster}
-            imageType="mediux"
-            aspect="poster"
-            className="w-[90%] h-auto transition-transform hover:scale-105"
-          />
-        </div>
-      )}
-      {!collectionOnly && ratingKey && (
-        <div className="flex justify-center">
-          <AssetImage
-            image={isQueue ? mediaItem! : ({ rating_key: ratingKey } as MediaItem)}
-            imageType="item"
-            className="w-[90%] h-auto transition-transform hover:scale-105"
-          />
-        </div>
-      )}
+  const details = [
+    collectionOnly ? "Collection" : year ? String(year) : "",
+    libraryTitle,
+    collectionOnly ? "" : edition,
+  ]
+    .filter(Boolean)
+    .map(String);
 
-      {/* Content */}
-      <CardContent className="p-0 ml-2 mr-2">
-        {/* Title */}
-        <H4>
-          {isQueue && !collectionOnly ? (
-            <Link
-              href={"/media-item/"}
-              className="text-primary hover:underline text-md"
-              onClick={() => {
-                setMediaItem(mediaItem!);
-              }}
-            >
-              {title}
-            </Link>
-          ) : !isQueue && ratingKey ? (
-            <Link
-              href={"/media-item/"}
-              className="text-primary hover:underline text-md"
-              onClick={() => {
-                // The media item page gets the full item with its rating key
-                setMediaItem({
-                  tmdb_id: props.entry.tmdb_id,
-                  library_title: props.entry.library_title,
-                  edition: props.entry.edition,
-                  rating_key: ratingKey,
-                  type: props.entry.media_item_type,
-                  title: props.entry.media_item_title,
-                  year: props.entry.media_item_year,
-                } as MediaItem);
-              }}
-            >
-              {title}
-            </Link>
-          ) : (
-            <span className="text-md">{title}</span>
-          )}
-        </H4>
+  // What added it, and on the Failed tab how it went
+  const source = isQueue ? downloadSource(props.job.item.source) : props.entry.source;
+  const chips: ItemCardChip[] = [
+    ...(!isQueue
+      ? [
+          {
+            key: "status",
+            label: props.entry.status === "error" ? "Error" : props.entry.status === "warning" ? "Warning" : "Done",
+            tone: (props.entry.status === "error" ? "red" : props.entry.status === "warning" ? "amber" : "green") as
+              "red" | "amber" | "green",
+          },
+        ]
+      : []),
+    ...(source ? [{ key: "source", label: sourceLabel(source), tone: "muted" as const }] : []),
+  ];
 
-        <div className="flex flex-col gap-1 mb-2">
-          <span className="text-xs sm:text-sm text-muted-foreground inline-block">
-            {collectionOnly ? "Collection" : year} · {libraryTitle}
-            {!collectionOnly && edition ? ` · ${edition}` : ""}
-          </span>
+  const sets: ItemCardSet[] = isQueue
+    ? posterSets.map((set) => ({
+        key: set.id,
+        creator: set.user_created,
+        setID: set.id,
+        title: set.title,
+        href: setPageHref({ id: set.id, type: set.type, libraryTitle, tmdbID: mediaItem?.tmdb_id, edition }),
+      }))
+    : props.entry.set_id
+      ? [
+          {
+            key: props.entry.set_id,
+            creator: props.entry.set_creator,
+            setID: props.entry.set_id,
+            title: props.entry.set_title,
+            href: setPageHref({
+              id: props.entry.set_id,
+              // A movie's set can be a movie or collection set, the backend finds which
+              type: props.entry.media_item_type === "show" ? "show" : "",
+              libraryTitle,
+              tmdbID: props.entry.tmdb_id,
+              edition,
+            }),
+          },
+        ]
+      : [];
 
-          {isQueue && (
-            <span className="text-xs sm:text-sm text-muted-foreground inline-block">
-              Number of Images:
-              <br />
-              {imageCount}
+  // How many images it downloads, or how the download went
+  const info: React.ReactNode[] = [];
+  let imageTypes: string[] | undefined = undefined;
+  if (isQueue) {
+    imageTypes = selectedTypesList(
+      posterSets.map((set) => set.selected_types),
+      collectionImages
+        ? collectionImages.images.map((img) =>
+            img.type === "collection_backdrop" ? "Collection Backdrop" : "Collection Poster"
+          )
+        : []
+    );
+    info.push(`${imageCount} ${imageCount === 1 ? "image" : "images"} to download`);
+    if (collectionImages && !collectionOnly) info.push(`Collection: ${collectionImages.collection.title}`);
+  } else {
+    info.push(
+      <>
+        <span className="text-green-400">{props.entry.images_succeeded} downloaded</span>
+        {props.entry.images_failed > 0 && (
+          <>
+            {" · "}
+            <span className="text-red-400">{props.entry.images_failed} failed</span>
+          </>
+        )}
+        {props.entry.warning_count > 0 && (
+          <>
+            {" · "}
+            <span className="text-amber-300">
+              {props.entry.warning_count} {props.entry.warning_count === 1 ? "warning" : "warnings"}
             </span>
-          )}
-        </div>
-
-        {/* What added the job, or the download that failed */}
-        {isQueue ? (
-          <Badge variant="outline" className="mb-2 text-xs">
-            {sourceLabel(downloadSource(props.job.item.source))}
-          </Badge>
-        ) : (
-          props.entry.source && (
-            <Badge variant="outline" className="mb-2 text-xs">
-              {sourceLabel(props.entry.source)}
-            </Badge>
-          )
-        )}
-
-        {/* Set */}
-        {isQueue ? (
-          <>
-            {posterSets.map((set) => (
-              <SetDetails
-                key={set.id}
-                title={set.title}
-                id={set.id}
-                creator={set.user_created}
-                href={setPageHref({
-                  id: set.id,
-                  type: set.type,
-                  libraryTitle,
-                  tmdbID: mediaItem?.tmdb_id,
-                  edition,
-                })}
-              />
-            ))}
-            {collectionImages && !collectionOnly && (
-              <span className="w-full text-sm text-muted-foreground">
-                Collection: {collectionImages.collection.title}
-              </span>
-            )}
-          </>
-        ) : (
-          props.entry.set_id && (
-            <SetDetails
-              title={props.entry.set_title}
-              id={props.entry.set_id}
-              creator={props.entry.set_creator}
-              href={setPageHref({
-                id: props.entry.set_id,
-                // A movie's set can be a movie or collection set, the backend finds which
-                type: props.entry.media_item_type === "show" ? "show" : "",
-                libraryTitle,
-                tmdbID: props.entry.tmdb_id,
-                edition,
-              })}
-            />
-          )
-        )}
-
-        <Separator className="my-4" />
-
-        {isQueue ? (
-          collectionImages ||
-          posterSets.some(
-            (set) =>
-              set.selected_types.poster ||
-              set.selected_types.backdrop ||
-              set.selected_types.season_poster ||
-              set.selected_types.titlecard
-          ) ? (
-            <div className="flex flex-wrap gap-2">{renderTypeBadges(props.job.item)}</div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              <Badge key={"no-types"} variant="outline" className="text-sm bg-red-500">
-                No Selected Types
-              </Badge>
-            </div>
-          )
-        ) : (
-          <>
-            {hasSelectedTypes(props.entry.selected_types) && (
-              <>
-                <div className="flex flex-wrap gap-2">
-                  {renderTypeBadges({
-                    poster_sets: [{ selected_types: props.entry.selected_types }],
-                  } as unknown as DBSavedItem)}
-                </div>
-                <Separator className="my-4" />
-              </>
-            )}
-
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="outline" className="text-sm border-green-400 text-green-500">
-                {props.entry.images_succeeded} Succeeded
-              </Badge>
-              {props.entry.warning_count > 0 && (
-                <Badge variant="outline" className="text-sm border-yellow-400 text-yellow-500">
-                  {props.entry.warning_count} {props.entry.warning_count === 1 ? "Warning" : "Warnings"}
-                </Badge>
-              )}
-              {props.entry.images_failed > 0 && (
-                <Badge variant="outline" className="text-sm border-red-400 text-red-500">
-                  {props.entry.images_failed} Failed
-                </Badge>
-              )}
-            </div>
-
-            {retryStatus(props.entry, props.maxRetries) && (
-              <p className="flex items-center gap-1 text-xs text-muted-foreground mt-2">
-                <RotateCw className="h-3 w-3 shrink-0" />
-                {retryStatus(props.entry, props.maxRetries)}
-              </p>
-            )}
-
-            {props.entry.failed_images.length > 0 && (
-              <Accordion type="single" collapsible className="mt-3">
-                <AccordionItem value="failed_images">
-                  <AccordionTrigger className="cursor-pointer text-sm">Failed Images</AccordionTrigger>
-                  <AccordionContent>
-                    <ul className="text-xs space-y-1">
-                      {props.entry.failed_images.map((image, idx) => {
-                        const label = formatImageTypeLabel(image);
-                        return (
-                          <li key={idx} className="text-red-500">
-                            {label && <b>{label}</b>}
-                            {image.failure_reason ? `${label ? ": " : ""}${image.failure_reason}` : ""}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            )}
           </>
         )}
-      </CardContent>
-    </Card>
+      </>
+    );
+    const retry = retryStatus(props.entry, props.maxRetries);
+    if (retry) info.push(retry);
+  }
+
+  const failedImages = !isQueue ? props.entry.failed_images : [];
+
+  return (
+    <ItemCard
+      poster={poster}
+      title={title}
+      {...titleLink}
+      details={details}
+      menu={
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Actions"
+              className="h-8 w-8 cursor-pointer hover:bg-muted/50 focus:bg-muted/50"
+            >
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {/* Retry, only a failure with a set can be retried */}
+            {!isQueue && props.entry.set_id && (
+              <DropdownMenuItem className="cursor-pointer" disabled={retrying} onClick={onRetry}>
+                <RotateCw className={cn("ml-2", retrying && "animate-spin")} />
+                Retry
+              </DropdownMenuItem>
+            )}
+
+            {/* Move to Top, for a waiting job */}
+            {isQueue && props.canMoveToTop && (
+              <DropdownMenuItem className="cursor-pointer" disabled={moving} onClick={onMoveToTop}>
+                <ArrowUpToLine className="ml-2" />
+                Move to Top
+              </DropdownMenuItem>
+            )}
+
+            <DropdownMenuItem className="text-destructive cursor-pointer" onClick={() => setConfirmDelete(true)}>
+              <Trash2 className="ml-2" />
+              {isQueue ? "Remove" : "Delete"}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      }
+      chips={chips}
+      sets={sets}
+      info={info}
+      types={imageTypes}
+      more={
+        failedImages.length > 0
+          ? {
+              label: `Show the ${failedImages.length} failed ${failedImages.length === 1 ? "image" : "images"}`,
+              content: (
+                <ul className="space-y-2.5">
+                  {failedImageGroups(failedImages).map(([reason, labels, count]) => (
+                    <li key={reason} className="space-y-0.5">
+                      <p className="font-medium text-red-400">
+                        {reason}
+                        {count > 1 && <span className="font-normal text-red-400/70"> ({count})</span>}
+                      </p>
+                      <ul className="text-muted-foreground">
+                        {labels.map((label) => (
+                          <li key={label}>{label}</li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              ),
+            }
+          : undefined
+      }
+    >
+      <ConfirmDestructiveDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        confirmText={isQueue ? "Remove" : "Delete Entry"}
+        title={isQueue ? "Remove from the Download Queue?" : "Delete History Entry?"}
+        description={
+          isQueue
+            ? props.job.status === "processing"
+              ? "This item is downloading. It stops once the images already downloading finish, and the set isn't saved. This action cannot be undone."
+              : "Are you sure you want to remove this item from the download queue? This action cannot be undone."
+            : "Are you sure you want to delete this download history entry? This action cannot be undone."
+        }
+        onConfirm={onDeleteConfirm}
+      />
+    </ItemCard>
   );
 };
 

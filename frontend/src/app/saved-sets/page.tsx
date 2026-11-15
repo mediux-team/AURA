@@ -34,6 +34,7 @@ import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterSavedSets } from "@/components/shared/filter-saved-sets";
+import { ITEM_CARD_GRID } from "@/components/shared/item-card";
 import Loader from "@/components/shared/loader";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { RefreshProgress } from "@/components/shared/refresh-progress";
@@ -590,7 +591,7 @@ const SavedSetsPage: React.FC = () => {
   };
 
   return (
-    <div className="container mx-auto p-4 min-h-screen flex flex-col items-center">
+    <div className="min-h-screen w-full px-4 pt-4 pb-4 sm:px-10 flex flex-col items-center">
       {refreshing && <RefreshProgress title="Loading the saved sets from the database" />}
 
       {/* Row 1: Filter Icon (left), Autodownload (right) */}
@@ -837,8 +838,8 @@ const SavedSetsPage: React.FC = () => {
 
       {/* Table View (only available for larger screens) */}
       {viewOption === "table" && savedSets && savedSets.length > 0 && (
-        <Table className="border-separate border-spacing-x-0 border-spacing-y-2">
-          <TableHeader className="[&_th]:border-b">
+        <Table className="border-separate border-spacing-x-0 border-spacing-y-1">
+          <TableHeader className="[&_th]:border-b [&_th]:text-xs [&_th]:font-medium [&_th]:tracking-wider [&_th]:text-muted-foreground [&_th]:uppercase">
             <TableRow>
               <TableHead className="w-[20px]">
                 {bulkEditMode && (
@@ -863,8 +864,7 @@ const SavedSetsPage: React.FC = () => {
                   />
                 )}
               </TableHead>
-              <TableHead className="w-[20px]"></TableHead>
-              <TableHead className="w-[70px]"></TableHead>
+              <TableHead className="w-[64px]"></TableHead>
               <TableHead
                 className="w-[300px] group cursor-pointer select-none"
                 onClick={() => {
@@ -1021,7 +1021,7 @@ const SavedSetsPage: React.FC = () => {
             </div>
           )}
 
-          <ResponsiveGrid size="larger">
+          <ResponsiveGrid size="regular" className={ITEM_CARD_GRID}>
             {savedSets &&
               savedSets.length > 0 &&
               savedSets.map((savedSet) => (

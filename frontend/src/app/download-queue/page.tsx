@@ -17,6 +17,7 @@ import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog
 import DownloadEntryCard from "@/components/shared/download-entry";
 import { DownloadQueueProgressPanel } from "@/components/shared/download-queue-progress";
 import { ErrorMessage } from "@/components/shared/error-message";
+import { ITEM_CARD_GRID } from "@/components/shared/item-card";
 import Loader from "@/components/shared/loader";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Label } from "@/components/ui/label";
@@ -291,7 +292,7 @@ const DownloadQueuePage: React.FC = () => {
   }, [historyPage, historyTotalPages]);
 
   return (
-    <div className="container mx-auto p-4 min-h-screen flex flex-col items-center">
+    <div className="min-h-screen w-full px-4 pt-4 pb-4 sm:px-10 flex flex-col items-center">
       <H2 className="text-3xl font-bold mb-4">Download Queue</H2>
 
       <Tabs defaultValue="queue" className="w-full">
@@ -361,7 +362,7 @@ const DownloadQueuePage: React.FC = () => {
                 </p>
               ) : (
                 <>
-                  <ResponsiveGrid size="larger">
+                  <ResponsiveGrid size="regular" className={ITEM_CARD_GRID}>
                     {jobs.map((job) => (
                       <DownloadEntryCard
                         key={job.id}
@@ -431,7 +432,7 @@ const DownloadQueuePage: React.FC = () => {
                 <p className="text-gray-500">No failed downloads.</p>
               ) : (
                 <>
-                  <ResponsiveGrid size="larger">
+                  <ResponsiveGrid size="regular" className={ITEM_CARD_GRID}>
                     {historyEntries.map((entry) => (
                       <DownloadEntryCard
                         key={entry.id}

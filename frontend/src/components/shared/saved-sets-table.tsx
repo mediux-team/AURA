@@ -1,18 +1,8 @@
 "use client";
 
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
-import {
-  AlertTriangle,
-  ArrowBigUpDash,
-  Badge,
-  Delete,
-  DownloadCloudIcon,
-  Edit,
-  Loader,
-  MoreHorizontal,
-  RefreshCcw,
-  RefreshCwOff,
-} from "lucide-react";
+import { setPageHref } from "@/helper/set-page-href";
+import { ArrowBigUpDash, Delete, DownloadCloudIcon, Edit, Loader, MoreHorizontal, RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { useMemo, useState } from "react";
@@ -20,31 +10,29 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 
 import { AssetImage } from "@/components/shared/asset-image";
-import { hasSelectedTypesOverlapOnAutoDownload } from "@/components/shared/saved-sets-cards";
+import { ImageTypeLines, ItemCardIcons, ItemCardSetLine, selectedTypesList } from "@/components/shared/item-card";
+import { savedSetIcons } from "@/components/shared/saved-sets-cards";
 import {
   SavedSetDeleteModal,
   SavedSetEditModal,
-  SavedSetsList,
   onCloseSavedSetsEditDeleteModals,
   refreshPosterSet,
-  renderTypeBadges,
   savedSetsConfirmDelete,
   savedSetsConfirmEdit,
   upgradeSavedItem,
 } from "@/components/shared/saved-sets-shared";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TableCell, TableRow } from "@/components/ui/table";
 
 import { cn } from "@/lib/cn";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
+import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { DBSavedItem } from "@/types/database/db-poster-set";
@@ -94,6 +82,7 @@ const SavedSetsTableRow: React.FC<{
 
   // Access global stores
   const { setMediaItem } = useMediaStore();
+  const autoUpgradeSets = useUserPreferencesStore((state) => state.autoUpgradeSets);
 
   // State to track if we are currently refreshing poster sets
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -115,128 +104,89 @@ const SavedSetsTableRow: React.FC<{
   const isSelected = bulkEditSelectedItems.has(
     `${normalizedSavedSet.media_item.tmdb_id}|||${normalizedSavedSet.media_item.library_title}`
   );
-  const rowCellClass = cn("transition-colors", isSelected ? "bg-primary/15" : "group-hover:bg-muted/50");
+  const rowCellClass = cn(
+    "py-2.5 transition-colors",
+    isSelected ? "bg-[var(--primary-dynamic)]/10" : "group-hover:bg-secondary/40"
+  );
+  const mediaItem = savedSet.media_item;
+  const types = selectedTypesList(posterSets.map((set) => set.selected_types));
 
   return (
     <>
       <TableRow
         className={cn(
-          "group cursor-pointer relative border-none",
-          bulkEditMode && "cursor-default",
+          "group relative border-none",
+          bulkEditMode && "cursor-pointer select-none",
           isRefreshing && "cursor-wait"
         )}
         key={savedSet.media_item.tmdb_id}
+        aria-selected={bulkEditMode ? isSelected : undefined}
+        onClickCapture={(e) => {
+          // In Bulk Edit a click on the row selects it, except in its menu and dialogs
+          if (!bulkEditMode) return;
+          const target = e.target as HTMLElement;
+          if (target.closest("[data-row-menu]") || !e.currentTarget.contains(target)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const key = `${savedSet.media_item.tmdb_id}|||${savedSet.media_item.library_title}`;
+          setBulkEditSelectedItems((prev) => {
+            const next = new Set(prev);
+            if (next.has(key)) next.delete(key);
+            else next.add(key);
+            return next;
+          });
+        }}
       >
-        <TableCell className={cn(rowCellClass, "rounded-l-full")}>
-          {bulkEditMode && (
-            <Checkbox
-              checked={bulkEditSelectedItems.has(
-                `${savedSet.media_item.tmdb_id}|||${savedSet.media_item.library_title}`
-              )}
-              onCheckedChange={() => {
-                const key = `${savedSet.media_item.tmdb_id}|||${savedSet.media_item.library_title}`;
-                setBulkEditSelectedItems((prev) => {
-                  const newSet = new Set(prev);
-                  if (newSet.has(key)) {
-                    newSet.delete(key);
-                  } else {
-                    newSet.add(key);
-                  }
-                  return newSet;
-                });
-              }}
-              className="cursor-pointer border-1 border-primary mr-2"
-              aria-label={`Select ${savedSet.media_item.title} for bulk edit`}
-            />
-          )}
-        </TableCell>
+        <TableCell className={cn(rowCellClass, "rounded-l-xl pl-3")}></TableCell>
         <TableCell className={rowCellClass}>
-          <div>
-            {savedSet.poster_sets.some((set) => set.auto_download) ? (
-              <Popover>
-                <PopoverTrigger asChild>
-                  <RefreshCcw className="text-green-500 cursor-help" size={24} />
-                </PopoverTrigger>
-                <PopoverContent className="p-2 max-w-xs">
-                  <p className="text-sm">
-                    Auto Download is enabled for this item. It will be periodically checked for new updates based on
-                    your Auto Download settings.
-                  </p>
-                </PopoverContent>
-              </Popover>
-            ) : (
-              <Popover>
-                <PopoverTrigger asChild>
-                  <RefreshCwOff className="text-red-500 cursor-help" size={24} />
-                </PopoverTrigger>
-                <PopoverContent className="p-2 max-w-xs">
-                  <p className="text-sm">
-                    Auto Download is disabled for this item. Click the edit button to enable it on one or more poster
-                    sets.
-                  </p>
-                </PopoverContent>
-              </Popover>
-            )}
-            {hasSelectedTypesOverlapOnAutoDownload(savedSet.poster_sets) && (
-              <Popover>
-                <PopoverTrigger asChild>
-                  <AlertTriangle className="text-yellow-500 cursor-help" size={24} />
-                </PopoverTrigger>
-                <PopoverContent className="p-2 max-w-xs">
-                  <p className="text-sm">
-                    Some poster sets have overlapping selected types with Auto Download enabled. This may cause
-                    unexpected behavior.
-                  </p>
-                </PopoverContent>
-              </Popover>
-            )}
+          <div className="w-12 overflow-hidden rounded-md bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5">
+            <AssetImage image={mediaItem} imageType="item" className="w-full" frame={false} />
           </div>
         </TableCell>
-        <TableCell className={cn(rowCellClass, "font-medium")}>
-          {
-            <AssetImage
-              image={savedSet.media_item}
-              imageType="item"
-              className="w-[100%] h-auto transition-transform hover:scale-105"
-            />
-          }
-        </TableCell>
-        <TableCell className={cn(rowCellClass, "font-medium")}>
-          {
+        <TableCell className={rowCellClass}>
+          <div className="flex flex-col items-start gap-1.5">
             <Link
-              //href={formatMediaItemUrl(savedSet.MediaItem)}
               href={"/media-item/"}
-              className="text-primary hover:underline"
-              onClick={() => {
-                setMediaItem(savedSet.media_item);
-              }}
+              className="font-semibold hover:text-[var(--primary-dynamic)]"
+              onClick={() => setMediaItem(mediaItem)}
             >
-              {savedSet.media_item.title} {savedSet.media_item.edition ? `(${savedSet.media_item.edition})` : ""}
+              {mediaItem.title}
+              {mediaItem.edition && (
+                <span className="ml-1.5 font-normal text-muted-foreground">{mediaItem.edition}</span>
+              )}
             </Link>
-          }
+            <ItemCardIcons icons={savedSetIcons(posterSets, autoUpgradeSets)} />
+          </div>
         </TableCell>
-        <TableCell className={rowCellClass}>{savedSet.media_item.year}</TableCell>
-        <TableCell className={rowCellClass}>{savedSet.media_item.library_title}</TableCell>
-        <TableCell className={rowCellClass}>{lastDownloadedLabel}</TableCell>
-        <TableCell className={rowCellClass}>
-          <SavedSetsList savedSet={normalizedSavedSet} layout="table" />
+        <TableCell className={cn(rowCellClass, "text-muted-foreground")}>{mediaItem.year}</TableCell>
+        <TableCell className={cn(rowCellClass, "text-muted-foreground")}>{mediaItem.library_title}</TableCell>
+        <TableCell className={cn(rowCellClass, "whitespace-nowrap text-muted-foreground")}>
+          {lastDownloadedLabel}
         </TableCell>
         <TableCell className={rowCellClass}>
-          {posterSets.some(
-            (set) =>
-              set.selected_types.poster ||
-              set.selected_types.backdrop ||
-              set.selected_types.season_poster ||
-              set.selected_types.titlecard
-          ) ? (
-            <div className="flex flex-wrap gap-2">{renderTypeBadges(normalizedSavedSet)}</div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              <Badge key={"no-types"} className="text-sm bg-red-500">
-                No Selected Types
-              </Badge>
-            </div>
-          )}
+          <div className="flex flex-col gap-1">
+            {posterSets.map((set) => (
+              <ItemCardSetLine
+                key={set.id}
+                set={{
+                  key: set.id,
+                  creator: set.user_created,
+                  setID: set.id,
+                  title: set.title,
+                  href: setPageHref({
+                    id: set.id,
+                    type: set.type,
+                    libraryTitle: mediaItem.library_title,
+                    tmdbID: mediaItem.tmdb_id,
+                    edition: mediaItem.edition,
+                  }),
+                }}
+              />
+            ))}
+          </div>
+        </TableCell>
+        <TableCell className={cn(rowCellClass, "max-w-[220px] whitespace-normal text-[13px] text-muted-foreground")}>
+          <ImageTypeLines types={types} />
         </TableCell>
 
         {isRefreshing && (
@@ -246,10 +196,15 @@ const SavedSetsTableRow: React.FC<{
           </div>
         )}
 
-        <TableCell className={cn(rowCellClass, "text-right", "rounded-r-full")}>
+        <TableCell data-row-menu className={cn(rowCellClass, "text-right", "rounded-r-xl pr-3")}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="cursor-pointer p-1 hover:bg-muted/50 focus:bg-muted/50" size="icon">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Actions"
+                className="h-8 w-8 cursor-pointer hover:bg-muted/50 focus:bg-muted/50"
+              >
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>

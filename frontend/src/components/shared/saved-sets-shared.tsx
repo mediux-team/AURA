@@ -1,18 +1,21 @@
 import { setRefsToFormItems } from "@/helper/download-modal/set-to-form-item";
+import { setPageHref } from "@/helper/set-page-href";
 import { DeleteItemFromDB } from "@/services/database/delete";
 import { UpdateItemInDB } from "@/services/database/update";
 import { UpgradeSavedSets } from "@/services/downloads/favorite-creators";
 import { GetMediaItemDetails } from "@/services/mediaserver/get-media-item-details";
 import { GetSetByID } from "@/services/mediux/get-set-by-id";
-import { User } from "lucide-react";
+import { Check, Download, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
 
 import React from "react";
 
 import Link from "next/link";
 
+import { AssetImage } from "@/components/shared/asset-image";
 import DownloadModal from "@/components/shared/download-modal";
 import { ErrorMessage } from "@/components/shared/error-message";
+import { ItemCardChips, ItemCardSetLine } from "@/components/shared/item-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +27,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
@@ -384,6 +389,7 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
   onClose,
   editSets,
   setEditSets,
+  savedSet,
   allToDelete,
   updateError,
   confirmEdit,
@@ -424,7 +430,10 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
       const isTypeDisabled =
         editSet.to_delete ||
         (!isSelected &&
-          editSets.some((item, j) => j !== index && item.selected_types?.[type as keyof SelectedTypes] === true));
+          editSets.some(
+            // A set marked for removal doesn't keep its types from the others
+            (item, j) => j !== index && !item.to_delete && item.selected_types?.[type as keyof SelectedTypes] === true
+          ));
 
       const label =
         type === "poster"
@@ -434,206 +443,213 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
             : type === "season_poster"
               ? "Season Posters"
               : type === "special_season_poster"
-                ? "Special Poster"
+                ? "Special Season Poster"
                 : type === "titlecard"
-                  ? "Title Card"
+                  ? "Titlecards"
                   : type;
 
-      return (
-        <Badge
+      const chip = (
+        <button
           key={type}
-          className={`flex items-center gap-2 transition duration-200 hover:brightness-120 active:scale-95 ${
-            isTypeDisabled
-              ? "bg-secondary opacity-50 cursor-not-allowed"
-              : isSelected
-                ? "cursor-pointer bg-primary text-primary-foreground"
-                : "cursor-pointer bg-secondary text-secondary-foreground"
-          }`}
+          type="button"
+          aria-pressed={isSelected}
+          disabled={isTypeDisabled}
+          className={cn(
+            "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors",
+            isSelected
+              ? "border-[var(--primary-dynamic)] bg-[var(--primary-dynamic)]/15 text-foreground"
+              : "border-border text-muted-foreground hover:text-foreground",
+            isTypeDisabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"
+          )}
           onClick={() => {
             if (isTypeDisabled) return;
-
             setEditSets((prev) =>
               prev.map((item, i) => {
                 if (i !== index) return item;
-
                 const key = type as keyof SelectedTypes;
                 return {
                   ...item,
-                  selected_types: {
-                    ...item.selected_types,
-                    [key]: !(item.selected_types?.[key] === true),
-                  },
+                  selected_types: { ...item.selected_types, [key]: !(item.selected_types?.[key] === true) },
                 };
               })
             );
           }}
         >
+          {isSelected && <Check className="h-3.5 w-3.5 text-[var(--primary-dynamic)]" strokeWidth={3} />}
           {label}
-        </Badge>
+        </button>
+      );
+
+      // A type another set downloads can't be picked here too
+      if (!isTypeDisabled || editSet.to_delete) return chip;
+      return (
+        <Tooltip key={type}>
+          <TooltipTrigger asChild>
+            <span tabIndex={0}>{chip}</span>
+          </TooltipTrigger>
+          <TooltipContent>Another set already downloads {label.toLowerCase()}</TooltipContent>
+        </Tooltip>
       );
     });
   };
 
+  const mediaItem = savedSet.media_item;
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent
-        className={cn(
-          "z-50",
-          "max-h-[80vh] overflow-y-auto",
-          "sm:max-w-[700px]",
-          allToDelete ? "border border-red-500" : "border border-primary"
-        )}
-      >
-        <DialogHeader>
-          <DialogTitle>Edit Saved Set</DialogTitle>
-          <DialogDescription>
-            Edit each set individually. Toggle type badges to update selected types. Use the delete option to mark a set
-            for deletion.
-          </DialogDescription>
+      <DialogContent className="z-50 max-h-[85vh] w-[calc(100vw-1rem)] overflow-y-auto sm:max-w-[640px]">
+        {/* The item being edited */}
+        <DialogHeader className="flex-row items-center gap-4 space-y-0 text-left">
+          <div className="w-12 shrink-0 overflow-hidden rounded-md shadow-md shadow-black/30 ring-1 ring-white/5">
+            <AssetImage image={mediaItem} imageType="item" className="w-full" frame={false} />
+          </div>
+          <div className="min-w-0">
+            <DialogTitle className="truncate text-lg">Edit {mediaItem.title}</DialogTitle>
+            <DialogDescription>Choose what each set downloads, and how it's kept up to date.</DialogDescription>
+          </div>
         </DialogHeader>
-        <div className="space-y-4">
-          {editSets.map((editSet, index) => (
-            <div key={editSet.id} className="border p-2 rounded-md">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold">
-                  <Link
-                    href={`https://mediux.io/${editSet.type}-set/${editSet.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:underline ml-1"
-                  >
-                    {editSet.title}
-                  </Link>
-                </span>
-                <Button
-                  variant={editSet.to_delete ? "ghost" : "outline"}
-                  size="sm"
-                  className={`cursor-pointer border-1 hover:brightness-120 hover:text-red-500 ${editSet.to_delete && "text-destructive"}`}
-                  onClick={() => {
-                    setEditSets((prev) =>
-                      prev.map((item, i) =>
-                        i === index
-                          ? {
-                              ...item,
-                              to_delete: !item.to_delete,
-                              selected_types: !item.to_delete ? ({} as SelectedTypes) : item.selected_types,
-                            }
-                          : item
-                      )
-                    );
-                  }}
-                >
-                  {editSet.to_delete ? "Undo Delete" : "Delete Set"}
-                </Button>
-              </div>
-              {editSet.user_created && (
-                <div className="flex items-center gap-1">
-                  <Avatar className="rounded-lg mr-1 w-4 h-4">
-                    <AvatarImage
-                      src={`/api/images/mediux/avatar?username=${editSet.user_created}`}
-                      className="w-4 h-4"
-                    />
-                    <AvatarFallback className="">
-                      <User className="w-4 h-4" />
-                    </AvatarFallback>
-                  </Avatar>
-                  <Link href={`/user/${editSet.user_created}`} className="hover:underline">
-                    {editSet.user_created}
-                  </Link>
-                </div>
-              )}
-              <DialogDescription className="ml-1">
-                Set ID:{" "}
-                <Link
-                  href={`https://mediux.io/${editSet.type}-set/${editSet.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:underline"
-                >
-                  {editSet.id}
-                </Link>
-              </DialogDescription>
-              <div className="flex flex-wrap gap-2 mt-2">{renderEditTypeBadges(editSet, index)}</div>
-              <div className="flex flex-wrap gap-2 mt-2">
-                <Badge
-                  className={`cursor-pointer transition duration-200 ${
-                    editSet.auto_download
-                      ? "bg-primary text-primary-foreground hover:bg-red-500"
-                      : "bg-secondary text-secondary-foreground"
-                  }`}
-                  onClick={() => {
-                    setEditSets((prev) =>
-                      prev.map((item, i) =>
-                        i === index
-                          ? {
-                              ...item,
-                              auto_download: !item.auto_download,
-                            }
-                          : item
-                      )
-                    );
-                  }}
-                >
-                  {editSet.auto_download ? "Autodownload" : "No Autodownload"}
-                </Badge>
-                <Badge
-                  className={`cursor-pointer transition duration-200 ${
-                    !editSet.no_auto_upgrade
-                      ? "bg-primary text-primary-foreground hover:bg-red-500"
-                      : "bg-secondary text-secondary-foreground"
-                  }`}
-                  onClick={() => {
-                    setEditSets((prev) =>
-                      prev.map((item, i) => (i === index ? { ...item, no_auto_upgrade: !item.no_auto_upgrade } : item))
-                    );
-                  }}
-                >
-                  {editSet.no_auto_upgrade ? "No Auto Upgrade" : "Auto Upgrade"}
-                </Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  {editSet.previousDateUpdated &&
-                    editSet.date_updated &&
-                    editSet.previousDateUpdated !== editSet.date_updated &&
-                    // Compare the two dates to check if the set has been updated since it was last fetched
-                    new Date(editSet.date_updated) > new Date(editSet.previousDateUpdated) && (
-                      <div className="text-green-600 text-xs mt-1">Set has updates</div>
-                    )}
-                </div>
-                {refreshedSets && refreshedIncludedItems && (
-                  <div className="flex items-center">
-                    <span className="text-md text-muted-foreground mt-2 mr-2">Redownload</span>
-                    <DownloadModal
-                      baseSetInfo={editSet}
-                      formItems={setRefsToFormItems(
-                        refreshedSets.find((s) => s.id === editSet.id)
-                          ? [refreshedSets.find((s) => s.id === editSet.id)!]
-                          : [],
-                        refreshedIncludedItems
-                      )}
+
+        <div className="flex flex-col gap-3">
+          {editSets.map((editSet, index) => {
+            const hasUpdates =
+              !!editSet.previousDateUpdated &&
+              !!editSet.date_updated &&
+              new Date(editSet.date_updated) > new Date(editSet.previousDateUpdated);
+            const refreshedSet = refreshedSets?.find((set) => set.id === editSet.id);
+            const update = (change: Partial<EditSet>) =>
+              setEditSets((prev) => prev.map((item, i) => (i === index ? { ...item, ...change } : item)));
+
+            return (
+              <section
+                key={editSet.id}
+                className={cn(
+                  "flex flex-col gap-4 rounded-xl border p-4 transition-colors",
+                  editSet.to_delete ? "border-red-500/40 bg-red-500/5" : "border-border bg-secondary/30"
+                )}
+              >
+                {/* The set */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className={cn("flex min-w-0 flex-col gap-1", editSet.to_delete && "opacity-50")}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`https://mediux.io/${editSet.type}-set/${editSet.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold hover:text-[var(--primary-dynamic)]"
+                      >
+                        {editSet.title}
+                      </Link>
+                      {hasUpdates && <ItemCardChips chips={[{ key: "updates", label: "New images", tone: "green" }]} />}
+                    </div>
+                    <ItemCardSetLine
+                      set={{
+                        key: editSet.id,
+                        creator: editSet.user_created,
+                        setID: editSet.id,
+                        title: editSet.title,
+                        href: setPageHref({
+                          id: editSet.id,
+                          type: editSet.type,
+                          libraryTitle: mediaItem.library_title,
+                          tmdbID: mediaItem.tmdb_id,
+                          edition: mediaItem.edition,
+                        }),
+                      }}
                     />
                   </div>
+                </div>
+
+                {editSet.to_delete ? (
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="text-red-400">Removed when you save</span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="cursor-pointer"
+                      onClick={() => update({ to_delete: false })}
+                    >
+                      Undo
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    {/* Image types */}
+                    <div className="flex flex-col gap-2">
+                      <span className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+                        Image types
+                      </span>
+                      <div className="flex flex-wrap gap-2">{renderEditTypeBadges(editSet, index)}</div>
+                    </div>
+
+                    {/* Settings */}
+                    <div className="flex flex-col gap-3">
+                      <label className="flex cursor-pointer items-center justify-between gap-4">
+                        <span className="flex flex-col">
+                          <span className="text-sm font-medium">Auto Download</span>
+                          <span className="text-xs text-muted-foreground">
+                            Check this set for new images on your Auto Download schedule
+                          </span>
+                        </span>
+                        <Switch
+                          checked={editSet.auto_download}
+                          onCheckedChange={(checked) => update({ auto_download: checked })}
+                        />
+                      </label>
+                      <label className="flex cursor-pointer items-center justify-between gap-4">
+                        <span className="flex flex-col">
+                          <span className="text-sm font-medium">Auto Upgrade</span>
+                          <span className="text-xs text-muted-foreground">
+                            Replace this set with a favorite creator's set when there is one
+                          </span>
+                        </span>
+                        <Switch
+                          checked={!editSet.no_auto_upgrade}
+                          onCheckedChange={(checked) => update({ no_auto_upgrade: !checked })}
+                        />
+                      </label>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                      {refreshedSets && refreshedIncludedItems ? (
+                        <DownloadModal
+                          baseSetInfo={editSet}
+                          formItems={setRefsToFormItems(refreshedSet ? [refreshedSet] : [], refreshedIncludedItems)}
+                          trigger={
+                            <Button variant="outline" size="sm" className="gap-2 cursor-pointer">
+                              <Download className="h-4 w-4" />
+                              Redownload
+                            </Button>
+                          }
+                        />
+                      ) : (
+                        <span />
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="gap-2 text-red-400 hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
+                        onClick={() => update({ to_delete: true })}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Remove set
+                      </Button>
+                    </div>
+                  </>
                 )}
-              </div>
-            </div>
-          ))}
+              </section>
+            );
+          })}
         </div>
+
         {updateError && <ErrorMessage error={updateError} />}
+
         <DialogFooter>
-          <Button
-            variant="outline"
-            className={cn("active:scale-95 hover:brightness-120", "hover:text-primary")}
-            onClick={onClose}
-          >
+          <Button variant="outline" className="cursor-pointer" onClick={onClose}>
             Cancel
           </Button>
-          <Button
-            className={`cursor-pointer hover:brightness-120 border-1 ${allToDelete ? "text-destructive" : ""}`}
-            variant={allToDelete ? "ghost" : "default"}
-            onClick={confirmEdit}
-          >
-            {allToDelete ? (editSets.length === 1 ? "Delete Set" : "Delete All") : "Save"}
+          <Button className="cursor-pointer" variant={allToDelete ? "destructive" : "default"} onClick={confirmEdit}>
+            {allToDelete ? (editSets.length === 1 ? "Delete set" : "Delete all") : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>

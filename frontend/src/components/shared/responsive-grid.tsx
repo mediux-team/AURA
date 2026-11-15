@@ -223,7 +223,7 @@ export const ResponsiveGrid: React.FC<PropsWithChildren<ResponsiveGridProps>> = 
   }
 
   return (
-    <div className="space-y-2">
+    <div className="w-full space-y-2">
       {title && (
         <h3 className="text-lg font-medium">
           {link ? (

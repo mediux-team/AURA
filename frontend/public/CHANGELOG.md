@@ -19,6 +19,9 @@
 - Updated the Download Modal with new UI.
 - Updated the Home Page with new UI for the Media Item cards.
 - Updated the Collections Page with new UI for the Collection cards.
+- Updated the Media Item page with new UI.
+- Updated the Saved Sets Page with new UI for the Saved Set cards.
+- Updated the Download Queue Page with new UI for the Download Queue cards.
 
 ---
 
