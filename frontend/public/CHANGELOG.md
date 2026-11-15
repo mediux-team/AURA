@@ -1,3 +1,11 @@
+## [0.9.122] - 2026-11-14
+
+### Fixed
+
+- Fixed issue where Download Modal should cut off the Title and Year for a Media Item if there was a set downloaded already (on mobile).
+
+---
+
 ## [0.9.121] - 2026-11-13
 
 ### Added

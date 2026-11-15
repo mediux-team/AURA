@@ -1234,7 +1234,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
               )}
             >
               {/* The item, and whether it's saved already */}
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <div className="w-10 shrink-0 overflow-hidden rounded-md bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5">
                   {downloadedJobID ? (
                     <AssetImage
@@ -1260,7 +1260,8 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                       .join(" · ")}
                   </span>
                 </div>
-                <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                {/* On a phone the chips go on their own line, under the poster */}
+                <div className="flex shrink-0 flex-wrap justify-end gap-1.5 max-sm:basis-full max-sm:justify-start max-sm:empty:hidden">
                   {isInDatabase && (
                     <Popover modal={true}>
                       <PopoverTrigger asChild>
