@@ -17,6 +17,8 @@
 
 - Updated the logos on the Media Item Ratings component.
 - Updated the Download Modal with new UI.
+- Updated the Home Page with new UI for the Media Item cards.
+- Updated the Collections Page with new UI for the Collection cards.
 
 ---
 

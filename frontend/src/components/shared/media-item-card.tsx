@@ -1,15 +1,13 @@
 "use client";
 
 import type { CollectionItem } from "@/app/collections/page";
-import { Database, EyeClosedIcon, EyeOffIcon } from "lucide-react";
+import { Check, EyeClosedIcon, EyeOffIcon } from "lucide-react";
 
 import React from "react";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import { AssetImage } from "@/components/shared/asset-image";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 
 import { cn } from "@/lib/cn";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
@@ -17,105 +15,96 @@ import { useMediaStore } from "@/lib/stores/global-store-media-store";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 
+// The space between the cards in their grid, the titles need room under each poster
+export const HOME_CARD_GRID_GAP = "gap-x-3 gap-y-5 sm:gap-x-4 sm:gap-y-6";
+
 interface HomeMediaItemCardProps {
   item: MediaItem | CollectionItem;
   priority?: boolean; // Load the poster right away, for the cards at the top of the page
 }
 
-const HomeMediaItemCard: React.FC<HomeMediaItemCardProps> = ({ item, priority = false }) => {
-  const router = useRouter();
+function isMediaItem(item: MediaItem | CollectionItem): item is MediaItem {
+  return "db_saved_sets" in item;
+}
 
+// The item's state, shown on its poster
+const statusBadge = (item: MediaItem | CollectionItem) => {
+  if (!isMediaItem(item)) return null;
+  if (item.ignored_in_db && item.ignored_mode) {
+    const always = item.ignored_mode === "always";
+    return {
+      label: always ? "Always ignored" : "Ignored for now",
+      className: always
+        ? "text-red-400"
+        : item.ignored_mode === "until-set-available"
+          ? "text-orange-400"
+          : "text-yellow-400",
+      icon: always ? <EyeOffIcon className="h-3.5 w-3.5" /> : <EyeClosedIcon className="h-3.5 w-3.5" />,
+    };
+  }
+  if (item.db_saved_sets && item.db_saved_sets.length > 0) {
+    return { label: "Saved", className: "text-green-400", icon: <Check className="h-3.5 w-3.5" strokeWidth={3} /> };
+  }
+  return null;
+};
+
+const HomeMediaItemCard: React.FC<HomeMediaItemCardProps> = ({ item, priority = false }) => {
   const { setMediaItem } = useMediaStore();
   const { setCollectionItem } = useCollectionStore();
 
-  // Helper type guards
-  function isMediaItem(item: MediaItem | CollectionItem): item is MediaItem {
-    return "db_saved_sets" in item;
-  }
+  const mediaItem = isMediaItem(item) ? item : null;
+  const status = statusBadge(item);
 
-  function isCollectionItem(item: MediaItem | CollectionItem): item is CollectionItem {
-    return "child_count" in item && "media_items" in item;
-  }
-
-  const handleMediaItemCardClick = (mediaItem: MediaItem) => {
-    setMediaItem(mediaItem);
-    //router.push(formatMediaItemUrl(mediaItem));
-    router.push("/media-item/");
-  };
-
-  const handleCollectionItemCardClick = (collectionItem: CollectionItem) => {
-    setCollectionItem(collectionItem);
-    router.push("/collection-item/");
-  };
+  // The year or item count, the library and the edition, on one line
+  const details = (
+    mediaItem
+      ? [mediaItem.year ? String(mediaItem.year) : "", item.library_title, mediaItem.edition]
+      : [`${(item as CollectionItem).child_count} items`, item.library_title]
+  ).filter(Boolean);
 
   return (
-    <Card
-      key={`${item.library_title}-${item.rating_key}`}
-      className="relative items-center cursor-pointer border border-1 hover:shadow-xl transition-shadow p-0 rounded-xl"
+    <Link
+      href={mediaItem ? "/media-item/" : "/collection-item/"}
       onClick={() => {
-        if (isMediaItem(item)) {
-          handleMediaItemCardClick(item);
-        } else if (isCollectionItem(item)) {
-          handleCollectionItemCardClick(item);
-        }
+        if (mediaItem) setMediaItem(mediaItem);
+        else setCollectionItem(item as CollectionItem);
       }}
+      className="group flex min-w-0 flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-dynamic)] focus-visible:ring-offset-4 focus-visible:ring-offset-background"
     >
-      {/* Database Existence Indicator */}
-      {isMediaItem(item) && item.db_saved_sets && item.db_saved_sets.length > 0 && (
-        <div className="absolute top-1 right-1 z-10 rounded-full p-1 border border-green-800">
-          <Database className="text-green-500" size={20} />
-        </div>
-      )}
-      {isMediaItem(item) && item.ignored_in_db && item.ignored_mode && (
-        <div
-          className={cn(
-            "absolute top-1 right-1 z-10 rounded-full p-1 border",
-            item.ignored_mode === "always" && "border-red-800",
-            item.ignored_mode === "until-set-available" && "border-orange-800",
-            item.ignored_mode === "until-new-set-available" && "border-yellow-800"
-          )}
-        >
-          {item.ignored_mode === "always" ? (
-            <EyeOffIcon className="text-red-500" size={20} />
-          ) : item.ignored_mode === "until-set-available" ? (
-            <EyeClosedIcon className="text-orange-500" size={20} />
-          ) : (
-            <EyeClosedIcon className="text-yellow-500" size={20} />
-          )}
-        </div>
-      )}
-
-      {/* Poster Image */}
-      <AssetImage
-        image={item}
-        imageType={isMediaItem(item) ? "item" : "collection"}
-        className="w-[100%] h-auto transition-transform hover:scale-102 rounded-xl mb-0"
-        priority={priority}
-      />
-
-      {/* Badges */}
-      <CardContent className="flex flex-col justify-center items-center mt-0">
-        <div className="flex flex-row gap-2">
-          <Badge variant="default" className="text-xs">
-            {isMediaItem(item) ? item.year : `${item.child_count} items`}
-          </Badge>
-          {item.library_title && (
-            <Badge variant="default" className="text-xs">
-              {item.library_title}
-            </Badge>
-          )}
-        </div>
-        <div className="flex flex-row gap-2 mt-1">
-          {isMediaItem(item) && item.edition && <Badge className="flex items-center text-xs">{item.edition}</Badge>}
-        </div>
-        {/* Title */}
-        {item.title && (
-          <span className="text-center text-md text-foreground font-semibold mt-2 mb-2">
-            {item.title.length > 55 ? `${item.title.slice(0, 55)}...` : item.title}
+      {/* Poster */}
+      <div className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-black/40 group-hover:ring-[var(--primary-dynamic)]/60">
+        <AssetImage
+          image={item}
+          imageType={mediaItem ? "item" : "collection"}
+          className="w-full"
+          frame={false}
+          priority={priority}
+        />
+        {status && (
+          <span
+            className={cn(
+              "absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-black/70 px-2 text-xs font-semibold backdrop-blur-sm",
+              status.className
+            )}
+          >
+            {status.icon}
+            {status.label}
           </span>
         )}
-      </CardContent>
-    </Card>
+      </div>
+
+      {/* Title and details */}
+      <div className="flex min-w-0 flex-col gap-0.5 px-0.5">
+        {/* One line on a phone, so every card's details line up */}
+        <span
+          title={item.title}
+          className="truncate text-[13px] font-semibold leading-snug text-foreground transition-colors group-hover:text-[var(--primary-dynamic)] sm:line-clamp-2 sm:whitespace-normal sm:text-sm"
+        >
+          {item.title}
+        </span>
+        {details.length > 0 && <span className="truncate text-xs text-muted-foreground">{details.join(" · ")}</span>}
+      </div>
+    </Link>
   );
 };
 

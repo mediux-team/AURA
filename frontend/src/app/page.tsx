@@ -17,7 +17,7 @@ import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterHome } from "@/components/shared/filter-home";
 import { LoadTimingBadge } from "@/components/shared/load-timing-badge";
-import HomeMediaItemCard from "@/components/shared/media-item-card";
+import HomeMediaItemCard, { HOME_CARD_GRID_GAP } from "@/components/shared/media-item-card";
 import { HomeMediaItemCardSkeletonGrid } from "@/components/shared/media-item-card-skeleton";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { RefreshProgress } from "@/components/shared/refresh-progress";
@@ -229,7 +229,10 @@ export default function Home() {
         ) : (
           <>
             {/* Grid of Cards */}
-            <ResponsiveGrid size="regular" className={cn(loading && "opacity-60 transition-opacity")}>
+            <ResponsiveGrid
+              size="regular"
+              className={cn(HOME_CARD_GRID_GAP, loading && "opacity-60 transition-opacity")}
+            >
               {data.items.length === 0 ? (
                 <div className="col-span-full text-center text-red-500">
                   <ErrorMessage

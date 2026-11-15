@@ -9,7 +9,7 @@ import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterCollections } from "@/components/shared/filter-collections";
 import Loader from "@/components/shared/loader";
-import HomeMediaItemCard from "@/components/shared/media-item-card";
+import HomeMediaItemCard, { HOME_CARD_GRID_GAP } from "@/components/shared/media-item-card";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { RefreshProgress } from "@/components/shared/refresh-progress";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
@@ -200,7 +200,7 @@ export default function CollectionsPage() {
           </div>
 
           {/* Grid of Cards */}
-          <ResponsiveGrid size="regular">
+          <ResponsiveGrid size="regular" className={HOME_CARD_GRID_GAP}>
             {paginatedItems.length === 0 && fullyLoaded && (searchQuery || filteredLibraries.length > 0) ? (
               <div className="col-span-full text-center text-red-500">
                 <ErrorMessage
