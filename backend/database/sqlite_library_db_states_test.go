@@ -3,6 +3,7 @@ package database
 import (
 	"aura/models"
 	"testing"
+	"time"
 )
 
 func TestLibraryDBStates(t *testing.T) {
@@ -102,5 +103,29 @@ func TestSaveLibraryItemsAndFinishLibraryLoad(t *testing.T) {
 	}
 	if onServer("1") != 0 || onServer("3") != 1 {
 		t.Error("the saved movie wasn't seen since 250, so it should be kept but not on the server")
+	}
+}
+
+func TestGetLibraryDBStatesReadsLastDownloaded(t *testing.T) {
+	db := openTestMediaDB(t)
+	seedMediaItem(t, db.conn, "1", "Movies", "", "100", "movie", 1)
+	seedMediaItem(t, db.conn, "2", "Movies", "", "101", "movie", 2)
+	// Saved in UTC and in another time zone
+	exec(t, db.conn, `UPDATE SavedItems SET last_downloaded = '2026-10-18 03:14:38.253+00:00' WHERE tmdb_id = '1';`)
+	exec(t, db.conn, `UPDATE SavedItems SET last_downloaded = '2026-10-18 01:14:33.61098-04:00' WHERE tmdb_id = '2';`)
+
+	states, Err := db.GetLibraryDBStates(testContext(), "Movies")
+	if Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	want := map[string]time.Time{
+		"1": time.Date(2026, 10, 18, 3, 14, 38, 0, time.UTC),
+		"2": time.Date(2026, 10, 18, 5, 14, 33, 0, time.UTC),
+	}
+	for tmdbID, downloaded := range want {
+		sets := states[dbStateKey(tmdbID, "")].Sets
+		if len(sets) != 1 || !sets[0].LastDownloaded.Equal(downloaded) {
+			t.Errorf("item %s sets = %+v, want downloaded %s", tmdbID, sets, downloaded)
+		}
 	}
 }

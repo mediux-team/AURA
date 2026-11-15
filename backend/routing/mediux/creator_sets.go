@@ -2,7 +2,9 @@ package routes_mediux
 
 import (
 	"aura/cache"
+	"aura/config"
 	"aura/creator"
+	autodownload "aura/download/auto"
 	"aura/logging"
 	"aura/utils/httpx"
 	"net/http"
@@ -18,7 +20,7 @@ import (
 // @Param        library   query  string  false  "Library to match against. Without it, only the libraries are listed"
 // @Param        tab       query  string  false  "showSets, movieSets, collectionSets or boxSets"
 // @Param        search    query  string  false  "Set title or the title of an item in the set"
-// @Param        in_db     query  string  false  "inDB, notInDB or otherSetInDB"
+// @Param        in_db     query  string  false  "inDB, notInDB, otherSetInDB, upgradeAvailable, missingTypes or updatedSinceDownload"
 // @Param        sort      query  string  false  "title or dateLastUpdate"
 // @Param        order     query  string  false  "asc or desc"
 // @Param        page      query  int     false  "Page, from 1"
@@ -46,17 +48,27 @@ func GetCreatorSets(w http.ResponseWriter, r *http.Request) {
 	perPage, _ := strconv.Atoi(query.Get("per_page"))
 	refresh, _ := strconv.ParseBool(query.Get("refresh"))
 
+	inDB := query.Get("in_db")
+	// Only the upgrade filter needs the favorite creators
+	var favorites []string
+	if inDB == "upgradeAvailable" {
+		favorites = autodownload.FavoriteCreators(ctx)
+	}
+
 	result, Err := creator.Find(ctx, cache.LibraryStore, creator.Query{
 		Username: username,
 		Library:  query.Get("library"),
 		Tab:      query.Get("tab"),
 		Search:   query.Get("search"),
-		InDB:     query.Get("in_db"),
+		InDB:     inDB,
 		Sort:     query.Get("sort"),
 		Order:    query.Get("order"),
 		Page:     page,
 		PerPage:  perPage,
 		Refresh:  refresh,
+
+		Favorites:        favorites,
+		DownloadDefaults: config.Current.UserPreferences.DownloadDefaults,
 	})
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)

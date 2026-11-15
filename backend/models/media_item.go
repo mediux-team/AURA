@@ -1,6 +1,9 @@
 package models
 
-import "slices"
+import (
+	"slices"
+	"time"
+)
 
 type MediaItem struct {
 	TMDB_ID      string           `json:"tmdb_id"`          // TMDB ID of the media item
@@ -78,9 +81,10 @@ type MediaItemFile struct {
 }
 
 type DBSavedSet struct {
-	ID            string        `json:"id"`
-	UserCreated   string        `json:"user_created"`
-	SelectedTypes SelectedTypes `json:"selected_types"`
+	ID             string        `json:"id"`
+	UserCreated    string        `json:"user_created"`
+	SelectedTypes  SelectedTypes `json:"selected_types"`
+	LastDownloaded time.Time     `json:"last_downloaded,omitzero"` // When the set's images were last downloaded
 }
 
 type SelectedTypes struct {

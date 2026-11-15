@@ -4341,7 +4341,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "inDB, notInDB or otherSetInDB",
+                        "description": "inDB, notInDB, otherSetInDB, upgradeAvailable, missingTypes or updatedSinceDownload",
                         "name": "in_db",
                         "in": "query"
                     },
@@ -7244,6 +7244,10 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "id": {
+                    "type": "string"
+                },
+                "last_downloaded": {
+                    "description": "When the set's images were last downloaded",
                     "type": "string"
                 },
                 "selected_types": {

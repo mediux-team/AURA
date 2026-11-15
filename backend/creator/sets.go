@@ -65,12 +65,15 @@ type Query struct {
 	Library  string // The library to match the sets against, empty lists the libraries
 	Tab      string // showSets, movieSets, collectionSets or boxSets
 	Search   string // Set title or the title of an item in the set
-	InDB     string // inDB, notInDB, otherSetInDB or empty
+	InDB     string // inDB, notInDB, otherSetInDB, upgradeAvailable, missingTypes, updatedSinceDownload or empty
 	Sort     string // title or dateLastUpdate
 	Order    string // asc or desc
 	Page     int    // From 1
 	PerPage  int
 	Refresh  bool // Get the sets from MediUX again
+
+	Favorites        []string // The favorite creators ranked best first, for upgradeAvailable
+	DownloadDefaults []string // The image types to download, for missingTypes
 }
 
 // LibrarySummary is a library and how many of the creator's sets match it
@@ -317,64 +320,123 @@ func (f filter) boxsets(list []Boxset) []Boxset {
 		if !f.boxsetMatchesSearch(boxset) {
 			continue
 		}
-		switch f.query.InDB {
-		case "inDB":
-			// Every set of the boxset is saved
-			if !all(boxset.Sets, f.savedWithThisSet) {
-				continue
-			}
-		case "notInDB":
-			if !slices.ContainsFunc(boxset.Sets, f.notSaved) {
-				continue
-			}
-		case "otherSetInDB":
-			if !slices.ContainsFunc(boxset.Sets, f.savedWithOtherSet) {
-				continue
-			}
+		if !slices.ContainsFunc(boxset.Sets, f.setSaved) {
+			continue
 		}
 		out = append(out, boxset)
 	}
 	return out
 }
 
+// setSaved is whether the set matches the database filter, by the state of its items in the library.
+// A set with items in more than one state, like a collection set, matches each of them.
 func (f filter) setSaved(set models.SetRef) bool {
+	var match func(item models.MediaItem) bool
 	switch f.query.InDB {
 	case "inDB":
-		return f.savedWithThisSet(set)
+		match = f.savedFromCreator
 	case "notInDB":
-		return f.notSaved(set)
+		match = func(item models.MediaItem) bool { return len(item.DBSavedSets) == 0 }
 	case "otherSetInDB":
-		return f.savedWithOtherSet(set)
+		match = func(item models.MediaItem) bool {
+			return len(item.DBSavedSets) > 0 && !f.savedFromCreator(item)
+		}
+	case "upgradeAvailable":
+		match = f.canUpgrade
+	case "missingTypes":
+		match = func(item models.MediaItem) bool { return f.missingTypes(set, item) }
+	case "updatedSinceDownload":
+		match = func(item models.MediaItem) bool { return updatedSinceDownload(set, item) }
+	default:
+		return true
 	}
-	return true
-}
-
-// savedWithThisSet is whether an item of the set is saved with this set
-func (f filter) savedWithThisSet(set models.SetRef) bool {
 	items := f.lib.itemsFor(set.Type)
 	return slices.ContainsFunc(set.ItemIDs, func(id string) bool {
 		item, ok := items[id]
-		return ok && slices.ContainsFunc(item.DBSavedSets, func(saved models.DBSavedSet) bool { return saved.ID == set.ID })
+		return ok && match(item)
 	})
 }
 
-// notSaved is whether an item of the set isn't saved, or isn't in the library
-func (f filter) notSaved(set models.SetRef) bool {
-	items := f.lib.itemsFor(set.Type)
-	return slices.ContainsFunc(set.ItemIDs, func(id string) bool {
-		item, ok := items[id]
-		return !ok || len(item.DBSavedSets) == 0
-	})
+// rankOf is the creator's rank among the favorites from 0, a creator who isn't a favorite ranks last
+func (f filter) rankOf(username string) int {
+	if i := slices.IndexFunc(f.query.Favorites, func(name string) bool { return strings.EqualFold(name, username) }); i != -1 {
+		return i
+	}
+	return len(f.query.Favorites)
 }
 
-// savedWithOtherSet is whether an item of the set is saved, but only with other creators' sets
-func (f filter) savedWithOtherSet(set models.SetRef) bool {
-	items := f.lib.itemsFor(set.Type)
-	return slices.ContainsFunc(set.ItemIDs, func(id string) bool {
-		item, ok := items[id]
-		return ok && len(item.DBSavedSets) > 0 && all(item.DBSavedSets, func(saved models.DBSavedSet) bool {
-			return saved.ID != set.ID && saved.UserCreated != f.query.Username
+// canUpgrade is whether the item is saved only from creators ranked below this one, so Auto Upgrade would move it here
+func (f filter) canUpgrade(item models.MediaItem) bool {
+	if len(item.DBSavedSets) == 0 || f.savedFromCreator(item) {
+		return false
+	}
+	rank := f.rankOf(f.query.Username)
+	return all(item.DBSavedSets, func(saved models.DBSavedSet) bool { return f.rankOf(saved.UserCreated) > rank })
+}
+
+// missingTypes is whether the item is saved with this set, but the set has a Download Defaults type for it that no saved set downloads
+func (f filter) missingTypes(set models.SetRef, item models.MediaItem) bool {
+	if !slices.ContainsFunc(item.DBSavedSets, func(saved models.DBSavedSet) bool { return saved.ID == set.ID }) {
+		return false
+	}
+	downloaded := map[string]bool{}
+	for _, saved := range item.DBSavedSets {
+		for name, selected := range typeFlags(saved.SelectedTypes) {
+			downloaded[name] = downloaded[name] || selected
+		}
+	}
+	for _, image := range set.Images {
+		if !appliesTo(image, item) {
+			continue
+		}
+		name := image.Type
+		if name == "season_poster" && image.SeasonNumber != nil && *image.SeasonNumber == 0 {
+			name = "special_season_poster"
+		}
+		if _, known := downloaded[name]; known && !downloaded[name] && slices.Contains(f.query.DownloadDefaults, name) {
+			return true
+		}
+	}
+	return false
+}
+
+// updatedSinceDownload is whether the item is saved with this set, and an image the set applies to it changed after it was last downloaded.
+// Like Auto Download, only the selected types count, and season posters and titlecards only for the seasons and episodes the item has.
+func updatedSinceDownload(set models.SetRef, item models.MediaItem) bool {
+	return slices.ContainsFunc(item.DBSavedSets, func(saved models.DBSavedSet) bool {
+		if saved.ID != set.ID || saved.LastDownloaded.IsZero() {
+			return false
+		}
+		return slices.ContainsFunc(set.Images, func(image models.ImageFile) bool {
+			return appliesTo(image, item) && models.ImageIsSelected(item, saved.SelectedTypes, image) &&
+				image.Modified.After(saved.LastDownloaded)
 		})
+	})
+}
+
+// allTypes selects every image type
+var allTypes = models.SelectedTypes{Poster: true, Backdrop: true, SeasonPoster: true, SpecialSeasonPoster: true, Titlecard: true}
+
+// appliesTo is whether the image is for the item, and for a season or episode it has
+func appliesTo(image models.ImageFile, item models.MediaItem) bool {
+	return (image.ItemTMDB_ID == "" || image.ItemTMDB_ID == item.TMDB_ID) && models.ImageIsSelected(item, allTypes, image)
+}
+
+// typeFlags is each image type of an item and whether it's selected
+func typeFlags(types models.SelectedTypes) map[string]bool {
+	return map[string]bool{
+		"poster":                types.Poster,
+		"backdrop":              types.Backdrop,
+		"season_poster":         types.SeasonPoster,
+		"special_season_poster": types.SpecialSeasonPoster,
+		"titlecard":             types.Titlecard,
+	}
+}
+
+// savedFromCreator is whether the item is saved with any of the creator's sets
+func (f filter) savedFromCreator(item models.MediaItem) bool {
+	return slices.ContainsFunc(item.DBSavedSets, func(saved models.DBSavedSet) bool {
+		return strings.EqualFold(saved.UserCreated, f.query.Username)
 	})
 }
 

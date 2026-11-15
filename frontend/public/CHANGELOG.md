@@ -1,11 +1,18 @@
 ## [0.9.122] - 2026-11-14
 
+### Added
+
+- Added Upgrade Available, Missing Image Types and Updated Since Downloaded filters to a Creator's page.
+
 ### Fixed
 
 - Fixed issue where Download Modal should cut off the Title and Year for a Media Item if there was a set downloaded already (on mobile).
 - Fixed issue where on a Creator’s page showed TMDB IDs instead of Titles in “Missing from Library”.
 - Fixed issue where Upgrade to Favorite Creator would not download if a Collection was available for the Media Item.
 - Fixed issue where the Download Modal would not auto select the Possible Future Image Types from Download Defaults.
+- Fixed issue where the In Database filter on a Creator's page didn't show sets for items saved with another of the Creator's sets.
+- Fixed issue where the Not in Database filter on a Creator's page showed sets that only had items missing from the library.
+- Fixed issue where the In Database (Other Creators) filter on a Creator's page didn't match the Creator's name if the capitalization was different.
 
 ---
 

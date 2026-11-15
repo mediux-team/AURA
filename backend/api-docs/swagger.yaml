@@ -1329,6 +1329,9 @@ definitions:
     properties:
       id:
         type: string
+      last_downloaded:
+        description: When the set's images were last downloaded
+        type: string
       selected_types:
         $ref: '#/definitions/models.SelectedTypes'
       user_created:
@@ -5545,7 +5548,8 @@ paths:
         in: query
         name: search
         type: string
-      - description: inDB, notInDB or otherSetInDB
+      - description: inDB, notInDB, otherSetInDB, upgradeAvailable, missingTypes or
+          updatedSinceDownload
         in: query
         name: in_db
         type: string

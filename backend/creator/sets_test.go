@@ -26,7 +26,7 @@ func setupCreator(t *testing.T) (*cache.MediaServerLibraryCache, *int) {
 	store.UpdateSection(&models.LibrarySection{
 		LibrarySectionBase: models.LibrarySectionBase{Title: "Series", Type: "show"},
 		MediaItems: []models.MediaItem{
-			{TMDB_ID: "1", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "showA"}}},
+			{TMDB_ID: "1", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "showA", UserCreated: "creator"}}},
 			{TMDB_ID: "2", Title: "Better Call Saul", RatingKey: "s2", LibraryTitle: "Series"},
 		},
 	})
@@ -108,7 +108,7 @@ func TestFindMatchesSetsToTheLibrary(t *testing.T) {
 		{"collection sets", Query{Library: "Movies", Tab: TabCollectionSets}, []string{"collectionC"}},
 		{"boxset keeps the show sets in the library", Query{Library: "Series", Tab: TabBoxSets}, []string{"box", "  showA"}},
 		{"boxset keeps the movie sets in the library", Query{Library: "Movies", Tab: TabBoxSets}, []string{"box", "  movieM"}},
-		{"saved with this set", Query{Library: "Series", Tab: TabShowSets, InDB: "inDB"}, []string{"showA"}},
+		{"saved with the creator's set", Query{Library: "Series", Tab: TabShowSets, InDB: "inDB"}, []string{"showA"}},
 		{"not saved", Query{Library: "Series", Tab: TabShowSets, InDB: "notInDB"}, []string{"showB"}},
 		{"saved with another creator's set", Query{Library: "Movies", Tab: TabMovieSets, InDB: "otherSetInDB"}, []string{"movieM"}},
 		{"search by item title", Query{Library: "Series", Tab: TabShowSets, Search: "saul"}, []string{"showB"}},
@@ -170,7 +170,7 @@ func TestFindMixedLibrary(t *testing.T) {
 	store.UpdateSection(&models.LibrarySection{
 		LibrarySectionBase: models.LibrarySectionBase{Title: "Everything", Type: "mixed"},
 		MediaItems: []models.MediaItem{
-			{TMDB_ID: "1", Type: "show", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Everything", DBSavedSets: []models.DBSavedSet{{ID: "showA"}}},
+			{TMDB_ID: "1", Type: "show", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Everything", DBSavedSets: []models.DBSavedSet{{ID: "showA", UserCreated: "creator"}}},
 			{TMDB_ID: "2", Type: "movie", Title: "Ariel", RatingKey: "m2", LibraryTitle: "Everything"},
 			{TMDB_ID: "10", Type: "movie", Title: "The Matrix", RatingKey: "m10", LibraryTitle: "Everything"},
 		},
@@ -206,5 +206,130 @@ func TestFindMixedLibrary(t *testing.T) {
 	want := []LibrarySummary{{Title: "Everything", Type: "mixed", Sets: 3}}
 	if !slices.Equal(result.Libraries, want) {
 		t.Errorf("libraries = %+v, want %+v", result.Libraries, want)
+	}
+}
+
+func TestFindDatabaseFilters(t *testing.T) {
+	store, _ := setupCreator(t)
+	// Better Call Saul is saved with another of the creator's sets, the name in another case
+	store.UpdateSection(&models.LibrarySection{
+		LibrarySectionBase: models.LibrarySectionBase{Title: "Series", Type: "show"},
+		MediaItems: []models.MediaItem{
+			{TMDB_ID: "1", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "showA", UserCreated: "creator"}}},
+			{TMDB_ID: "2", Title: "Better Call Saul", RatingKey: "s2", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "elsewhere", UserCreated: "Creator"}}},
+		},
+	})
+	tests := []struct {
+		name  string
+		query Query
+		want  []string
+	}{
+		{"saved with any of the creator's sets", Query{Library: "Series", Tab: TabShowSets, InDB: "inDB"}, []string{"showB", "showA"}},
+		{"nothing unsaved, an item missing from the library doesn't count", Query{Library: "Series", Tab: TabShowSets, InDB: "notInDB"}, []string{}},
+		{"nothing saved from other creators", Query{Library: "Series", Tab: TabShowSets, InDB: "otherSetInDB"}, []string{}},
+		// The collection has one movie saved from someone else and one that isn't saved
+		{"collection with an unsaved movie", Query{Library: "Movies", Tab: TabCollectionSets, InDB: "notInDB"}, []string{"collectionC"}},
+		{"collection with a movie from another creator", Query{Library: "Movies", Tab: TabCollectionSets, InDB: "otherSetInDB"}, []string{"collectionC"}},
+		{"collection with nothing from the creator", Query{Library: "Movies", Tab: TabCollectionSets, InDB: "inDB"}, []string{}},
+		{"boxset with a set saved from the creator", Query{Library: "Series", Tab: TabBoxSets, InDB: "inDB"}, []string{"box", "  showA"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.query.Username = "creator"
+			result, Err := Find(testContext(), store, tt.query)
+			if Err.Message != "" {
+				t.Fatalf("Find: %s", Err.Message)
+			}
+			if got := setIDs(result); !slices.Equal(got, tt.want) {
+				t.Errorf("Find = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFindUpgradeAndMissingTypesFilters(t *testing.T) {
+	store, _ := setupCreator(t)
+	store.UpdateSection(&models.LibrarySection{
+		LibrarySectionBase: models.LibrarySectionBase{Title: "Series", Type: "show"},
+		MediaItems: []models.MediaItem{
+			// Saved with this set, the poster only
+			{TMDB_ID: "1", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "showA", UserCreated: "creator", SelectedTypes: models.SelectedTypes{Poster: true}}}},
+			// Saved from a creator ranked below
+			{TMDB_ID: "2", Title: "Better Call Saul", RatingKey: "s2", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "low", UserCreated: "lower", SelectedTypes: models.SelectedTypes{Poster: true}}}},
+		},
+	})
+	// showA has a poster and a backdrop
+	previous := getAllUserSets
+	t.Cleanup(func() { getAllUserSets = previous })
+	inner := getAllUserSets
+	getAllUserSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
+		sets, Err := inner(ctx, username)
+		for i := range sets.ShowSets {
+			if sets.ShowSets[i].ID == "showA" {
+				sets.ShowSets[i].Images = []models.ImageFile{{Type: "poster", ItemTMDB_ID: "1"}, {Type: "backdrop", ItemTMDB_ID: "1"}}
+			}
+		}
+		return sets, Err
+	}
+
+	find := func(q Query) []string {
+		q.Username, q.Library, q.Tab, q.Refresh = "creator", "Series", TabShowSets, true
+		result, Err := Find(testContext(), store, q)
+		if Err.Message != "" {
+			t.Fatalf("Find: %s", Err.Message)
+		}
+		return setIDs(result)
+	}
+	if got := find(Query{InDB: "upgradeAvailable", Favorites: []string{"Creator", "lower"}}); !slices.Equal(got, []string{"showB"}) {
+		t.Errorf("upgrade available = %v, want [showB]", got)
+	}
+	if got := find(Query{InDB: "upgradeAvailable", Favorites: []string{"lower", "creator"}}); len(got) != 0 {
+		t.Errorf("upgrade from a higher ranked creator = %v, want none", got)
+	}
+	if got := find(Query{InDB: "missingTypes", DownloadDefaults: []string{"poster", "backdrop"}}); !slices.Equal(got, []string{"showA"}) {
+		t.Errorf("missing types = %v, want [showA]", got)
+	}
+	if got := find(Query{InDB: "missingTypes", DownloadDefaults: []string{"poster"}}); len(got) != 0 {
+		t.Errorf("missing types outside the Download Defaults = %v, want none", got)
+	}
+}
+
+func TestFindUpdatedSinceDownloadFilter(t *testing.T) {
+	store, _ := setupCreator(t)
+	day := func(d int) time.Time { return time.Date(2025, 1, d, 0, 0, 0, 0, time.UTC) }
+	season1 := &models.MediaItemSeries{Seasons: []models.MediaItemSeason{{SeasonNumber: 1, Episodes: []models.MediaItemEpisode{{SeasonNumber: 1, EpisodeNumber: 1}}}}}
+	// Both were downloaded on day 2
+	store.UpdateSection(&models.LibrarySection{
+		LibrarySectionBase: models.LibrarySectionBase{Title: "Series", Type: "show"},
+		MediaItems: []models.MediaItem{
+			{TMDB_ID: "1", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Series", Series: season1,
+				DBSavedSets: []models.DBSavedSet{{ID: "showA", UserCreated: "creator", LastDownloaded: day(2), SelectedTypes: models.SelectedTypes{Poster: true, Titlecard: true}}}},
+			{TMDB_ID: "2", Title: "Better Call Saul", RatingKey: "s2", LibraryTitle: "Series", Series: season1,
+				DBSavedSets: []models.DBSavedSet{{ID: "showB", UserCreated: "creator", LastDownloaded: day(2), SelectedTypes: models.SelectedTypes{Poster: true}}}},
+		},
+	})
+	one, two := 1, 2
+	images := map[string][]models.ImageFile{
+		// Only a titlecard for an episode the show doesn't have changed
+		"showA": {{Type: "poster", ItemTMDB_ID: "1", Modified: day(1)}, {Type: "titlecard", ItemTMDB_ID: "1", SeasonNumber: &two, EpisodeNumber: &one, Modified: day(3)}},
+		// The poster changed
+		"showB": {{Type: "poster", ItemTMDB_ID: "2", Modified: day(3)}, {Type: "backdrop", ItemTMDB_ID: "2", Modified: day(1)}},
+	}
+	previous := getAllUserSets
+	t.Cleanup(func() { getAllUserSets = previous })
+	getAllUserSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
+		sets, Err := previous(ctx, username)
+		for i := range sets.ShowSets {
+			sets.ShowSets[i].Images = images[sets.ShowSets[i].ID]
+		}
+		return sets, Err
+	}
+
+	result, Err := Find(testContext(), store, Query{Username: "creator", Library: "Series", Tab: TabShowSets, InDB: "updatedSinceDownload", Refresh: true})
+	if Err.Message != "" {
+		t.Fatalf("Find: %s", Err.Message)
+	}
+	if got := setIDs(result); !slices.Equal(got, []string{"showB"}) {
+		t.Errorf("updated since download = %v, want [showB]", got)
 	}
 }

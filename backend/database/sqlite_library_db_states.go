@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"strings"
+	"time"
 )
 
 // MediaItemDBState is an item's saved sets and ignored state in the database
@@ -74,7 +75,8 @@ func (s *SQliteDB) GetLibraryDBStates(ctx context.Context, libraryTitle string) 
 			si.backdrop_selected,
 			si.season_poster_selected,
 			si.special_season_poster_selected,
-			si.titlecard_selected
+			si.titlecard_selected,
+			CAST((julianday(si.last_downloaded) - 2440587.5) * 86400 AS INTEGER)
 		FROM SavedItems si
 		JOIN PosterSets ps ON ps.id = si.poster_set_id
 		WHERE si.library_title = ?;
@@ -87,7 +89,8 @@ func (s *SQliteDB) GetLibraryDBStates(ctx context.Context, libraryTitle string) 
 		var tmdbID, edition string
 		var set models.DBSavedSet
 		var poster, backdrop, seasonPoster, specialSeasonPoster, titlecard int
-		if err := setRows.Scan(&tmdbID, &edition, &set.ID, &set.UserCreated, &poster, &backdrop, &seasonPoster, &specialSeasonPoster, &titlecard); err != nil {
+		var downloaded sql.NullInt64
+		if err := setRows.Scan(&tmdbID, &edition, &set.ID, &set.UserCreated, &poster, &backdrop, &seasonPoster, &specialSeasonPoster, &titlecard, &downloaded); err != nil {
 			return fail("Failed to read a saved set", err)
 		}
 		set.SelectedTypes = models.SelectedTypes{
@@ -97,6 +100,7 @@ func (s *SQliteDB) GetLibraryDBStates(ctx context.Context, libraryTitle string) 
 			SpecialSeasonPoster: specialSeasonPoster == 1,
 			Titlecard:           titlecard == 1,
 		}
+		set.LastDownloaded = unixTime(downloaded)
 		key := dbStateKey(tmdbID, edition)
 		state := states[key]
 		// An ignored item's saved sets are not shown
@@ -275,4 +279,12 @@ func (s *SQliteDB) GetLibraryItemsOnServer(ctx context.Context) ([]models.MediaI
 		return fail("Failed to read the library items", err)
 	}
 	return items, logging.LogErrorInfo{}
+}
+
+// unixTime is a time read as Unix seconds, zero when there isn't one
+func unixTime(seconds sql.NullInt64) time.Time {
+	if !seconds.Valid {
+		return time.Time{}
+	}
+	return time.Unix(seconds.Int64, 0).UTC()
 }

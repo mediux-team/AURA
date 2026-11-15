@@ -83,7 +83,8 @@ func (s *SQliteDB) CheckIfMediaItemExists(ctx context.Context, TMDB_ID, libraryT
             si.backdrop_selected,
             si.season_poster_selected,
             si.special_season_poster_selected,
-            si.titlecard_selected
+            si.titlecard_selected,
+            CAST((julianday(si.last_downloaded) - 2440587.5) * 86400 AS INTEGER)
         FROM SavedItems si
         JOIN PosterSets ps ON ps.id = si.poster_set_id
         WHERE si.tmdb_id = ?
@@ -107,7 +108,8 @@ func (s *SQliteDB) CheckIfMediaItemExists(ctx context.Context, TMDB_ID, libraryT
 	for rows.Next() {
 		var set models.DBSavedSet
 		var posterSelected, backdropSelected, seasonPosterSelected, specialSeasonPosterSelected, titlecardSelected int
-		if err := rows.Scan(&set.ID, &set.UserCreated, &posterSelected, &backdropSelected, &seasonPosterSelected, &specialSeasonPosterSelected, &titlecardSelected); err != nil {
+		var downloaded sql.NullInt64
+		if err := rows.Scan(&set.ID, &set.UserCreated, &posterSelected, &backdropSelected, &seasonPosterSelected, &specialSeasonPosterSelected, &titlecardSelected, &downloaded); err != nil {
 			_, logAction := logging.AddSubActionToContext(ctx, "Scanning media item row", logging.LevelError)
 			defer logAction.Complete()
 			logAction.SetError("Failed to scan media item row", err.Error(), map[string]any{
@@ -124,6 +126,7 @@ func (s *SQliteDB) CheckIfMediaItemExists(ctx context.Context, TMDB_ID, libraryT
 			SpecialSeasonPoster: specialSeasonPosterSelected == 1,
 			Titlecard:           titlecardSelected == 1,
 		}
+		set.LastDownloaded = unixTime(downloaded)
 
 		sets = append(sets, set)
 	}
