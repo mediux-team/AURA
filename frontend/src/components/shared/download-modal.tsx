@@ -556,7 +556,13 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     selectedOptionsByItem: formItems.reduce(
       (acc, item) => {
         acc[getItemFormKey(item.MediaItem)] = {
-          types: computeAssetTypes(item).filter((type) => downloadDefaults.includes(type)),
+          types: [
+            ...computeAssetTypes(item),
+            // Possible future types too, unless another saved set already downloads them
+            ...getPossibleFutureAssetTypes(item).filter(
+              (type) => !item.MediaItem?.db_saved_sets?.some((s) => s.id !== item.Set.id && s.selected_types?.[type])
+            ),
+          ].filter((type) => downloadDefaults.includes(type)),
           autodownload: autoDownloadDefault,
           autoupgrade: defaultAutoUpgrade,
           addToDBOnly: defaultAddToDBOnly,
