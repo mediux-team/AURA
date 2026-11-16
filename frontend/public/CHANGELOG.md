@@ -11,6 +11,7 @@
 ### Updated
 
 - Updated the frontend dependencies to latest versions for better security and performance.
+- Updated app footer with new UI.
 
 ---
 

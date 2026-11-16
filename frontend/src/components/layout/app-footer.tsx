@@ -20,74 +20,80 @@ export function AppFooter({ version = "dev" }: AppFooterProps) {
   const { latestVersion, showReleaseNotes, changelog, isNewerVersion, handleCloseReleaseNotes } =
     useAppVersion(version);
 
+  const hasUpdate = !!latestVersion && isNewerVersion(latestVersion, version);
+  const buildDetails = [
+    BUILD_INFO.buildNumber && `Build ${BUILD_INFO.buildNumber}`,
+    BUILD_COMMIT_SHORT && `commit ${BUILD_COMMIT_SHORT}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   return (
-    <footer className="border-t bg-background/80 backdrop-blur-sm w-full py-3 px-4 md:px-12">
-      <div className="flex flex-col space-y-3 md:flex-row md:justify-between md:items-center md:space-y-0">
-        {/* Copyright - Line 1 on mobile */}
-        <div className="text-sm text-muted-foreground text-center md:text-left">
-          © {new Date().getFullYear()} MediUX. All rights reserved.
-        </div>
+    <footer className="w-full border-t border-border/60 px-4 py-3 md:px-12">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground sm:justify-between">
+        <span>© {new Date().getFullYear()} MediUX</span>
 
-        {/* Links row - Line 2 on mobile */}
-        <div className="flex justify-center space-x-4 items-center">
-          <Link
-            href="https://mediux.io"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group flex items-center hover:text-primary transition-colors active:scale-95 hover:brightness-120"
-          >
-            MediUX
-            <div className="relative ml-1 w-[16px] h-[16px] rounded-t-md overflow-hidden">
-              <Image src="/mediux_logo.svg" alt="Logo" fill className="object-contain" />
-            </div>
-          </Link>
-
-          <Link
-            href="https://discord.gg/YAKzwKPwyw"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center hover:text-primary transition-colors active:scale-95 hover:brightness-120"
-          >
-            Discord <FaDiscord className="ml-1 h-3 w-3" />
-          </Link>
-
-          <Link
-            href="https://github.com/mediux-team/aura"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center hover:text-primary transition-colors active:scale-95 hover:brightness-120"
-          >
-            GitHub <FaGithub className="ml-1 h-3 w-3" />
-          </Link>
-        </div>
-
-        {/* Version - Line 3 on mobile */}
-        <div className="flex flex-col items-center md:flex-row md:justify-end gap-2 hover:brightness-120 active:scale-95 transition">
+        <div className="flex items-center gap-3">
+          {/* The version, and a newer one when there is one */}
           <Link
             href={`/change-log?currentVersion=${encodeURIComponent(version)}`}
-            className="text-sm py-1 px-2 bg-muted rounded-md hover:text-primary transition-colors"
-            title={
-              BUILD_COMMIT_SHORT
-                ? `View change log and build details (commit ${BUILD_COMMIT_SHORT})`
-                : "View change log"
-            }
+            className="rounded-md px-1.5 py-1 tabular-nums transition-colors hover:text-foreground"
+            title={buildDetails ? `Change log · ${buildDetails}` : "Change log"}
           >
-            App Version: {version}
-            {BUILD_INFO.buildNumber && ` · Build ${BUILD_INFO.buildNumber}`}
+            {version}
           </Link>
-          {latestVersion && isNewerVersion(latestVersion, version) && (
+          {hasUpdate && (
             <Link
               href={`/change-log?currentVersion=${encodeURIComponent(version)}&updates=true&latestVersion=${encodeURIComponent(latestVersion)}`}
-              className="text-sm py-1 px-2 rounded-md bg-yellow-500/40 border border-yellow-500 hover:bg-yellow-500/90 hover:text-black transition-colors animate-pulse"
-              title={`Change log for latest version ${latestVersion} available`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 font-medium text-amber-400 ring-1 ring-inset ring-amber-500/30 transition-colors hover:bg-amber-500/25"
+              title={`What's new in ${latestVersion}`}
             >
-              Update Available: {latestVersion}
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+              Update available · {latestVersion}
             </Link>
           )}
+
+          <span className="h-4 w-px bg-border" aria-hidden />
+
+          {/* Links */}
+          <div className="flex items-center gap-0.5">
+            <FooterIconLink href="https://mediux.io" label="MediUX">
+              <span className="relative h-4 w-4">
+                <Image src="/mediux_logo.svg" alt="" fill className="object-contain" />
+              </span>
+            </FooterIconLink>
+            <FooterIconLink href="https://discord.gg/YAKzwKPwyw" label="Discord">
+              <FaDiscord className="h-4 w-4" />
+            </FooterIconLink>
+            <FooterIconLink href="https://github.com/mediux-team/aura" label="GitHub">
+              <FaGithub className="h-4 w-4" />
+            </FooterIconLink>
+          </div>
         </div>
       </div>
-      <ReleaseNotesDialog open={showReleaseNotes} onOpenChange={handleCloseReleaseNotes} changelog={changelog} />
+      <ReleaseNotesDialog
+        open={showReleaseNotes}
+        onOpenChange={handleCloseReleaseNotes}
+        changelog={changelog}
+        version={version}
+      />
     </footer>
+  );
+}
+
+// A footer link shown as its icon, opening in a new tab
+function FooterIconLink({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className="inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-muted/60 hover:text-foreground"
+    >
+      {children}
+    </Link>
   );
 }
 
