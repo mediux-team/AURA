@@ -370,7 +370,6 @@ export default function CollectionItemPage() {
               >
                 {/* Left column: Filters */}
                 <CollectionItemFilter
-                  numberOfActiveFilters={numberOfActiveFilters}
                   hiddenCount={hiddenCount}
                   showHiddenCreators={showHiddenCreators}
                   handleShowHiddenCreators={handleShowHiddenCreators}

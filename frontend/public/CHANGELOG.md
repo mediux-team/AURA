@@ -39,6 +39,7 @@
 - Updated the Search Bar and its results with new UI.
 - Updated the Logs page with new UI: one row per entry grouped by the hour, and each step's timing when an entry is opened.
 - Updated Clear Today's Logs to ask before clearing.
+- Updated the Sort & Filter windows on every page with new UI: a side panel (a sheet from the bottom on mobile) where changes apply straight away, and the filters that are on show at the top.
 - Updated the Creator's page link from /user/ to /creator/. Old links still work.
 - Updated "MediUX Users" to "MediUX Creators" in the search bar, filters and the Refresh MediUX Creators job.
 - Updated "Show Hidden Users" to "Show Hidden Creators", and the "User Name" sort to "Creator".

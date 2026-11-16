@@ -589,21 +589,6 @@ const MediaItemPage = () => {
     mediaItem?.type === "show" &&
     (posterSets ?? []).some((set) => Array.isArray(set.images) && set.images.some((img) => img.type === "titlecard"));
 
-  // How many filters hide sets of this item, for the Filters button
-  const languageFilterOn =
-    !!filterByLanguage &&
-    filterByLanguage.length > 0 &&
-    !filterByLanguage.some((lang) => lang === "") &&
-    (posterSets ?? []).some((set) =>
-      set.images.some((img) => img.language && !filterByLanguage.includes(img.language))
-    );
-  const activeFilterCount = [
-    !showHiddenCreators && hiddenCount > 0,
-    showOnlyTitlecardSets && hasTitleCards,
-    showOnlyDownloadDefaults,
-    languageFilterOn,
-  ].filter(Boolean).length;
-
   // Calculate number of active filters
   const numberOfActiveFilters = useMemo(() => {
     let count = 0;
@@ -826,14 +811,12 @@ const MediaItemPage = () => {
                       className="mb-0"
                     />
                     <MediaItemFilter
-                      numberOfActiveFilters={activeFilterCount}
                       hiddenCount={hiddenCount}
                       showHiddenCreators={showHiddenCreators}
                       handleShowHiddenCreators={handleShowHiddenCreators}
                       hasTitleCards={hasTitleCards}
                       showOnlyTitlecardSets={showOnlyTitlecardSets}
                       handleShowSetsWithTitleCardsOnly={handleShowSetsWithTitleCardsOnly}
-                      showOnlyDownloadDefaults={showOnlyDownloadDefaults}
                       filterByLanguage={filterByLanguage}
                       setFilterByLanguage={setFilterByLanguage}
                     />

@@ -1,40 +1,19 @@
 "use client";
 
 import {
-  ArrowDownAZ,
-  ArrowDownZA,
-  Check,
-  ClockArrowDown,
-  ClockArrowUp,
-  Filter,
-  RotateCcw,
-  SortDescIcon,
-} from "lucide-react";
+  type ActiveFilter,
+  ChoiceChips,
+  FilterPanel,
+  FilterSection,
+  PerPageField,
+  SectionAction,
+  SegmentedControl,
+  SortField,
+  ToggleChips,
+} from "@/components/shared/filter-panel";
 
-import { useMemo, useState } from "react";
-
-import { SelectItemsPerPage } from "@/components/shared/select-items-per-page";
-import { SortControl } from "@/components/shared/select-sort";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { ToggleGroup } from "@/components/ui/toggle-group";
-
-import { cn } from "@/lib/cn";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
-
-import { extractInfoFromSearchQuery } from "@/hooks/search-query";
 
 import type { LibrarySection } from "@/types/media-and-posters/media-item-and-library";
 import type {
@@ -70,336 +49,14 @@ type HomeFilterProps = {
   setItemsPerPage: (num: number) => void;
 };
 
-function FilterHomeContent({
-  librarySections,
-  filteredLibraries,
-  setFilteredLibraries,
-  filterInDB,
-  setFilterInDB,
-  filterIgnored,
-  setFilterIgnored,
-  hasSetsAvailableFilter,
-  setHasSetsAvailableFilter,
+const HAS_SETS_OPTIONS: { value: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS; label: string }[] = [
+  { value: "", label: "Any" },
+  { value: "hasSetsAvailable", label: "Has sets" },
+  { value: "noSetsAvailable", label: "No sets" },
+];
 
-  hasUpdatedAt,
-  hasEpisodeAddedAt,
-  sortOption,
-  setSortOption,
-  sortOrder,
-  setSortOrder,
-
-  setCurrentPage,
-  itemsPerPage,
-  setItemsPerPage,
-}: HomeFilterProps) {
-  const { searchQuery, setSearchQuery } = useSearchQueryStore();
-  const { searchTMDBID, searchLibrary, searchYear, searchTitle } = extractInfoFromSearchQuery(searchQuery);
-
-  return (
-    <div className="flex-grow space-y-4 overflow-y-auto px-4">
-      {/* Sort Header */}
-      <div className="flex items-center justify-center mb-0 mt-0">
-        <Label className="text-lg font-semibold">Sort</Label>
-      </div>
-      <Separator className="my-2 w-full" />
-      {/* Sort Control */}
-      <SortControl
-        options={[
-          {
-            value: "dateAdded",
-            label: "Date Added",
-            ascIcon: <ClockArrowUp />,
-            descIcon: <ClockArrowDown />,
-            type: "date",
-          },
-          ...(hasUpdatedAt
-            ? [
-                {
-                  value: "dateUpdated",
-                  label: "Date Updated",
-                  ascIcon: <ClockArrowUp />,
-                  descIcon: <ClockArrowDown />,
-                  type: "date" as const,
-                },
-              ]
-            : []),
-          ...(hasEpisodeAddedAt
-            ? [
-                {
-                  value: "newEpisodeAdded",
-                  label: "New Episode Added",
-                  ascIcon: <ClockArrowUp />,
-                  descIcon: <ClockArrowDown />,
-                  type: "date" as const,
-                },
-              ]
-            : []),
-          {
-            value: "dateReleased",
-            label: "Date Released",
-            ascIcon: <ClockArrowUp />,
-            descIcon: <ClockArrowDown />,
-            type: "date",
-          },
-          {
-            value: "title",
-            label: "Title",
-            ascIcon: <ArrowDownAZ />,
-            descIcon: <ArrowDownZA />,
-            type: "string",
-          },
-        ]}
-        sortOption={sortOption}
-        sortOrder={sortOrder}
-        setSortOption={(value) => {
-          setSortOption(value as "title" | "dateUpdated" | "dateAdded" | "dateReleased" | "newEpisodeAdded");
-          if (value === "title") setSortOrder("asc");
-          else if (value === "dateUpdated") setSortOrder("desc");
-          else if (value === "dateAdded") setSortOrder("desc");
-          else if (value === "dateReleased") setSortOrder("desc");
-          else if (value === "newEpisodeAdded") setSortOrder("desc");
-        }}
-        setSortOrder={setSortOrder}
-      />
-      {/* Items Per Page Selection */}
-      <div className="flex items-center mb-4">
-        <SelectItemsPerPage
-          setCurrentPage={setCurrentPage}
-          itemsPerPage={itemsPerPage}
-          setItemsPerPage={setItemsPerPage}
-        />
-      </div>
-
-      <Separator className="my-2 w-full" />
-      <Separator className="my-1 w-full" />
-
-      {/* Filters Header */}
-      <div className="flex items-center justify-center mb-0">
-        <Label className="text-lg font-semibold">Filters</Label>
-      </div>
-      <Separator className="my-2 w-full" />
-
-      {/* Search Info */}
-      {(searchTitle || searchYear || searchTMDBID || searchLibrary) && (
-        <div className="p-2 bg-secondary rounded-md">
-          <Label className="text-md font-semibold mb-1 block">Current Search</Label>
-          <div className="flex flex-col gap-1">
-            {searchTitle && (
-              <div className="text-sm">
-                <span className="font-semibold">Search:</span> {searchTitle}
-              </div>
-            )}
-            {typeof searchYear === "number" && searchYear > 0 && (
-              <div className="text-sm">
-                <span className="font-semibold">Year:</span> {searchYear}
-              </div>
-            )}
-            {searchTMDBID && (
-              <div className="text-sm">
-                <span className="font-semibold">ID:</span> {searchTMDBID}
-              </div>
-            )}
-            {searchLibrary && (
-              <div className="text-sm">
-                <span className="font-semibold">Library:</span> {searchLibrary}
-              </div>
-            )}
-          </div>
-          <Button
-            variant={"destructive"}
-            className="mt-2"
-            onClick={() => {
-              setSearchQuery("");
-            }}
-          >
-            Clear Search
-          </Button>
-        </div>
-      )}
-      {/* Library Sections Filter */}
-      <div className="flex flex-col">
-        <>
-          <Label className="text-md font-semibold mb-1">Library Sections</Label>
-          <ToggleGroup
-            type="multiple"
-            className="flex flex-wrap gap-2 ml-2"
-            value={filteredLibraries}
-            onValueChange={setFilteredLibraries}
-          >
-            {librarySections.map((section) => (
-              <Badge
-                key={section.title}
-                className="cursor-pointer text-sm active:scale-95 hover:brightness-120"
-                variant={filteredLibraries.includes(section.title) ? "default" : "outline"}
-                onClick={() => {
-                  if (filteredLibraries.includes(section.title)) {
-                    setFilteredLibraries(filteredLibraries.filter((lib) => lib !== section.title));
-                  } else {
-                    setFilteredLibraries([...filteredLibraries, section.title]);
-                  }
-                  setCurrentPage(1);
-                }}
-              >
-                {section.title}
-              </Badge>
-            ))}
-          </ToggleGroup>
-          <Separator className="my-4 w-full" />
-        </>
-
-        {/* In-Database Filter */}
-        <div className="flex flex-col">
-          <Label className="text-md font-semibold mb-1">In-Database Filter</Label>
-          <ToggleGroup
-            type="single"
-            className="flex flex-wrap gap-2 ml-2"
-            value={filterInDB}
-            onValueChange={(value) => {
-              if (value) {
-                setFilterInDB(value as TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS);
-              }
-            }}
-          >
-            {HOME_PAGE_FILTER_IN_DB_OPTIONS.map((option) => (
-              <Badge
-                key={option.value}
-                className={cn(
-                  "cursor-pointer text-sm active:scale-95 hover:brightness-120",
-                  filterInDB === option.value && option.value === "inDB" && "bg-green-500 text-primary-foreground",
-                  filterInDB === option.value && option.value === "notInDB" && "bg-red-500 text-primary-foreground"
-                )}
-                variant={filterInDB === option.value ? "default" : "outline"}
-                onClick={() => {
-                  if (filterInDB === option.value) {
-                    setFilterInDB("");
-                  } else {
-                    setFilterInDB(option.value as TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS);
-                    if (option.value === "inDB") {
-                      if (
-                        filterIgnored === "ignored" ||
-                        filterIgnored === "always" ||
-                        filterIgnored === "until-set-available" ||
-                        filterIgnored === "until-new-set-available"
-                      ) {
-                        setFilterIgnored("");
-                      }
-                    }
-                  }
-                  setCurrentPage(1);
-                }}
-              >
-                {option.label}
-              </Badge>
-            ))}
-          </ToggleGroup>
-          <Separator className="my-4 w-full" />
-        </div>
-
-        {/* Ignored Filter */}
-        <div className="flex flex-col">
-          <Label className="text-md font-semibold mb-1">Ignored Filter</Label>
-          <ToggleGroup
-            type="single"
-            className="flex flex-wrap gap-2 ml-2"
-            value={filterIgnored}
-            onValueChange={(value) => {
-              if (value) {
-                setFilterIgnored(value as TYPE_FILTER_IGNORED_OPTIONS);
-              }
-            }}
-          >
-            {FILTER_IGNORED_OPTIONS.map((option) => (
-              <Badge
-                key={option.value}
-                className={cn(
-                  "cursor-pointer text-sm active:scale-95 hover:brightness-120",
-                  filterIgnored === option.value && option.value === "always" && "bg-red-500 text-primary-foreground",
-                  filterIgnored === option.value &&
-                    option.value === "until-set-available" &&
-                    "bg-orange-500 text-primary-foreground",
-                  filterIgnored === option.value &&
-                    option.value === "until-new-set-available" &&
-                    "bg-yellow-500 text-primary-foreground",
-                  filterIgnored === option.value &&
-                    option.value === "ignored" &&
-                    "bg-orange-500 text-primary-foreground",
-                  filterIgnored === option.value &&
-                    option.value === "not_ignored" &&
-                    "bg-green-500 text-primary-foreground"
-                )}
-                variant={filterIgnored === option.value ? "default" : "outline"}
-                onClick={() => {
-                  if (filterIgnored === option.value) {
-                    setFilterIgnored("");
-                  } else {
-                    setFilterIgnored(option.value as TYPE_FILTER_IGNORED_OPTIONS);
-                    if (
-                      option.value === "ignored" ||
-                      option.value === "always" ||
-                      option.value === "until-set-available" ||
-                      option.value === "until-new-set-available"
-                    ) {
-                      if (filterInDB === "inDB") {
-                        setFilterInDB("");
-                      }
-                    }
-                  }
-                  setCurrentPage(1);
-                }}
-              >
-                {option.label}
-              </Badge>
-            ))}
-          </ToggleGroup>
-
-          <Separator className="my-4 w-full" />
-
-          {/* Has Sets Available Filter */}
-          <Label className="text-md font-semibold mb-1">Has Sets Available Filter</Label>
-          <ToggleGroup
-            type="single"
-            className="flex flex-wrap gap-2 ml-2"
-            value={hasSetsAvailableFilter}
-            onValueChange={(value) => {
-              if (value) {
-                setHasSetsAvailableFilter(value as TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS);
-              }
-            }}
-          >
-            {[
-              { value: "hasSetsAvailable", label: "Has Sets Available" },
-              { value: "noSetsAvailable", label: "No Sets Available" },
-            ].map((option) => (
-              <Badge
-                key={option.value}
-                className={cn(
-                  "cursor-pointer text-sm active:scale-95 hover:brightness-120",
-                  hasSetsAvailableFilter === option.value &&
-                    option.value === "hasSetsAvailable" &&
-                    "bg-green-500 text-primary-foreground",
-                  hasSetsAvailableFilter === option.value &&
-                    option.value === "noSetsAvailable" &&
-                    "bg-red-500 text-primary-foreground"
-                )}
-                variant={hasSetsAvailableFilter === option.value ? "default" : "outline"}
-                onClick={() => {
-                  if (hasSetsAvailableFilter === option.value) {
-                    setHasSetsAvailableFilter("");
-                  } else {
-                    setHasSetsAvailableFilter(option.value as TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS);
-                  }
-                  setCurrentPage(1);
-                }}
-              >
-                {option.label}
-              </Badge>
-            ))}
-          </ToggleGroup>
-        </div>
-      </div>
-    </div>
-  );
-}
+// Ignored items are never in the database, so these two filters turn each other off
+const IGNORED_ONLY = ["ignored", "always", "until-set-available", "until-new-set-available"];
 
 export function FilterHome({
   librarySections,
@@ -423,89 +80,164 @@ export function FilterHome({
   itemsPerPage,
   setItemsPerPage,
 }: HomeFilterProps) {
-  // State - Open/Close Modal
-  const [modalOpen, setModalOpen] = useState(false);
-  const [resetDefaultsFeedback, setResetDefaultsFeedback] = useState(false);
+  const { searchQuery, setSearchQuery } = useSearchQueryStore();
 
-  // Calculate number of active filters
-  const numberOfActiveFilters = useMemo(() => {
-    let count = 0;
-    if (filteredLibraries.length > 0) count++;
-    if (filterInDB !== "") count++;
-    if (filterIgnored !== "") count++;
-    if (hasSetsAvailableFilter !== "") count++;
-    return count;
-  }, [filteredLibraries.length, filterInDB, filterIgnored, hasSetsAvailableFilter]);
+  const changeInDB = (value: TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS) => {
+    setFilterInDB(value);
+    if (value === "inDB" && IGNORED_ONLY.includes(filterIgnored)) setFilterIgnored("");
+    setCurrentPage(1);
+  };
+  const changeIgnored = (value: TYPE_FILTER_IGNORED_OPTIONS) => {
+    setFilterIgnored(value);
+    if (IGNORED_ONLY.includes(value) && filterInDB === "inDB") setFilterInDB("");
+    setCurrentPage(1);
+  };
 
-  // Back to the default sort and filter options, saved for every device like any other change
-  const handleResetToDefaults = () => {
-    useHomePageStore.getState().resetToDefaults();
-    setResetDefaultsFeedback(true);
-    setTimeout(() => {
-      setResetDefaultsFeedback(false);
-    }, 2000);
+  const activeFilters: ActiveFilter[] = [
+    ...(searchQuery ? [{ key: "search", label: `“${searchQuery}”`, onRemove: () => setSearchQuery("") }] : []),
+    ...filteredLibraries.map((library) => ({
+      key: `library-${library}`,
+      label: library,
+      onRemove: () => {
+        setFilteredLibraries(filteredLibraries.filter((l) => l !== library));
+        setCurrentPage(1);
+      },
+    })),
+    ...(filterInDB
+      ? [
+          {
+            key: "in-db",
+            label: HOME_PAGE_FILTER_IN_DB_OPTIONS.find((o) => o.value === filterInDB)?.label ?? filterInDB,
+            onRemove: () => changeInDB(""),
+          },
+        ]
+      : []),
+    ...(filterIgnored
+      ? [
+          {
+            key: "ignored",
+            label: FILTER_IGNORED_OPTIONS.find((o) => o.value === filterIgnored)?.label ?? filterIgnored,
+            onRemove: () => changeIgnored(""),
+          },
+        ]
+      : []),
+    ...(hasSetsAvailableFilter
+      ? [
+          {
+            key: "has-sets",
+            label: hasSetsAvailableFilter === "hasSetsAvailable" ? "Has sets" : "No sets",
+            onRemove: () => {
+              setHasSetsAvailableFilter("");
+              setCurrentPage(1);
+            },
+          },
+        ]
+      : []),
+  ];
+
+  const clearAll = () => {
+    setSearchQuery("");
+    setFilteredLibraries([]);
+    setFilterInDB("");
+    setFilterIgnored("");
+    setHasSetsAvailableFilter("");
+    setCurrentPage(1);
   };
 
   return (
-    <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" className={cn(numberOfActiveFilters > 0 && "ring-1 ring-primary ring-offset-1")}>
-          <SortDescIcon className="h-5 w-5" />
-          Sort & Filter {numberOfActiveFilters > 0 && `(${numberOfActiveFilters})`}
-          <Filter className="h-5 w-5" />
-        </Button>
-      </DialogTrigger>
-      <DialogContent
-        className={cn("z-50", "max-h-[80vh] overflow-y-auto", "sm:max-w-[700px]", "border border-primary")}
-      >
-        <DialogHeader>
-          <DialogTitle>Sort & Filter</DialogTitle>
-          <DialogDescription>Use the options below to sort and filter your media items.</DialogDescription>
-        </DialogHeader>
-        <Separator className="my-1 w-full" />
-        <FilterHomeContent
-          librarySections={librarySections}
-          filteredLibraries={filteredLibraries}
-          setFilteredLibraries={setFilteredLibraries}
-          filterInDB={filterInDB}
-          setFilterInDB={setFilterInDB}
-          filterIgnored={filterIgnored}
-          setFilterIgnored={setFilterIgnored}
-          hasSetsAvailableFilter={hasSetsAvailableFilter}
-          setHasSetsAvailableFilter={setHasSetsAvailableFilter}
-          hasUpdatedAt={hasUpdatedAt}
-          hasEpisodeAddedAt={hasEpisodeAddedAt}
+    <FilterPanel
+      title="Sort & Filter"
+      triggerLabel="Sort & Filter"
+      className="justify-center"
+      activeFilters={activeFilters}
+      onClearAll={clearAll}
+      onReset={() => useHomePageStore.getState().resetToDefaults()}
+      resetLabel="Reset to defaults"
+    >
+      <FilterSection title="Sort by">
+        <SortField
+          options={[
+            { value: "dateAdded", label: "Date added", type: "date" },
+            ...(hasUpdatedAt ? [{ value: "dateUpdated", label: "Date updated", type: "date" as const }] : []),
+            ...(hasEpisodeAddedAt
+              ? [{ value: "newEpisodeAdded", label: "New episode added", type: "date" as const }]
+              : []),
+            { value: "dateReleased", label: "Date released", type: "date" },
+            { value: "title", label: "Title", type: "string" },
+          ]}
           sortOption={sortOption}
-          setSortOption={setSortOption}
           sortOrder={sortOrder}
-          setSortOrder={setSortOrder}
-          setCurrentPage={setCurrentPage}
-          itemsPerPage={itemsPerPage}
-          setItemsPerPage={setItemsPerPage}
+          onSortOptionChange={setSortOption}
+          onSortOrderChange={setSortOrder}
         />
-        <Separator className="my-1 w-full" />
-        <DialogFooter className="flex flex-row items-center justify-end gap-2 px-4 pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleResetToDefaults}
-            className="text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            {resetDefaultsFeedback ? (
-              <>
-                <Check className="h-4 w-4 mr-1.5 text-green-400" />
-                Reset
-              </>
-            ) : (
-              <>
-                <RotateCcw className="h-4 w-4 mr-1.5" />
-                Reset to Defaults
-              </>
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </FilterSection>
+
+      <FilterSection title="Per page">
+        <PerPageField
+          value={itemsPerPage}
+          onChange={(n) => {
+            setItemsPerPage(n);
+            setCurrentPage(1);
+          }}
+        />
+      </FilterSection>
+
+      {librarySections.length > 1 && (
+        <FilterSection
+          title="Libraries"
+          action={
+            filteredLibraries.length > 0 && (
+              <SectionAction
+                onClick={() => {
+                  setFilteredLibraries([]);
+                  setCurrentPage(1);
+                }}
+              >
+                Show all
+              </SectionAction>
+            )
+          }
+          hint={filteredLibraries.length === 0 ? "Showing every library." : undefined}
+        >
+          <ToggleChips
+            options={librarySections.map((section) => ({ value: section.title, label: section.title }))}
+            values={filteredLibraries}
+            onChange={(values) => {
+              setFilteredLibraries(values);
+              setCurrentPage(1);
+            }}
+          />
+        </FilterSection>
+      )}
+
+      <FilterSection title="In database">
+        <SegmentedControl
+          ariaLabel="In database"
+          options={[
+            { value: "" as TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS, label: "Any" },
+            { value: "inDB" as TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS, label: "In database" },
+            { value: "notInDB" as TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS, label: "Not in database" },
+          ]}
+          value={filterInDB}
+          onChange={changeInDB}
+        />
+      </FilterSection>
+
+      <FilterSection title="Sets available">
+        <SegmentedControl
+          ariaLabel="Sets available"
+          options={HAS_SETS_OPTIONS}
+          value={hasSetsAvailableFilter}
+          onChange={(value) => {
+            setHasSetsAvailableFilter(value);
+            setCurrentPage(1);
+          }}
+        />
+      </FilterSection>
+
+      <FilterSection title="Ignored">
+        <ChoiceChips anyLabel="Any" options={FILTER_IGNORED_OPTIONS} value={filterIgnored} onChange={changeIgnored} />
+      </FilterSection>
+    </FilterPanel>
   );
 }

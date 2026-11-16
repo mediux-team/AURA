@@ -72,6 +72,8 @@ import type { BackgroundTask } from "@/types/tasks";
 const SavedSetsPage: React.FC = () => {
   const [savedSets, setSavedSets] = useState<DBSavedItem[]>([]);
   const [loading, setLoading] = useState(true);
+  // After the first load, loading again keeps the page so the filters stay open
+  const [loadedOnce, setLoadedOnce] = useState(false);
   // A refresh keeps the page showing, with its progress at the top
   const [refreshing, handleRefresh] = useRefreshing(() => fetchSavedSets());
   const [error, setError] = useState<APIResponse<unknown> | null>(null);
@@ -227,6 +229,7 @@ const SavedSetsPage: React.FC = () => {
       setFilterCreatorOptions([]);
     } finally {
       setLoading(false);
+      setLoadedOnce(true);
       isFetchingRef.current = false;
     }
   }, [
@@ -304,7 +307,7 @@ const SavedSetsPage: React.FC = () => {
     fetchSavedSets();
   }, [bulkTask, fetchSavedSets]);
 
-  if (loading && !refreshing) {
+  if (loading && !refreshing && !loadedOnce) {
     return <Loader className="mt-10" message="Loading saved sets..." />;
   }
 
@@ -686,7 +689,12 @@ const SavedSetsPage: React.FC = () => {
 
       {/* Table View (only available for larger screens) */}
       {viewOption === "table" && savedSets && savedSets.length > 0 && (
-        <Table className="border-separate border-spacing-x-0 border-spacing-y-1">
+        <Table
+          className={cn(
+            "border-separate border-spacing-x-0 border-spacing-y-1",
+            loading && "opacity-60 transition-opacity"
+          )}
+        >
           <TableHeader className="[&_th]:border-b [&_th]:text-xs [&_th]:font-medium [&_th]:tracking-wider [&_th]:text-muted-foreground [&_th]:uppercase">
             <TableRow>
               <TableHead className="w-[20px]">
@@ -869,7 +877,7 @@ const SavedSetsPage: React.FC = () => {
             </div>
           )}
 
-          <ResponsiveGrid size="regular" className={ITEM_CARD_GRID}>
+          <ResponsiveGrid size="regular" className={cn(ITEM_CARD_GRID, loading && "opacity-60 transition-opacity")}>
             {savedSets &&
               savedSets.length > 0 &&
               savedSets.map((savedSet) => (

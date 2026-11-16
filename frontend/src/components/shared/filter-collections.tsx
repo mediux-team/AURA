@@ -1,29 +1,16 @@
 "use client";
 
-import { ArrowDown01, ArrowDown10, ArrowDownAZ, ArrowDownZA, Filter, SortDescIcon } from "lucide-react";
-
-import { useMemo, useState } from "react";
-
-import { SelectItemsPerPage } from "@/components/shared/select-items-per-page";
-import { SortControl } from "@/components/shared/select-sort";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { ToggleGroup } from "@/components/ui/toggle-group";
+  type ActiveFilter,
+  FilterPanel,
+  FilterSection,
+  PerPageField,
+  SectionAction,
+  SortField,
+  ToggleChips,
+} from "@/components/shared/filter-panel";
 
-import { cn } from "@/lib/cn";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
-
-import { extractInfoFromSearchQuery } from "@/hooks/search-query";
 
 type CollectionsFilterProps = {
   // Filtering
@@ -43,143 +30,6 @@ type CollectionsFilterProps = {
   setItemsPerPage: (num: number) => void;
 };
 
-function FilterCollectionsContent({
-  librarySections = [],
-  filteredLibraries,
-  setFilteredLibraries,
-
-  sortOption,
-  setSortOption,
-  sortOrder,
-  setSortOrder,
-
-  setCurrentPage,
-  itemsPerPage,
-  setItemsPerPage,
-}: CollectionsFilterProps) {
-  const { searchQuery, setSearchQuery } = useSearchQueryStore();
-  const { searchLibrary, searchYear, searchTitle } = extractInfoFromSearchQuery(searchQuery);
-
-  return (
-    <div className="flex-grow space-y-4 overflow-y-auto px-4">
-      {/* Sort Header */}
-      <div className="flex items-center justify-center mb-0 mt-0">
-        <Label className="text-lg font-semibold">Sort</Label>
-      </div>
-      <Separator className="my-2 w-full" />
-      {/* Sort Control */}
-      <SortControl
-        options={[
-          {
-            value: "title",
-            label: "Title",
-            ascIcon: <ArrowDownAZ />,
-            descIcon: <ArrowDownZA />,
-            type: "string",
-          },
-          {
-            value: "numberOfItems",
-            label: "Number of Items",
-            ascIcon: <ArrowDown01 />,
-            descIcon: <ArrowDown10 />,
-            type: "number" as const,
-          },
-        ]}
-        sortOption={sortOption}
-        sortOrder={sortOrder}
-        setSortOption={(value) => {
-          setSortOption(value as "title" | "dateUpdated" | "dateAdded" | "dateReleased");
-          if (value === "title") setSortOrder("asc");
-          else if (value === "dateUpdated") setSortOrder("desc");
-          else if (value === "dateAdded") setSortOrder("desc");
-          else if (value === "dateReleased") setSortOrder("desc");
-        }}
-        setSortOrder={setSortOrder}
-      />
-      {/* Items Per Page Selection */}
-      <div className="flex items-center mb-4">
-        <SelectItemsPerPage
-          setCurrentPage={setCurrentPage}
-          itemsPerPage={itemsPerPage}
-          setItemsPerPage={setItemsPerPage}
-        />
-      </div>
-
-      <Separator className="my-2 w-full" />
-      <Separator className="my-1 w-full" />
-
-      {/* Filters Header */}
-      <div className="flex items-center justify-center mb-0">
-        <Label className="text-lg font-semibold">Filters</Label>
-      </div>
-      <Separator className="my-2 w-full" />
-
-      {/* Search Info */}
-      {(searchTitle || searchYear || searchLibrary) && (
-        <div className="p-2 bg-secondary rounded-md">
-          <Label className="text-md font-semibold mb-1 block">Current Search</Label>
-          <div className="flex flex-col gap-1">
-            {searchTitle && (
-              <div className="text-sm">
-                <span className="font-semibold">Search:</span> {searchTitle}
-              </div>
-            )}
-            {typeof searchYear === "number" && searchYear > 0 && (
-              <div className="text-sm">
-                <span className="font-semibold">Year:</span> {searchYear}
-              </div>
-            )}
-            {searchLibrary && (
-              <div className="text-sm">
-                <span className="font-semibold">Library:</span> {searchLibrary}
-              </div>
-            )}
-          </div>
-          <Button
-            variant={"destructive"}
-            className="mt-2"
-            onClick={() => {
-              setSearchQuery("");
-            }}
-          >
-            Clear Search
-          </Button>
-        </div>
-      )}
-      {/* Library Sections Filter */}
-      <div className="flex flex-col">
-        <>
-          <Label className="text-md font-semibold mb-1">Library Sections</Label>
-          <ToggleGroup
-            type="multiple"
-            className="flex flex-wrap gap-2 ml-2"
-            value={filteredLibraries}
-            onValueChange={setFilteredLibraries}
-          >
-            {librarySections.map((section) => (
-              <Badge
-                key={section}
-                className="cursor-pointer text-sm active:scale-95 hover:brightness-120"
-                variant={filteredLibraries.includes(section) ? "default" : "outline"}
-                onClick={() => {
-                  if (filteredLibraries.includes(section)) {
-                    setFilteredLibraries(filteredLibraries.filter((lib) => lib !== section));
-                  } else {
-                    setFilteredLibraries([...filteredLibraries, section]);
-                  }
-                }}
-              >
-                {section}
-              </Badge>
-            ))}
-          </ToggleGroup>
-          <Separator className="my-4 w-full" />
-        </>
-      </div>
-    </div>
-  );
-}
-
 export function FilterCollections({
   librarySections,
   filteredLibraries,
@@ -192,46 +42,75 @@ export function FilterCollections({
   itemsPerPage,
   setItemsPerPage,
 }: CollectionsFilterProps) {
-  // State - Open/Close Modal
-  const [modalOpen, setModalOpen] = useState(false);
+  const { searchQuery, setSearchQuery } = useSearchQueryStore();
 
-  // Calculate number of active filters
-  const numberOfActiveFilters = useMemo(() => {
-    let count = 0;
-    if (filteredLibraries.length > 0) count++;
-    return count;
-  }, [filteredLibraries]);
+  const changeLibraries = (libraries: string[]) => {
+    setFilteredLibraries(libraries);
+    setCurrentPage(1);
+  };
+
+  const activeFilters: ActiveFilter[] = [
+    ...(searchQuery ? [{ key: "search", label: `“${searchQuery}”`, onRemove: () => setSearchQuery("") }] : []),
+    ...filteredLibraries.map((library) => ({
+      key: `library-${library}`,
+      label: library,
+      onRemove: () => changeLibraries(filteredLibraries.filter((l) => l !== library)),
+    })),
+  ];
+
+  const clearAll = () => {
+    setSearchQuery("");
+    changeLibraries([]);
+  };
 
   return (
-    <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" className={cn(numberOfActiveFilters > 0 && "ring-1 ring-primary ring-offset-1")}>
-          <SortDescIcon className="h-5 w-5" />
-          Sort & Filter {numberOfActiveFilters > 0 && `(${numberOfActiveFilters})`}
-          <Filter className="h-5 w-5" />
-        </Button>
-      </DialogTrigger>
-      <DialogContent
-        className={cn("z-50", "max-h-[80vh] overflow-y-auto", "sm:max-w-[700px]", "border border-primary")}
-      >
-        <DialogHeader>
-          <DialogTitle>Sort & Filter</DialogTitle>
-          <DialogDescription>Use the options below to sort and filter your media items.</DialogDescription>
-        </DialogHeader>
-        <Separator className="my-1 w-full" />
-        <FilterCollectionsContent
-          librarySections={librarySections}
-          filteredLibraries={filteredLibraries}
-          setFilteredLibraries={setFilteredLibraries}
+    <FilterPanel
+      title="Sort & Filter"
+      triggerLabel="Sort & Filter"
+      className="justify-center"
+      activeFilters={activeFilters}
+      onClearAll={clearAll}
+      onReset={clearAll}
+      resetLabel="Clear filters"
+    >
+      <FilterSection title="Sort by">
+        <SortField
+          options={[
+            { value: "title", label: "Title", type: "string" },
+            { value: "numberOfItems", label: "Number of items", type: "number" },
+          ]}
           sortOption={sortOption}
-          setSortOption={setSortOption}
           sortOrder={sortOrder}
-          setSortOrder={setSortOrder}
-          setCurrentPage={setCurrentPage}
-          itemsPerPage={itemsPerPage}
-          setItemsPerPage={setItemsPerPage}
+          onSortOptionChange={setSortOption}
+          onSortOrderChange={setSortOrder}
         />
-      </DialogContent>
-    </Dialog>
+      </FilterSection>
+
+      <FilterSection title="Per page">
+        <PerPageField
+          value={itemsPerPage}
+          onChange={(n) => {
+            setItemsPerPage(n);
+            setCurrentPage(1);
+          }}
+        />
+      </FilterSection>
+
+      {librarySections.length > 1 && (
+        <FilterSection
+          title="Libraries"
+          action={
+            filteredLibraries.length > 0 && <SectionAction onClick={() => changeLibraries([])}>Show all</SectionAction>
+          }
+          hint={filteredLibraries.length === 0 ? "Showing every library." : undefined}
+        >
+          <ToggleChips
+            options={librarySections.map((library) => ({ value: library, label: library }))}
+            values={filteredLibraries}
+            onChange={changeLibraries}
+          />
+        </FilterSection>
+      )}
+    </FilterPanel>
   );
 }
