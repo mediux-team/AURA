@@ -93,3 +93,25 @@ export const formatDateAndTime = (value: string | number | Date | undefined | nu
   });
   return `${day} at ${time}`;
 };
+
+// A short time since the date, like "just now", "5m ago", "3h ago" or "2d ago"
+export const formatTimeAgo = (value: string | number | Date, now = Date.now()) => {
+  const seconds = Math.max(0, Math.round((now - new Date(value).getTime()) / 1000));
+  if (seconds < 45) return "just now";
+  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  return `${Math.floor(seconds / 86400)}d ago`;
+};
+
+// The day of a date in the server's time zone, like 11/15/2026
+const serverDay = (date: Date) => date.toLocaleDateString("en-US", { timeZone: serverTimeZone });
+
+// The hour a date is in, like "Today · 11 PM", "Yesterday · 3 PM" or "11/12/2026 · 9 AM", in the server's time zone
+export const formatHourHeading = (value: string | number | Date, now = new Date()) => {
+  const date = new Date(value);
+  const hour = date.toLocaleTimeString("en-US", { timeZone: serverTimeZone, hour: "numeric", hour12: true });
+  const day = serverDay(date);
+  const yesterday = new Date(now.getTime() - 86_400_000);
+  const dayLabel = day === serverDay(now) ? "Today" : day === serverDay(yesterday) ? "Yesterday" : day;
+  return `${dayLabel} · ${hour}`;
+};

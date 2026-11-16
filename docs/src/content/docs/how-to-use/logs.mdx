@@ -9,24 +9,34 @@ import { Aside } from "@astrojs/starlight/components";
 
 ![The Logs page](../../../assets/screenshots/logs_page.png)
 
-The **Logs** page shows what aura has done, newest first: every page you opened, download, job and setting change. Click an entry to see each step, with its results, warnings and errors.
+The **Logs** page shows what aura has done, newest first: every page you opened, download, job and setting change. New entries show up as they happen. If you've scrolled down or are on another page, a button at the top says how many are new, and takes you to them. Entries are grouped by the hour they're from. Each one shows whether it worked, how long it took and how long ago it was, with a red border when it had errors.
+
+Click an entry to open it. A request shows its method, path, where it came from and what was sent with it. Below that is each step, with a bar for when it ran and how long it took, so a slow step stands out. Click a step to see its results and warnings. Steps with errors are already open, with the error, its help and where it happened.
 
 How much is logged depends on the level in [Logging](/AURA/settings/logging/).
 
 ## Filters
 
+The buttons at the top show only one kind of entry, with how many there are of each: **All**, **Errors**, **Warnings**, **Requests** (pages and actions in the app) and **Background tasks** (jobs and downloads aura runs itself).
+
+**Hide page loads** is on to start with. It hides the requests that only loaded a page and went fine, so the list shows what aura did. Requests that changed something, or had warnings or errors, always show. The Logs page's own loads are never shown, since every update would add one.
+
+**View & Filter** has the rest:
+
 - **Levels**: TRACE, DEBUG, INFO, WARNING and ERROR.
 - **Status**: only entries that succeeded, or that had warnings or errors.
 - **Actions**: only one kind of action, for example the Auto Download job or saving a set.
-- **Search**: what you type in the search bar shows only the entries with that text, like an item's title or an error.
 
-**Clear All Filters** shows everything again.
+What you type in the search bar shows only the entries with that text, like an item's title or an error. Your filters are remembered, and are the same on every device.
 
 ## Actions
 
-- **Debug Bundle** downloads a zip with your versions, redacted settings and redacted logs, to attach when you report a problem. See [Debug Bundle](/AURA/settings/advanced/#debug-bundle).
-- **Export Log**, in an entry's menu, saves that one entry as a JSON file.
-- **Clear Today's Logs** deletes today's log file.
+**Copy JSON** and **Download JSON**, in an opened entry, copy or save that one entry.
+
+The **⋯** menu at the top has:
+
+- **Download Debug Bundle** downloads a zip with your versions, redacted settings and redacted logs, to attach when you report a problem. See [Debug Bundle](/AURA/settings/advanced/#debug-bundle).
+- **Clear Today's Logs** deletes today's log file, after asking.
 
 <Aside title="Reporting a problem">
   1. Set the log level to **TRACE** in [Logging](/AURA/settings/logging/). 2. Clear the log file. 3. Do whatever didn't

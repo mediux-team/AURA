@@ -2,15 +2,19 @@ package routes_events
 
 import (
 	downloadqueue "aura/download/queue"
+	"aura/logging"
 	"aura/tasks"
 	"bufio"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/rs/zerolog"
 )
 
 type testEvent struct {
@@ -19,6 +23,12 @@ type testEvent struct {
 }
 
 func TestStreamEventsSendsEverySourceOnOneStream(t *testing.T) {
+	// Log entries are only sent once they're written
+	previousLogger := logging.LOGGER
+	logger := zerolog.New(io.Discard).Level(zerolog.TraceLevel)
+	logging.LOGGER = &logger
+	t.Cleanup(func() { logging.LOGGER = previousLogger })
+
 	server := httptest.NewServer(http.HandlerFunc(StreamEvents))
 	defer server.Close()
 
@@ -75,10 +85,24 @@ func TestStreamEventsSendsEverySourceOnOneStream(t *testing.T) {
 	// Then the changes of each source
 	downloadqueue.QueueBroadcaster.Publish(downloadqueue.QueueEvent{Type: "queue_reordered"})
 	tasks.Start(tasks.KindSavedSetsBulk, "Test task", 1, func(task *tasks.Handle) {})
-	gotQueue, gotTaskFinished := false, false
-	for !gotQueue || !gotTaskFinished {
+	// The Logs page loading isn't sent, or it would load again for its own entry
+	logsPage := &logging.LogData{Message: "/api/logs", Timestamp: time.Now(), Route: &logging.LogRouteInfo{Method: "GET", Path: "/api/logs"}}
+	logsPage.Log()
+	change := &logging.LogData{Message: "/api/config", Timestamp: time.Now(), Route: &logging.LogRouteInfo{Method: "PATCH", Path: "/api/config"}}
+	change.Log()
+
+	gotQueue, gotTaskFinished, gotLog := false, false, false
+	for !gotQueue || !gotTaskFinished || !gotLog {
 		event := next()
 		switch {
+		case event.Source == SourceLogs:
+			entry, _ := event.Event["entry"].(map[string]any)
+			if entry["path"] == "/api/logs" {
+				t.Fatal("the Logs page loading was sent")
+			}
+			if entry["path"] == "/api/config" && entry["method"] == "PATCH" && entry["status"] == "success" && entry["page_load"] == false {
+				gotLog = true
+			}
 		case event.Source == SourceQueue && event.Event["type"] == "queue_reordered":
 			gotQueue = true
 		case event.Source == SourceTasks && event.Event["type"] == "task":

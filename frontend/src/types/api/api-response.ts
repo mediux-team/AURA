@@ -17,6 +17,21 @@ export interface LogData {
   time: string;
 }
 
+// A log entry that was just written, sent over the app's events stream for the Logs page
+export interface WrittenLogEntry {
+  timestamp: string;
+  message: string;
+  status: "success" | "warn" | "error"; // From the entry and its steps
+  method?: string; // Empty for a background task
+  path?: string;
+  page_load: boolean; // A request that only loaded data and went fine
+}
+
+export interface LogStreamEvent {
+  type: "entry";
+  entry: WrittenLogEntry;
+}
+
 export interface LogRouteInfo {
   method: string;
   path: string;

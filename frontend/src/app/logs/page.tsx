@@ -1,32 +1,30 @@
 "use client";
 
-import { formatDateAndTime } from "@/helper/format-date-last-updates";
-import { makePlural } from "@/helper/make_plural";
-import { ReturnErrorMessage } from "@/services/api-error-return";
+import { formatHourHeading } from "@/helper/format-date-last-updates";
+import { subscribeToAppEvents } from "@/services/events";
 import { ClearLogFiles } from "@/services/logs/clear";
 import { DownloadDebugBundle } from "@/services/logs/debug-bundle";
-import type { GetLogContents_Response } from "@/services/logs/get";
-import { GetLogContents } from "@/services/logs/get";
-import { Bug, EllipsisIcon, Loader2, SaveIcon, XCircle } from "lucide-react";
+import { GetLogContents, type GetLogContents_Response, type LogKind, type LogKindCounts } from "@/services/logs/get";
+import { ArrowUp, Bug, EllipsisVertical, Loader2, ScrollText, Trash2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { type ActionsPaths, LogEntryRow, logEntryKeys } from "@/components/logs/log-entry";
 import { CustomPagination } from "@/components/shared/custom-pagination";
+import { ConfirmDestructiveDialog } from "@/components/shared/dialog-destructive-action";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterLogs } from "@/components/shared/filter-logs";
-import Loader from "@/components/shared/loader";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Separator } from "@/components/ui/separator";
-import { Small } from "@/components/ui/typography";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
 import { cn } from "@/lib/cn";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
@@ -35,18 +33,57 @@ import { useLogsPageStore } from "@/lib/stores/page-store-logs";
 import { extractInfoFromSearchQuery } from "@/hooks/search-query";
 import { useFirstPageOnSearch } from "@/hooks/use-paged-load";
 
-import type { APIResponse, LogAction, LogData } from "@/types/api/api-response";
+import type { APIResponse, LogData, WrittenLogEntry } from "@/types/api/api-response";
+
+// The quick filters, with the count each shows
+const KINDS: { kind: LogKind; label: string; count: keyof LogKindCounts }[] = [
+  { kind: "", label: "All", count: "all" },
+  { kind: "errors", label: "Errors", count: "errors" },
+  { kind: "warnings", label: "Warnings", count: "warnings" },
+  { kind: "requests", label: "Requests", count: "requests" },
+  { kind: "tasks", label: "Background tasks", count: "tasks" },
+];
+
+const EMPTY_COUNTS: LogKindCounts = { all: 0, errors: 0, warnings: 0, requests: 0, tasks: 0 };
+
+// How often the times like "5m ago" move on
+const NOW_TICK_MS = 30_000;
+
+// How long new entries wait before the list loads again, so a burst of them loads it once
+const LIVE_DELAY_MS = 750;
+
+// How long a new entry stays highlighted
+const FRESH_MS = 2500;
+
+// Whether a new entry shows with the kind and page loads chosen. The other filters are checked when the list loads.
+const showsNewEntry = (entry: WrittenLogEntry, kind: LogKind, hidePageLoads: boolean) => {
+  if (hidePageLoads && entry.page_load) return false;
+  switch (kind) {
+    case "errors":
+      return entry.status === "error";
+    case "warnings":
+      return entry.status === "warn";
+    case "requests":
+      return !!entry.path;
+    case "tasks":
+      return !entry.path;
+  }
+  return true;
+};
 
 export default function LogsPage() {
   // States - Loading & Error
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<APIResponse<GetLogContents_Response> | null>(null);
+
   // States - Responses and Data
   const [logEntries, setLogEntries] = useState<LogData[]>([]);
-  const [totalLogEntries, setTotalLogEntries] = useState<number>(0);
-  const [possibleActionsPaths, setPossibleActionsPaths] = useState<Record<string, { label: string; section: string }>>(
-    {}
-  );
+  const [totalLogEntries, setTotalLogEntries] = useState(0);
+  const [counts, setCounts] = useState<LogKindCounts>(EMPTY_COUNTS);
+  const [possibleActionsPaths, setPossibleActionsPaths] = useState<ActionsPaths>({});
+
+  // The entries opened, by their key, so they stay open when the list loads again
+  const [openEntries, setOpenEntries] = useState<Set<string>>(new Set());
 
   // States - Filters & Pagination
   const {
@@ -56,6 +93,10 @@ export default function LogsPage() {
     setStatusFilter,
     actionsFilter,
     setActionsFilter,
+    kindFilter,
+    setKindFilter,
+    hidePageLoads,
+    setHidePageLoads,
     currentPage,
     setCurrentPage,
     itemsPerPage,
@@ -67,67 +108,137 @@ export default function LogsPage() {
   const search = extractInfoFromSearchQuery(searchQuery).searchTitle;
   useFirstPageOnSearch(search, setCurrentPage);
 
-  useEffect(() => {
-    const fetchLogs = async () => {
-      try {
-        setLoading(true);
-        const response = await GetLogContents(
-          levelsFilter,
-          statusFilter,
-          actionsFilter,
-          itemsPerPage,
-          currentPage,
-          search
-        );
-        if (response.status === "error") {
-          setError(response);
-          setLogEntries([]);
-          setPossibleActionsPaths({});
-          setTotalLogEntries(0);
-          return;
-        }
-        const logEntries = response.data?.log_entries || [];
+  // Only the latest request updates the page, when filters change quickly or the list loads again
+  const request = useRef(0);
 
-        setLogEntries(logEntries);
+  // New entries that aren't shown yet, because the list is scrolled or on another page
+  const [newEntries, setNewEntries] = useState(0);
+
+  // The entries that just showed up, highlighted for a moment
+  const shownKeys = useRef<Set<string>>(new Set());
+  const [freshKeys, setFreshKeys] = useState<Set<string>>(new Set());
+
+  // A quiet fetch updates the list without the loading rows, for when it loads again while open
+  const fetchLogs = useCallback(
+    async (quiet = false) => {
+      const thisRequest = ++request.current;
+      if (!quiet) setLoading(true);
+      const response = await GetLogContents(
+        levelsFilter,
+        statusFilter,
+        actionsFilter,
+        itemsPerPage,
+        currentPage,
+        search,
+        kindFilter,
+        hidePageLoads
+      );
+      if (thisRequest !== request.current) return;
+      if (response.status === "error") {
+        setError(response);
+        setLogEntries([]);
+        setTotalLogEntries(0);
+        setCounts(EMPTY_COUNTS);
+      } else {
+        const entries = response.data?.log_entries || [];
+        const keys = new Set(logEntryKeys(entries));
+        // Entries loaded live are highlighted, not the ones from changing the filters or page
+        if (quiet) {
+          const fresh = [...keys].filter((key) => !shownKeys.current.has(key));
+          if (fresh.length > 0) {
+            setFreshKeys(new Set(fresh));
+            setTimeout(() => setFreshKeys(new Set()), FRESH_MS);
+          }
+        }
+        shownKeys.current = keys;
+        setLogEntries(entries);
+        setNewEntries(0);
         setPossibleActionsPaths(response.data?.possible_actions_paths || {});
         setTotalLogEntries(response.data?.total_log_entries || 0);
+        setCounts(response.data?.counts ?? EMPTY_COUNTS);
         setError(null);
-      } catch (error) {
-        setError({
-          status: "error",
-          error: {
-            message: "Failed to fetch logs",
-            function: "fetchLogs",
-            line_number: 0,
-            help: "Check server connectivity and permissions.",
-            detail: error instanceof Error ? { message: error.message } : {},
-          },
-        });
-        setLogEntries([]);
-        setPossibleActionsPaths({});
-        setTotalLogEntries(0);
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
+    },
+    [levelsFilter, statusFilter, actionsFilter, itemsPerPage, currentPage, search, kindFilter, hidePageLoads]
+  );
+
+  useEffect(() => {
+    void fetchLogs();
+  }, [fetchLogs]);
+
+  // Live updates. On the first page and scrolled to the top, new entries show straight away.
+  // Otherwise they're counted, so the list doesn't move while you read it.
+  const fetchLogsRef = useRef(fetchLogs);
+  useEffect(() => {
+    fetchLogsRef.current = fetchLogs;
+  }, [fetchLogs]);
+  const liveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    const unsubscribe = subscribeToAppEvents("logs", (event) => {
+      if (event.type !== "entry" || !showsNewEntry(event.entry, kindFilter, hidePageLoads)) return;
+      if (currentPage === 1 && window.scrollY < 120) {
+        if (liveTimer.current) return;
+        liveTimer.current = setTimeout(() => {
+          liveTimer.current = undefined;
+          void fetchLogsRef.current(true);
+        }, LIVE_DELAY_MS);
+      } else {
+        setNewEntries((n) => n + 1);
+      }
+    });
+    return () => {
+      unsubscribe();
+      clearTimeout(liveTimer.current);
+      liveTimer.current = undefined;
     };
+  }, [kindFilter, hidePageLoads, currentPage]);
 
-    fetchLogs();
-  }, [actionsFilter, currentPage, itemsPerPage, levelsFilter, statusFilter, search]);
+  const showNewEntries = () => {
+    setNewEntries(0);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (currentPage !== 1) setCurrentPage(1);
+    else void fetchLogs(true);
+  };
 
+  // Every row's "5m ago" moves on together
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), NOW_TICK_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  const toggleEntry = (key: string) =>
+    setOpenEntries((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  // The entries in groups by the hour they're from, newest first
+  const groups = useMemo(() => {
+    const keys = logEntryKeys(logEntries);
+    const byHour: { heading: string; entries: { entry: LogData; key: string }[] }[] = [];
+    logEntries.forEach((entry, i) => {
+      const heading = entry.timestamp ? formatHourHeading(entry.timestamp, new Date(now)) : "Unknown time";
+      const last = byHour[byHour.length - 1];
+      if (last?.heading === heading) last.entries.push({ entry, key: keys[i] });
+      else byHour.push({ heading, entries: [{ entry, key: keys[i] }] });
+    });
+    return byHour;
+  }, [logEntries, now]);
+
+  const [confirmClear, setConfirmClear] = useState(false);
   const clearLogsFromToday = async () => {
-    try {
-      const response = await ClearLogFiles(true);
-      if (response.status === "error") {
-        toast.error(response.error?.message || "Failed to clear old logs");
-        return;
-      }
-      toast.success(response.data?.message || "Logs from today cleared successfully");
-      setLogEntries([]);
-      setTotalLogEntries(0);
-      setCurrentPage(1);
-    } catch {
-      toast.error("An unexpected error occurred");
+    const response = await ClearLogFiles(true);
+    if (response.status === "error") {
+      toast.error(response.error?.message || "Failed to clear today's logs");
+      return;
     }
+    toast.success(response.data?.message || "Cleared today's logs");
+    setCurrentPage(1);
+    await fetchLogs(true);
   };
 
   const [creatingBundle, setCreatingBundle] = useState(false);
@@ -142,370 +253,218 @@ export default function LogsPage() {
     toast.success("Debug bundle downloaded");
   };
 
-  // Calculate total pages
+  const hasFilters = levelsFilter.length > 0 || statusFilter.length > 0 || actionsFilter.length > 0 || !!kindFilter;
+  const clearFilters = () => {
+    setLevelsFilter([]);
+    setStatusFilter([]);
+    setActionsFilter([]);
+    setKindFilter("");
+    setCurrentPage(1);
+  };
+
   const totalPages = Math.ceil(totalLogEntries / itemsPerPage);
 
   return (
-    <div className="container mx-auto px-2 py-4 min-h-screen flex flex-col items-center">
-      <Card className="w-full">
-        <CardHeader>
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between w-full space-y-2 md:space-y-0">
-            <h2 className="text-lg font-medium text-center md:text-left whitespace-nowrap">Application Logs</h2>
-            <div className={cn("flex flex-row flex-wrap justify-center md:justify-end gap-2 px-2 w-full max-w-full")}>
-              <FilterLogs
-                levelsFilter={levelsFilter}
-                setLevelsFilter={setLevelsFilter}
-                statusFilter={statusFilter}
-                setStatusFilter={setStatusFilter}
-                actionsOptions={possibleActionsPaths}
-                actionsFilter={actionsFilter}
-                setActionsFilter={setActionsFilter}
-                setCurrentPage={setCurrentPage}
-                itemsPerPage={itemsPerPage}
-                setItemsPerPage={setItemsPerPage}
-              />
-
-              <Button variant="outline" onClick={downloadDebugBundle} disabled={creatingBundle}>
-                {creatingBundle ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bug className="h-4 w-4" />}
-                Debug Bundle
-              </Button>
-
-              <Button variant="destructive" onClick={clearLogsFromToday}>
-                Clear Today's Logs
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent>
-          {loading ? (
-            <Loader />
-          ) : error ? (
-            <ErrorMessage error={error} />
-          ) : (!logEntries || logEntries.length === 0) && !error && !loading ? (
-            <div className="w-full">
-              <ErrorMessage
-                error={ReturnErrorMessage<string>(
-                  [
-                    `No Log Entries found`,
-                    search ? `matching "${search}"` : null,
-                    levelsFilter.length > 0
-                      ? `with ${makePlural(levelsFilter, "level")} ${levelsFilter.map((lvl) => `"${lvl}"`).join(", ")}`
-                      : null,
-                    statusFilter.length > 0
-                      ? `with ${makePlural(statusFilter, "status")} ${statusFilter.map((st) => `"${st}"`).join(", ")}`
-                      : null,
-                    actionsFilter.length > 0
-                      ? `with ${makePlural(actionsFilter, "action")} ${actionsFilter
-                          .map((act) => {
-                            const label = possibleActionsPaths[act]?.label;
-                            return `"${label || act}"`;
-                          })
-                          .join(", ")}`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join("\n")
-                )}
-              />
-              <div className="text-center text-muted-foreground mt-4">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setLevelsFilter([]);
-                    setStatusFilter([]);
-                    setActionsFilter([]);
-                    setCurrentPage(1);
-                  }}
-                  className="text-sm"
-                >
-                  <XCircle className="inline mr-1" />
-                  Clear All Filters
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <LogList logEntries={logEntries} possibleActionsPaths={possibleActionsPaths} />
-
-              {/* Pagination */}
-              {itemsPerPage && (
-                <CustomPagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  setCurrentPage={setCurrentPage}
-                  scrollToTop={true}
-                  filterItemsLength={totalLogEntries}
-                  itemsPerPage={itemsPerPage}
-                />
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function routeActionKey(method?: string, path?: string): string {
-  const m = (method || "").trim().toUpperCase();
-  const p = (path || "").trim();
-  if (!m || !p) return p;
-  return `${m}:${p}`;
-}
-
-function LogList({
-  logEntries,
-  possibleActionsPaths,
-}: {
-  logEntries: LogData[];
-  possibleActionsPaths: Record<string, { label: string; section: string }>;
-}) {
-  return (
-    <div className="space-y-1">
-      {logEntries.map((log, idx) => {
-        let mainLabel = "";
-        if (log.route?.path) {
-          const key = log.route.action || routeActionKey(log.route.method, log.route.path);
-          const actionPath = possibleActionsPaths[key] || possibleActionsPaths[log.route.path]; // fallback
-          mainLabel = actionPath?.label || key || log.route.path;
-        } else if (log.actions && log.actions.length > 0) {
-          mainLabel = log.message || log.actions[0].name || "Background Task";
-        }
-
-        return (
-          <Card
-            key={idx}
-            className={cn(
-              "w-full",
-              "border-2 border-transparent transition-colors",
-              log.level === "error" ? "border-red-500" : ""
-            )}
-          >
-            <CardHeader className={cn("gap-0 mb-0")}>
-              <div className="flex flex-col">
-                <div className="flex flex-row items-center justify-between mb-1 w-full">
-                  {mainLabel && <Small className="font-medium text-lg flex-1">{mainLabel}</Small>}
-                  <>
-                    {/* Drop Down Menu Options To Export Log Line */}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        asChild
-                        className={cn("cursor-pointer ml-2", "hover:brightness-120 active:scale-95 transition-all")}
-                      >
-                        <EllipsisIcon className="h-5 w-5 text-muted-foreground" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent className="w-56 md:w-64" side="bottom" align="end">
-                        <DropdownMenuItem
-                          className="cursor-pointer flex items-center active:scale-95 hover:brightness-120"
-                          onClick={() => {
-                            const logDataStr = JSON.stringify(log, null, 2);
-                            const blob = new Blob([logDataStr], {
-                              type: "application/json",
-                            });
-                            const url = URL.createObjectURL(blob);
-                            const link = document.createElement("a");
-                            link.href = url;
-                            const downloadName = mainLabel ? mainLabel.replace(/\s+/g, "_").toLowerCase() : "";
-                            link.download = `log-${downloadName}-${log.status}.json`;
-                            document.body.appendChild(link);
-                            link.click();
-                            document.body.removeChild(link);
-                            URL.revokeObjectURL(url);
-                          }}
-                        >
-                          <SaveIcon className="w-6 h-6 mr-2" />
-                          Export {log.status.toUpperCase()} Log
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </>
-                </div>
-                {log.elapsed_us !== undefined && (
-                  <Small className="text-sm text-muted-foreground whitespace-nowrap">
-                    Elapsed Time: {formatElapsedMicroseconds(log.elapsed_us)}
-                  </Small>
-                )}
-                {log.route && (
-                  <Accordion type="single" collapsible>
-                    <AccordionItem value="route-info">
-                      <AccordionTrigger
-                        className={cn(
-                          "cursor-pointer",
-                          "hover:underline-none focus:underline-none underline-none hover:no-underline focus:no-underline"
-                        )}
-                      >
-                        <span className="text-sm font-semibold text-muted-foreground">Route Info</span>
-                      </AccordionTrigger>
-                      <AccordionContent>
-                        <div className="flex flex-col">
-                          {log.route.method && (
-                            <Small className="text-sm text-muted-foreground">Method: {log.route.method}</Small>
-                          )}
-                          {log.route.path && (
-                            <Small className="text-sm text-muted-foreground">Path: {log.route.path}</Small>
-                          )}
-                          {log.route.ip && <Small className="text-sm text-muted-foreground">IP: {log.route.ip}</Small>}
-                          {log.route.response_bytes !== undefined && (
-                            <Small className="text-sm text-muted-foreground">
-                              Response Size: {formatBytes(log.route.response_bytes)}
-                            </Small>
-                          )}
-                          {log.route.params && Object.keys(log.route.params).length > 0 && (
-                            <Small className="text-sm text-muted-foreground">
-                              Params:{" "}
-                              {Object.entries(log.route.params).map(([key, value]) => (
-                                <span key={key} className="mr-2">
-                                  <strong>{key}:</strong> {value}
-                                </span>
-                              ))}
-                            </Small>
-                          )}
-                        </div>
-                      </AccordionContent>
-                    </AccordionItem>
-                  </Accordion>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="mt-0">
-              {Array.isArray(log.actions) && log.actions.length > 0 && (
-                <Accordion type="multiple">
-                  {log.actions.map((action: LogAction, i: number) => [
-                    <LogActionAccordion key={action.name + action.timestamp + i} action={action} />,
-                    <Separator key={"sep-" + action.name + action.timestamp + i} className="my-2" />,
-                  ])}
-                </Accordion>
-              )}
-            </CardContent>
-          </Card>
-        );
-      })}
-    </div>
-  );
-}
-
-function LogActionAccordion({ action }: { action: LogAction }) {
-  const hasExpandableContent =
-    (action.sub_actions && action.sub_actions.length > 0) ||
-    action.result !== undefined ||
-    action.warnings !== undefined;
-
-  return (
-    <AccordionItem value={action.name + (action.timestamp || "")}>
-      {hasExpandableContent ? (
-        <AccordionTrigger
-          className={cn(
-            "flex flex-col items-start gap-1",
-            { "cursor-pointer": action.sub_actions && action.sub_actions.length > 0 },
-            "hover:underline-none focus:underline-none underline-none hover:no-underline focus:no-underline"
-          )}
-        >
-          <LogActionHeader action={action} />
-        </AccordionTrigger>
-      ) : (
-        <div
-          className={cn(
-            "flex flex-col items-start gap-1 align-top my-2",
-            { "cursor-pointer": action.sub_actions && action.sub_actions.length > 0 },
-            "hover:underline-none focus:underline-none underline-none hover:no-underline focus:no-underline"
-          )}
-        >
-          <LogActionHeader action={action} />
+    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 sm:px-6">
+      {/* Header */}
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold">Logs</h1>
+          <p className="text-sm text-muted-foreground">What aura has done, newest first.</p>
         </div>
-      )}
+        <div className="flex shrink-0 items-center gap-2">
+          <FilterLogs
+            levelsFilter={levelsFilter}
+            setLevelsFilter={setLevelsFilter}
+            statusFilter={statusFilter}
+            setStatusFilter={setStatusFilter}
+            actionsOptions={possibleActionsPaths}
+            actionsFilter={actionsFilter}
+            setActionsFilter={setActionsFilter}
+            setCurrentPage={setCurrentPage}
+            itemsPerPage={itemsPerPage}
+            setItemsPerPage={setItemsPerPage}
+          />
+          {/* Not modal, so the dialog it opens isn't blocked when the menu closes */}
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label="More log actions">
+                {creatingBundle ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <EllipsisVertical className="h-4 w-4" />
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onSelect={downloadDebugBundle} disabled={creatingBundle}>
+                <Bug className="h-4 w-4" />
+                Download Debug Bundle
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() => setConfirmClear(true)}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="h-4 w-4" />
+                Clear Today&apos;s Logs
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
 
-      {hasExpandableContent && (
-        <AccordionContent>
-          {action.result && (
-            <div className="text-xs mt-1">
-              Results:
-              <pre className="rounded p-2 mt-1 text-xs overflow-x-auto max-h-40 whitespace-pre break-words w-full">
-                {JSON.stringify(action.result, null, 2)}
-              </pre>
+      {/* Quick filters, with how many of each */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1.5">
+          {KINDS.map(({ kind, label, count }) => {
+            const active = kindFilter === kind;
+            const n = counts[count];
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setKindFilter(kind);
+                  setCurrentPage(1);
+                }}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 ring-inset transition-colors",
+                  active
+                    ? "bg-primary/15 text-primary ring-primary/40"
+                    : "text-muted-foreground ring-border hover:bg-muted/60 hover:text-foreground"
+                )}
+              >
+                {label}
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-px text-[10px] tabular-nums",
+                    kind === "errors" && n > 0
+                      ? "bg-red-500/15 text-red-400"
+                      : kind === "warnings" && n > 0
+                        ? "bg-amber-500/15 text-amber-400"
+                        : "bg-muted"
+                  )}
+                >
+                  {n}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex items-center gap-2">
+          <Switch
+            id="hide-page-loads"
+            checked={hidePageLoads}
+            onCheckedChange={(checked) => {
+              setHidePageLoads(checked);
+              setCurrentPage(1);
+            }}
+          />
+          <Label htmlFor="hide-page-loads" className="text-sm text-muted-foreground">
+            Hide page loads
+          </Label>
+        </div>
+      </div>
+
+      {/* Entries */}
+      {loading ? (
+        <div className="space-y-1.5" aria-label="Loading logs">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/40 px-3 py-3">
+              <div className="h-4 w-4 animate-pulse rounded-full bg-muted" />
+              <div
+                className="h-3 flex-1 animate-pulse rounded bg-muted"
+                style={{ maxWidth: `${30 + ((i * 17) % 40)}%` }}
+              />
+              <div className="ml-auto h-3 w-24 animate-pulse rounded bg-muted/70" />
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        <ErrorMessage error={error} />
+      ) : logEntries.length === 0 ? (
+        <div className="flex flex-col items-center rounded-xl border border-dashed border-border/70 px-6 py-14 text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+            <ScrollText className="h-5 w-5 text-muted-foreground" />
+          </div>
+          <p className="text-sm font-medium">No log entries{search ? ` matching "${search}"` : ""}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {hasFilters
+              ? "Try clearing the filters."
+              : hidePageLoads
+                ? "Page loads are hidden. Turn off Hide page loads to see them."
+                : "Entries show here as aura does things."}
+          </p>
+          {hasFilters && (
+            <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>
+              <XCircle className="h-4 w-4" />
+              Clear All Filters
+            </Button>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* New entries that aren't shown yet */}
+          {newEntries > 0 && (
+            <div className="sticky top-[84px] z-20 flex justify-center">
+              <button
+                type="button"
+                onClick={showNewEntries}
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground shadow-lg shadow-black/30 transition-transform hover:scale-105"
+              >
+                <ArrowUp className="h-3.5 w-3.5" />
+                {newEntries} new {newEntries === 1 ? "entry" : "entries"}
+              </button>
             </div>
           )}
-          {action.warnings && (
-            <div className="text-xs text-yellow-600 mt-1">
-              Warnings:
-              <pre className="rounded p-2 mt-1 text-xs overflow-x-auto max-h-40 whitespace-pre break-words w-full">
-                {JSON.stringify(action.warnings, null, 2)}
-              </pre>
-            </div>
-          )}
-          {action.sub_actions && action.sub_actions.length > 0 && (
-            <AccordionContent>
-              <Accordion type="multiple" className="border-muted">
-                {action.sub_actions.map((sub: LogAction, idx: number) => (
-                  <LogActionAccordion key={idx} action={sub} />
-                ))}
-              </Accordion>
-            </AccordionContent>
-          )}
-        </AccordionContent>
+
+          <div className="space-y-4">
+            {groups.map((group) => (
+              <section key={group.heading}>
+                {/* Stays under the navbar while its entries scroll past */}
+                <h2 className="sticky top-[72px] z-10 -mx-1 mb-1.5 bg-background/90 px-1 py-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase backdrop-blur dark:bg-background-dark/90">
+                  {group.heading}
+                </h2>
+                <div className="space-y-1.5">
+                  {group.entries.map(({ entry, key }) => {
+                    return (
+                      <LogEntryRow
+                        key={key}
+                        log={entry}
+                        paths={possibleActionsPaths}
+                        open={openEntries.has(key)}
+                        onToggle={() => toggleEntry(key)}
+                        now={now}
+                        fresh={freshKeys.has(key)}
+                      />
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+
+          <CustomPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            setCurrentPage={setCurrentPage}
+            scrollToTop={true}
+            filterItemsLength={totalLogEntries}
+            itemsPerPage={itemsPerPage}
+          />
+        </>
       )}
-    </AccordionItem>
+
+      <ConfirmDestructiveDialog
+        open={confirmClear}
+        onOpenChange={setConfirmClear}
+        onConfirm={clearLogsFromToday}
+        title="Clear Today's Logs?"
+        description="This removes every log entry from today. It can't be undone."
+        confirmText="Clear Today's Logs"
+      />
+    </div>
   );
-}
-
-function LogActionHeader({ action }: { action: LogAction }) {
-  return (
-    <>
-      <div className="font-medium text-sm">{action.name}</div>
-      <div className="flex flex-row gap-2 text-xs text-muted-foreground flex-wrap">
-        {action.level && (
-          <span
-            className={
-              action.level === "error"
-                ? "text-red-500"
-                : action.level === "warn"
-                  ? "text-yellow-600"
-                  : action.level === "info"
-                    ? "text-blue-600"
-                    : action.level === "debug"
-                      ? "text-green-600"
-                      : "text-purple-600"
-            }
-          >
-            {action.level?.toUpperCase()}
-          </span>
-        )}
-        {action.level && action.status && " • "}
-        {action.status && (
-          <span
-            className={
-              action.status === "error"
-                ? "text-red-500"
-                : action.status === "warn"
-                  ? "text-yellow-600"
-                  : "text-green-600"
-            }
-          >
-            {action.status.toUpperCase()}
-          </span>
-        )}
-      </div>
-      <div className="text-xs text-muted-foreground">
-        {action.timestamp && <>{formatDateAndTime(action.timestamp)}</>}
-        {action.timestamp && action.elapsed_us !== undefined && " • "}
-        {action.elapsed_us !== undefined && <>{formatElapsedMicroseconds(action.elapsed_us)}</>}
-      </div>
-      {action.error && <div className="text-xs text-red-500 mt-1">Error: {action.error.message}</div>}
-    </>
-  );
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return "0 Bytes";
-  const k = 1024;
-  const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
-}
-
-function formatElapsedMicroseconds(us: number): string {
-  if (us < 1000) return `${us} µs`;
-  if (us < 1_000_000) return `${(us / 1000).toFixed(2)} ms`;
-  return `${(us / 1_000_000).toFixed(2)} s`;
 }

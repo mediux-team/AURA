@@ -2740,7 +2740,7 @@ const docTemplate = `{
                         "SessionCookie": []
                     }
                 ],
-                "description": "Server-Sent Events stream of everything the app shows live, so a page needs one connection. Each event has its source: queue (Download Queue events, like GET /api/download/queue/stream), tasks (background tasks) or library (how far loading the libraries has got, like GET /api/mediaserver/library/refresh/stream). Sends a snapshot of each on connect.",
+                "description": "Server-Sent Events stream of everything the app shows live, so a page needs one connection. Each event has its source: queue (Download Queue events, like GET /api/download/queue/stream), tasks (background tasks) library (how far loading the libraries has got, like GET /api/mediaserver/library/refresh/stream) or logs (each log entry as it's written). Sends a snapshot of the queue, tasks and library on connect.",
                 "produces": [
                     "text/event-stream"
                 ],
@@ -3312,6 +3312,18 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Only the log entries with this text in any of their values",
                         "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only the entries of one kind: errors, warnings (without errors), requests or tasks",
+                        "name": "kind",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Leave out the requests that only loaded data and went fine",
+                        "name": "hide_page_loads",
                         "in": "query"
                     },
                     {
@@ -9082,6 +9094,14 @@ const docTemplate = `{
         "routes_logging.GetLogContents_Response": {
             "type": "object",
             "properties": {
+                "counts": {
+                    "description": "How many entries of each kind match the other filters",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/routes_logging.LogKindCounts"
+                        }
+                    ]
+                },
                 "log_entries": {
                     "type": "array",
                     "items": {
@@ -9095,6 +9115,26 @@ const docTemplate = `{
                     }
                 },
                 "total_log_entries": {
+                    "type": "integer"
+                }
+            }
+        },
+        "routes_logging.LogKindCounts": {
+            "type": "object",
+            "properties": {
+                "all": {
+                    "type": "integer"
+                },
+                "errors": {
+                    "type": "integer"
+                },
+                "requests": {
+                    "type": "integer"
+                },
+                "tasks": {
+                    "type": "integer"
+                },
+                "warnings": {
                     "type": "integer"
                 }
             }

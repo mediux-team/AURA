@@ -12,8 +12,8 @@ import (
 
 type GetDownloadHistory_Response struct {
 	Entries    []database.DownloadHistoryEntry `json:"entries"`
-	Total      int                             `json:"total"`     // The entries matching the search
-	AllTotal   int                             `json:"all_total"` // Every failed download
+	Total      int                             `json:"total"`       // The entries matching the search
+	AllTotal   int                             `json:"all_total"`   // Every failed download
 	MaxRetries int                             `json:"max_retries"` // How many times a failed download is retried automatically
 }
 

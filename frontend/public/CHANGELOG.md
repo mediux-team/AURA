@@ -13,6 +13,9 @@
 - Added Cmd/Ctrl+K and / shortcuts to focus the Search Bar.
 - Added saving the Search Bar result types, so they're the same on every device.
 - Added a star for Favorite Creators and a heart for creators followed on MediUX in the Search Bar results.
+- Added quick filters to the Logs page for Errors, Warnings, Requests and Background Tasks, with how many there are of each.
+- Added Hide Page Loads to the Logs page, on by default, to hide the requests that only loaded a page.
+- Added live updates to the Logs page, new entries show up as they happen.
 
 ### Fixed
 
@@ -34,6 +37,8 @@
 - Updated the Creator's page to open the last used library, or the one with the most sets.
 - Updated the Box Sets on a Creator's page to show a strip of the posters.
 - Updated the Search Bar and its results with new UI.
+- Updated the Logs page with new UI: one row per entry grouped by the hour, and each step's timing when an entry is opened.
+- Updated Clear Today's Logs to ask before clearing.
 - Updated the Creator's page link from /user/ to /creator/. Old links still work.
 - Updated "MediUX Users" to "MediUX Creators" in the search bar, filters and the Refresh MediUX Creators job.
 - Updated "Show Hidden Users" to "Show Hidden Creators", and the "User Name" sort to "Creator".

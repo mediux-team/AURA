@@ -2281,6 +2281,10 @@ definitions:
     type: object
   routes_logging.GetLogContents_Response:
     properties:
+      counts:
+        allOf:
+        - $ref: '#/definitions/routes_logging.LogKindCounts'
+        description: How many entries of each kind match the other filters
       log_entries:
         items:
           $ref: '#/definitions/logging.LogData'
@@ -2290,6 +2294,19 @@ definitions:
           $ref: '#/definitions/routes_logging.structActionLabelSection'
         type: object
       total_log_entries:
+        type: integer
+    type: object
+  routes_logging.LogKindCounts:
+    properties:
+      all:
+        type: integer
+      errors:
+        type: integer
+      requests:
+        type: integer
+      tasks:
+        type: integer
+      warnings:
         type: integer
     type: object
   routes_logging.structActionLabelSection:
@@ -4712,9 +4729,10 @@ paths:
     get:
       description: 'Server-Sent Events stream of everything the app shows live, so
         a page needs one connection. Each event has its source: queue (Download Queue
-        events, like GET /api/download/queue/stream), tasks (background tasks) or
-        library (how far loading the libraries has got, like GET /api/mediaserver/library/refresh/stream).
-        Sends a snapshot of each on connect.'
+        events, like GET /api/download/queue/stream), tasks (background tasks) library
+        (how far loading the libraries has got, like GET /api/mediaserver/library/refresh/stream)
+        or logs (each log entry as it''s written). Sends a snapshot of the queue,
+        tasks and library on connect.'
       produces:
       - text/event-stream
       responses: {}
@@ -5116,6 +5134,15 @@ paths:
         in: query
         name: search
         type: string
+      - description: 'Only the entries of one kind: errors, warnings (without errors),
+          requests or tasks'
+        in: query
+        name: kind
+        type: string
+      - description: Leave out the requests that only loaded data and went fine
+        in: query
+        name: hide_page_loads
+        type: boolean
       - description: 'Number of log entries to return per page (default: 20)'
         in: query
         name: items_per_page

@@ -467,6 +467,62 @@ type GetLogContents_Response struct {
 	PossibleActionsPaths map[string]structActionLabelSection `json:"possible_actions_paths"`
 	LogEntries           []*logging.LogData                  `json:"log_entries"`
 	TotalLogEntries      int                                 `json:"total_log_entries"`
+	Counts               LogKindCounts                       `json:"counts"` // How many entries of each kind match the other filters
+}
+
+// LogKindCounts is how many log entries there are of each kind
+type LogKindCounts struct {
+	All      int `json:"all"`
+	Errors   int `json:"errors"`
+	Warnings int `json:"warnings"`
+	Requests int `json:"requests"`
+	Tasks    int `json:"tasks"`
+}
+
+// The kinds of log entry the Logs page shows on their own
+const (
+	logKindErrors   = "errors"
+	logKindWarnings = "warnings"
+	logKindRequests = "requests"
+	logKindTasks    = "tasks"
+)
+
+// logEntryHasStatus reports whether the entry, or one of its steps, has the status
+func logEntryHasStatus(entry *logging.LogData, status string) bool {
+	if strings.EqualFold(entry.Status, status) || (status == logging.StatusError && strings.EqualFold(entry.Level, "error")) {
+		return true
+	}
+	var has func(actions []*logging.LogAction) bool
+	has = func(actions []*logging.LogAction) bool {
+		for _, action := range actions {
+			if action != nil && (strings.EqualFold(action.Status, status) || has(action.SubActions)) {
+				return true
+			}
+		}
+		return false
+	}
+	return has(entry.Actions)
+}
+
+// isLogEntryKind reports whether the entry is of the kind
+func isLogEntryKind(entry *logging.LogData, kind string) bool {
+	switch kind {
+	case logKindErrors:
+		return logEntryHasStatus(entry, logging.StatusError)
+	case logKindWarnings:
+		return !logEntryHasStatus(entry, logging.StatusError) && logEntryHasStatus(entry, logging.StatusWarn)
+	case logKindRequests:
+		return entry.Route != nil && entry.Route.Path != ""
+	case logKindTasks:
+		return entry.Route == nil || entry.Route.Path == ""
+	}
+	return true
+}
+
+// isPageLoad reports whether the entry is a request that only loaded data, and went fine
+func isPageLoad(entry *logging.LogData) bool {
+	return entry.Route != nil && strings.EqualFold(entry.Route.Method, http.MethodGet) &&
+		!logEntryHasStatus(entry, logging.StatusError) && !logEntryHasStatus(entry, logging.StatusWarn)
 }
 
 // GetLogContents godoc
@@ -478,6 +534,8 @@ type GetLogContents_Response struct {
 // @Param        statuses    query     string  false  "Comma-separated list of statuses to filter by (e.g. success,error)"
 // @Param        actions     query     string  false  "Comma-separated list of route paths or action names to filter by (e.g. GET:/api/db,User Login)"
 // @Param        search      query     string  false  "Only the log entries with this text in any of their values"
+// @Param        kind        query     string  false  "Only the entries of one kind: errors, warnings (without errors), requests or tasks"
+// @Param        hide_page_loads query bool    false  "Leave out the requests that only loaded data and went fine"
 // @Param        items_per_page query   int     false  "Number of log entries to return per page (default: 20)"
 // @Param        page_number query     int     false  "Page number to return (default: 1)"
 // @Security     SessionCookie
@@ -528,6 +586,10 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 
 	// Query Param - Search
 	search := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("search")))
+
+	// Query Params - Kind and Page Loads
+	kind := r.URL.Query().Get("kind")
+	hidePageLoads := r.URL.Query().Get("hide_page_loads") == "true"
 
 	// Query Param - Pagination
 	itemsPerPage := 20
@@ -705,6 +767,49 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 		filterRouteAction.Complete()
 	}
 
+	// The Logs page's own loads are never shown, each one would add another entry to it
+	kept := make([]*logging.LogData, 0, len(logEntries))
+	for _, entry := range logEntries {
+		if entry.Route == nil || !isPageLoad(entry) || !logging.IsLogsPageLoad(entry.Route.Method, entry.Route.Path, logging.StatusSuccess) {
+			kept = append(kept, entry)
+		}
+	}
+	logEntries = kept
+
+	// Leave out the page loads, then count each kind before showing only one
+	if hidePageLoads {
+		kept := make([]*logging.LogData, 0, len(logEntries))
+		for _, entry := range logEntries {
+			if !isPageLoad(entry) {
+				kept = append(kept, entry)
+			}
+		}
+		logEntries = kept
+	}
+	counts := LogKindCounts{All: len(logEntries)}
+	for _, entry := range logEntries {
+		if isLogEntryKind(entry, logKindErrors) {
+			counts.Errors++
+		}
+		if isLogEntryKind(entry, logKindWarnings) {
+			counts.Warnings++
+		}
+		if isLogEntryKind(entry, logKindRequests) {
+			counts.Requests++
+		} else {
+			counts.Tasks++
+		}
+	}
+	if kind != "" {
+		kept := make([]*logging.LogData, 0, len(logEntries))
+		for _, entry := range logEntries {
+			if isLogEntryKind(entry, kind) {
+				kept = append(kept, entry)
+			}
+		}
+		logEntries = kept
+	}
+
 	// Sort log entries by timestamp descending
 	for i, j := 0, len(logEntries)-1; i < j; i, j = i+1, j-1 {
 		logEntries[i], logEntries[j] = logEntries[j], logEntries[i]
@@ -743,6 +848,7 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 	response.PossibleActionsPaths = maps.Clone(possible_actions_paths)
 	possibleActionsMutex.Unlock()
 	response.TotalLogEntries = totalNumberOfLogEntries
+	response.Counts = counts
 	httpx.SendResponse(w, ld, response)
 }
 

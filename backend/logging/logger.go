@@ -90,7 +90,12 @@ func (ld *LogData) Log() {
 		event.Interface("route", ld.Route)
 	}
 
+	// Only the entries written to the log file, the ones below the log level aren't
+	written := event.Enabled()
 	event.Msg(ld.Message)
+	if written {
+		publishWritten(ld)
+	}
 }
 
 func checkActionsForWarnings(actions []*LogAction) bool {

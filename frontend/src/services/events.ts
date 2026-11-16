@@ -2,6 +2,7 @@ import type { LibraryProgress } from "@/services/mediaserver/library-items";
 
 import { log } from "@/lib/logger";
 
+import type { LogStreamEvent } from "@/types/api/api-response";
 import type { DownloadQueueEvent } from "@/types/database/download-queue";
 import type { BackgroundTask, BackgroundTaskEvent } from "@/types/tasks";
 
@@ -12,11 +13,17 @@ interface AppEvents {
   queue: DownloadQueueEvent;
   tasks: BackgroundTaskEvent;
   library: LibraryProgress;
+  logs: LogStreamEvent;
 }
 type Source = keyof AppEvents;
 type Listener<S extends Source> = (event: AppEvents[S]) => void;
 
-const listeners: { [S in Source]: Set<Listener<S>> } = { queue: new Set(), tasks: new Set(), library: new Set() };
+const listeners: { [S in Source]: Set<Listener<S>> } = {
+  queue: new Set(),
+  tasks: new Set(),
+  library: new Set(),
+  logs: new Set(),
+};
 
 // What the stream has sent so far, so a listener that joins later starts from the same place
 const queueProgress = new Map<number, DownloadQueueEvent[]>(); // The progress events of each downloading job
@@ -30,6 +37,8 @@ let pageEventsAdded = false;
 const RETRY_DELAY_MS = 3000;
 
 const remember = (source: Source, event: AppEvents[Source]) => {
+  // A new log entry isn't kept, the Logs page loads again to show it
+  if (source === "logs") return;
   if (source === "library") {
     library = event as LibraryProgress;
   } else if (source === "tasks") {
