@@ -112,7 +112,7 @@ func GetShowItemSets(ctx context.Context, tmdbID string, itemLibraryTitle string
 					ID:               set.ID,
 					Title:            set.SetTitle,
 					Type:             "show",
-					UserCreated:      set.UserCreated.Username,
+					Creator:          set.UserCreated.Username,
 					DateCreated:      set.DateCreated,
 					DateUpdated:      set.DateUpdated,
 					Popularity:       set.Popularity,

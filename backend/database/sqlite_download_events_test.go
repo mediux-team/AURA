@@ -19,7 +19,7 @@ func TestBackfillDownloadEvents(t *testing.T) {
 		MediaItem: models.MediaItem{TMDB_ID: "2", LibraryTitle: "Series", RatingKey: "2", Type: "show", Title: "Show", Year: 2020,
 			Series: &models.MediaItemSeries{Seasons: []models.MediaItemSeason{{SeasonNumber: 1, RatingKey: "21", Episodes: []models.MediaItemEpisode{{SeasonNumber: 1, EpisodeNumber: 1, RatingKey: "211"}}}}}},
 		PosterSets: []models.DBPosterSetDetail{{
-			PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "show-set", Type: "show", Title: "Show Set", UserCreated: "creator"}, Images: []models.ImageFile{
+			PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "show-set", Type: "show", Title: "Show Set", Creator: "creator"}, Images: []models.ImageFile{
 				{ID: "p", Type: "poster", ItemTMDB_ID: "2"},
 				{ID: "s1", Type: "season_poster", SeasonNumber: num(1), ItemTMDB_ID: "2"},
 				{ID: "e1", Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(1), ItemTMDB_ID: "2"},
@@ -33,7 +33,7 @@ func TestBackfillDownloadEvents(t *testing.T) {
 		MediaItem: models.MediaItem{TMDB_ID: "1", LibraryTitle: "Movies", RatingKey: "1", Type: "movie", Title: "Movie", Year: 2020,
 			Movie: &models.MediaItemMovie{File: models.MediaItemFile{Path: "/movies/Movie.mkv"}}},
 		PosterSets: []models.DBPosterSetDetail{{
-			PosterSet:     models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "movie-set", Type: "movie", Title: "Movie Set", UserCreated: "other"}, Images: []models.ImageFile{{ID: "mp", Type: "poster", ItemTMDB_ID: "1"}}},
+			PosterSet:     models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "movie-set", Type: "movie", Title: "Movie Set", Creator: "other"}, Images: []models.ImageFile{{ID: "mp", Type: "poster", ItemTMDB_ID: "1"}}},
 			SelectedTypes: models.SelectedTypes{Backdrop: true}, // Saved for a backdrop the set doesn't have
 		}},
 	}

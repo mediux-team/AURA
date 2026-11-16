@@ -280,7 +280,7 @@ const SavedSetsCard: React.FC<{
       icons={savedSetIcons(posterSets, autoUpgradeSets)}
       sets={posterSets.map((set) => ({
         key: set.id,
-        creator: set.user_created,
+        creator: set.creator,
         setID: set.id,
         title: set.title,
         href: setPageHref({

@@ -76,7 +76,7 @@ export interface AppConfigJobs {
   refresh_media_items_and_collections: AppConfigJobSetting; // Schedule for refreshing media items and collections from media server
   check_for_media_item_changes: AppConfigJobSetting; // Schedule for checking rating keys and metadata changes
   handle_temp_ignored_items: AppConfigJobSetting; // Schedule for checking if temporarily ignored items now have sets on MediUX
-  refresh_mediux_users: AppConfigJobSetting; // Schedule for refreshing tracked MediUX users/creators
+  refresh_mediux_creators: AppConfigJobSetting; // Schedule for refreshing tracked MediUX creators
   check_mediux_site_link: AppConfigJobSetting; // Schedule for checking MediUX site link availability
   backup_database: AppConfigJobSetting; // Schedule for backing up the database
   upgrade_saved_sets: AppConfigJobSetting; // Schedule for upgrading saved sets to higher ranked favorite creators

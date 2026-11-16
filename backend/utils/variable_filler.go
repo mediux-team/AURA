@@ -81,7 +81,7 @@ func TemplateVars_Autodownload(mediaItem models.MediaItem, setItem models.DBPost
 			"SetID":                 setItem.ID,
 			"SetTitle":              setItem.Title,
 			"SetType":               setItem.Type,
-			"SetCreator":            setItem.UserCreated,
+			"SetCreator":            setItem.Creator,
 			"ImageName":             GetFileDownloadName(mediaItem.Title, image),
 			"ImageType":             image.Type,
 			"ReasonTitle":           reasonTitle,
@@ -177,7 +177,7 @@ func TemplateVars_DownloadQueue(mediaItem models.MediaItem, setItem models.DBPos
 			"SetID":                 setItem.ID,
 			"SetTitle":              setItem.Title,
 			"SetType":               setItem.Type,
-			"SetCreator":            setItem.UserCreated,
+			"SetCreator":            setItem.Creator,
 			"ReasonTitle":           reasonTitle,
 			"Reason":                reason,
 		},
@@ -229,7 +229,7 @@ func TemplateVars_SonarrNotification(mediaItem models.MediaItem, setItem models.
 			"SetID":                 setItem.ID,
 			"SetTitle":              setItem.Title,
 			"SetType":               setItem.Type,
-			"SetCreator":            setItem.UserCreated,
+			"SetCreator":            setItem.Creator,
 			"ImageName":             GetFileDownloadName(mediaItem.Title, image),
 			"ImageType":             image.Type,
 			"ReasonTitle":           reasonTitle,
@@ -242,9 +242,9 @@ func TemplateVars_SonarrNotification(mediaItem models.MediaItem, setItem models.
 // TemplateVars_NewItemAutoDownload is TemplateVars_DownloadQueue for a set downloaded automatically from a favorite creator
 func TemplateVars_NewItemAutoDownload(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, Errors []string, Warnings []string, newItem bool) map[string]string {
 	vars := TemplateVars_DownloadQueue(mediaItem, setItem, Errors, Warnings)
-	found := fmt.Sprintf("This item had no saved set and %s found a set by one of your favorite creators \"%s\".", config.AppName, setItem.UserCreated)
+	found := fmt.Sprintf("This item had no saved set and %s found a set by one of your favorite creators \"%s\".", config.AppName, setItem.Creator)
 	if newItem {
-		found = fmt.Sprintf("A new media item was detected and %s found a set by one of your favorite creators \"%s\".", config.AppName, setItem.UserCreated)
+		found = fmt.Sprintf("A new media item was detected and %s found a set by one of your favorite creators \"%s\".", config.AppName, setItem.Creator)
 	}
 	switch vars["ReasonTitle"] {
 	case "Success":
@@ -263,7 +263,7 @@ func TemplateVars_NewItemAutoDownload(mediaItem models.MediaItem, setItem models
 // TemplateVars_SiloPlugin is TemplateVars_DownloadQueue for a set Silo used from the aura Silo plugin
 func TemplateVars_SiloPlugin(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, Errors []string, Warnings []string) map[string]string {
 	vars := TemplateVars_DownloadQueue(mediaItem, setItem, Errors, Warnings)
-	used := fmt.Sprintf("Silo used a set by \"%s\" from the %s Silo Plugin, so %s downloaded the whole set", setItem.UserCreated, config.AppName, config.AppName)
+	used := fmt.Sprintf("Silo used a set by \"%s\" from the %s Silo Plugin, so %s downloaded the whole set", setItem.Creator, config.AppName, config.AppName)
 	switch vars["ReasonTitle"] {
 	case "Success":
 		vars["Reason"] = used + " with no issues."

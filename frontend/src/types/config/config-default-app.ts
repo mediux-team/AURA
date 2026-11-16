@@ -44,7 +44,7 @@ export const defaultAppConfig = (): AppConfig =>
       refresh_media_items_and_collections: { enabled: true, cron: "0 4 * * *" },
       check_for_media_item_changes: { enabled: true, cron: "0 */6 * * *" },
       handle_temp_ignored_items: { enabled: true, cron: "0 */6 * * *" },
-      refresh_mediux_users: { enabled: true, cron: "0 */12 * * *" },
+      refresh_mediux_creators: { enabled: true, cron: "0 */12 * * *" },
       check_mediux_site_link: { enabled: true, cron: "0 */1 * * *" },
       backup_database: { enabled: true, cron: "0 3 * * *" },
       upgrade_saved_sets: { enabled: true, cron: "0 4 * * *" },

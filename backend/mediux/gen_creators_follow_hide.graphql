@@ -1,4 +1,4 @@
-query getUserFollowHide {
+query getCreatorsFollowHide {
 	user_follows(filter: { follower_id: { id: { _eq: "$CURRENT_USER" } } }) {
 		followee_id {
 			id

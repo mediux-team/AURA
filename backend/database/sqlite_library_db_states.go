@@ -70,7 +70,7 @@ func (s *SQliteDB) GetLibraryDBStates(ctx context.Context, libraryTitle string) 
 			si.tmdb_id,
 			si.edition,
 			ps.set_id,
-			ps.user,
+			ps.creator,
 			si.poster_selected,
 			si.backdrop_selected,
 			si.season_poster_selected,
@@ -90,7 +90,7 @@ func (s *SQliteDB) GetLibraryDBStates(ctx context.Context, libraryTitle string) 
 		var set models.DBSavedSet
 		var poster, backdrop, seasonPoster, specialSeasonPoster, titlecard int
 		var downloaded sql.NullInt64
-		if err := setRows.Scan(&tmdbID, &edition, &set.ID, &set.UserCreated, &poster, &backdrop, &seasonPoster, &specialSeasonPoster, &titlecard, &downloaded); err != nil {
+		if err := setRows.Scan(&tmdbID, &edition, &set.ID, &set.Creator, &poster, &backdrop, &seasonPoster, &specialSeasonPoster, &titlecard, &downloaded); err != nil {
 			return fail("Failed to read a saved set", err)
 		}
 		set.SelectedTypes = models.SelectedTypes{

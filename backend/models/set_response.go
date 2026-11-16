@@ -22,7 +22,7 @@ type BaseSetInfo struct {
 	ID               string    `json:"id"`                // Set ID
 	Title            string    `json:"title"`             // Set Title
 	Type             string    `json:"type"`              // Set Type (movie, show, collection, boxset)
-	UserCreated      string    `json:"user_created"`      // User who created the set
+	Creator          string    `json:"creator"`           // Creator of the set
 	DateCreated      time.Time `json:"date_created"`      // Creation date
 	DateUpdated      time.Time `json:"date_updated"`      // Last updated date
 	Popularity       int       `json:"popularity"`        // Popularity score of the set

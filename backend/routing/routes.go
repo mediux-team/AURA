@@ -75,7 +75,7 @@ func AddRoutes(r *chi.Mux) {
 		r.Get("/auth/oidc/login", routes_auth.OIDCLoginRedirect)
 		r.Get("/auth/oidc/callback", routes_auth.OIDCCallback)
 
-		// Search - Media Items, Saved Sets and MediUX Users
+		// Search - Media Items, Saved Sets and MediUX Creators
 		r.Get("/search", routes_search.HandleSearch)
 
 		// Sonarr/Radarr Webhook
@@ -190,10 +190,10 @@ func AddRoutes(r *chi.Mux) {
 
 		// MediUX Routes
 		r.Route("/mediux", func(r chi.Router) {
-			r.Get("/user", routes_mediux.GetUserFollowingAndHiding)
+			r.Get("/creators/follow-hide", routes_mediux.GetFollowedAndHiddenCreators)
 			r.Get("/set", routes_mediux.GetSetByID)
 			r.Get("/sets/item", routes_mediux.GetItemSets)
-			r.Get("/sets/user", routes_mediux.GetCreatorSets)
+			r.Get("/sets/creator", routes_mediux.GetCreatorSets)
 		})
 
 		// Silo Plugin Routes, the download path is public and signed

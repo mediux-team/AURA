@@ -9,7 +9,7 @@ const createBaseItem = (set: SetRef): FormItemDisplay => ({
     id: set.id,
     title: set.title,
     type: set.type,
-    user_created: set.user_created,
+    creator: set.creator,
     date_created: set.date_created,
     date_updated: set.date_updated,
     popularity: set.popularity,

@@ -131,7 +131,7 @@ func convertMediuxBaseSetInfoToResponseBaseSetInfo(mediuxSet BaseSetInfo, setTyp
 		ID:               mediuxSet.ID,
 		Title:            mediuxSet.SetTitle,
 		Type:             setType,
-		UserCreated:      mediuxSet.UserCreated.Username,
+		Creator:          mediuxSet.UserCreated.Username,
 		DateCreated:      mediuxSet.DateCreated,
 		DateUpdated:      mediuxSet.DateUpdated,
 		Popularity:       mediuxSet.Popularity,

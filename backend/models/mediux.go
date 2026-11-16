@@ -1,6 +1,6 @@
 package models
 
-type MediuxUserInfo struct {
+type MediuxCreatorInfo struct {
 	ID        string `json:"id"`
 	Username  string `json:"username"`
 	Avatar    string `json:"avatar"`

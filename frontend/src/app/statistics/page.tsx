@@ -328,7 +328,7 @@ export default function StatisticsPage() {
                       <BarRow
                         key={creator.name}
                         label={
-                          <Link href={`/user/${encodeURIComponent(creator.name)}`} className="hover:underline">
+                          <Link href={`/creator/${encodeURIComponent(creator.name)}`} className="hover:underline">
                             {creator.favorite && <Crown className="mr-1 inline h-3 w-3 text-yellow-500" />}
                             {creator.name}
                           </Link>

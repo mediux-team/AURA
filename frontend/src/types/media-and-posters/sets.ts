@@ -27,7 +27,7 @@ export interface BaseSetInfo {
   id: string;
   title: string;
   type: TYPE_SET_TYPE_OPTIONS;
-  user_created: string;
+  creator: string;
   date_created: string;
   date_updated: string;
   popularity: number;
@@ -35,7 +35,7 @@ export interface BaseSetInfo {
 }
 
 // The set images are from, sent with collection images for the statistics
-export type SetSummary = Pick<BaseSetInfo, "id" | "title" | "type" | "user_created">;
+export type SetSummary = Pick<BaseSetInfo, "id" | "title" | "type" | "creator">;
 
 export interface ImageFile {
   id: string;

@@ -22,6 +22,9 @@
 - Updated the Creator's page with new UI.
 - Updated the Creator's page to open the last used library, or the one with the most sets.
 - Updated the Box Sets on a Creator's page to show a strip of the posters.
+- Updated the Creator's page link from /user/ to /creator/. Old links still work.
+- Updated "MediUX Users" to "MediUX Creators" in the search bar, filters and the Refresh MediUX Creators job.
+- Updated "Show Hidden Users" to "Show Hidden Creators", and the "User Name" sort to "Creator".
 
 ---
 

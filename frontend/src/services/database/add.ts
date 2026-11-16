@@ -89,7 +89,7 @@ export const AddNewItemToDB = async (
         libraryTitle: response.data.data.saved_item.media_item.library_title,
         edition: response.data.data.saved_item.media_item.edition,
         setID: posterSet.id,
-        setUser: posterSet.user_created,
+        setCreator: posterSet.creator,
         selectedTypes: posterSet.selected_types,
       });
     }

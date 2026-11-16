@@ -20,9 +20,9 @@ func testContext() context.Context {
 
 func number(n int) *int { return &n }
 
-func testSet(id, user string, images ...models.ImageFile) models.SetRef {
+func testSet(id, creator string, images ...models.ImageFile) models.SetRef {
 	return models.SetRef{PosterSet: models.PosterSet{
-		BaseSetInfo: models.BaseSetInfo{ID: id, Title: id, Type: "movie", UserCreated: user},
+		BaseSetInfo: models.BaseSetInfo{ID: id, Title: id, Type: "movie", Creator: creator},
 		Images:      images,
 	}}
 }
@@ -237,7 +237,7 @@ func TestQueueSetForDownload(t *testing.T) {
 			{TMDB_ID: "4", Type: "show", LibraryTitle: "Series"},
 			{TMDB_ID: "5", Type: "show", LibraryTitle: "Series", IgnoredInDB: true},
 		}})
-	showSet := models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "set", Type: "show", UserCreated: "creator"},
+	showSet := models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "set", Type: "show", Creator: "creator"},
 		Images: []models.ImageFile{{ID: "card", Type: "titlecard", SeasonNumber: number(1), EpisodeNumber: number(1)}}}}
 
 	queued := []models.DBSavedItem{}

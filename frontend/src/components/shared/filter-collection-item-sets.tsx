@@ -23,14 +23,14 @@ import { cn } from "@/lib/cn";
 type CollectionItemFilterProps = {
   numberOfActiveFilters?: number;
   hiddenCount: number;
-  showHiddenUsers: boolean;
-  handleShowHiddenUsers: (val: boolean) => void;
+  showHiddenCreators: boolean;
+  handleShowHiddenCreators: (val: boolean) => void;
 };
 
 function CollectionItemFilterContent({
   hiddenCount,
-  showHiddenUsers,
-  handleShowHiddenUsers,
+  showHiddenCreators,
+  handleShowHiddenCreators,
 }: CollectionItemFilterProps) {
   return (
     <div className="flex-grow space-y-4 overflow-y-auto px-4 py-2">
@@ -49,23 +49,23 @@ function CollectionItemFilterContent({
         </div>
       </div>
       <div className="flex flex-col">
-        {/* Hidden Users*/}
+        {/* Hidden Creators */}
         {hiddenCount > 0 && (
           <>
-            <Label className="text-md font-semibold mb-1 block">Hidden Users</Label>
+            <Label className="text-md font-semibold mb-1 block">Hidden Creators</Label>
             <div className="justify-between flex items-center">
               <div className="flex items-center space-x-2">
                 <Switch
                   className="ml-0"
-                  checked={showHiddenUsers}
-                  onCheckedChange={handleShowHiddenUsers}
+                  checked={showHiddenCreators}
+                  onCheckedChange={handleShowHiddenCreators}
                   disabled={hiddenCount === 0}
                 />{" "}
-                <Label>Show hidden users</Label>
+                <Label>Show hidden creators</Label>
               </div>
-              <PopoverHelp ariaLabel="media-item-filter-hidden-users">
-                <p className="mb-2">When enabled, sets from users you have hidden will be shown in the list.</p>
-                <p className="text-muted-foreground">You can hide users directly in the MediUX site.</p>
+              <PopoverHelp ariaLabel="media-item-filter-hidden-creators">
+                <p className="mb-2">When enabled, sets from creators you have hidden will be shown in the list.</p>
+                <p className="text-muted-foreground">You can hide creators directly in the MediUX site.</p>
               </PopoverHelp>
             </div>
           </>
@@ -79,8 +79,8 @@ function CollectionItemFilterContent({
 export function CollectionItemFilter({
   numberOfActiveFilters = 0,
   hiddenCount,
-  showHiddenUsers,
-  handleShowHiddenUsers,
+  showHiddenCreators,
+  handleShowHiddenCreators,
 }: CollectionItemFilterProps) {
   // State - Open/Close Modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -103,8 +103,8 @@ export function CollectionItemFilter({
         <Separator className="my-1 w-full" />
         <CollectionItemFilterContent
           hiddenCount={hiddenCount}
-          showHiddenUsers={showHiddenUsers}
-          handleShowHiddenUsers={handleShowHiddenUsers}
+          showHiddenCreators={showHiddenCreators}
+          handleShowHiddenCreators={handleShowHiddenCreators}
         />
       </DialogContent>
     </Dialog>

@@ -9,41 +9,41 @@ import (
 	"time"
 )
 
-//go:embed gen_user_sets.graphql
-var queryAllUserSets string
+//go:embed gen_creator_sets.graphql
+var queryAllCreatorSets string
 
-type allUserSet_Response struct {
-	Data   allUserSet_Data `json:"data"`
-	Errors []ErrorResponse `json:"errors,omitempty"`
+type allCreatorSets_Response struct {
+	Data   allCreatorSets_Data `json:"data"`
+	Errors []ErrorResponse     `json:"errors,omitempty"`
 }
 
-type allUserSet_Data struct {
+type allCreatorSets_Data struct {
 	ShowSets       []showSetBySetID_ShowSetsByID   `json:"show_sets"`
 	MovieSets      []movieSetBySetID_MovieSetsByID `json:"movie_sets"`
-	CollectionSets []userBoxset_Collection_Set     `json:"collection_sets"`
-	Boxsets        []userBoxset                    `json:"boxsets"`
+	CollectionSets []creatorBoxset_Collection_Set  `json:"collection_sets"`
+	Boxsets        []creatorBoxset                 `json:"boxsets"`
 }
 
-type userBoxset struct {
+type creatorBoxset struct {
 	BaseSetInfo
 	ShowSets       []showSetBySetID_ShowSetsByID   `json:"show_sets"`
 	MovieSets      []movieSetBySetID_MovieSetsByID `json:"movie_sets"`
-	CollectionSets []userBoxset_Collection_Set     `json:"collection_sets"`
+	CollectionSets []creatorBoxset_Collection_Set  `json:"collection_sets"`
 }
 
-type userBoxset_Collection_Set struct {
+type creatorBoxset_Collection_Set struct {
 	BaseSetInfo
-	Posters   []userBoxset_MovieImageItem `json:"movie_posters"`
-	Backdrops []userBoxset_MovieImageItem `json:"movie_backdrops"`
+	Posters   []creatorBoxset_MovieImageItem `json:"movie_posters"`
+	Backdrops []creatorBoxset_MovieImageItem `json:"movie_backdrops"`
 }
 
-type userBoxset_MovieImageItem struct {
+type creatorBoxset_MovieImageItem struct {
 	ImageAsset
 	Movie BaseMovieInfo `json:"movie"`
 }
 
-func GetAllUserSets(ctx context.Context, username string) (creatorSets models.CreatorSetsResponse, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get All User Sets", logging.LevelInfo)
+func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models.CreatorSetsResponse, Err logging.LogErrorInfo) {
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get All Creator Sets", logging.LevelInfo)
 	defer logAction.Complete()
 
 	creatorSets = models.CreatorSetsResponse{}
@@ -51,50 +51,50 @@ func GetAllUserSets(ctx context.Context, username string) (creatorSets models.Cr
 
 	// Send the GraphQL request
 	resp, Err := makeGraphQLRequest(ctx, MediuxGraphQLQueryBody{
-		Query:     queryAllUserSets,
+		Query:     queryAllCreatorSets,
 		Variables: map[string]any{"username": username},
-		QueryName: "getAllUserSets",
+		QueryName: "getAllCreatorSets",
 	})
 	if Err.Message != "" {
 		return creatorSets, Err
 	}
 
 	// Decode the response
-	var userSetsResponse allUserSet_Response
-	Err = httpx.DecodeResponseToJSON(ctx, resp.Body(), &userSetsResponse, "MediUX All User Sets Response")
+	var creatorSetsResponse allCreatorSets_Response
+	Err = httpx.DecodeResponseToJSON(ctx, resp.Body(), &creatorSetsResponse, "MediUX All Creator Sets Response")
 	if Err.Message != "" {
 		return creatorSets, Err
 	}
 
 	// If any errors returned from MediUX, log and return
-	if len(userSetsResponse.Errors) > 0 {
+	if len(creatorSetsResponse.Errors) > 0 {
 		logAction.SetError("Errors returned from MediUX API", "Review the errors for more details",
 			map[string]any{
 				"username": username,
-				"errors":   userSetsResponse.Errors,
+				"errors":   creatorSetsResponse.Errors,
 			})
 		return creatorSets, Err
 	}
 
-	logAction.AppendResult("Found user sets", map[string]int{
-		"show_sets":       len(userSetsResponse.Data.ShowSets),
-		"movie_sets":      len(userSetsResponse.Data.MovieSets),
-		"collection_sets": len(userSetsResponse.Data.CollectionSets),
-		"boxsets":         len(userSetsResponse.Data.Boxsets),
+	logAction.AppendResult("Found creator sets", map[string]int{
+		"show_sets":       len(creatorSetsResponse.Data.ShowSets),
+		"movie_sets":      len(creatorSetsResponse.Data.MovieSets),
+		"collection_sets": len(creatorSetsResponse.Data.CollectionSets),
+		"boxsets":         len(creatorSetsResponse.Data.Boxsets),
 	})
 
 	// If there is no show sets, movie sets, collection sets, or boxsets, return empty
-	if len(userSetsResponse.Data.ShowSets) == 0 &&
-		len(userSetsResponse.Data.MovieSets) == 0 &&
-		len(userSetsResponse.Data.CollectionSets) == 0 &&
-		len(userSetsResponse.Data.Boxsets) == 0 {
+	if len(creatorSetsResponse.Data.ShowSets) == 0 &&
+		len(creatorSetsResponse.Data.MovieSets) == 0 &&
+		len(creatorSetsResponse.Data.CollectionSets) == 0 &&
+		len(creatorSetsResponse.Data.Boxsets) == 0 {
 		return creatorSets, Err
 	}
 
 	creatorSets.IncludedItems = map[string]models.IncludedItem{}
 
 	// Show Sets
-	for _, mediuxShowSet := range userSetsResponse.Data.ShowSets {
+	for _, mediuxShowSet := range creatorSetsResponse.Data.ShowSets {
 		if _, exists := creatorSets.IncludedItems[mediuxShowSet.Show.ID]; !exists {
 			baseItem := convertMediuxBaseItemToResponseBaseItem(mediuxShowSet.Show.BaseItemInfo, "show")
 			baseItem.ReleaseDate = mediuxShowSet.Show.FirstAirDate
@@ -106,7 +106,7 @@ func GetAllUserSets(ctx context.Context, username string) (creatorSets models.Cr
 					ID:               mediuxShowSet.ID,
 					Title:            mediuxShowSet.SetTitle,
 					Type:             "show",
-					UserCreated:      mediuxShowSet.UserCreated.Username,
+					Creator:          mediuxShowSet.UserCreated.Username,
 					DateCreated:      mediuxShowSet.DateCreated,
 					DateUpdated:      mediuxShowSet.DateUpdated,
 					Popularity:       mediuxShowSet.Popularity,
@@ -120,7 +120,7 @@ func GetAllUserSets(ctx context.Context, username string) (creatorSets models.Cr
 	}
 
 	// Movie Sets
-	for _, mediuxMovieSet := range userSetsResponse.Data.MovieSets {
+	for _, mediuxMovieSet := range creatorSetsResponse.Data.MovieSets {
 		if _, exists := creatorSets.IncludedItems[mediuxMovieSet.Movie.ID]; !exists {
 			baseItem := convertMediuxBaseItemToResponseBaseItem(mediuxMovieSet.Movie.BaseItemInfo, "movie")
 			baseItem.ReleaseDate = mediuxMovieSet.Movie.ReleaseDate
@@ -132,7 +132,7 @@ func GetAllUserSets(ctx context.Context, username string) (creatorSets models.Cr
 					ID:               mediuxMovieSet.ID,
 					Title:            mediuxMovieSet.SetTitle,
 					Type:             "movie",
-					UserCreated:      mediuxMovieSet.UserCreated.Username,
+					Creator:          mediuxMovieSet.UserCreated.Username,
 					DateCreated:      mediuxMovieSet.DateCreated,
 					DateUpdated:      mediuxMovieSet.DateUpdated,
 					Popularity:       mediuxMovieSet.Popularity,
@@ -146,7 +146,7 @@ func GetAllUserSets(ctx context.Context, username string) (creatorSets models.Cr
 	}
 
 	// Collection Sets
-	for _, mediuxCollectionSet := range userSetsResponse.Data.CollectionSets {
+	for _, mediuxCollectionSet := range creatorSetsResponse.Data.CollectionSets {
 		var itemIDs []string
 		images := []models.ImageFile{}
 		movieIDSet := map[string]struct{}{}
@@ -195,7 +195,7 @@ func GetAllUserSets(ctx context.Context, username string) (creatorSets models.Cr
 					ID:               mediuxCollectionSet.ID,
 					Title:            mediuxCollectionSet.SetTitle,
 					Type:             "collection",
-					UserCreated:      mediuxCollectionSet.UserCreated.Username,
+					Creator:          mediuxCollectionSet.UserCreated.Username,
 					DateCreated:      mediuxCollectionSet.DateCreated,
 					DateUpdated:      mediuxCollectionSet.DateUpdated,
 					Popularity:       mediuxCollectionSet.Popularity,
@@ -209,7 +209,7 @@ func GetAllUserSets(ctx context.Context, username string) (creatorSets models.Cr
 	}
 
 	// Boxsets
-	for _, mediuxBoxset := range userSetsResponse.Data.Boxsets {
+	for _, mediuxBoxset := range creatorSetsResponse.Data.Boxsets {
 		var setIDs map[string][]string = make(map[string][]string)
 		for _, showSet := range mediuxBoxset.ShowSets {
 			setIDs["show"] = append(setIDs["show"], showSet.ID)
@@ -251,7 +251,7 @@ func GetAllUserSets(ctx context.Context, username string) (creatorSets models.Cr
 				ID:               mediuxBoxset.ID,
 				Title:            mediuxBoxset.BoxsetTitle,
 				Type:             "boxset",
-				UserCreated:      mediuxBoxset.UserCreated.Username,
+				Creator:          mediuxBoxset.UserCreated.Username,
 				DateCreated:      mediuxBoxset.DateCreated,
 				DateUpdated:      mediuxBoxset.DateUpdated,
 				Popularity:       mediuxBoxset.Popularity,

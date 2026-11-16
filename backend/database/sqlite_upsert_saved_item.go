@@ -474,12 +474,12 @@ func reconcileSeasonsAndEpisodes(ctx context.Context, tx *sql.Tx, mediaItem mode
 
 func upsertPosterSet(ctx context.Context, tx *sql.Tx, ps models.DBPosterSetDetail) (posterSetRowID int64, Err logging.LogErrorInfo) {
 	q := `
-INSERT INTO PosterSets (set_id, type, title, user, date_created, date_updated)
+INSERT INTO PosterSets (set_id, type, title, creator, date_created, date_updated)
 VALUES (?, ?, ?, ?, ?, ?)
 ON CONFLICT(set_id) DO UPDATE SET
   type        = excluded.type,
   title       = excluded.title,
-  user        = excluded.user,
+  creator     = excluded.creator,
   -- preserve original creation time
   date_created = PosterSets.date_created,
   date_updated = excluded.date_updated
@@ -489,7 +489,7 @@ RETURNING id;
 		ps.ID,
 		ps.Type,
 		ps.Title,
-		ps.UserCreated,
+		ps.Creator,
 		ps.DateCreated,
 		ps.DateUpdated,
 	).Scan(&posterSetRowID)

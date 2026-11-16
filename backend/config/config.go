@@ -156,7 +156,7 @@ type Config_Jobs struct {
 	CheckForMediaItemChanges        Config_JobSetting `json:"check_for_media_item_changes" yaml:"CheckForMediaItemChanges,omitempty"`               // Schedule for checking rating keys and metadata changes.
 	CheckForNewMediaItems           Config_JobSetting `json:"check_for_new_media_items" yaml:"CheckForNewMediaItems,omitempty"`                     // Schedule for adding the media server's newest items.
 	HandleTempIgnoredItems          Config_JobSetting `json:"handle_temp_ignored_items" yaml:"HandleTempIgnoredItems,omitempty"`                    // Schedule for checking if temporarily ignored items now have sets on MediUX.
-	RefreshMediuxUsers              Config_JobSetting `json:"refresh_mediux_users" yaml:"RefreshMediuxUsers,omitempty"`                             // Schedule for refreshing tracked MediUX users/creators.
+	RefreshMediuxCreators           Config_JobSetting `json:"refresh_mediux_creators" yaml:"RefreshMediuxCreators,omitempty"`                       // Schedule for refreshing tracked MediUX creators.
 	CheckMediuxSiteLink             Config_JobSetting `json:"check_mediux_site_link" yaml:"CheckMediuxSiteLink,omitempty"`                          // Schedule for checking MediUX site link availability.
 	BackupDatabase                  Config_JobSetting `json:"backup_database" yaml:"BackupDatabase,omitempty"`                                      // Schedule for backing up the database.
 	UpgradeSavedSets                Config_JobSetting `json:"upgrade_saved_sets" yaml:"UpgradeSavedSets,omitempty"`                                 // Schedule for upgrading saved sets to higher ranked favorite creators.

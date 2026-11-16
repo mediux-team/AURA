@@ -5,8 +5,8 @@ import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { GetMediaItemDetails } from "@/services/mediaserver/get-media-item-details";
 import { GetRelatedLibraryItems, homeLibraryQuery } from "@/services/mediaserver/library-items";
+import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
 import { GetItemSets } from "@/services/mediux/get-item-sets";
-import { GetUserFollowingAndHiding } from "@/services/mediux/get-user-follow-hiding";
 import {
   ArrowDown01,
   ArrowDown10,
@@ -72,9 +72,9 @@ const MediaItemPage = () => {
 
   const [serverType, setServerType] = useState<string>("Media Server");
 
-  // User Follows/Hides States
-  const [userFollows, setUserFollows] = useState<{ id: string; username: string }[]>([]);
-  const [userHides, setUserHides] = useState<{ id: string; username: string }[]>([]);
+  // Followed and Hidden Creators
+  const [followedCreators, setFollowedCreators] = useState<{ id: string; username: string }[]>([]);
+  const [hiddenCreators, setHiddenCreators] = useState<{ id: string; username: string }[]>([]);
 
   // Poster Sets States
   const [posterSets, setPosterSets] = useState<SetRef[] | null>(null);
@@ -90,8 +90,8 @@ const MediaItemPage = () => {
     setSortOrder,
     showOnlyTitlecardSets,
     setShowOnlyTitlecardSets,
-    showHiddenUsers,
-    setShowHiddenUsers,
+    showHiddenCreators,
+    setShowHiddenCreators,
     filterByLanguage,
     setFilterByLanguage,
   } = useMediaPageStore();
@@ -181,8 +181,8 @@ const MediaItemPage = () => {
     setPosterSets(null);
     setFilteredPosterSets(null);
     setPosterSetsIncludedItems(null);
-    setUserFollows([]);
-    setUserHides([]);
+    setFollowedCreators([]);
+    setHiddenCreators([]);
     setHasError(false);
     setError(null);
     setSetsError(null);
@@ -238,20 +238,20 @@ const MediaItemPage = () => {
       setNextMediaItem(resp.data.next as MediaItem | null);
     };
 
-    // User Follows/Hides are optional, so an error here does not stop the page
-    const fetchUserFollowHide = async () => {
+    // The followed and hidden creators are optional, so an error here does not stop the page
+    const fetchFollowedHiddenCreators = async () => {
       try {
-        const userFollowHideResp = await GetUserFollowingAndHiding();
+        const followHideResp = await GetFollowedAndHiddenCreators();
         if (!isCurrentItem()) return;
 
-        log("INFO", "Media Item Page", "Fetch", `User Follow/Hide Response`, { userFollowHideResp });
-        const users = userFollowHideResp.data?.users;
-        if (userFollowHideResp.status === "success" && Array.isArray(users)) {
-          setUserFollows(users.filter((info) => info.follow));
-          setUserHides(users.filter((info) => info.hide));
+        log("INFO", "Media Item Page", "Fetch", `Followed and Hidden Creators Response`, { followHideResp });
+        const creators = followHideResp.data?.creators;
+        if (followHideResp.status === "success" && Array.isArray(creators)) {
+          setFollowedCreators(creators.filter((info) => info.follow));
+          setHiddenCreators(creators.filter((info) => info.hide));
         }
       } catch (err) {
-        log("ERROR", "Media Item Page", "Fetch", "Exception while fetching user follow/hide", err);
+        log("ERROR", "Media Item Page", "Fetch", "Exception while fetching the followed and hidden creators", err);
       }
     };
 
@@ -321,7 +321,7 @@ const MediaItemPage = () => {
     };
 
     fetchMediaItem();
-    fetchUserFollowHide();
+    fetchFollowedHiddenCreators();
     if (currentItem.tmdb_id) {
       fetchPosterSets(currentItem);
       fetchRelatedItems(currentItem);
@@ -336,9 +336,9 @@ const MediaItemPage = () => {
 
     log("INFO", "Media Item Page", "Filters Sets", "Applying filters to poster sets", {
       posterSets,
-      showHiddenUsers,
-      userHides,
-      userFollows,
+      showHiddenCreators,
+      hiddenCreators,
+      followedCreators,
       sortStates,
       mediaItem,
       showOnlyTitlecardSets,
@@ -346,8 +346,8 @@ const MediaItemPage = () => {
     });
 
     let filtered = posterSets.filter((set) => {
-      if (showHiddenUsers) return true;
-      const isHidden = userHides.some((hide) => hide.username === set.user_created);
+      if (showHiddenCreators) return true;
+      const isHidden = hiddenCreators.some((hide) => hide.username === set.creator);
       return !isHidden;
     });
 
@@ -404,23 +404,21 @@ const MediaItemPage = () => {
       if (aDownloaded && !bDownloaded) return -1;
       if (!aDownloaded && bDownloaded) return 1;
 
-      const followedUsernames = new Set(userFollows.map((f) => f.username));
-      const isAFollow = followedUsernames.has(a.user_created);
-      const isBFollow = followedUsernames.has(b.user_created);
+      const followedUsernames = new Set(followedCreators.map((f) => f.username));
+      const isAFollow = followedUsernames.has(a.creator);
+      const isBFollow = followedUsernames.has(b.creator);
       if (isAFollow && !isBFollow) return -1;
       if (!isAFollow && isBFollow) return 1;
 
-      if (sortOption === "user") {
-        // If users are the same, sort by date updated
-        if (a.user_created === b.user_created) {
+      if (sortOption === "creator") {
+        // If the creators are the same, sort by date updated
+        if (a.creator === b.creator) {
           const dateA = new Date(a.date_updated);
           const dateB = new Date(b.date_updated);
           return dateB.getTime() - dateA.getTime();
         }
-        // Otherwise, sort by user name
-        return sortOrder === "asc"
-          ? a.user_created.localeCompare(b.user_created)
-          : b.user_created.localeCompare(a.user_created);
+        // Otherwise, sort by creator
+        return sortOrder === "asc" ? a.creator.localeCompare(b.creator) : b.creator.localeCompare(a.creator);
       }
 
       const dateA = new Date(a.date_updated);
@@ -507,9 +505,9 @@ const MediaItemPage = () => {
     setFilteredPosterSets(filtered);
   }, [
     posterSets,
-    showHiddenUsers,
-    userHides,
-    userFollows,
+    showHiddenCreators,
+    hiddenCreators,
+    followedCreators,
     sortStates,
     mediaItem,
     showOnlyTitlecardSets,
@@ -522,19 +520,19 @@ const MediaItemPage = () => {
     sortOrder,
   ]);
 
-  // 4. Compute hiddenCount based on posterSets and userHides
+  // 4. Compute hiddenCount based on posterSets and hiddenCreators
   const hiddenCount = useMemo(() => {
     if (!posterSets) return 0;
-    if (!userHides || userHides.length === 0) return 0;
-    const uniqueHiddenUsers = new Set<string>();
+    if (!hiddenCreators || hiddenCreators.length === 0) return 0;
+    const uniqueHiddenCreators = new Set<string>();
     posterSets.forEach((set) => {
-      if (userHides.some((hide) => hide.username === set.user_created)) {
-        uniqueHiddenUsers.add(set.user_created);
+      if (hiddenCreators.some((hide) => hide.username === set.creator)) {
+        uniqueHiddenCreators.add(set.creator);
       }
     });
 
-    return uniqueHiddenUsers.size;
-  }, [posterSets, userHides]);
+    return uniqueHiddenCreators.size;
+  }, [posterSets, hiddenCreators]);
 
   // 4b. Compute hidden by language count based on posterSets and filterByLanguage
   const hiddenByLanguageCount = useMemo(() => {
@@ -556,8 +554,8 @@ const MediaItemPage = () => {
     setShowOnlyTitlecardSets(!showOnlyTitlecardSets);
   };
 
-  const handleShowHiddenUsers = () => {
-    setShowHiddenUsers(!showHiddenUsers);
+  const handleShowHiddenCreators = () => {
+    setShowHiddenCreators(!showHiddenCreators);
   };
 
   const handleMediaItemChange = (item: MediaItem) => {
@@ -589,7 +587,7 @@ const MediaItemPage = () => {
       set.images.some((img) => img.language && !filterByLanguage.includes(img.language))
     );
   const activeFilterCount = [
-    !showHiddenUsers && hiddenCount > 0,
+    !showHiddenCreators && hiddenCount > 0,
     showOnlyTitlecardSets && hasTitleCards,
     showOnlyDownloadDefaults,
     languageFilterOn,
@@ -598,7 +596,7 @@ const MediaItemPage = () => {
   // Calculate number of active filters
   const numberOfActiveFilters = useMemo(() => {
     let count = 0;
-    if (!showHiddenUsers) count++;
+    if (!showHiddenCreators) count++;
     if (showOnlyTitlecardSets) count++;
     if (showOnlyDownloadDefaults) count++;
     if (
@@ -612,7 +610,7 @@ const MediaItemPage = () => {
     }
     return count;
   }, [
-    showHiddenUsers,
+    showHiddenCreators,
     showOnlyTitlecardSets,
     showOnlyDownloadDefaults,
     filterByLanguage,
@@ -724,7 +722,7 @@ const MediaItemPage = () => {
                         <ul className="list-disc list-inside mb-2">
                           {hiddenCount > 0 && (
                             <li>
-                              You have {hiddenCount} {makePlural(hiddenCount, "hidden user")}.
+                              You have {hiddenCount} {makePlural(hiddenCount, "hidden creator")}.
                             </li>
                           )}
                           {mediaItem?.type === "show" &&
@@ -766,8 +764,8 @@ const MediaItemPage = () => {
                           type: "date",
                         },
                         {
-                          value: "user",
-                          label: "User Name",
+                          value: "creator",
+                          label: "Creator",
                           ascIcon: <ArrowDownAZ />,
                           descIcon: <ArrowDownZA />,
                           type: "string",
@@ -819,8 +817,8 @@ const MediaItemPage = () => {
                     <MediaItemFilter
                       numberOfActiveFilters={activeFilterCount}
                       hiddenCount={hiddenCount}
-                      showHiddenUsers={showHiddenUsers}
-                      handleShowHiddenUsers={handleShowHiddenUsers}
+                      showHiddenCreators={showHiddenCreators}
+                      handleShowHiddenCreators={handleShowHiddenCreators}
                       hasTitleCards={hasTitleCards}
                       showOnlyTitlecardSets={showOnlyTitlecardSets}
                       handleShowSetsWithTitleCardsOnly={handleShowSetsWithTitleCardsOnly}
@@ -841,9 +839,9 @@ const MediaItemPage = () => {
                       by ${`${numberOfActiveFilters ? `${numberOfActiveFilters} active ${makePlural(numberOfActiveFilters, "filter")}` : "no filters"}`}.
                       `)}
                   />
-                  {!showHiddenUsers && (
-                    <Button className="mt-4" variant="secondary" onClick={handleShowHiddenUsers}>
-                      Show Hidden Users
+                  {!showHiddenCreators && (
+                    <Button className="mt-4" variant="secondary" onClick={handleShowHiddenCreators}>
+                      Show Hidden Creators
                     </Button>
                   )}
                   {mediaItem?.type === "show" && (
@@ -860,7 +858,7 @@ const MediaItemPage = () => {
                       onClick={() => {
                         setFilterByLanguage([]);
                         setShowOnlyTitlecardSets(false);
-                        setShowHiddenUsers(false);
+                        setShowHiddenCreators(false);
                       }}
                     >
                       Clear All Filters

@@ -119,7 +119,7 @@ var JobDefaults = struct {
 	CheckForMediaItemChanges        JobSettingDefault
 	CheckForNewMediaItems           JobSettingDefault
 	HandleTempIgnoredItems          JobSettingDefault
-	RefreshMediuxUsers              JobSettingDefault
+	RefreshMediuxCreators           JobSettingDefault
 	CheckMediuxSiteLink             JobSettingDefault
 	BackupDatabase                  JobSettingDefault
 	UpgradeSavedSets                JobSettingDefault
@@ -129,7 +129,7 @@ var JobDefaults = struct {
 	CheckForMediaItemChanges:        JobSettingDefault{Enabled: true, Cron: "0 */6 * * *"},
 	CheckForNewMediaItems:           JobSettingDefault{Enabled: true, Cron: "*/10 * * * *"},
 	HandleTempIgnoredItems:          JobSettingDefault{Enabled: true, Cron: "0 */6 * * *"},
-	RefreshMediuxUsers:              JobSettingDefault{Enabled: true, Cron: "0 */12 * * *"},
+	RefreshMediuxCreators:           JobSettingDefault{Enabled: true, Cron: "0 */12 * * *"},
 	CheckMediuxSiteLink:             JobSettingDefault{Enabled: true, Cron: "0 */1 * * *"},
 	BackupDatabase:                  JobSettingDefault{Enabled: true, Cron: "0 3 * * *"},
 	UpgradeSavedSets:                JobSettingDefault{Enabled: true, Cron: "0 4 * * *"},
@@ -159,9 +159,9 @@ func DefaultJobsConfig() Config_Jobs {
 			Enabled: boolPtr(JobDefaults.HandleTempIgnoredItems.Enabled),
 			Cron:    JobDefaults.HandleTempIgnoredItems.Cron,
 		},
-		RefreshMediuxUsers: Config_JobSetting{
-			Enabled: boolPtr(JobDefaults.RefreshMediuxUsers.Enabled),
-			Cron:    JobDefaults.RefreshMediuxUsers.Cron,
+		RefreshMediuxCreators: Config_JobSetting{
+			Enabled: boolPtr(JobDefaults.RefreshMediuxCreators.Enabled),
+			Cron:    JobDefaults.RefreshMediuxCreators.Cron,
 		},
 		CheckMediuxSiteLink: Config_JobSetting{
 			Enabled: boolPtr(JobDefaults.CheckMediuxSiteLink.Enabled),

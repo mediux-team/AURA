@@ -78,7 +78,7 @@ func (s *SQliteDB) CheckIfMediaItemExists(ctx context.Context, TMDB_ID, libraryT
 	query := `
         SELECT DISTINCT
             ps.set_id,
-            ps.user,
+            ps.creator,
             si.poster_selected,
             si.backdrop_selected,
             si.season_poster_selected,
@@ -109,7 +109,7 @@ func (s *SQliteDB) CheckIfMediaItemExists(ctx context.Context, TMDB_ID, libraryT
 		var set models.DBSavedSet
 		var posterSelected, backdropSelected, seasonPosterSelected, specialSeasonPosterSelected, titlecardSelected int
 		var downloaded sql.NullInt64
-		if err := rows.Scan(&set.ID, &set.UserCreated, &posterSelected, &backdropSelected, &seasonPosterSelected, &specialSeasonPosterSelected, &titlecardSelected, &downloaded); err != nil {
+		if err := rows.Scan(&set.ID, &set.Creator, &posterSelected, &backdropSelected, &seasonPosterSelected, &specialSeasonPosterSelected, &titlecardSelected, &downloaded); err != nil {
 			_, logAction := logging.AddSubActionToContext(ctx, "Scanning media item row", logging.LevelError)
 			defer logAction.Complete()
 			logAction.SetError("Failed to scan media item row", err.Error(), map[string]any{

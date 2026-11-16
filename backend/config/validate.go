@@ -306,7 +306,7 @@ func ValidateJobs(ctx context.Context, Jobs *Config_Jobs) bool {
 	if !ValidateJobSetting(ctx, &Jobs.HandleTempIgnoredItems, JobDefaults.HandleTempIgnoredItems) {
 		isValid = false
 	}
-	if !ValidateJobSetting(ctx, &Jobs.RefreshMediuxUsers, JobDefaults.RefreshMediuxUsers) {
+	if !ValidateJobSetting(ctx, &Jobs.RefreshMediuxCreators, JobDefaults.RefreshMediuxCreators) {
 		isValid = false
 	}
 	if !ValidateJobSetting(ctx, &Jobs.CheckMediuxSiteLink, JobDefaults.CheckMediuxSiteLink) {

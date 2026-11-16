@@ -306,7 +306,7 @@ export const savedSetsConfirmEdit = async ({
       id: editSet.id,
       title: editSet.title,
       type: editSet.type,
-      user_created: editSet.user_created,
+      creator: editSet.creator,
       date_created: editSet.date_created,
       date_updated: editSet.date_updated,
       popularity: editSet.popularity,
@@ -544,7 +544,7 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
                     <ItemCardSetLine
                       set={{
                         key: editSet.id,
-                        creator: editSet.user_created,
+                        creator: editSet.creator,
                         setID: editSet.id,
                         title: editSet.title,
                         href: setPageHref({
@@ -710,13 +710,13 @@ export const SavedSetsList: React.FC<SavedSetsListProps> = ({ savedSet, layout }
 
               <div className="flex items-center gap-1">
                 <Avatar className="rounded-lg mr-1 w-4 h-4">
-                  <AvatarImage src={`/api/images/mediux/avatar?username=${ps.user_created}`} className="w-4 h-4" />
+                  <AvatarImage src={`/api/images/mediux/avatar?username=${ps.creator}`} className="w-4 h-4" />
                   <AvatarFallback className="">
                     <User className="w-4 h-4" />
                   </AvatarFallback>
                 </Avatar>
-                <Link href={`/user/${ps.user_created}`} className="text-primary hover:underline text-xs text-right">
-                  {ps.user_created || ""}
+                <Link href={`/creator/${ps.creator}`} className="text-primary hover:underline text-xs text-right">
+                  {ps.creator || ""}
                 </Link>
               </div>
             </li>
@@ -736,13 +736,13 @@ export const SavedSetsList: React.FC<SavedSetsListProps> = ({ savedSet, layout }
             <span className="text-muted-foreground text-xs">—</span>
             <div className="flex items-center gap-1">
               <Avatar className="rounded-lg mr-1 w-4 h-4">
-                <AvatarImage src={`/api/images/mediux/avatar?username=${ps.user_created}`} className="w-4 h-4" />
+                <AvatarImage src={`/api/images/mediux/avatar?username=${ps.creator}`} className="w-4 h-4" />
                 <AvatarFallback className="">
                   <User className="w-4 h-4" />
                 </AvatarFallback>
               </Avatar>
-              <Link href={`/user/${ps.user_created}`} className="text-primary hover:underline text-xs text-right">
-                {ps.user_created || ""}
+              <Link href={`/creator/${ps.creator}`} className="text-primary hover:underline text-xs text-right">
+                {ps.creator || ""}
               </Link>
             </div>
           </li>

@@ -27,12 +27,12 @@ const updateOpenMediaItem = (
 
 // Shows a set as saved, or removed, on the open media item
 export const markOpenMediaItemSetSaved = (
-  args: ItemKey & { setID: string; setUser: string; selectedTypes: SelectedTypes; toDelete?: boolean }
+  args: ItemKey & { setID: string; setCreator: string; selectedTypes: SelectedTypes; toDelete?: boolean }
 ) =>
   updateOpenMediaItem(args, (item) =>
     args.toDelete
       ? removeSavedSet(item, args.setID)
-      : upsertSavedSets(item, args.setID, args.setUser, args.selectedTypes)
+      : upsertSavedSets(item, args.setID, args.setCreator, args.selectedTypes)
   );
 
 // Shows the open media item as having no saved sets

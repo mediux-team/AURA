@@ -74,11 +74,11 @@ func GetMediuxImage(w http.ResponseWriter, r *http.Request) {
 
 // GetMediuxAvatarImage godoc
 // @Summary      Get Mediux Avatar Image
-// @Description  Get a user avatar image from Mediux by avatar ID or username
+// @Description  Get a creator avatar image from MediUX by avatar ID or username
 // @Tags         Images
 // @Produce      image/jpeg
-// @Param        avatar_id   query     string  false  "Avatar ID of the user to fetch the avatar for"
-// @Param        username    query     string  false  "Username of the user to fetch the avatar for (only used if avatar_id is not provided)"
+// @Param        avatar_id   query     string  false  "Avatar ID of the creator to fetch the avatar for"
+// @Param        username    query     string  false  "Username of the creator to fetch the avatar for (only used if avatar_id is not provided)"
 // @Success      200  {string}  string "Avatar image data in JPEG format"
 // @Failure      500           {object}  httpx.JSONResponse "Internal Server Error"
 // @Router       /api/images/mediux/avatar [get]
@@ -100,11 +100,11 @@ func GetMediuxAvatarImage(w http.ResponseWriter, r *http.Request) {
 		return
 	} else if avatarID == "" && username != "" {
 		// Lookup avatar ID from username
-		cachedUser, found := cache.MediuxUsers.GetMediuxUserByUsername(username)
-		if found && cachedUser.Avatar != "" {
-			avatarID = cachedUser.Avatar
+		cachedCreator, found := cache.MediuxCreators.GetMediuxCreatorByUsername(username)
+		if found && cachedCreator.Avatar != "" {
+			avatarID = cachedCreator.Avatar
 		} else {
-			logAction.SetError("User not found", "No user found with the provided username",
+			logAction.SetError("Creator not found", "No creator found with the provided username",
 				map[string]any{
 					"username": username,
 				})

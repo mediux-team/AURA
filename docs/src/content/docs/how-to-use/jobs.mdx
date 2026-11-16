@@ -30,7 +30,7 @@ Each job shows when it ran last and when it runs next. Changes save automaticall
 | **Handle Temp Ignored Items**           | Every 6 hours         | Checks whether items you [ignored until a set is available](/AURA/how-to-use/media-item/#ignoring-items) now have one.                                                                                                                                                                                                                |
 | **Upgrade Saved Sets**                  | Every day at 4:00 AM  | When [Automatically Upgrade Sets](/AURA/settings/user-preferences/#automatically-upgrade-sets) is on, replaces saved sets with sets from higher ranked favorite creators.                                                                                                                                                             |
 | **Backup Database**                     | Every day at 3:00 AM  | Backs up the database. See [Backups](/AURA/settings/backups/).                                                                                                                                                                                                                                                                        |
-| **Refresh MediUX Users**                | Every 12 hours        | Updates the list of MediUX creators used by search.                                                                                                                                                                                                                                                                                   |
+| **Refresh MediUX Creators**             | Every 12 hours        | Updates the list of MediUX creators used by search.                                                                                                                                                                                                                                                                                   |
 | **Check MediUX Site Link**              | Every hour            | MediUX has a live site and a testing site. This checks whether the testing site is up, and uses the live site if it isn't.                                                                                                                                                                                                            |
 
 <Aside>
@@ -62,7 +62,7 @@ Jobs:
   BackupDatabase:
     Enabled: true
     Cron: "0 3 * * *"
-  RefreshMediuxUsers:
+  RefreshMediuxCreators:
     Enabled: true
     Cron: "0 */12 * * *"
   CheckMediuxSiteLink:

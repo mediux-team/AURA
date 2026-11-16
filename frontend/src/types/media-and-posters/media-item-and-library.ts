@@ -78,7 +78,7 @@ export interface MediaItemFile {
 
 export interface DBSavedSet {
   id: string;
-  user_created: string;
+  creator: string;
   selected_types: SelectedTypes;
   last_downloaded?: string; // When the set's images were last downloaded
 }

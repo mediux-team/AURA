@@ -28,7 +28,7 @@ func setupUpgradeTest(t *testing.T, creatorSets map[string]models.CreatorSetsRes
 	queued := []models.DBSavedItem{}
 	previous := struct {
 		sets   func(context.Context, string) (models.CreatorSetsResponse, logging.LogErrorInfo)
-		follow func(context.Context) ([]models.MediuxUserInfo, logging.LogErrorInfo)
+		follow func(context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo)
 		jobs   func(context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo)
 		add    func(context.Context, models.DBSavedItem) logging.LogErrorInfo
 		saved  func(context.Context, models.DBFilter) (database.PagedSavedItems, logging.LogErrorInfo)
@@ -41,7 +41,7 @@ func setupUpgradeTest(t *testing.T, creatorSets map[string]models.CreatorSetsRes
 	getCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
 		return creatorSets[username], logging.LogErrorInfo{}
 	}
-	getFollowing = func(ctx context.Context) ([]models.MediuxUserInfo, logging.LogErrorInfo) {
+	getFollowing = func(ctx context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
 		return nil, logging.LogErrorInfo{}
 	}
 	getQueueJobs = func(ctx context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo) {
@@ -62,9 +62,9 @@ func setupUpgradeTest(t *testing.T, creatorSets map[string]models.CreatorSetsRes
 	return &queued
 }
 
-func savedSet(id, user, setType string, keep bool, types models.SelectedTypes) models.DBPosterSetDetail {
+func savedSet(id, creator, setType string, keep bool, types models.SelectedTypes) models.DBPosterSetDetail {
 	return models.DBPosterSetDetail{
-		PosterSet:     models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, UserCreated: user, Type: setType}},
+		PosterSet:     models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Creator: creator, Type: setType}},
 		SelectedTypes: types,
 		NoAutoUpgrade: keep,
 	}

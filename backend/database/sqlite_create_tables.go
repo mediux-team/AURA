@@ -213,7 +213,7 @@ CREATE TABLE PosterSets (
     set_id TEXT NOT NULL UNIQUE,
 	type TEXT NOT NULL CHECK (type IN ('show','movie','collection')),
     title TEXT NOT NULL,
-    user TEXT NOT NULL,
+    creator TEXT NOT NULL,
     date_created DATETIME,
     date_updated DATETIME
 );

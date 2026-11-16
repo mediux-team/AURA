@@ -163,9 +163,9 @@ func runWarmup() (success bool) {
 
 	success = false
 
-	// Cache: Add all MediUX users
-	config.SetAppLoadingStep("Preloading MediUX Users into Cache")
-	mediux.PreloadMediuxUsers(ctx)
+	// Cache: Add all MediUX Creators
+	config.SetAppLoadingStep("Preloading MediUX Creators into Cache")
+	mediux.PreloadMediuxCreators(ctx)
 
 	// Cache: Get a list of all items in MediUX that has a set
 	config.SetAppLoadingStep("Preloading MediUX Items with Sets into Cache")
@@ -246,10 +246,10 @@ func runWarmup() (success bool) {
 		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Refresh Media Items and Collections cron job")
 	}
 
-	// Cronjob: Refresh Mediux Users
-	err = jobs.StartRefreshMediuxUsersJob()
+	// Cronjob: Refresh MediUX Creators
+	err = jobs.StartRefreshMediuxCreatorsJob()
 	if err != nil {
-		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Refresh Mediux Users cron job")
+		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Refresh MediUX Creators cron job")
 	}
 
 	// Cronjob: Check MediUX Site Link Availability

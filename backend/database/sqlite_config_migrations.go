@@ -43,6 +43,10 @@ var configMigrations = []configMigration{
 		Description: "Move Auth.OIDC.RedirectURL to Auth.OIDC.RedirectURLs",
 		Migrate:     moveRedirectURLToRedirectURLs,
 	},
+	{
+		Description: "Rename MediUX users to creators, in Jobs.RefreshMediuxUsers and the page views",
+		Migrate:     renameUsersToCreators,
+	},
 }
 
 // Version 1 is the first config schema, stored without any migrations
@@ -185,6 +189,55 @@ INSERT OR REPLACE INTO Config (key, value, updated_at) VALUES ('Auth.OIDC.Redire
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM Config WHERE key = 'Auth.OIDC.RedirectURL';`); err != nil {
 		return fmt.Errorf("failed to remove Auth.OIDC.RedirectURL: %w", err)
+	}
+	return nil
+}
+
+// renameUsersToCreators moves the Refresh MediUX Users job settings to Refresh MediUX Creators,
+// and the hidden users, user filters and user sort of the page views to creators
+func renameUsersToCreators(ctx context.Context, tx *sql.Tx) error {
+	for _, field := range []string{"Enabled", "Cron"} {
+		if err := renameConfigKey("Jobs.RefreshMediuxUsers."+field, "Jobs.RefreshMediuxCreators."+field)(ctx, tx); err != nil {
+			return err
+		}
+	}
+
+	var value string
+	err := tx.QueryRowContext(ctx, `SELECT value FROM Config WHERE key = 'UserPreferences.PageViews';`).Scan(&value)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("failed to get UserPreferences.PageViews: %w", err)
+	}
+	var pageViews map[string]map[string]any
+	if err := json.Unmarshal([]byte(value), &pageViews); err != nil || pageViews == nil {
+		return nil
+	}
+	renamed := map[string]string{"showHiddenUsers": "showHiddenCreators", "filteredUsers": "filteredCreators"}
+	for _, view := range pageViews {
+		for oldKey, newKey := range renamed {
+			if v, ok := view[oldKey]; ok {
+				view[newKey] = v
+				delete(view, oldKey)
+			}
+		}
+		// The media item page sorts by creator instead of user
+		if sortStates, ok := view["sortStates"].(map[string]any); ok {
+			for _, state := range sortStates {
+				if sort, ok := state.(map[string]any); ok && sort["sortOption"] == "user" {
+					sort["sortOption"] = "creator"
+				}
+			}
+		}
+	}
+	updated, err := json.Marshal(pageViews)
+	if err != nil {
+		return fmt.Errorf("failed to build UserPreferences.PageViews: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `
+UPDATE Config SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = 'UserPreferences.PageViews';`, string(updated)); err != nil {
+		return fmt.Errorf("failed to save UserPreferences.PageViews: %w", err)
 	}
 	return nil
 }

@@ -10,7 +10,7 @@ func TestMovieAndCollectionSetsOnlyKeepPostersAndBackdrops(t *testing.T) {
 	ctx := testContext()
 	all := models.SelectedTypes{Poster: true, Backdrop: true, SeasonPoster: true, SpecialSeasonPoster: true, Titlecard: true}
 	set := func(id, setType string) models.DBPosterSetDetail {
-		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Type: setType, Title: id, UserCreated: "creator"}}, SelectedTypes: all}
+		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Type: setType, Title: id, Creator: "creator"}}, SelectedTypes: all}
 	}
 	item := models.DBSavedItem{
 		MediaItem: models.MediaItem{TMDB_ID: "1", LibraryTitle: "Movies", RatingKey: "1", Type: "movie", Title: "Movie", Year: 2020,
@@ -71,7 +71,7 @@ func TestSavedSetAutoUpgradeSetting(t *testing.T) {
 	ctx := testContext()
 	// Each set owns its own image type, a set without one isn't saved
 	set := func(id string, keep bool, types models.SelectedTypes) models.DBPosterSetDetail {
-		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Type: "movie", Title: id, UserCreated: "creator"}},
+		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Type: "movie", Title: id, Creator: "creator"}},
 			SelectedTypes: types, NoAutoUpgrade: keep}
 	}
 	item := models.DBSavedItem{
@@ -111,7 +111,7 @@ func TestSavingASetMovesOnlyItsTypes(t *testing.T) {
 	db := openTestMediaDB(t)
 	ctx := testContext()
 	set := func(id string, types models.SelectedTypes) models.DBPosterSetDetail {
-		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Type: "show", Title: id, UserCreated: id}}, SelectedTypes: types}
+		return models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Type: "show", Title: id, Creator: id}}, SelectedTypes: types}
 	}
 	save := func(sets ...models.DBPosterSetDetail) map[string]models.SelectedTypes {
 		t.Helper()

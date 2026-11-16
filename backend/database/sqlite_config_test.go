@@ -247,6 +247,38 @@ func TestMoveRedirectURLToRedirectURLs(t *testing.T) {
 	}
 }
 
+func TestRenameUsersToCreators(t *testing.T) {
+	db := openTestConfigDB(t)
+	ctx := testContext()
+
+	// A config saved when creators were called users
+	if _, err := db.conn.Exec(`UPDATE ConfigSchemaVersion SET version = 5;`); err != nil {
+		t.Fatal(err)
+	}
+	if Err := db.SaveConfigValues(ctx, map[string]string{
+		"Jobs.RefreshMediuxUsers.Enabled": `false`,
+		"Jobs.RefreshMediuxUsers.Cron":    `"0 1 * * *"`,
+		"UserPreferences.PageViews":       `{"media_item":{"showHiddenUsers":true,"sortStates":{"movie":{"sortOption":"user"},"show":{"sortOption":"date"}}},"saved_sets":{"filteredUsers":["willtong93"]}}`,
+	}, false); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if Err := db.CreateConfigTables(ctx); Err.Message != "" {
+		t.Fatalf("CreateConfigTables: %s", Err.Message)
+	}
+
+	values, _ := db.GetAllConfigValues(ctx)
+	if _, found := values["Jobs.RefreshMediuxUsers.Enabled"]; found {
+		t.Error("Jobs.RefreshMediuxUsers should be moved")
+	}
+	if values["Jobs.RefreshMediuxCreators.Enabled"] != `false` || values["Jobs.RefreshMediuxCreators.Cron"] != `"0 1 * * *"` {
+		t.Errorf("RefreshMediuxCreators = %s, %s", values["Jobs.RefreshMediuxCreators.Enabled"], values["Jobs.RefreshMediuxCreators.Cron"])
+	}
+	want := `{"media_item":{"showHiddenCreators":true,"sortStates":{"movie":{"sortOption":"creator"},"show":{"sortOption":"date"}}},"saved_sets":{"filteredCreators":["willtong93"]}}`
+	if got := values["UserPreferences.PageViews"]; got != want {
+		t.Errorf("PageViews = %s, want %s", got, want)
+	}
+}
+
 func writeConfigYAML(t *testing.T, url string) string {
 	t.Helper()
 	yamlFile := filepath.Join(config.ConfigPath, "config.yaml")

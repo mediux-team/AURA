@@ -124,8 +124,8 @@ const SavedSetsPage: React.FC = () => {
     setFilteredLibraries,
     filterAutoDownload,
     setFilterAutoDownload,
-    filteredUsers,
-    setFilteredUsers,
+    filteredCreators,
+    setFilteredCreators,
     filteredTypes,
     setFilteredTypes,
     filterMultiSetOnly,
@@ -145,8 +145,8 @@ const SavedSetsPage: React.FC = () => {
   }, []);
   const getSectionSummaries = useCallback(() => librarySummaries, [librarySummaries]);
 
-  // User Filter Options: all unique users from the savedSets
-  const [filterUserOptions, setFilterUserOptions] = useState<string[]>([]);
+  // Creator Filter Options: all unique creators from the saved sets
+  const [filterCreatorOptions, setFilterCreatorOptions] = useState<string[]>([]);
 
   // Selected Types Options
   const typeOptions = [
@@ -191,7 +191,7 @@ const SavedSetsPage: React.FC = () => {
         filteredTypes,
         filterAutoDownload,
         filterMultiSetOnly,
-        filteredUsers,
+        filteredCreators,
         filterMediaItemOnServer,
         itemsPerPage,
         currentPage,
@@ -203,7 +203,7 @@ const SavedSetsPage: React.FC = () => {
         setError(response);
         setSavedSets([]);
         setTotalItems(0);
-        setFilterUserOptions([]);
+        setFilterCreatorOptions([]);
         return;
       }
 
@@ -212,20 +212,20 @@ const SavedSetsPage: React.FC = () => {
         setError(null);
         setSavedSets([]);
         setTotalItems(0);
-        setFilterUserOptions([]);
+        setFilterCreatorOptions([]);
         return;
       }
 
       setSavedSets(response.data.items);
       setTotalItems(response.data.total_items || 0);
-      setFilterUserOptions(response.data.unique_users || []);
+      setFilterCreatorOptions(response.data.unique_creators || []);
 
       setError(null);
     } catch (error) {
       setError(ReturnErrorMessage<unknown>(error));
       setSavedSets([]);
       setTotalItems(0);
-      setFilterUserOptions([]);
+      setFilterCreatorOptions([]);
     } finally {
       setLoading(false);
       isFetchingRef.current = false;
@@ -239,7 +239,7 @@ const SavedSetsPage: React.FC = () => {
     filteredTypes,
     filterAutoDownload,
     filterMultiSetOnly,
-    filteredUsers,
+    filteredCreators,
     filterMediaItemOnServer,
     itemsPerPage,
     currentPage,
@@ -276,7 +276,7 @@ const SavedSetsPage: React.FC = () => {
     !!searchQuery ||
     filteredLibraries.length > 0 ||
     !!filterAutoDownload ||
-    filteredUsers.length > 0 ||
+    filteredCreators.length > 0 ||
     filteredTypes.length > 0 ||
     !!filterMediaItemOnServer ||
     !!filterMultiSetOnly;
@@ -608,9 +608,9 @@ const SavedSetsPage: React.FC = () => {
               setFilteredTypes={setFilteredTypes}
               filterAutoDownload={filterAutoDownload}
               setFilterAutoDownload={setFilterAutoDownload}
-              filterUserOptions={filterUserOptions}
-              filteredUsers={filteredUsers}
-              setFilteredUsers={setFilteredUsers}
+              filterCreatorOptions={filterCreatorOptions}
+              filteredCreators={filteredCreators}
+              setFilteredCreators={setFilteredCreators}
               filterMultiSetOnly={filterMultiSetOnly}
               setFilterMultiSetOnly={setFilterMultiSetOnly}
               searchTitle={searchTitle}
@@ -712,7 +712,7 @@ const SavedSetsPage: React.FC = () => {
                       return (
                         <div key={`${set.id}-${index}`} className="flex items-start gap-2 text-xs pl-2">
                           <span className="shrink-0 text-muted-foreground mt-1">
-                            Set {set.id} (created by {set.user_created}):
+                            Set {set.id} (created by {set.creator}):
                           </span>
 
                           <Badge
@@ -802,9 +802,9 @@ const SavedSetsPage: React.FC = () => {
                         .map((t) => `"${typeOptions.find((opt) => opt.value === t)?.label || t}"`)
                         .join(", ")}`
                     : null,
-                  filteredUsers.length > 0
-                    ? `for ${makePlural(filteredUsers.length, "user")} ${filteredUsers
-                        .map((u) => (u === "|||no-user|||" ? '"No User"' : `"${u}"`))
+                  filteredCreators.length > 0
+                    ? `for ${makePlural(filteredCreators.length, "creator")} ${filteredCreators
+                        .map((u) => (u === "|||no-creator|||" ? '"No Creator"' : `"${u}"`))
                         .join(", ")}`
                     : null,
                   searchQuery ? `matching "${searchQuery}"` : null,
@@ -821,7 +821,7 @@ const SavedSetsPage: React.FC = () => {
                   setSearchQuery("");
                   setFilteredLibraries([]);
                   if (setFilterAutoDownload) setFilterAutoDownload("");
-                  setFilteredUsers([]);
+                  setFilteredCreators([]);
                   setFilteredTypes([]);
                   setFilterMediaItemOnServer("");
                   setCurrentPage(1);

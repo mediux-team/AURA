@@ -138,8 +138,8 @@ export function UserPreferencesCard() {
                 If checked, only sets that contain at least one of the selected image types will be shown.
               </p>
               <p className="text-muted-foreground">
-                This is global setting that will be applied to all media items and user sets. You can always change this
-                setting here or in the Filters section of the Media Item Page. Section.
+                This is global setting that will be applied to all media items and creator sets. You can always change
+                this setting here or in the Filters section of the Media Item Page. Section.
               </p>
             </PopoverHelp>
           </div>

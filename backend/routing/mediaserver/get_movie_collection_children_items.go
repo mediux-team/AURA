@@ -12,9 +12,9 @@ import (
 )
 
 type GetAllCollectionChildrenItems_Response struct {
-	CollectionItem models.CollectionItem   `json:"collection_item"`
-	Sets           []models.SetRef         `json:"sets"`
-	UserFollowHide []models.MediuxUserInfo `json:"user_follow_hide"`
+	CollectionItem         models.CollectionItem      `json:"collection_item"`
+	Sets                   []models.SetRef            `json:"sets"`
+	FollowedHiddenCreators []models.MediuxCreatorInfo `json:"followed_hidden_creators"`
 }
 
 // GetAllCollectionChildrenItems godoc
@@ -62,13 +62,13 @@ func GetAllCollectionChildrenItems(w http.ResponseWriter, r *http.Request) {
 	response.CollectionItem = *collectionItem
 
 	// Get MediUX user follow/hide info
-	userFollowHide, Err := mediux.GetUserFollowingAndHiding(ctx)
+	followedHidden, Err := mediux.GetFollowedAndHiddenCreators(ctx)
 	if Err.Message != "" {
 		logAction.Status = logging.StatusWarn
 	} else {
-		response.UserFollowHide = userFollowHide
+		response.FollowedHiddenCreators = followedHidden
 	}
-	response.UserFollowHide = userFollowHide
+	response.FollowedHiddenCreators = followedHidden
 
 	// Get Poster Sets for the collection items
 	// For Plex Servers, we need to get an array of unique TMDB IDs from the collection items

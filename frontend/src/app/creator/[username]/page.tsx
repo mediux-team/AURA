@@ -8,7 +8,7 @@ import {
   type CreatorTabCounts,
   GetCreatorSets,
 } from "@/services/mediux/creator-sets";
-import { GetUserFollowingAndHiding } from "@/services/mediux/get-user-follow-hiding";
+import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
 import { ExternalLink, EyeOff, Heart } from "lucide-react";
 
 import { useEffect, useMemo, useState } from "react";
@@ -18,7 +18,7 @@ import { useParams } from "next/navigation";
 import { RenderBoxsetDisplay, RenderShowAndCollectionDisplay } from "@/components/shared/boxset-display";
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ErrorMessage } from "@/components/shared/error-message";
-import { FilterUser } from "@/components/shared/filter-user";
+import { FilterCreator } from "@/components/shared/filter-creator";
 import { LoadTimingBadge } from "@/components/shared/load-timing-badge";
 import Loader from "@/components/shared/loader";
 import { RefreshButton } from "@/components/shared/refresh-button";
@@ -30,14 +30,14 @@ import { cn } from "@/lib/cn";
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
-import { useUserPageStore } from "@/lib/stores/page-store-user";
+import { useCreatorPageStore } from "@/lib/stores/page-store-creator";
 
 import { useFirstPageOnSearch, usePagedLoad } from "@/hooks/use-paged-load";
 import { useRefreshing } from "@/hooks/use-refreshing";
 
 import type { IncludedItem } from "@/types/media-and-posters/sets";
-import type { MediuxUserInfo } from "@/types/mediux/mediux-user-follow-hide";
-import type { TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS } from "@/types/ui-options";
+import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
+import type { TYPE_CREATOR_PAGE_FILTER_IN_DB_OPTIONS } from "@/types/ui-options";
 
 // The order tabs are shown in, and picked in when a tab has no sets
 // The short label is for a phone
@@ -48,7 +48,7 @@ const TABS: { value: CreatorTab; label: string; short: string; count: keyof Crea
   { value: "boxSets", label: "Box Sets", short: "Box Sets", count: "box_sets" },
 ];
 // With these filters a box set's download window hides the items already saved from the creator
-const HIDE_SAVED_FILTERS: TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS[] = ["notInDB", "otherSetInDB", "upgradeAvailable"];
+const HIDE_SAVED_FILTERS: TYPE_CREATOR_PAGE_FILTER_IN_DB_OPTIONS[] = ["notInDB", "otherSetInDB", "upgradeAvailable"];
 // Only a selected library has pages
 const hasPages = (q: CreatorSetsQuery) => !!q.library;
 
@@ -56,7 +56,7 @@ const TAB_PICK_ORDER: CreatorTab[] = ["boxSets", "showSets", "movieSets", "colle
 const countFor = (counts: CreatorTabCounts, tab: CreatorTab) => counts[TABS.find((t) => t.value === tab)!.count];
 
 // A creator's sets, matched, filtered, sorted and paged by aura
-export default function UserSetPage() {
+export default function CreatorPage() {
   const { username: usernameParam } = useParams();
   const username = String(usernameParam);
 
@@ -72,12 +72,12 @@ export default function UserSetPage() {
     setSortOrder,
     lastLibrary,
     setLastLibrary,
-  } = useUserPageStore();
-  const hasHydrated = useUserPageStore((state) => state.hasHydrated);
+  } = useCreatorPageStore();
+  const hasHydrated = useCreatorPageStore((state) => state.hasHydrated);
 
   const [library, setLibrary] = useState("");
   const [activeTab, setActiveTab] = useState<CreatorTab>("boxSets");
-  const [filterInDB, setFilterInDB] = useState<TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS>("");
+  const [filterInDB, setFilterInDB] = useState<TYPE_CREATOR_PAGE_FILTER_IN_DB_OPTIONS>("");
 
   const { shown, loading, error, timing, load } = usePagedLoad(
     GetCreatorSets,
@@ -89,7 +89,7 @@ export default function UserSetPage() {
   const [refreshing, handleRefresh] = useRefreshing(() => load(query, true));
   const data = shown?.data ?? null;
 
-  // The user page only sorts by title or date updated
+  // The creator page only sorts by title or date updated
   useEffect(() => {
     if (!hasHydrated) return;
     if (sortOption !== "title" && sortOption !== "dateLastUpdate") {
@@ -163,23 +163,23 @@ export default function UserSetPage() {
   const [avatarStatus, setAvatarStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
 
   // The creators you follow and hide on MediUX
-  const [mediuxUsers, setMediuxUsers] = useState<MediuxUserInfo[]>([]);
+  const [followedHidden, setFollowedHidden] = useState<MediuxCreatorInfo[]>([]);
   useEffect(() => {
     let cancelled = false;
-    void GetUserFollowingAndHiding().then((response) => {
-      if (!cancelled) setMediuxUsers(response.data?.users ?? []);
+    void GetFollowedAndHiddenCreators().then((response) => {
+      if (!cancelled) setFollowedHidden(response.data?.creators ?? []);
     });
     return () => {
       cancelled = true;
     };
   }, []);
   const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-  const mediuxUser = mediuxUsers.find((user) => sameName(user.username, username));
+  const followState = followedHidden.find((creator) => sameName(creator.username, username));
   // The rank auto download uses, hidden creators aren't ranked
-  const favoriteRank = mediuxUser?.hide
+  const favoriteRank = followState?.hide
     ? 0
     : favoriteCreators
-        .filter((name) => !mediuxUsers.some((user) => user.hide && sameName(user.username, name)))
+        .filter((name) => !followedHidden.some((creator) => creator.hide && sameName(creator.username, name)))
         .findIndex((name) => sameName(name, username)) + 1;
   const mediuxSiteLink = useOnboardingStore((state) => state.status?.mediux_site_link) || "https://mediux.io";
 
@@ -220,13 +220,13 @@ export default function UserSetPage() {
                 Favorite #{favoriteRank}
               </span>
             )}
-            {mediuxUser?.follow && !mediuxUser.hide && (
+            {followState?.follow && !followState.hide && (
               <span className="inline-flex h-6 items-center gap-1 rounded-full bg-pink-500/15 px-2.5 text-xs font-medium text-pink-300">
                 <Heart className="h-3 w-3 fill-current" />
                 Following
               </span>
             )}
-            {mediuxUser?.hide && (
+            {followState?.hide && (
               <span className="inline-flex h-6 items-center gap-1 rounded-full bg-secondary px-2.5 text-xs font-medium text-muted-foreground">
                 <EyeOff className="h-3 w-3" />
                 Hidden on MediUX
@@ -243,10 +243,10 @@ export default function UserSetPage() {
             </a>
           </div>
           <LoadTimingBadge
-            label="User"
+            label="Creator"
             startedAt={timing.startedAt}
             finishedAt={timing.finishedAt}
-            urlMatch="/api/mediux/sets/user"
+            urlMatch="/api/mediux/sets/creator"
           />
         </div>
       </div>
@@ -319,7 +319,7 @@ export default function UserSetPage() {
               </div>
 
               {/* Library, sort and filters, on their own line on a phone */}
-              <FilterUser
+              <FilterCreator
                 className="shrink-0 max-sm:w-full"
                 libraries={librariesWithSets}
                 library={library}

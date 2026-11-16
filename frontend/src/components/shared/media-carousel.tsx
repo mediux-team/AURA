@@ -66,7 +66,7 @@ export function MediaCarousel({
       id: set.id,
       title: set.title,
       type: set.type,
-      user_created: set.user_created,
+      creator: set.creator,
       date_created: set.date_created,
       date_updated: set.date_updated,
       popularity: set.popularity,
@@ -181,7 +181,7 @@ export function MediaCarousel({
                           variant="outline"
                           size="sm"
                           className="w-full justify-start cursor-pointer"
-                          aria-label={`View saved set ${dbSet.id} ${dbSet.user_created ? `by ${dbSet.user_created}` : ""}`}
+                          aria-label={`View saved set ${dbSet.id} ${dbSet.creator ? `by ${dbSet.creator}` : ""}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             setSearchQuery(
@@ -191,7 +191,7 @@ export function MediaCarousel({
                           }}
                         >
                           Set {dbSet.id}
-                          {dbSet.user_created ? ` by ${dbSet.user_created}` : ""}
+                          {dbSet.creator ? ` by ${dbSet.creator}` : ""}
                         </Button>
                       </li>
                     ))}
@@ -203,16 +203,16 @@ export function MediaCarousel({
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             <Avatar className="h-5 w-5 rounded-full">
-              <AvatarImage src={`/api/images/mediux/avatar?username=${set.user_created}`} className="h-5 w-5" />
+              <AvatarImage src={`/api/images/mediux/avatar?username=${set.creator}`} className="h-5 w-5" />
               <AvatarFallback>
                 <User className="h-3.5 w-3.5" />
               </AvatarFallback>
             </Avatar>
             <Link
-              href={`/user/${set.user_created}`}
+              href={`/creator/${set.creator}`}
               className="font-medium text-foreground/90 hover:underline cursor-pointer truncate"
             >
-              {set.user_created}
+              {set.creator}
             </Link>
             <span aria-hidden="true" className={cn(tileCard && "sm:hidden")}>
               ·

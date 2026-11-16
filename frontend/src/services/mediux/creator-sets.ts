@@ -66,7 +66,7 @@ const creatorSetsUrl = (query: CreatorSetsQuery, refresh = false) => {
   params.set("page", String(query.page));
   params.set("per_page", String(query.perPage));
   if (refresh) params.set("refresh", "true");
-  return `/mediux/sets/user?${params.toString()}`;
+  return `/mediux/sets/creator?${params.toString()}`;
 };
 
 // One page of a creator's sets for a library, matched, filtered and sorted by aura

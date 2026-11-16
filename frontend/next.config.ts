@@ -37,6 +37,17 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: true,
   poweredByHeader: false,
 
+  // The creator page used to be the user page
+  async redirects() {
+    return [
+      {
+        source: "/user/:username",
+        destination: "/creator/:username",
+        permanent: true,
+      },
+    ];
+  },
+
   async rewrites() {
     return [
       {

@@ -16,7 +16,7 @@ export interface AutodownloadResult {
 export interface AutodownloadSetResult {
   id: string;
   title: string;
-  user_created: string;
+  creator: string;
   result: "success" | "skipped" | "error";
   reason: string;
 }

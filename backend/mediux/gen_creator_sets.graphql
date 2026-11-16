@@ -1,4 +1,4 @@
-query getAllUserSets($username: String!) {
+query getAllCreatorSets($username: String!) {
   show_sets(
     limit: -1
     filter: {

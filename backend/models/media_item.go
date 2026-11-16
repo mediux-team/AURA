@@ -82,7 +82,7 @@ type MediaItemFile struct {
 
 type DBSavedSet struct {
 	ID             string        `json:"id"`
-	UserCreated    string        `json:"user_created"`
+	Creator        string        `json:"creator"`
 	SelectedTypes  SelectedTypes `json:"selected_types"`
 	LastDownloaded time.Time     `json:"last_downloaded,omitzero"` // When the set's images were last downloaded
 }

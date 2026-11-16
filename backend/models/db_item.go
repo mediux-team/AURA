@@ -114,7 +114,7 @@ type DBFilter struct {
 	ImageTypes        []string `json:"image_types"`
 	Autodownload      string   `json:"autodownload"`
 	MultiSetOnly      bool     `json:"multiset_only"`
-	Usernames         []string `json:"usernames"`
+	Creators          []string `json:"creators"`
 	MediaItemOnServer string   `json:"media_item_on_server"`
 	ItemsPerPage      int      `json:"items_per_page"`
 	PageNumber        int      `json:"page_number"`

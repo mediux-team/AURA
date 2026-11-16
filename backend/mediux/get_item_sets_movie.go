@@ -111,7 +111,7 @@ func GetMovieItemSets(ctx context.Context, tmdbID string, itemLibraryTitle strin
 					ID:               mediuxSet.ID,
 					Title:            mediuxSet.SetTitle,
 					Type:             "movie",
-					UserCreated:      mediuxSet.UserCreated.Username,
+					Creator:          mediuxSet.UserCreated.Username,
 					DateCreated:      mediuxSet.DateCreated,
 					DateUpdated:      mediuxSet.DateUpdated,
 					Popularity:       mediuxSet.Popularity,

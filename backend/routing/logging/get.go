@@ -369,8 +369,8 @@ var possible_actions_paths = map[string]structActionLabelSection{
 	},
 
 	// MediUX Routes
-	"GET:/api/mediux/user": {
-		Label:   "Get Mediux User Following and Hiding",
+	"GET:/api/mediux/creators/follow-hide": {
+		Label:   "Get Followed and Hidden MediUX Creators",
 		Section: "MEDIUX",
 	},
 	"GET:/api/mediux/set": {
@@ -381,8 +381,8 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Get Mediux Item Sets",
 		Section: "MEDIUX",
 	},
-	"GET:/api/mediux/sets/user": {
-		Label:   "Get Mediux User Sets",
+	"GET:/api/mediux/sets/creator": {
+		Label:   "Get Mediux Creator Sets",
 		Section: "MEDIUX",
 	},
 

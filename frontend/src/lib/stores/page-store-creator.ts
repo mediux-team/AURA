@@ -6,7 +6,7 @@ import { PageStore } from "@/lib/stores/stores";
 import type { PaginationStore, SortStore } from "@/types/store-interfaces";
 import type { TYPE_SORT_ORDER_OPTIONS } from "@/types/ui-options";
 
-interface User_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>, PaginationStore<number, number> {
+interface Creator_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>, PaginationStore<number, number> {
   lastLibrary: string; // The library picked last, opened first on the next creator's page
   setLastLibrary: (library: string) => void;
 
@@ -16,7 +16,7 @@ interface User_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>, Pag
   clear: () => void;
 }
 
-export const useUserPageStore = create<User_PageStore>()(
+export const useCreatorPageStore = create<Creator_PageStore>()(
   persist(
     (set) => ({
       sortOption: "date",
@@ -46,7 +46,7 @@ export const useUserPageStore = create<User_PageStore>()(
         }),
     }),
     {
-      name: "UserPage",
+      name: "CreatorPage",
       storage: PageStore,
       partialize: (state) => ({
         sortOption: state.sortOption,

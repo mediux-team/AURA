@@ -202,7 +202,7 @@ SELECT
           'id', ps.set_id,
           'title', ps.title,
           'type', ps.type,
-          'user_created', ps.user,
+          'creator', ps.creator,
 
           'date_created', replace(ps.date_created, ' ', 'T'),
           'date_updated', replace(ps.date_updated, ' ', 'T'),
@@ -355,9 +355,9 @@ func buildSavedItemsWhere(filter models.DBFilter) (whereSQL string, args []any) 
 		posterArgs = append(posterArgs, filter.SetID)
 	}
 
-	if len(filter.Usernames) > 0 {
-		inSQL, inArgs := makeInClause(filter.Usernames)
-		posterSetExists = append(posterSetExists, "ps.user IN ("+inSQL+")")
+	if len(filter.Creators) > 0 {
+		inSQL, inArgs := makeInClause(filter.Creators)
+		posterSetExists = append(posterSetExists, "ps.creator IN ("+inSQL+")")
 		posterArgs = append(posterArgs, inArgs...)
 	}
 

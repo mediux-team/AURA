@@ -170,7 +170,7 @@ const SavedSetsTableRow: React.FC<{
                 key={set.id}
                 set={{
                   key: set.id,
-                  creator: set.user_created,
+                  creator: set.creator,
                   setID: set.id,
                   title: set.title,
                   href: setPageHref({

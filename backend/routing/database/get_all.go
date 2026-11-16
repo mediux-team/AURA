@@ -11,9 +11,9 @@ import (
 )
 
 type getAllItemsResponse struct {
-	Items       []models.DBSavedItem `json:"items"`
-	TotalItems  int                  `json:"total_items"`
-	UniqueUsers []string             `json:"unique_users"`
+	Items          []models.DBSavedItem `json:"items"`
+	TotalItems     int                  `json:"total_items"`
+	UniqueCreators []string             `json:"unique_creators"`
 }
 
 // GetAllItems godoc
@@ -30,7 +30,7 @@ type getAllItemsResponse struct {
 // @Param        image_types        query     string  false  "Filter by Image Types (comma-separated for multiple)"
 // @Param        autodownload       query     string  false  "Filter by Autodownload status (on, off, all)"
 // @Param        multiset_only      query     bool    false  "Filter to only items with multiple poster sets"
-// @Param        usernames          query     string  false  "Filter by Usernames (comma-separated for multiple)"
+// @Param        creators           query     string  false  "Filter by Creators (comma-separated for multiple)"
 // @Param        items_per_page     query     int     false  "Number of items per page for pagination (default: 20, -1 for no pagination)"
 // @Param        page_number        query     int     false  "Page number for pagination (default: 1)"
 // @Param        sort_option        query     string  false  "Sort option (e.g., date_downloaded, title, year)"
@@ -104,15 +104,12 @@ func GetAllItems(w http.ResponseWriter, r *http.Request) {
 	}
 	dbFilter.MultiSetOnly = multisetOnly
 
-	// Query Param - Filtered Usernames (Filter)
-	filteredUsernamesStr := r.URL.Query().Get("usernames")
-	var filteredUsernames []string
-	if filteredUsernamesStr != "" {
-		filteredUsernames = strings.Split(filteredUsernamesStr, ",")
-	} else if fuStr := r.URL.Query().Get("filtered_usernames"); fuStr != "" {
-		filteredUsernames = strings.Split(fuStr, ",")
+	// Query Param - Filtered Creators (Filter)
+	var filteredCreators []string
+	if filteredCreatorsStr := r.URL.Query().Get("creators"); filteredCreatorsStr != "" {
+		filteredCreators = strings.Split(filteredCreatorsStr, ",")
 	}
-	dbFilter.Usernames = filteredUsernames
+	dbFilter.Creators = filteredCreators
 
 	// Query Param - Media Item On Server (Filter)
 	dbFilter.MediaItemOnServer = r.URL.Query().Get("media_item_on_server")
@@ -165,8 +162,8 @@ func GetAllItems(w http.ResponseWriter, r *http.Request) {
 	// 	return
 	// }
 
-	// Get a list of unique users
-	uniqueUsers, Err := database.GetAllUniqueUsers(ctx)
+	// Get a list of unique creators
+	uniqueCreators, Err := database.GetAllUniqueCreators(ctx)
 	if Err.Message != "" {
 		httpx.SendResponse(w, ld, response)
 		return
@@ -174,6 +171,6 @@ func GetAllItems(w http.ResponseWriter, r *http.Request) {
 
 	response.Items = out.Items
 	response.TotalItems = totalItems
-	response.UniqueUsers = uniqueUsers
+	response.UniqueCreators = uniqueCreators
 	httpx.SendResponse(w, ld, response)
 }

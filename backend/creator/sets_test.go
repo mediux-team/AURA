@@ -16,7 +16,7 @@ func testContext() context.Context {
 }
 
 func set(id, title string, updated time.Time, items ...string) models.SetRef {
-	return models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Title: title, UserCreated: "creator", DateUpdated: updated}}, ItemIDs: items}
+	return models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Title: title, Creator: "creator", DateUpdated: updated}}, ItemIDs: items}
 }
 
 // setupCreator has a Series library with shows 1 and 2, a Movies library with movies 10 and 11, and a creator with sets for some of them
@@ -26,14 +26,14 @@ func setupCreator(t *testing.T) (*cache.MediaServerLibraryCache, *int) {
 	store.UpdateSection(&models.LibrarySection{
 		LibrarySectionBase: models.LibrarySectionBase{Title: "Series", Type: "show"},
 		MediaItems: []models.MediaItem{
-			{TMDB_ID: "1", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "showA", UserCreated: "creator"}}},
+			{TMDB_ID: "1", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "showA", Creator: "creator"}}},
 			{TMDB_ID: "2", Title: "Better Call Saul", RatingKey: "s2", LibraryTitle: "Series"},
 		},
 	})
 	store.UpdateSection(&models.LibrarySection{
 		LibrarySectionBase: models.LibrarySectionBase{Title: "Movies", Type: "movie"},
 		MediaItems: []models.MediaItem{
-			{TMDB_ID: "10", Title: "The Matrix", RatingKey: "m10", LibraryTitle: "Movies", DBSavedSets: []models.DBSavedSet{{ID: "other", UserCreated: "someone"}}},
+			{TMDB_ID: "10", Title: "The Matrix", RatingKey: "m10", LibraryTitle: "Movies", DBSavedSets: []models.DBSavedSet{{ID: "other", Creator: "someone"}}},
 			{TMDB_ID: "11", Title: "The Matrix Reloaded", RatingKey: "m11", LibraryTitle: "Movies"},
 		},
 	})
@@ -67,14 +67,14 @@ func setupCreator(t *testing.T) (*cache.MediaServerLibraryCache, *int) {
 	}
 
 	calls := new(int)
-	previous := getAllUserSets
+	previous := getAllCreatorSets
 	t.Cleanup(func() {
-		getAllUserSets = previous
+		getAllCreatorSets = previous
 		setsMu.Lock()
 		setsCache = map[string]savedSets{}
 		setsMu.Unlock()
 	})
-	getAllUserSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
+	getAllCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
 		*calls++
 		return sets, logging.LogErrorInfo{}
 	}
@@ -170,7 +170,7 @@ func TestFindMixedLibrary(t *testing.T) {
 	store.UpdateSection(&models.LibrarySection{
 		LibrarySectionBase: models.LibrarySectionBase{Title: "Everything", Type: "mixed"},
 		MediaItems: []models.MediaItem{
-			{TMDB_ID: "1", Type: "show", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Everything", DBSavedSets: []models.DBSavedSet{{ID: "showA", UserCreated: "creator"}}},
+			{TMDB_ID: "1", Type: "show", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Everything", DBSavedSets: []models.DBSavedSet{{ID: "showA", Creator: "creator"}}},
 			{TMDB_ID: "2", Type: "movie", Title: "Ariel", RatingKey: "m2", LibraryTitle: "Everything"},
 			{TMDB_ID: "10", Type: "movie", Title: "The Matrix", RatingKey: "m10", LibraryTitle: "Everything"},
 		},
@@ -215,8 +215,8 @@ func TestFindDatabaseFilters(t *testing.T) {
 	store.UpdateSection(&models.LibrarySection{
 		LibrarySectionBase: models.LibrarySectionBase{Title: "Series", Type: "show"},
 		MediaItems: []models.MediaItem{
-			{TMDB_ID: "1", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "showA", UserCreated: "creator"}}},
-			{TMDB_ID: "2", Title: "Better Call Saul", RatingKey: "s2", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "elsewhere", UserCreated: "Creator"}}},
+			{TMDB_ID: "1", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "showA", Creator: "creator"}}},
+			{TMDB_ID: "2", Title: "Better Call Saul", RatingKey: "s2", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "elsewhere", Creator: "Creator"}}},
 		},
 	})
 	tests := []struct {
@@ -253,16 +253,16 @@ func TestFindUpgradeAndMissingTypesFilters(t *testing.T) {
 		LibrarySectionBase: models.LibrarySectionBase{Title: "Series", Type: "show"},
 		MediaItems: []models.MediaItem{
 			// Saved with this set, the poster only
-			{TMDB_ID: "1", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "showA", UserCreated: "creator", SelectedTypes: models.SelectedTypes{Poster: true}}}},
+			{TMDB_ID: "1", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "showA", Creator: "creator", SelectedTypes: models.SelectedTypes{Poster: true}}}},
 			// Saved from a creator ranked below
-			{TMDB_ID: "2", Title: "Better Call Saul", RatingKey: "s2", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "low", UserCreated: "lower", SelectedTypes: models.SelectedTypes{Poster: true}}}},
+			{TMDB_ID: "2", Title: "Better Call Saul", RatingKey: "s2", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "low", Creator: "lower", SelectedTypes: models.SelectedTypes{Poster: true}}}},
 		},
 	})
 	// showA has a poster and a backdrop
-	previous := getAllUserSets
-	t.Cleanup(func() { getAllUserSets = previous })
-	inner := getAllUserSets
-	getAllUserSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
+	previous := getAllCreatorSets
+	t.Cleanup(func() { getAllCreatorSets = previous })
+	inner := getAllCreatorSets
+	getAllCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
 		sets, Err := inner(ctx, username)
 		for i := range sets.ShowSets {
 			if sets.ShowSets[i].ID == "showA" {
@@ -303,9 +303,9 @@ func TestFindUpdatedSinceDownloadFilter(t *testing.T) {
 		LibrarySectionBase: models.LibrarySectionBase{Title: "Series", Type: "show"},
 		MediaItems: []models.MediaItem{
 			{TMDB_ID: "1", Title: "Breaking Bad", RatingKey: "s1", LibraryTitle: "Series", Series: season1,
-				DBSavedSets: []models.DBSavedSet{{ID: "showA", UserCreated: "creator", LastDownloaded: day(2), SelectedTypes: models.SelectedTypes{Poster: true, Titlecard: true}}}},
+				DBSavedSets: []models.DBSavedSet{{ID: "showA", Creator: "creator", LastDownloaded: day(2), SelectedTypes: models.SelectedTypes{Poster: true, Titlecard: true}}}},
 			{TMDB_ID: "2", Title: "Better Call Saul", RatingKey: "s2", LibraryTitle: "Series", Series: season1,
-				DBSavedSets: []models.DBSavedSet{{ID: "showB", UserCreated: "creator", LastDownloaded: day(2), SelectedTypes: models.SelectedTypes{Poster: true}}}},
+				DBSavedSets: []models.DBSavedSet{{ID: "showB", Creator: "creator", LastDownloaded: day(2), SelectedTypes: models.SelectedTypes{Poster: true}}}},
 		},
 	})
 	one, two := 1, 2
@@ -315,9 +315,9 @@ func TestFindUpdatedSinceDownloadFilter(t *testing.T) {
 		// The poster changed
 		"showB": {{Type: "poster", ItemTMDB_ID: "2", Modified: day(3)}, {Type: "backdrop", ItemTMDB_ID: "2", Modified: day(1)}},
 	}
-	previous := getAllUserSets
-	t.Cleanup(func() { getAllUserSets = previous })
-	getAllUserSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
+	previous := getAllCreatorSets
+	t.Cleanup(func() { getAllCreatorSets = previous })
+	getAllCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
 		sets, Err := previous(ctx, username)
 		for i := range sets.ShowSets {
 			sets.ShowSets[i].Images = images[sets.ShowSets[i].ID]

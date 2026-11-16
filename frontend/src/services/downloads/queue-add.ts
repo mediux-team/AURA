@@ -51,7 +51,7 @@ export const AddItemToDownloadQueue = async (
         libraryTitle: dbItem.media_item.library_title,
         edition: dbItem.media_item.edition,
         setID: posterSet.id,
-        setUser: posterSet.user_created,
+        setCreator: posterSet.creator,
         selectedTypes: posterSet.selected_types,
       });
     }

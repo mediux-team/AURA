@@ -28,7 +28,7 @@ export const usePosterSetsStore = create<PosterSetsStore>()(
         id: "",
         title: "",
         type: "set" as TYPE_SET_TYPE_OPTIONS,
-        user_created: "",
+        creator: "",
         date_created: "",
         date_updated: "",
         popularity: 0,
@@ -51,7 +51,7 @@ export const usePosterSetsStore = create<PosterSetsStore>()(
             id: "",
             title: "",
             type: "set" as TYPE_SET_TYPE_OPTIONS,
-            user_created: "",
+            creator: "",
             date_created: "",
             date_updated: "",
             popularity: 0,
@@ -64,6 +64,9 @@ export const usePosterSetsStore = create<PosterSetsStore>()(
     {
       name: "PosterSets",
       storage: GlobalStore,
+      // Version 1 renamed user_created to creator, so sets saved before it are dropped
+      version: 1,
+      migrate: () => ({}),
       partialize: (state) => ({
         setBaseInfo: state.setBaseInfo,
         posterSets: state.posterSets,

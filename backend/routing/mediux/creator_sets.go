@@ -13,7 +13,7 @@ import (
 
 // GetCreatorSets godoc
 // @Summary      Get Creator Sets for a Library
-// @Description  A creator's sets matched against one library, filtered, searched and sorted like the user page, with one page of one tab and the counts of every tab. The creator's sets are kept for 10 minutes.
+// @Description  A creator's sets matched against one library, filtered, searched and sorted like the creator page, with one page of one tab and the counts of every tab. The creator's sets are kept for 10 minutes.
 // @Tags         MediUX
 // @Produce      json
 // @Param        username  query  string  true   "MediUX username"
@@ -31,7 +31,7 @@ import (
 // @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"
 // @Success      200  {object}  httpx.JSONResponse{data=creator.Result}
 // @Failure      500  {object}  httpx.JSONResponse "Internal Server Error"
-// @Router       /api/mediux/sets/user [get]
+// @Router       /api/mediux/sets/creator [get]
 func GetCreatorSets(w http.ResponseWriter, r *http.Request) {
 	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
 	logAction := ld.AddAction("Get Creator Sets", logging.LevelDebug)

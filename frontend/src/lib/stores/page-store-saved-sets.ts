@@ -25,9 +25,9 @@ interface SavedSets_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>
   filterAutoDownload: TYPE_FILTER_AUTO_DOWNLOAD_OPTIONS;
   setFilterAutoDownload: (val: TYPE_FILTER_AUTO_DOWNLOAD_OPTIONS) => void;
 
-  // User Filter
-  filteredUsers: string[];
-  setFilteredUsers: (users: string[]) => void;
+  // Creator Filter
+  filteredCreators: string[];
+  setFilteredCreators: (creators: string[]) => void;
 
   // Selected Type Filter
   filteredTypes: string[];
@@ -71,8 +71,8 @@ export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
       filterAutoDownload: "",
       setFilterAutoDownload: (value) => set({ filterAutoDownload: value }),
 
-      filteredUsers: [],
-      setFilteredUsers: (users) => set({ filteredUsers: users }),
+      filteredCreators: [],
+      setFilteredCreators: (creators) => set({ filteredCreators: creators }),
 
       filteredTypes: [],
       setFilteredTypes: (types) => set({ filteredTypes: types }),
@@ -96,7 +96,7 @@ export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
           viewOption: "card",
           filteredLibraries: [],
           filterAutoDownload: "",
-          filteredUsers: [],
+          filteredCreators: [],
           filteredTypes: [],
           filterMultiSetOnly: false,
           filterMediaItemOnServer: "",
@@ -114,7 +114,7 @@ export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
         viewOption: state.viewOption,
         filteredLibraries: state.filteredLibraries,
         filterAutoDownload: state.filterAutoDownload,
-        filteredUsers: state.filteredUsers,
+        filteredCreators: state.filteredCreators,
         filteredTypes: state.filteredTypes,
         filterMultiSetOnly: state.filterMultiSetOnly,
         filterMediaItemOnServer: state.filterMediaItemOnServer,
@@ -134,7 +134,7 @@ syncPageView("saved_sets", useSavedSetsPageStore, [
   "viewOption",
   "filteredLibraries",
   "filterAutoDownload",
-  "filteredUsers",
+  "filteredCreators",
   "filteredTypes",
   "filterMultiSetOnly",
   "filterMediaItemOnServer",

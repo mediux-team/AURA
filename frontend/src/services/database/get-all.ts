@@ -10,7 +10,7 @@ import { TYPE_FILTER_AUTO_DOWNLOAD_OPTIONS, TYPE_FILTER_MEDIA_ITEM_ON_SERVER_OPT
 export interface GetAllDBItems_Response {
   items: DBSavedItem[];
   total_items: number;
-  unique_users: string[];
+  unique_creators: string[];
 }
 
 export const getAllItemsFromDB = async (
@@ -22,7 +22,7 @@ export const getAllItemsFromDB = async (
   filteredTypes: string[],
   filterAutodownload: TYPE_FILTER_AUTO_DOWNLOAD_OPTIONS,
   multisetOnly: boolean,
-  filteredUsernames: string[],
+  filteredCreators: string[],
   filterMediaItemOnServer: TYPE_FILTER_MEDIA_ITEM_ON_SERVER_OPTIONS,
   itemsPerPage: number,
   pageNumber: number,
@@ -32,7 +32,7 @@ export const getAllItemsFromDB = async (
   APIResponse<{
     items: DBSavedItem[];
     total_items: number;
-    unique_users: string[];
+    unique_creators: string[];
   }>
 > => {
   try {
@@ -45,7 +45,7 @@ export const getAllItemsFromDB = async (
       image_types: filteredTypes.join(","),
       autodownload: filterAutodownload,
       multiset_only: multisetOnly,
-      usernames: filteredUsernames.join(","),
+      creators: filteredCreators.join(","),
       items_per_page: itemsPerPage,
       page_number: pageNumber,
       sort_option: sortOption,

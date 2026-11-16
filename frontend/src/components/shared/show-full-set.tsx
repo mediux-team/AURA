@@ -527,16 +527,16 @@ const ShowFullSetDetails: React.FC<{
             className="flex items-center text-sm hover:text-white transition-colors hover:brightness-120 cursor-pointer active:scale-95"
             onClick={(e) => {
               e.stopPropagation();
-              window.location.href = `/user/${baseSetInfo.user_created}`;
+              window.location.href = `/creator/${baseSetInfo.creator}`;
             }}
           >
             <Avatar className="rounded-lg mr-1 w-4 h-4">
-              <AvatarImage src={`/api/images/mediux/avatar?username=${baseSetInfo.user_created}`} className="w-4 h-4" />
+              <AvatarImage src={`/api/images/mediux/avatar?username=${baseSetInfo.creator}`} className="w-4 h-4" />
               <AvatarFallback className="">
                 <User className="w-4 h-4" />
               </AvatarFallback>
             </Avatar>
-            {baseSetInfo.user_created}
+            {baseSetInfo.creator}
           </Badge>
           <Badge
             className="flex items-center text-sm hover:text-white transition-colors hover:brightness-120 cursor-pointer active:scale-95"

@@ -7,8 +7,8 @@ import type { SortStore } from "@/types/store-interfaces";
 import type { TYPE_SORT_ORDER_OPTIONS } from "@/types/ui-options";
 
 interface CollectionItem_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS> {
-  showHiddenUsers: boolean;
-  setShowHiddenUsers: (show: boolean) => void;
+  showHiddenCreators: boolean;
+  setShowHiddenCreators: (show: boolean) => void;
 
   // Hydrate and Clear
   hasHydrated: boolean;
@@ -25,8 +25,8 @@ export const useCollectionItemPageStore = create<CollectionItem_PageStore>()(
       sortOrder: "desc",
       setSortOrder: (order) => set({ sortOrder: order }),
 
-      showHiddenUsers: false,
-      setShowHiddenUsers: (show) => set({ showHiddenUsers: show }),
+      showHiddenCreators: false,
+      setShowHiddenCreators: (show) => set({ showHiddenCreators: show }),
 
       hasHydrated: false,
       hydrate: () => set({ hasHydrated: true }),
@@ -35,7 +35,7 @@ export const useCollectionItemPageStore = create<CollectionItem_PageStore>()(
         set({
           sortOption: "dateUpdated",
           sortOrder: "desc",
-          showHiddenUsers: false,
+          showHiddenCreators: false,
           hasHydrated: false,
         }),
     }),
@@ -45,7 +45,7 @@ export const useCollectionItemPageStore = create<CollectionItem_PageStore>()(
       partialize: (state) => ({
         sortOption: state.sortOption,
         sortOrder: state.sortOrder,
-        showHiddenUsers: state.showHiddenUsers,
+        showHiddenCreators: state.showHiddenCreators,
       }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();

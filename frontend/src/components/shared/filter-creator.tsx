@@ -32,15 +32,15 @@ import { Separator } from "@/components/ui/separator";
 
 import { cn } from "@/lib/cn";
 
-import { TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS, USER_PAGE_FILTER_IN_DB_OPTIONS } from "@/types/ui-options";
+import { CREATOR_PAGE_FILTER_IN_DB_OPTIONS, TYPE_CREATOR_PAGE_FILTER_IN_DB_OPTIONS } from "@/types/ui-options";
 
-type UserFilterProps = {
+type CreatorFilterProps = {
   className?: string;
   libraries: CreatorLibrary[];
   library: string;
   selectLibrary: (title: string) => void;
-  filterInDB: TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS;
-  setFilterInDB: (filter: TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS) => void;
+  filterInDB: TYPE_CREATOR_PAGE_FILTER_IN_DB_OPTIONS;
+  setFilterInDB: (filter: TYPE_CREATOR_PAGE_FILTER_IN_DB_OPTIONS) => void;
   sortOption: string;
   setSortOption: (option: "title" | "dateLastUpdate") => void;
   sortOrder: "asc" | "desc";
@@ -51,7 +51,7 @@ type UserFilterProps = {
 };
 
 // The Sort & Filter window of a creator's page, like the Home page's
-export function FilterUser({
+export function FilterCreator({
   className,
   libraries,
   library,
@@ -65,7 +65,7 @@ export function FilterUser({
   setCurrentPage,
   itemsPerPage,
   setItemsPerPage,
-}: UserFilterProps) {
+}: CreatorFilterProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [resetDefaultsFeedback, setResetDefaultsFeedback] = useState(false);
 
@@ -173,7 +173,7 @@ export function FilterUser({
             {/* In-Database Filter */}
             <Label className="text-md font-semibold mb-1">In-Database Filter</Label>
             <div className="ml-2 flex flex-wrap gap-2">
-              {USER_PAGE_FILTER_IN_DB_OPTIONS.map((option) => (
+              {CREATOR_PAGE_FILTER_IN_DB_OPTIONS.map((option) => (
                 <Badge
                   key={option.value}
                   className={cn(

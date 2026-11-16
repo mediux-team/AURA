@@ -18,7 +18,7 @@ import (
 // Set in tests
 var (
 	getCreatorSets = creator.Sets
-	getFollowing   = mediux.GetUserFollowingAndHiding
+	getFollowing   = mediux.GetFollowedAndHiddenCreators
 	getQueueJobs   = database.GetAllDownloadQueueJobs
 	addToQueue     = downloadqueue.AddToQueue
 )
@@ -81,7 +81,7 @@ func DownloadFromFavoriteCreators(ctx context.Context, items []models.MediaItem,
 			continue
 		}
 		result.Queued++
-		logAction.AppendResult(item.Title, fmt.Sprintf("%s by %s", set.Title, set.UserCreated))
+		logAction.AppendResult(item.Title, fmt.Sprintf("%s by %s", set.Title, set.Creator))
 	}
 
 	logAction.AppendResult("checked", result.Checked)
@@ -98,19 +98,19 @@ func FavoriteCreators(ctx context.Context) []string {
 // favoriteCreators is the ranked favorites, then followed creators not in the list, without hidden ones
 func favoriteCreators(ctx context.Context, ranked []string) []string {
 	favorites := slices.Clone(ranked)
-	users, Err := getFollowing(ctx)
+	creators, Err := getFollowing(ctx)
 	if Err.Message != "" {
 		return favorites
 	}
 	hidden := map[string]bool{}
-	for _, user := range users {
-		if user.Hide {
-			hidden[strings.ToLower(user.Username)] = true
+	for _, creator := range creators {
+		if creator.Hide {
+			hidden[strings.ToLower(creator.Username)] = true
 		}
 	}
-	for _, user := range users {
-		if user.Follow && !user.Hide && !slices.ContainsFunc(favorites, func(name string) bool { return strings.EqualFold(name, user.Username) }) {
-			favorites = append(favorites, user.Username)
+	for _, creator := range creators {
+		if creator.Follow && !creator.Hide && !slices.ContainsFunc(favorites, func(name string) bool { return strings.EqualFold(name, creator.Username) }) {
+			favorites = append(favorites, creator.Username)
 		}
 	}
 	return slices.DeleteFunc(favorites, func(name string) bool { return hidden[strings.ToLower(name)] })

@@ -6,13 +6,13 @@ import { log } from "@/lib/logger";
 import type { APIResponse } from "@/types/api/api-response";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { PosterSetsResponse } from "@/types/media-and-posters/sets";
-import type { MediuxUserInfo } from "@/types/mediux/mediux-user-follow-hide";
+import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
 
 interface GetMediaItemDetails_Response {
   server_type: string;
   media_item: MediaItem;
   poster_sets: PosterSetsResponse;
-  user_follow_hide: MediuxUserInfo[];
+  followed_hidden_creators: MediuxCreatorInfo[];
 }
 
 export const GetMediaItemDetails = async (

@@ -458,7 +458,7 @@ func recordDownloadHistory(ctx context.Context, source string, mediaItem models.
 		MediaItemYear:   mediaItem.Year,
 		SetID:           posterSet.ID,
 		SetTitle:        posterSet.Title,
-		SetCreator:      posterSet.UserCreated,
+		SetCreator:      posterSet.Creator,
 		SelectedTypes:   posterSet.SelectedTypes,
 		WarningCount:    warningCount,
 		ImagesSucceeded: succeeded,

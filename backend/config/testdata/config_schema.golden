@@ -36,8 +36,8 @@ Jobs.HandleTempIgnoredItems.Cron: string
 Jobs.HandleTempIgnoredItems.Enabled: *bool
 Jobs.RefreshMediaItemsAndCollections.Cron: string
 Jobs.RefreshMediaItemsAndCollections.Enabled: *bool
-Jobs.RefreshMediuxUsers.Cron: string
-Jobs.RefreshMediuxUsers.Enabled: *bool
+Jobs.RefreshMediuxCreators.Cron: string
+Jobs.RefreshMediuxCreators.Enabled: *bool
 Jobs.UpgradeSavedSets.Cron: string
 Jobs.UpgradeSavedSets.Enabled: *bool
 LabelsAndTags.Applications: list

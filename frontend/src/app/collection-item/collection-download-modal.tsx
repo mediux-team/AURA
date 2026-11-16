@@ -183,7 +183,7 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
         id: set.id,
         title: set.title,
         type: set.type,
-        user_created: set.user_created,
+        creator: set.creator,
       });
       if (response.status === "error") {
         throw new Error(response.error?.message || `Unknown error downloading ${imageLabel}`);
@@ -315,13 +315,13 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
             <DialogDescription asChild>
               <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
                 <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
-                  <AvatarImage src={`/api/images/mediux/avatar?username=${set.user_created}`} />
+                  <AvatarImage src={`/api/images/mediux/avatar?username=${set.creator}`} />
                   <AvatarFallback>
                     <User className="h-3 w-3" />
                   </AvatarFallback>
                 </Avatar>
-                <Link href={`/user/${set.user_created}`} className="truncate text-foreground/90 hover:underline">
-                  {set.user_created}
+                <Link href={`/creator/${set.creator}`} className="truncate text-foreground/90 hover:underline">
+                  {set.creator}
                 </Link>
                 <span aria-hidden="true">·</span>
                 <Link

@@ -51,7 +51,7 @@ export const UpdateItemInDB = async (saveItem: DBSavedItem): Promise<APIResponse
         libraryTitle: saveItem.media_item.library_title,
         edition: saveItem.media_item.edition,
         setID: savedSet.id,
-        setUser: savedSet.user_created,
+        setCreator: savedSet.creator,
         selectedTypes: savedSet.selected_types,
         toDelete: savedSet.to_delete,
       });

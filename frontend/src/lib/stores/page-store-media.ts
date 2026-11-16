@@ -19,8 +19,8 @@ interface Media_PageStore {
   setSortOrder: (type: MediaType, order: TYPE_SORT_ORDER_OPTIONS) => void;
 
   // Filters
-  showHiddenUsers: boolean;
-  setShowHiddenUsers: (show: boolean) => void;
+  showHiddenCreators: boolean;
+  setShowHiddenCreators: (show: boolean) => void;
   showOnlyTitlecardSets: boolean;
   setShowOnlyTitlecardSets: (show: boolean) => void;
 
@@ -55,8 +55,8 @@ export const useMediaPageStore = create<Media_PageStore>()(
           },
         })),
 
-      showHiddenUsers: false,
-      setShowHiddenUsers: (show) => set({ showHiddenUsers: show }),
+      showHiddenCreators: false,
+      setShowHiddenCreators: (show) => set({ showHiddenCreators: show }),
 
       showOnlyTitlecardSets: false,
       setShowOnlyTitlecardSets: (show) => set({ showOnlyTitlecardSets: show }),
@@ -73,7 +73,7 @@ export const useMediaPageStore = create<Media_PageStore>()(
             movie: { sortOption: "date", sortOrder: "desc" },
             show: { sortOption: "date", sortOrder: "desc" },
           },
-          showHiddenUsers: false,
+          showHiddenCreators: false,
           showOnlyTitlecardSets: false,
           filterByLanguage: [""],
         }),
@@ -83,7 +83,7 @@ export const useMediaPageStore = create<Media_PageStore>()(
       storage: PageStore,
       partialize: (state) => ({
         sortStates: state.sortStates,
-        showHiddenUsers: state.showHiddenUsers,
+        showHiddenCreators: state.showHiddenCreators,
         showOnlyTitlecardSets: state.showOnlyTitlecardSets,
         filterByLanguage: state.filterByLanguage,
       }),
@@ -97,7 +97,7 @@ export const useMediaPageStore = create<Media_PageStore>()(
 // The sort and filter options are the same on every device
 syncPageView("media_item", useMediaPageStore, [
   "sortStates",
-  "showHiddenUsers",
+  "showHiddenCreators",
   "showOnlyTitlecardSets",
   "filterByLanguage",
 ]);

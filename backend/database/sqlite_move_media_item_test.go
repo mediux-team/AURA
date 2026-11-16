@@ -42,7 +42,7 @@ func seedMediaItem(t *testing.T, conn *sql.DB, tmdbID, library, edition, ratingK
 	}
 	rowID, _ := res.LastInsertId()
 	for _, posterSetID := range posterSetIDs {
-		exec(t, conn, `INSERT OR IGNORE INTO PosterSets (id, set_id, type, title, user) VALUES (?, ?, 'movie', 'Set', 'user');`, posterSetID, posterSetID)
+		exec(t, conn, `INSERT OR IGNORE INTO PosterSets (id, set_id, type, title, creator) VALUES (?, ?, 'movie', 'Set', 'creator');`, posterSetID, posterSetID)
 		exec(t, conn, `INSERT INTO SavedItems (tmdb_id, library_title, edition, poster_set_id, poster_selected, last_downloaded) VALUES (?, ?, ?, ?, 1, '2026-10-01');`,
 			tmdbID, library, edition, posterSetID)
 	}

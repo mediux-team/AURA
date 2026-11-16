@@ -10,7 +10,7 @@ import (
 	"errors"
 )
 
-const LATEST_DB_VERSION = 19
+const LATEST_DB_VERSION = 20
 
 var Client DB
 
@@ -88,8 +88,8 @@ type DB interface {
 	// Get All Saved Sets
 	GetAllSavedSets(ctx context.Context, dbFilter models.DBFilter) (out PagedSavedItems, logErr logging.LogErrorInfo)
 
-	// Get All Unique Users from Saved Sets
-	GetAllUniqueUsers(ctx context.Context) (users []string, logErr logging.LogErrorInfo)
+	// Get All Unique Creators from Saved Sets
+	GetAllUniqueCreators(ctx context.Context) (creators []string, logErr logging.LogErrorInfo)
 
 	// Get Count of Saved Sets (Unique TMDB ID + Library Title combinations)
 	//GetCountSavedSets(ctx context.Context) (count int, logErr logging.LogErrorInfo)
@@ -432,11 +432,11 @@ func GetAllSavedSets(ctx context.Context, dbFilter models.DBFilter) (out PagedSa
 	return Client.GetAllSavedSets(ctx, dbFilter)
 }
 
-func GetAllUniqueUsers(ctx context.Context) (users []string, logErr logging.LogErrorInfo) {
+func GetAllUniqueCreators(ctx context.Context) (creators []string, logErr logging.LogErrorInfo) {
 	if Client == nil {
 		return []string{}, logging.Error_DBClientNotInitialized()
 	}
-	return Client.GetAllUniqueUsers(ctx)
+	return Client.GetAllUniqueCreators(ctx)
 }
 
 // func GetCountSavedSets(ctx context.Context) (count int, logErr logging.LogErrorInfo) {

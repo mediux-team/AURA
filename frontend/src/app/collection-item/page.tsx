@@ -43,7 +43,7 @@ import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { CollectionItemSetRef } from "@/types/media-and-posters/sets";
-import type { MediuxUserInfo } from "@/types/mediux/mediux-user-follow-hide";
+import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
 
 export default function CollectionItemPage() {
   const router = useRouter();
@@ -57,9 +57,9 @@ export default function CollectionItemPage() {
   const [collectionItemSets, setCollectionItemSets] = useState<CollectionItemSetRef[]>([]);
   const [filteredCollectionItemSets, setFilteredCollectionItemSets] = useState<CollectionItemSetRef[]>([]);
 
-  // User Follows/Hides States
-  const [userFollows, setUserFollows] = useState<MediuxUserInfo[]>([]);
-  const [userHides, setUserHides] = useState<MediuxUserInfo[]>([]);
+  // Followed and Hidden Creators
+  const [followedCreators, setFollowedCreators] = useState<MediuxCreatorInfo[]>([]);
+  const [hiddenCreators, setHiddenCreators] = useState<MediuxCreatorInfo[]>([]);
 
   // Loading States
   const [responseLoading, setResponseLoading] = useState<boolean>(true);
@@ -76,7 +76,7 @@ export default function CollectionItemPage() {
   const imageVersion = useState(Date.now());
 
   // UI States from Store
-  const { sortOrder, setSortOrder, sortOption, setSortOption, showHiddenUsers, setShowHiddenUsers } =
+  const { sortOrder, setSortOrder, sortOption, setSortOption, showHiddenCreators, setShowHiddenCreators } =
     useCollectionItemPageStore();
 
   // Collections Page Store (for adjacent items)
@@ -143,11 +143,11 @@ export default function CollectionItemPage() {
         const errorResponse = resp.error || null;
         const collectionItem = resp.data.collection_item || null;
         const collectionItemSets = resp.data.sets || [];
-        const userFollowHide = resp.data.user_follow_hide || null;
+        const followHide = resp.data.followed_hidden_creators || null;
 
         log("INFO", "Collection Item Page", "Fetch", "Collection Item Response", { collectionItem });
         log("INFO", "Collection Item Page", "Fetch", "Collection Sets Response", { collectionItemSets });
-        log("INFO", "Collection Item Page", "Fetch", "User Follow/Hide Response", { userFollowHide });
+        log("INFO", "Collection Item Page", "Fetch", "Followed and Hidden Creators Response", { followHide });
         log("INFO", "Collection Item Page", "Fetch", `Error Response`, { errorResponse });
 
         setCollectionItem(collectionItem);
@@ -171,14 +171,14 @@ export default function CollectionItemPage() {
           });
         }
 
-        if (userFollowHide && Array.isArray(userFollowHide)) {
-          for (const info of userFollowHide) {
-            if (info.follow) setUserFollows((prev) => [...prev, info]);
-            if (info.hide) setUserHides((prev) => [...prev, info]);
+        if (followHide && Array.isArray(followHide)) {
+          for (const info of followHide) {
+            if (info.follow) setFollowedCreators((prev) => [...prev, info]);
+            if (info.hide) setHiddenCreators((prev) => [...prev, info]);
           }
         } else {
-          setUserFollows([]);
-          setUserHides([]);
+          setFollowedCreators([]);
+          setHiddenCreators([]);
         }
 
         setResponseLoading(false);
@@ -206,32 +206,30 @@ export default function CollectionItemPage() {
       "INFO",
       "Collection Item Page",
       "Filter",
-      `Applying filters: sortOption=${sortOption}, sortOrder=${sortOrder}, showHiddenUsers=${showHiddenUsers}`
+      `Applying filters: sortOption=${sortOption}, sortOrder=${sortOrder}, showHiddenCreators=${showHiddenCreators}`
     );
 
     const filtered = collectionItemSets.filter((set) => {
-      if (showHiddenUsers) return true;
-      const isHidden = userHides.some((hide) => hide.username === set.user_created);
+      if (showHiddenCreators) return true;
+      const isHidden = hiddenCreators.some((hide) => hide.username === set.creator);
       return !isHidden;
     });
 
     filtered.sort((a, b) => {
-      const isAFollow = userFollows.some((follow) => follow.username === a.user_created);
-      const isBFollow = userFollows.some((follow) => follow.username === b.user_created);
+      const isAFollow = followedCreators.some((follow) => follow.username === a.creator);
+      const isBFollow = followedCreators.some((follow) => follow.username === b.creator);
       if (isAFollow && !isBFollow) return -1;
       if (!isAFollow && isBFollow) return 1;
 
-      if (sortOption === "username") {
-        // If users are the same, sort by date updated
-        if (a.user_created === b.user_created) {
+      if (sortOption === "creator") {
+        // If the creators are the same, sort by date updated
+        if (a.creator === b.creator) {
           const dateA = new Date(a.date_updated || a.date_created || "");
           const dateB = new Date(b.date_updated || b.date_created || "");
           return dateB.getTime() - dateA.getTime();
         }
-        // Otherwise, sort by user name
-        return sortOrder === "asc"
-          ? a.user_created.localeCompare(b.user_created)
-          : b.user_created.localeCompare(a.user_created);
+        // Otherwise, sort by creator
+        return sortOrder === "asc" ? a.creator.localeCompare(b.creator) : b.creator.localeCompare(a.creator);
       }
 
       if (sortOption === "popularity") {
@@ -259,24 +257,24 @@ export default function CollectionItemPage() {
     collectionItemSets,
     sortOption,
     sortOrder,
-    showHiddenUsers,
-    userHides,
-    userFollows,
+    showHiddenCreators,
+    hiddenCreators,
+    followedCreators,
   ]);
 
   // 4. Compute hiddenCount based on filtering
   const hiddenCount = useMemo(() => {
     if (!collectionItemSets || collectionItemSets.length === 0) return 0;
-    if (!userHides || userHides.length === 0) return 0;
-    const uniqueHiddenUsers = new Set<string>();
+    if (!hiddenCreators || hiddenCreators.length === 0) return 0;
+    const uniqueHiddenCreators = new Set<string>();
     collectionItemSets.forEach((set) => {
-      const isHidden = userHides.some((hide) => hide.username === set.user_created);
+      const isHidden = hiddenCreators.some((hide) => hide.username === set.creator);
       if (isHidden) {
-        uniqueHiddenUsers.add(set.user_created);
+        uniqueHiddenCreators.add(set.creator);
       }
     });
-    return uniqueHiddenUsers.size;
-  }, [collectionItemSets, userHides]);
+    return uniqueHiddenCreators.size;
+  }, [collectionItemSets, hiddenCreators]);
 
   // 5. Compute adjacent items when collectionItem changes
   useEffect(() => {
@@ -286,17 +284,17 @@ export default function CollectionItemPage() {
     setPreviousCollectionItem(getAdjacentCollectionItem(collectionItem.rating_key, "previous"));
   }, [getAdjacentCollectionItem, collectionItem, setNextCollectionItem, setPreviousCollectionItem]);
 
-  const handleShowHiddenUsers = () => {
-    setShowHiddenUsers(!showHiddenUsers);
+  const handleShowHiddenCreators = () => {
+    setShowHiddenCreators(!showHiddenCreators);
   };
 
   // Calculate number of active filters
   const numberOfActiveFilters = useMemo(() => {
     let count = 0;
-    if (!showHiddenUsers) count++;
+    if (!showHiddenCreators) count++;
 
     return count;
-  }, [showHiddenUsers]);
+  }, [showHiddenCreators]);
 
   if (!partialCollectionItem && !collectionItem && hasError) {
     return (
@@ -374,8 +372,8 @@ export default function CollectionItemPage() {
                 <CollectionItemFilter
                   numberOfActiveFilters={numberOfActiveFilters}
                   hiddenCount={hiddenCount}
-                  showHiddenUsers={showHiddenUsers}
-                  handleShowHiddenUsers={handleShowHiddenUsers}
+                  showHiddenCreators={showHiddenCreators}
+                  handleShowHiddenCreators={handleShowHiddenCreators}
                 />
 
                 {/* Right column: sort options */}
@@ -390,8 +388,8 @@ export default function CollectionItemPage() {
                         type: "date",
                       },
                       {
-                        value: "username",
-                        label: "User Name",
+                        value: "creator",
+                        label: "Creator",
                         ascIcon: <ArrowDownAZ />,
                         descIcon: <ArrowDownZA />,
                         type: "string",
@@ -429,7 +427,7 @@ export default function CollectionItemPage() {
                       <ul className="list-disc list-inside mb-2">
                         {hiddenCount > 0 && (
                           <li>
-                            You have {hiddenCount} {makePlural(hiddenCount, "hidden user")}.
+                            You have {hiddenCount} {makePlural(hiddenCount, "hidden creator")}.
                           </li>
                         )}
                       </ul>
@@ -448,11 +446,11 @@ export default function CollectionItemPage() {
                 collectionItemSets.length > 0 && (
                   <div className="flex flex-col items-center">
                     <ErrorMessage
-                      error={ReturnErrorMessage<string>("All sets are hidden. Check your filters or hidden users.")}
+                      error={ReturnErrorMessage<string>("All sets are hidden. Check your filters or hidden creators.")}
                     />
-                    {!showHiddenUsers && (
-                      <Button className="mt-4" variant="secondary" onClick={handleShowHiddenUsers}>
-                        Show Hidden Users
+                    {!showHiddenCreators && (
+                      <Button className="mt-4" variant="secondary" onClick={handleShowHiddenCreators}>
+                        Show Hidden Creators
                       </Button>
                     )}
                   </div>
@@ -480,24 +478,21 @@ export default function CollectionItemPage() {
                       </P>
                     </div>
 
-                    {/* Set User Name */}
+                    {/* Set Creator */}
                     <div className="flex items-center justify-start w-full mb-1">
                       <div className="flex items-center gap-1">
                         <Avatar className="rounded-lg mr-1 w-4 h-4">
-                          <AvatarImage
-                            src={`/api/images/mediux/avatar?username=${set.user_created}`}
-                            className="w-4 h-4"
-                          />
+                          <AvatarImage src={`/api/images/mediux/avatar?username=${set.creator}`} className="w-4 h-4" />
                           <AvatarFallback className="">
                             <User className="w-4 h-4" />
                           </AvatarFallback>
                         </Avatar>
                         <Link
-                          href={`/user/${set.user_created}`}
+                          href={`/creator/${set.creator}`}
                           className="text-sm hover:text-primary cursor-pointer underline truncate"
                           style={{ wordBreak: "break-word" }}
                         >
-                          {set.user_created}
+                          {set.creator}
                         </Link>
                       </div>
                     </div>

@@ -36,7 +36,7 @@ func TestUpsertSavedItemUsesEachLibrarysFile(t *testing.T) {
 		MediaItem: models.MediaItem{TMDB_ID: "1", LibraryTitle: "4K Movies", RatingKey: "movie-tmdb-1", Type: "movie", Title: "Movie", Year: 2025,
 			Movie: &models.MediaItemMovie{File: models.MediaItemFile{Path: files["4K Movies"]}}},
 		PosterSets: []models.DBPosterSetDetail{{
-			PosterSet:     models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "set", Type: "movie", Title: "Set", UserCreated: "creator"}, Images: []models.ImageFile{{ID: "p", Type: "poster", ItemTMDB_ID: "1"}}},
+			PosterSet:     models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "set", Type: "movie", Title: "Set", Creator: "creator"}, Images: []models.ImageFile{{ID: "p", Type: "poster", ItemTMDB_ID: "1"}}},
 			SelectedTypes: models.SelectedTypes{Poster: true},
 		}},
 	}

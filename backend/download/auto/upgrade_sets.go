@@ -106,7 +106,7 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem) (result UpgradeSavedSe
 		result.Upgraded++
 		described := []string{}
 		for _, set := range upgrades {
-			described = append(described, fmt.Sprintf("%s by %s for %s", set.Title, set.UserCreated, strings.Join(typeNames(set.SelectedTypes), ", ")))
+			described = append(described, fmt.Sprintf("%s by %s for %s", set.Title, set.Creator, strings.Join(typeNames(set.SelectedTypes), ", ")))
 		}
 		logAction.AppendResult(item.MediaItem.Title, strings.Join(described, "; "))
 	}
@@ -125,7 +125,7 @@ func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, se
 	kept := map[string]bool{}
 	for _, set := range item.PosterSets {
 		for _, imageType := range typeNames(set.SelectedTypes) {
-			heldRank[imageType] = rankOf(set.UserCreated)
+			heldRank[imageType] = rankOf(set.Creator)
 			kept[imageType] = kept[imageType] || set.NoAutoUpgrade
 		}
 	}

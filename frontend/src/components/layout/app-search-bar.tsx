@@ -43,7 +43,7 @@ import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import type { APIResponse } from "@/types/api/api-response";
 import type { DBSavedItem } from "@/types/database/db-poster-set";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
-import type { MediuxUserInfo } from "@/types/mediux/mediux-user-follow-hide";
+import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
 
 // Props for DynamicSearch component
 // How long typing has to stop before searching
@@ -55,8 +55,8 @@ export interface DynamicSearchProps {
 }
 
 // Types for filter keys
-type SearchTypeFilter = "mediaItem" | "collectionItem" | "mediuxUser" | "savedSets";
-const filterOrder: SearchTypeFilter[] = ["mediaItem", "collectionItem", "mediuxUser", "savedSets"];
+type SearchTypeFilter = "mediaItem" | "collectionItem" | "mediuxCreator" | "savedSets";
+const filterOrder: SearchTypeFilter[] = ["mediaItem", "collectionItem", "mediuxCreator", "savedSets"];
 
 // Animation variants for results
 const wrapperVariants = {
@@ -112,7 +112,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   const [filters, setFilters] = useState<{ [key: string]: boolean }>({
     mediaItem: true,
     collectionItem: true,
-    mediuxUser: true,
+    mediuxCreator: true,
     savedSets: false,
   });
 
@@ -122,8 +122,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   // Search Results States
   const [searchResultMediaItems, setSearchResultMediaitems] = useState<MediaItem[]>([]);
   const [searchResultMediaItemLastUpdate, setSearchResultMediaItemLastUpdate] = useState<number>(0);
-  const [searchResultMediuxUsers, setSearchResultsMediuxUsers] = useState<MediuxUserInfo[]>([]);
-  const [searchResultMediuxUserLastUpdate, setSearchResultMediuxUserLastUpdate] = useState<number>(0);
+  const [searchResultCreators, setSearchResultCreators] = useState<MediuxCreatorInfo[]>([]);
+  const [searchResultCreatorsLastUpdate, setSearchResultCreatorsLastUpdate] = useState<number>(0);
   const [searchResultSavedSets, setSearchResultsSavedSets] = useState<DBSavedItem[]>([]);
 
   // --- Handlers and Effects ---
@@ -151,15 +151,15 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
     return filters.mediaItem ? searchResultMediaItems : [];
   }, [searchResultMediaItems, filters.mediaItem]);
 
-  const filteredMediuxUsers = useMemo(() => {
-    return filters.mediuxUser ? searchResultMediuxUsers : [];
-  }, [searchResultMediuxUsers, filters.mediuxUser]);
+  const filteredCreators = useMemo(() => {
+    return filters.mediuxCreator ? searchResultCreators : [];
+  }, [searchResultCreators, filters.mediuxCreator]);
 
   const filteredSavedSets = useMemo(() => {
     return filters.savedSets ? searchResultSavedSets : [];
   }, [searchResultSavedSets, filters.savedSets]);
 
-  const hasFilteredResults = filteredMediaItems.length > 0 || filteredMediuxUsers.length > 0;
+  const hasFilteredResults = filteredMediaItems.length > 0 || filteredCreators.length > 0;
 
   // Show matching settings first. They are searched locally, so they show right away
   const settingsResults = useMemo(() => searchSettings(searchInput), [searchInput]);
@@ -188,8 +188,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   const clearAllResults = () => {
     setSearchResultMediaitems([]);
     setSearchResultMediaItemLastUpdate(0);
-    setSearchResultsMediuxUsers([]);
-    setSearchResultMediuxUserLastUpdate(0);
+    setSearchResultCreators([]);
+    setSearchResultCreatorsLastUpdate(0);
     setSearchResultsSavedSets([]);
   };
 
@@ -244,7 +244,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
           searchQuery: searchInput,
           searchMediaItems: filters.mediaItem,
           searchCollectionItems: filters.collectionItem,
-          searchMediuxUsers: filters.mediuxUser,
+          searchMediuxCreators: filters.mediuxCreator,
           searchSavedSets: filters.savedSets,
         });
         if (searchResp.status === "error") {
@@ -260,8 +260,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
 
         setSearchResultMediaitems(results?.media_items || []);
         setSearchResultMediaItemLastUpdate(results?.media_items_last_full_update || 0);
-        setSearchResultsMediuxUsers(results?.mediux_usernames || []);
-        setSearchResultMediuxUserLastUpdate(results?.mediux_usernames_last_full_update || 0);
+        setSearchResultCreators(results?.mediux_creators || []);
+        setSearchResultCreatorsLastUpdate(results?.mediux_creators_last_full_update || 0);
         setSearchResultsSavedSets(results?.saved_sets || []);
       } catch (error) {
         clearAllResults();
@@ -273,15 +273,21 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
     }, SEARCH_DELAY_MS);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [filters.mediaItem, filters.collectionItem, filters.mediuxUser, filters.savedSets, searchInput, setSearchQuery]);
+  }, [
+    filters.mediaItem,
+    filters.collectionItem,
+    filters.mediuxCreator,
+    filters.savedSets,
+    searchInput,
+    setSearchQuery,
+  ]);
 
   // Keyboard Navigation Handler
   // Handles keyboard events for navigating and selecting search results
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!isExpanded) return;
 
-    const totalItems =
-      settingsOffset + filteredMediaItems.length + filteredMediuxUsers.length + filteredSavedSets.length;
+    const totalItems = settingsOffset + filteredMediaItems.length + filteredCreators.length + filteredSavedSets.length;
 
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -302,16 +308,16 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
         handleSettingClick(settingsResults[focusedIndex]);
       } else if (focusedIndex >= 0) {
         const index = focusedIndex - settingsOffset;
-        // Determine if we're selecting Media Items or MediUX Users
+        // Determine if we're selecting Media Items or MediUX Creators
         if (index < filteredMediaItems.length) {
           // Selecting from Media Items
           handleMediaItemClick(filteredMediaItems[index]);
-        } else if (index < filteredMediaItems.length + filteredMediuxUsers.length) {
-          // Selecting from MediUX Users
-          handleMediuxUserClick(filteredMediuxUsers[index - filteredMediaItems.length].username);
+        } else if (index < filteredMediaItems.length + filteredCreators.length) {
+          // Selecting from MediUX Creators
+          handleCreatorClick(filteredCreators[index - filteredMediaItems.length].username);
         } else {
           // Selecting from Saved Sets
-          handleSavedSetsClick(filteredSavedSets[index - filteredMediaItems.length - filteredMediuxUsers.length]);
+          handleSavedSetsClick(filteredSavedSets[index - filteredMediaItems.length - filteredCreators.length]);
         }
 
         setIsExpanded(false);
@@ -338,12 +344,12 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
     router.push("/media-item/");
   };
 
-  // Handle MediUX User Click
-  const handleMediuxUserClick = (username: string) => {
+  // Handle MediUX Creator Click
+  const handleCreatorClick = (username: string) => {
     setIsExpanded(false);
     setSearchQuery("");
     setSearchInput("");
-    router.push(`/user/${username}`);
+    router.push(`/creator/${username}`);
   };
 
   // Handle Saved Sets Click
@@ -441,8 +447,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                             ? "Media Items"
                             : filterType === "collectionItem"
                               ? "Collection Items"
-                              : filterType === "mediuxUser"
-                                ? "MediUX Users"
+                              : filterType === "mediuxCreator"
+                                ? "MediUX Creators"
                                 : filterType === "savedSets"
                                   ? "Saved Sets"
                                   : filterType}
@@ -565,9 +571,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                   {/* Saved Sets Section */}
                   {filteredSavedSets.length > 0 && (
                     <motion.div variants={itemVariants}>
-                      {(filteredMediaItems.length > 0 || filteredMediuxUsers.length > 0) && (
-                        <Separator className="mb-6" />
-                      )}
+                      {(filteredMediaItems.length > 0 || filteredCreators.length > 0) && <Separator className="mb-6" />}
                       <div className="mb-6">
                         <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                           <BookmarkIcon className="h-4 w-4" />
@@ -580,7 +584,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                             const subtitle = `${set.media_item.library_title} • ${
                               set.poster_sets.length > 1
                                 ? `${set.poster_sets.length} sets`
-                                : `Set by ${set.poster_sets[0].user_created}`
+                                : `Set by ${set.poster_sets[0].creator}`
                             }`;
                             return (
                               <SearchResultMediaItem
@@ -603,33 +607,33 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                     </motion.div>
                   )}
 
-                  {/* MediUX Users Section */}
-                  {filteredMediuxUsers.length > 0 && (
+                  {/* MediUX Creators Section */}
+                  {filteredCreators.length > 0 && (
                     <motion.div variants={itemVariants}>
                       {filteredMediaItems.length > 0 && <Separator className="mb-6" />}
                       <div className="mb-6">
                         <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                           <UserIcon className="h-4 w-4" />
-                          MediUX Users ({filteredMediuxUsers.length})
-                          {searchResultMediuxUserLastUpdate > 0 && (
+                          MediUX Creators ({filteredCreators.length})
+                          {searchResultCreatorsLastUpdate > 0 && (
                             <span className="ml-auto text-[10px] text-muted-foreground whitespace-nowrap">
-                              (Last Update: {formatDateAndTime(searchResultMediuxUserLastUpdate * 1000)})
+                              (Last Update: {formatDateAndTime(searchResultCreatorsLastUpdate * 1000)})
                             </span>
                           )}
                         </h3>
 
                         <div className="space-y-1">
-                          {filteredMediuxUsers.map((item, index) => {
+                          {filteredCreators.map((item, index) => {
                             const adjustedIndex =
                               settingsOffset + filteredMediaItems.length + filteredSavedSets.length + index;
                             const isHighlighted = adjustedIndex === focusedIndex;
                             return (
-                              <SearchResultUserItem
-                                key={`user-${item.username}`}
-                                user={item}
+                              <SearchResultCreatorItem
+                                key={`creator-${item.username}`}
+                                creator={item}
                                 isHighlighted={isHighlighted}
                                 onLinkClick={() => {
-                                  handleMediuxUserClick(item.username);
+                                  handleCreatorClick(item.username);
                                 }}
                               />
                             );
@@ -715,27 +719,27 @@ const SearchResultMediaItem: React.FC<SearchResultItemProps> = ({
   );
 };
 
-interface SearchResultUserItemProps {
-  user: MediuxUserInfo;
+interface SearchResultCreatorItemProps {
+  creator: MediuxCreatorInfo;
   isHighlighted: boolean;
   onLinkClick?: () => void;
 }
 
-const SearchResultUserItem: React.FC<SearchResultUserItemProps> = ({ user, isHighlighted, onLinkClick }) => {
-  const avatarSrc = user.avatar
-    ? `/api/images/mediux/avatar?avatar_id=${user.avatar}`
-    : `/api/images/mediux/avatar?username=${user.username}`;
+const SearchResultCreatorItem: React.FC<SearchResultCreatorItemProps> = ({ creator, isHighlighted, onLinkClick }) => {
+  const avatarSrc = creator.avatar
+    ? `/api/images/mediux/avatar?avatar_id=${creator.avatar}`
+    : `/api/images/mediux/avatar?username=${creator.username}`;
 
   return (
     <Link
-      href={`/user/${user.username}`}
+      href={`/creator/${creator.username}`}
       className={cn(
         "flex items-center gap-3 p-1.5 rounded-lg cursor-pointer transition-colors group",
         isHighlighted ? "bg-muted" : "hover:bg-primary/50"
       )}
       onClick={onLinkClick}
-      aria-label={user.username}
-      title={user.username}
+      aria-label={creator.username}
+      title={creator.username}
     >
       <Avatar className="rounded-lg mr-1 w-7 h-7 min-w-[1.75rem] min-h-[1.75rem]">
         <AvatarImage src={avatarSrc} className="w-7 h-7" />
@@ -744,13 +748,13 @@ const SearchResultUserItem: React.FC<SearchResultUserItemProps> = ({ user, isHig
         </AvatarFallback>
       </Avatar>
       <div className="flex-1 min-w-0">
-        <div className="font-medium text-sm truncate">{user.username}</div>
-        <div className="text-xs text-muted-foreground truncate">{`${user.total_sets ?? 0} ${user.total_sets === 1 ? "set" : "sets"}`}</div>
+        <div className="font-medium text-sm truncate">{creator.username}</div>
+        <div className="text-xs text-muted-foreground truncate">{`${creator.total_sets ?? 0} ${creator.total_sets === 1 ? "set" : "sets"}`}</div>
       </div>
 
       <div className="flex items-center gap-1">
-        {user.follow && <Star className="h-4 w-4 text-yellow-400" />}
-        {user.hide && <EyeOff className="h-4 w-4 text-red-500" />}
+        {creator.follow && <Star className="h-4 w-4 text-yellow-400" />}
+        {creator.hide && <EyeOff className="h-4 w-4 text-red-500" />}
       </div>
     </Link>
   );

@@ -4,7 +4,7 @@ import "testing"
 
 func TestDownloadEventCountsImages(t *testing.T) {
 	special, first := 0, 1
-	event := NewDownloadEvent(MediaItem{TMDB_ID: "1", Title: "Show", Type: "show"}, PosterSet{BaseSetInfo: BaseSetInfo{ID: "set", UserCreated: "creator"}}, "", DownloadKindDownload)
+	event := NewDownloadEvent(MediaItem{TMDB_ID: "1", Title: "Show", Type: "show"}, PosterSet{BaseSetInfo: BaseSetInfo{ID: "set", Creator: "creator"}}, "", DownloadKindDownload)
 	if event.Source != SourceDownloadQueue || event.SetCreator != "creator" || event.Attempted() {
 		t.Fatalf("new event = %+v", event)
 	}
@@ -25,7 +25,7 @@ func TestDownloadEventCountsImages(t *testing.T) {
 	}
 
 	// A collection's images are counted under the collection, with the set they're from
-	collection := NewCollectionDownloadEvent(CollectionItem{TMDB_ID: "10", Title: "Collection", LibraryTitle: "Movies"}, &BaseSetInfo{ID: "c", UserCreated: "maker"}, SourceDownloadWindow)
+	collection := NewCollectionDownloadEvent(CollectionItem{TMDB_ID: "10", Title: "Collection", LibraryTitle: "Movies"}, &BaseSetInfo{ID: "c", Creator: "maker"}, SourceDownloadWindow)
 	if collection.MediaItemType != "collection" || collection.SetID != "c" || collection.SetCreator != "maker" || collection.Source != SourceDownloadWindow {
 		t.Errorf("collection event = %+v", collection)
 	}

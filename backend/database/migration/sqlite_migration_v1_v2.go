@@ -343,7 +343,7 @@ func v1_2_ConvertOldData(ctx context.Context, conn *sql.DB) logging.LogErrorInfo
 
 				posterSet.ID = psRow.PosterSetID
 
-				posterSet.Type, posterSet.Title, posterSet.UserCreated, posterSet.DateCreated, posterSet.DateUpdated = v1_2_extractPosterSetBaseInfo(psRow.PosterSetJSON.String)
+				posterSet.Type, posterSet.Title, posterSet.Creator, posterSet.DateCreated, posterSet.DateUpdated = v1_2_extractPosterSetBaseInfo(psRow.PosterSetJSON.String)
 				if posterSet.Type == "" {
 					logging.LOGGER.Warn().Timestamp().Str("PosterSetID", posterSet.ID).
 						Msg("PosterSet Type is empty after extraction during migration")

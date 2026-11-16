@@ -40,13 +40,13 @@ export const HOME_PAGE_FILTER_IN_DB_OPTIONS: {
 
 // Has Sets Available Filter Options (Home Page)
 export type TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS = "" | "hasSetsAvailable" | "noSetsAvailable";
-// In Database Filter Options (User Page) - "otherSetInDB" is items saved only with other creators' sets,
+// In Database Filter Options (Creator Page) - "otherSetInDB" is items saved only with other creators' sets,
 // "upgradeAvailable" is items saved from lower ranked creators, "missingTypes" is saved sets with Download Defaults types not downloaded,
 // "updatedSinceDownload" is saved sets updated after they were last downloaded
-export type TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS =
+export type TYPE_CREATOR_PAGE_FILTER_IN_DB_OPTIONS =
   TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS | "otherSetInDB" | "upgradeAvailable" | "missingTypes" | "updatedSinceDownload";
-export const USER_PAGE_FILTER_IN_DB_OPTIONS: {
-  value: TYPE_USER_PAGE_FILTER_IN_DB_OPTIONS;
+export const CREATOR_PAGE_FILTER_IN_DB_OPTIONS: {
+  value: TYPE_CREATOR_PAGE_FILTER_IN_DB_OPTIONS;
   label: string;
 }[] = [
   ...HOME_PAGE_FILTER_IN_DB_OPTIONS,

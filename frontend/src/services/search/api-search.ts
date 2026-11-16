@@ -6,14 +6,14 @@ import { log } from "@/lib/logger";
 import type { APIResponse } from "@/types/api/api-response";
 import type { DBSavedItem } from "@/types/database/db-poster-set";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
-import type { MediuxUserInfo } from "@/types/mediux/mediux-user-follow-hide";
+import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
 
 interface HandleSearch_Response {
   search_query: string;
   media_items: MediaItem[];
   media_items_last_full_update: number;
-  mediux_usernames: MediuxUserInfo[];
-  mediux_usernames_last_full_update: number;
+  mediux_creators: MediuxCreatorInfo[];
+  mediux_creators_last_full_update: number;
   saved_sets: DBSavedItem[];
 }
 
@@ -21,7 +21,7 @@ interface HandleSearch_QueryProps {
   searchQuery: string;
   searchMediaItems: boolean;
   searchCollectionItems: boolean;
-  searchMediuxUsers: boolean;
+  searchMediuxCreators: boolean;
   searchSavedSets: boolean;
 }
 
@@ -32,7 +32,7 @@ export const HandleSearch = async (props: HandleSearch_QueryProps): Promise<APIR
       query: props.searchQuery,
       search_media_items: props.searchMediaItems,
       search_collection_items: props.searchCollectionItems,
-      search_mediux_users: props.searchMediuxUsers,
+      search_mediux_creators: props.searchMediuxCreators,
       search_saved_sets: props.searchSavedSets,
     };
     const response = await apiClient.get<APIResponse<HandleSearch_Response>>(`/search`, { params });

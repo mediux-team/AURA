@@ -253,7 +253,7 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
   const sets: ItemCardSet[] = isQueue
     ? posterSets.map((set) => ({
         key: set.id,
-        creator: set.user_created,
+        creator: set.creator,
         setID: set.id,
         title: set.title,
         href: setPageHref({ id: set.id, type: set.type, libraryTitle, tmdbID: mediaItem?.tmdb_id, edition }),

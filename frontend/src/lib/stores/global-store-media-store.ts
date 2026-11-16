@@ -29,6 +29,9 @@ export const useMediaStore = create<MediaStore>()(
     {
       name: "CurrentMedia",
       storage: GlobalStore,
+      // Version 1 renamed user_created to creator, so an item saved before it is dropped
+      version: 1,
+      migrate: () => ({ mediaItem: null }),
       partialize: (state) => ({
         mediaItem: state.mediaItem,
       }),

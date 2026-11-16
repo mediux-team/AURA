@@ -8,7 +8,7 @@ import (
 func TestDownloadWindowEvent(t *testing.T) {
 	item := models.MediaItem{TMDB_ID: "1", LibraryTitle: "Movies", Type: "movie", Title: "Movie"}
 	set := models.DBPosterSetDetail{
-		PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "set", Type: "collection", UserCreated: "creator"}, Images: []models.ImageFile{
+		PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "set", Type: "collection", Creator: "creator"}, Images: []models.ImageFile{
 			{ID: "poster", Type: "poster", ItemTMDB_ID: "1", FileSize: 100},
 			{ID: "backdrop", Type: "backdrop", ItemTMDB_ID: "1", FileSize: 200},
 			{ID: "other", Type: "poster", ItemTMDB_ID: "2", FileSize: 300}, // Another movie in the collection

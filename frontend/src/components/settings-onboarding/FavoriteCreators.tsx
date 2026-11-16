@@ -6,7 +6,7 @@ import {
   UpgradeSavedSets,
   upgradeSetsMessage,
 } from "@/services/downloads/favorite-creators";
-import { GetUserFollowingAndHiding } from "@/services/mediux/get-user-follow-hiding";
+import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
 import { HandleSearch } from "@/services/search/api-search";
 import { ArrowDown, ArrowUp, BookmarkIcon, Library, Play, Plus, Star, X } from "lucide-react";
 import { toast } from "sonner";
@@ -28,7 +28,7 @@ import { Switch } from "@/components/ui/switch";
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
-import type { MediuxUserInfo } from "@/types/mediux/mediux-user-follow-hide";
+import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
 
 // How long typing has to stop before asking for matching creators
 const SUGGEST_DELAY_MS = 200;
@@ -50,8 +50,12 @@ export function FavoriteCreatorsCard() {
   // The creators followed on MediUX, as they are always favorites
   const [followed, setFollowed] = useState<string[]>([]);
   useEffect(() => {
-    void GetUserFollowingAndHiding().then((response) =>
-      setFollowed((response.data?.users ?? []).filter((user) => user.follow && !user.hide).map((user) => user.username))
+    void GetFollowedAndHiddenCreators().then((response) =>
+      setFollowed(
+        (response.data?.creators ?? [])
+          .filter((creator) => creator.follow && !creator.hide)
+          .map((creator) => creator.username)
+      )
     );
   }, []);
   const isFollowed = (username: string) => followed.some((name) => sameName(name, username));
@@ -65,7 +69,7 @@ export function FavoriteCreatorsCard() {
   }, [autoDownloadNewItems, followed, favoriteCreators, savedFavoriteCreators, setFavoriteCreators]);
 
   const [input, setInput] = useState("");
-  const [suggestions, setSuggestions] = useState<MediuxUserInfo[]>([]);
+  const [suggestions, setSuggestions] = useState<MediuxCreatorInfo[]>([]);
   const [savedSetCreators, setSavedSetCreators] = useState<CreatorSetCount[]>([]);
   const [runningForAll, setRunningForAll] = useState(false);
 
@@ -112,15 +116,15 @@ export function FavoriteCreatorsCard() {
         searchQuery: query,
         searchMediaItems: false,
         searchCollectionItems: false,
-        searchMediuxUsers: true,
+        searchMediuxCreators: true,
         searchSavedSets: false,
       });
-      setSuggestions(response.data?.mediux_usernames ?? []);
+      setSuggestions(response.data?.mediux_creators ?? []);
     }, SUGGEST_DELAY_MS);
     return () => clearTimeout(timer);
   }, [input]);
 
-  const shownSuggestions = input.trim() ? suggestions.filter((user) => !isFavorite(user.username)) : [];
+  const shownSuggestions = input.trim() ? suggestions.filter((creator) => !isFavorite(creator.username)) : [];
   const savedSetSuggestions = savedSetCreators.filter((creator) => !isFavorite(creator.username));
 
   const add = (username: string) => {
@@ -132,7 +136,7 @@ export function FavoriteCreatorsCard() {
 
   // Only MediUX creators can be added, so a typed name has to match one
   const addTyped = () => {
-    const match = shownSuggestions.find((user) => user.username.toLowerCase() === input.trim().toLowerCase());
+    const match = shownSuggestions.find((creator) => creator.username.toLowerCase() === input.trim().toLowerCase());
     if (match) add(match.username);
   };
 
@@ -262,16 +266,16 @@ export function FavoriteCreatorsCard() {
             />
             {shownSuggestions.length > 0 && (
               <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border bg-background shadow-lg">
-                {shownSuggestions.map((user) => (
+                {shownSuggestions.map((creator) => (
                   <button
-                    key={user.id || user.username}
+                    key={creator.id || creator.username}
                     type="button"
                     className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
-                    onClick={() => add(user.username)}
+                    onClick={() => add(creator.username)}
                   >
-                    <CreatorAvatar username={user.username} className="h-6 w-6" />
-                    <span className="truncate">{user.username}</span>
-                    {user.follow && <span className="ml-auto text-xs text-muted-foreground">Following</span>}
+                    <CreatorAvatar username={creator.username} className="h-6 w-6" />
+                    <span className="truncate">{creator.username}</span>
+                    {creator.follow && <span className="ml-auto text-xs text-muted-foreground">Following</span>}
                   </button>
                 ))}
               </div>
@@ -290,7 +294,7 @@ export function FavoriteCreatorsCard() {
                   </span>
                   <CreatorAvatar username={username} className="h-8 w-8 shrink-0" />
                   <Link
-                    href={`/user/${username}`}
+                    href={`/creator/${username}`}
                     className="min-w-0 truncate text-sm hover:text-primary hover:underline"
                   >
                     {username}
@@ -358,7 +362,7 @@ export function FavoriteCreatorsCard() {
                       <li key={creator.username} className="flex items-center gap-3 py-2">
                         <CreatorAvatar username={creator.username} className="h-7 w-7 shrink-0" />
                         <Link
-                          href={`/user/${creator.username}`}
+                          href={`/creator/${creator.username}`}
                           className="min-w-0 truncate text-sm hover:text-primary hover:underline"
                         >
                           {creator.username}

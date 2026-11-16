@@ -20,7 +20,7 @@ const (
 	JobKeyCheckForMediaItemChanges        JobKey = "check_for_media_item_changes"
 	JobKeyCheckForNewMediaItems           JobKey = "check_for_new_media_items"
 	JobKeyHandleTempIgnoredItems          JobKey = "handle_temp_ignored_items"
-	JobKeyRefreshMediuxUsers              JobKey = "refresh_mediux_users"
+	JobKeyRefreshMediuxCreators           JobKey = "refresh_mediux_creators"
 	JobKeyCheckMediuxSiteLink             JobKey = "check_mediux_site_link"
 	JobKeyBackupDatabase                  JobKey = "backup_database"
 	JobKeyUpgradeSavedSets                JobKey = "upgrade_saved_sets"
@@ -74,13 +74,13 @@ var jobDefinitions = []jobDefinition{
 		RunNow:      RunHandleTempIgnoredItemsJobNow,
 	},
 	{
-		Key:         JobKeyRefreshMediuxUsers,
-		Name:        "Refresh Mediux Users Job",
-		Description: "Update the list of MediUX users in the backend cache, so that search results reflect the current set of users within MediUX.",
-		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.RefreshMediuxUsers },
-		Default:     config.JobDefaults.RefreshMediuxUsers,
-		Start:       StartRefreshMediuxUsersJob,
-		RunNow:      RunRefreshMediuxUsersJobNow,
+		Key:         JobKeyRefreshMediuxCreators,
+		Name:        "Refresh MediUX Creators Job",
+		Description: "Update the list of MediUX creators in the backend cache, so that search results reflect the current set of creators on MediUX.",
+		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.RefreshMediuxCreators },
+		Default:     config.JobDefaults.RefreshMediuxCreators,
+		Start:       StartRefreshMediuxCreatorsJob,
+		RunNow:      RunRefreshMediuxCreatorsJobNow,
 	},
 	{
 		Key:         JobKeyCheckMediuxSiteLink,

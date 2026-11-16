@@ -85,7 +85,7 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 		var setResult AutoDownloadSetResult
 		setResult.ID = dbSet.ID
 		setResult.Title = dbSet.Title
-		setResult.UserCreated = dbSet.UserCreated
+		setResult.Creator = dbSet.Creator
 
 		// If the set is not set to auto-download, then we skip it
 		if !dbSet.AutoDownload {

@@ -6,12 +6,12 @@ import { log } from "@/lib/logger";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { CollectionItemSetRef } from "@/types/media-and-posters/sets";
-import type { MediuxUserInfo } from "@/types/mediux/mediux-user-follow-hide";
+import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
 
 interface GetAllCollectionChildrenItems_Response {
   collection_item: CollectionItem;
   sets: CollectionItemSetRef[];
-  user_follow_hide: MediuxUserInfo[];
+  followed_hidden_creators: MediuxCreatorInfo[];
 }
 
 export const GetAllCollectionChildrenItems = async (

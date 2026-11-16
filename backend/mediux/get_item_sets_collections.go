@@ -130,7 +130,7 @@ func GetMovieItemCollectionSets(ctx context.Context, tmdbID string, itemLibraryT
 				ID:               set.ID,
 				Title:            set.SetTitle,
 				Type:             "collection",
-				UserCreated:      set.UserCreated.Username,
+				Creator:          set.UserCreated.Username,
 				DateCreated:      set.DateCreated,
 				DateUpdated:      set.DateUpdated,
 				Popularity:       set.Popularity,

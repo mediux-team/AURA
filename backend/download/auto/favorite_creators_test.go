@@ -16,9 +16,9 @@ func testContext() context.Context {
 	return logging.WithCurrentAction(ctx, ld.AddAction("test", logging.LevelInfo))
 }
 
-func testSet(id, user, setType string, popularity int, updated time.Time, items ...string) models.SetRef {
+func testSet(id, creator, setType string, popularity int, updated time.Time, items ...string) models.SetRef {
 	return models.SetRef{
-		PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Title: id, Type: setType, UserCreated: user, PopularityGlobal: popularity, DateUpdated: updated}},
+		PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Title: id, Type: setType, Creator: creator, PopularityGlobal: popularity, DateUpdated: updated}},
 		ItemIDs:   items,
 	}
 }
@@ -42,7 +42,7 @@ func TestDownloadFromFavoriteCreators(t *testing.T) {
 	queued := []models.DBSavedItem{}
 	previous := struct {
 		sets   func(context.Context, string) (models.CreatorSetsResponse, logging.LogErrorInfo)
-		follow func(context.Context) ([]models.MediuxUserInfo, logging.LogErrorInfo)
+		follow func(context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo)
 		jobs   func(context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo)
 		add    func(context.Context, models.DBSavedItem) logging.LogErrorInfo
 		prefs  config.Config_UserPreferences
@@ -54,8 +54,8 @@ func TestDownloadFromFavoriteCreators(t *testing.T) {
 	getCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
 		return creatorSets[username], logging.LogErrorInfo{}
 	}
-	getFollowing = func(ctx context.Context) ([]models.MediuxUserInfo, logging.LogErrorInfo) {
-		return []models.MediuxUserInfo{{Username: "followed", Follow: true}, {Username: "hidden", Hide: true}}, logging.LogErrorInfo{}
+	getFollowing = func(ctx context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
+		return []models.MediuxCreatorInfo{{Username: "followed", Follow: true}, {Username: "hidden", Hide: true}}, logging.LogErrorInfo{}
 	}
 	getQueueJobs = func(ctx context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo) {
 		return []database.DownloadQueueJob{{TMDB_ID: "6", LibraryTitle: "Movies", Status: "pending"}}, logging.LogErrorInfo{}

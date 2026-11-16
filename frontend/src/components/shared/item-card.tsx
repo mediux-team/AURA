@@ -157,7 +157,7 @@ export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
         </AvatarFallback>
       </Avatar>
       {set.creator && (
-        <Link href={`/user/${set.creator}`} className="truncate text-foreground/90 hover:underline">
+        <Link href={`/creator/${set.creator}`} className="truncate text-foreground/90 hover:underline">
           {set.creator}
         </Link>
       )}

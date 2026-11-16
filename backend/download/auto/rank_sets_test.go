@@ -17,8 +17,8 @@ func TestRankSets(t *testing.T) {
 		getFollowing = previousFollow
 		config.Current.UserPreferences = previousPrefs
 	})
-	getFollowing = func(ctx context.Context) ([]models.MediuxUserInfo, logging.LogErrorInfo) {
-		return []models.MediuxUserInfo{{Username: "followed", Follow: true}}, logging.LogErrorInfo{}
+	getFollowing = func(ctx context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
+		return []models.MediuxCreatorInfo{{Username: "followed", Follow: true}}, logging.LogErrorInfo{}
 	}
 	config.Current.UserPreferences = config.Config_UserPreferences{FavoriteCreators: []string{"first", "Second"}}
 

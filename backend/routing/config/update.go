@@ -682,7 +682,7 @@ func checkConfigDifferences_Jobs(ctx context.Context, oldJobs config.Config_Jobs
 		{jobs.JobKeyCheckForMediaItemChanges, "CheckForMediaItemChanges", oldJobs.CheckForMediaItemChanges, &newJobs.CheckForMediaItemChanges, config.JobDefaults.CheckForMediaItemChanges},
 		{jobs.JobKeyCheckForNewMediaItems, "CheckForNewMediaItems", oldJobs.CheckForNewMediaItems, &newJobs.CheckForNewMediaItems, config.JobDefaults.CheckForNewMediaItems},
 		{jobs.JobKeyHandleTempIgnoredItems, "HandleTempIgnoredItems", oldJobs.HandleTempIgnoredItems, &newJobs.HandleTempIgnoredItems, config.JobDefaults.HandleTempIgnoredItems},
-		{jobs.JobKeyRefreshMediuxUsers, "RefreshMediuxUsers", oldJobs.RefreshMediuxUsers, &newJobs.RefreshMediuxUsers, config.JobDefaults.RefreshMediuxUsers},
+		{jobs.JobKeyRefreshMediuxCreators, "RefreshMediuxCreators", oldJobs.RefreshMediuxCreators, &newJobs.RefreshMediuxCreators, config.JobDefaults.RefreshMediuxCreators},
 		{jobs.JobKeyCheckMediuxSiteLink, "CheckMediuxSiteLink", oldJobs.CheckMediuxSiteLink, &newJobs.CheckMediuxSiteLink, config.JobDefaults.CheckMediuxSiteLink},
 		{jobs.JobKeyBackupDatabase, "BackupDatabase", oldJobs.BackupDatabase, &newJobs.BackupDatabase, config.JobDefaults.BackupDatabase},
 		{jobs.JobKeyUpgradeSavedSets, "UpgradeSavedSets", oldJobs.UpgradeSavedSets, &newJobs.UpgradeSavedSets, config.JobDefaults.UpgradeSavedSets},

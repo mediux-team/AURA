@@ -373,7 +373,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Make another media server the main one. The saved items move to its items, and the library maps change to its libraries.",
+                "description": "Make another media server the main one. The saved items move to its items, and the library maps change to its libraries. It runs as a background task, so it isn't stopped by a proxy's time limit. Follow it with GET /api/events.",
                 "consumes": [
                     "application/json"
                 ],
@@ -407,7 +407,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/routes_config.mainMediaServerResponse"
+                                            "$ref": "#/definitions/routes_config.mainMediaServerSwitchResponse"
                                         }
                                     }
                                 }
@@ -714,8 +714,8 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Filter by Usernames (comma-separated for multiple)",
-                        "name": "usernames",
+                        "description": "Filter by Creators (comma-separated for multiple)",
+                        "name": "creators",
                         "in": "query"
                     },
                     {
@@ -1061,6 +1061,72 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/routes_db.createDatabaseBackupResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/db/bulk": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Run a Bulk Edit action on saved items as one background task: redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags or delete. Follow it with GET /api/events.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Bulk Edit Saved Sets",
+                "parameters": [
+                    {
+                        "description": "The action and the saved items",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_db.bulkRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.bulkResponse"
                                         }
                                     }
                                 }
@@ -2063,6 +2129,72 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/download/image/item/batch": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Download images and apply them to a media item, without saving a set, as one background task, like a manual import. Follow it with GET /api/events.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Download"
+                ],
+                "summary": "Download Images for a Media Item (Background Task)",
+                "parameters": [
+                    {
+                        "description": "The item and its images",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_download.downloadImagesForMediaItemRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_download.downloadImagesForMediaItemResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/download/queue": {
             "get": {
                 "security": [
@@ -2523,6 +2655,90 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/download/window": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Add every item chosen in the download window to the Download Queue, or save it without downloading, in one request. Follow the jobs with GET /api/download/queue/stream. Each item's result is in the same order as the entries.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Download"
+                ],
+                "summary": "Download Window - Submit",
+                "parameters": [
+                    {
+                        "description": "The items and their sets",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/downloadwindow.SubmitRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/downloadwindow.SubmitResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/events": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "Server-Sent Events stream of everything the app shows live, so a page needs one connection. Each event has its source: queue (Download Queue events, like GET /api/download/queue/stream), tasks (background tasks) or library (how far loading the libraries has got, like GET /api/mediaserver/library/refresh/stream). Sends a snapshot of each on connect.",
+                "produces": [
+                    "text/event-stream"
+                ],
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Stream App Events",
+                "responses": {}
+            }
+        },
         "/api/health": {
             "get": {
                 "description": "Check that aura is running and its database can be read. Returns 500 if the database can't be read. Used by the Docker health check.",
@@ -2641,7 +2857,7 @@ const docTemplate = `{
         },
         "/api/images/mediux/avatar": {
             "get": {
-                "description": "Get a user avatar image from Mediux by avatar ID or username",
+                "description": "Get a creator avatar image from MediUX by avatar ID or username",
                 "produces": [
                     "image/jpeg"
                 ],
@@ -2652,13 +2868,13 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Avatar ID of the user to fetch the avatar for",
+                        "description": "Avatar ID of the creator to fetch the avatar for",
                         "name": "avatar_id",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Username of the user to fetch the avatar for (only used if avatar_id is not provided)",
+                        "description": "Username of the creator to fetch the avatar for (only used if avatar_id is not provided)",
                         "name": "username",
                         "in": "query"
                     }
@@ -3968,6 +4184,72 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/mediaserver/refresh/batch": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Refresh an item's metadata on the main media server, and the seasons and episodes chosen, as one background task. Follow it with GET /api/events.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "MediaServer"
+                ],
+                "summary": "Refresh Media Item Metadata (Background Task)",
+                "parameters": [
+                    {
+                        "description": "The item and what to refresh",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_ms.refreshMetadataBatchRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_ms.refreshMetadataBatchResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/mediaserver/sync": {
             "get": {
                 "security": [
@@ -4122,6 +4404,61 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/mediux/creators/follow-hide": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "The MediUX creators you follow or hide, with their username, avatar and whether they are followed or hidden. The list is kept for 5 minutes.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Mediux"
+                ],
+                "summary": "Get Followed and Hidden MediUX Creators",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_mediux.GetFollowedAndHiddenCreators_Response"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/mediux/set": {
             "get": {
                 "security": [
@@ -4211,7 +4548,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/mediux/sets/item": {
+        "/api/mediux/sets/creator": {
             "get": {
                 "security": [
                     {
@@ -4221,91 +4558,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Retrieve item sets for a specific media item in the library. This endpoint accepts query parameters to identify the media item and its library, and returns any related item sets (such as show sets for TV shows or movie sets/collections for movies) that the media item belongs to, allowing clients to display related items and collections in the UI.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Mediux"
-                ],
-                "summary": "Get Mediux Item Sets",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "TMDB ID of the media item",
-                        "name": "tmdb_id",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Type of the media item (movie or show)",
-                        "name": "item_type",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Title of the library the media item belongs to",
-                        "name": "item_library_title",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Edition of the media item (e.g. Director's Cut), empty for the standard edition",
-                        "name": "edition",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/httpx.JSONResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/routes_mediux.getItemSetsResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized (only when Auth.Enabled=true)",
-                        "schema": {
-                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/httpx.JSONResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/mediux/sets/user": {
-            "get": {
-                "security": [
-                    {
-                        "SessionCookie": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "A creator's sets matched against one library, filtered, searched and sorted like the user page, with one page of one tab and the counts of every tab. The creator's sets are kept for 10 minutes.",
+                "description": "A creator's sets matched against one library, filtered, searched and sorted like the creator page, with one page of one tab and the counts of every tab. The creator's sets are kept for 10 minutes.",
                 "produces": [
                     "application/json"
                 ],
@@ -4410,7 +4663,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/mediux/user": {
+        "/api/mediux/sets/item": {
             "get": {
                 "security": [
                     {
@@ -4420,7 +4673,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Retrieve the list of users that the current user is following or hiding in Mediux. This endpoint returns an array of user information, including their username, display name, and whether they are being followed or hidden by the current user. This allows clients to display the user's social connections and preferences within the Mediux ecosystem in the UI.",
+                "description": "Retrieve item sets for a specific media item in the library. This endpoint accepts query parameters to identify the media item and its library, and returns any related item sets (such as show sets for TV shows or movie sets/collections for movies) that the media item belongs to, allowing clients to display related items and collections in the UI.",
                 "consumes": [
                     "application/json"
                 ],
@@ -4430,7 +4683,36 @@ const docTemplate = `{
                 "tags": [
                     "Mediux"
                 ],
-                "summary": "Get Mediux User Following and Hiding",
+                "summary": "Get Mediux Item Sets",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "TMDB ID of the media item",
+                        "name": "tmdb_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Type of the media item (movie or show)",
+                        "name": "item_type",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Title of the library the media item belongs to",
+                        "name": "item_library_title",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Edition of the media item (e.g. Director's Cut), empty for the standard edition",
+                        "name": "edition",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -4443,7 +4725,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/routes_mediux.GetUserFollowingAndHiding_Response"
+                                            "$ref": "#/definitions/routes_mediux.getItemSetsResponse"
                                         }
                                     }
                                 }
@@ -4751,7 +5033,7 @@ const docTemplate = `{
         },
         "/api/search": {
             "get": {
-                "description": "Perform a search across media items, collection items, Mediux users, and saved sets based on the provided query and filters. The search supports filtering by year, library section, and unique identifiers (TMDB ID or RatingKey) using specific query syntax. The response includes matching media items, collection items, Mediux users, and saved sets, along with metadata about the last full update for each category to help clients determine if they need to refresh their cached data.",
+                "description": "Perform a search across media items, collection items, MediUX creators, and saved sets based on the provided query and filters. The search supports filtering by year, library section, and unique identifiers (TMDB ID or RatingKey) using specific query syntax. The response includes matching media items, collection items, MediUX creators, and saved sets, along with metadata about the last full update for each category to help clients determine if they need to refresh their cached data.",
                 "consumes": [
                     "application/json"
                 ],
@@ -4784,8 +5066,8 @@ const docTemplate = `{
                     },
                     {
                         "type": "boolean",
-                        "description": "Whether to include Mediux users in the search results",
-                        "name": "search_mediux_users",
+                        "description": "Whether to include MediUX creators in the search results",
+                        "name": "search_mediux_creators",
                         "in": "query"
                     },
                     {
@@ -4961,6 +5243,107 @@ const docTemplate = `{
                         "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/tasks": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "The tasks aura is running in the background for the app, and the ones that finished in the last 30 minutes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tasks"
+                ],
+                "summary": "Get Background Tasks",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_tasks.tasksResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/tasks/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "One background task, with its progress or result.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Tasks"
+                ],
+                "summary": "Get Background Task",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Task ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_tasks.taskResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
                         }
                     }
                 }
@@ -5321,6 +5704,9 @@ const docTemplate = `{
         "autodownload.AutoDownloadSetResult": {
             "type": "object",
             "properties": {
+                "creator": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -5331,9 +5717,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "title": {
-                    "type": "string"
-                },
-                "user_created": {
                     "type": "string"
                 }
             }
@@ -5727,8 +6110,8 @@ const docTemplate = `{
                         }
                     ]
                 },
-                "refresh_mediux_users": {
-                    "description": "Schedule for refreshing tracked MediUX users/creators.",
+                "refresh_mediux_creators": {
+                    "description": "Schedule for refreshing tracked MediUX creators.",
                     "allOf": [
                         {
                             "$ref": "#/definitions/config.Config_JobSetting"
@@ -6217,6 +6600,10 @@ const docTemplate = `{
         "creator.Boxset": {
             "type": "object",
             "properties": {
+                "creator": {
+                    "description": "Creator of the set",
+                    "type": "string"
+                },
                 "date_created": {
                     "description": "Creation date",
                     "type": "string"
@@ -6259,10 +6646,6 @@ const docTemplate = `{
                 },
                 "type": {
                     "description": "Set Type (movie, show, collection, boxset)",
-                    "type": "string"
-                },
-                "user_created": {
-                    "description": "User who created the set",
                     "type": "string"
                 }
             }
@@ -6527,6 +6910,84 @@ const docTemplate = `{
                 "LAST_STATUS_IDLE",
                 "LAST_STATUS_PROCESSING"
             ]
+        },
+        "downloadwindow.SubmitEntry": {
+            "type": "object",
+            "properties": {
+                "add_to_db_only": {
+                    "description": "Saved without downloading",
+                    "type": "boolean"
+                },
+                "item": {
+                    "description": "The media item with one set and its selected types",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.DBSavedItem"
+                        }
+                    ]
+                }
+            }
+        },
+        "downloadwindow.SubmitRequest": {
+            "type": "object",
+            "properties": {
+                "auto_add_new_collection_items": {
+                    "type": "boolean"
+                },
+                "collection_images": {
+                    "description": "A collection's own images, applied to its media server collection",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.DBSavedItem"
+                        }
+                    ]
+                },
+                "entries": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/downloadwindow.SubmitEntry"
+                    }
+                }
+            }
+        },
+        "downloadwindow.SubmitResponse": {
+            "type": "object",
+            "properties": {
+                "collection": {
+                    "description": "The collection images' job",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/downloadwindow.SubmitResult"
+                        }
+                    ]
+                },
+                "results": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/downloadwindow.SubmitResult"
+                    }
+                }
+            }
+        },
+        "downloadwindow.SubmitResult": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "job_id": {
+                    "description": "The Download Queue job downloading the item",
+                    "type": "integer"
+                },
+                "saved_item": {
+                    "description": "The item, once it's saved without downloading",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.DBSavedItem"
+                        }
+                    ]
+                }
+            }
         },
         "httpx.JSONResponse": {
             "type": "object",
@@ -6938,6 +7399,19 @@ const docTemplate = `{
                 }
             }
         },
+        "mediaserver.RefreshTarget": {
+            "type": "object",
+            "properties": {
+                "label": {
+                    "description": "What it is, like \"Season 1\"",
+                    "type": "string"
+                },
+                "rating_key": {
+                    "description": "Empty when the media server doesn't have it, then it's skipped",
+                    "type": "string"
+                }
+            }
+        },
         "mediaserver.SwitchMainItem": {
             "type": "object",
             "properties": {
@@ -7070,6 +7544,10 @@ const docTemplate = `{
         "models.BaseSetInfo": {
             "type": "object",
             "properties": {
+                "creator": {
+                    "description": "Creator of the set",
+                    "type": "string"
+                },
                 "date_created": {
                     "description": "Creation date",
                     "type": "string"
@@ -7096,10 +7574,6 @@ const docTemplate = `{
                 },
                 "type": {
                     "description": "Set Type (movie, show, collection, boxset)",
-                    "type": "string"
-                },
-                "user_created": {
-                    "description": "User who created the set",
                     "type": "string"
                 }
             }
@@ -7145,6 +7619,10 @@ const docTemplate = `{
                 },
                 "auto_download": {
                     "type": "boolean"
+                },
+                "creator": {
+                    "description": "Creator of the set",
+                    "type": "string"
                 },
                 "date_created": {
                     "description": "Creation date",
@@ -7200,10 +7678,6 @@ const docTemplate = `{
                 "type": {
                     "description": "Set Type (movie, show, collection, boxset)",
                     "type": "string"
-                },
-                "user_created": {
-                    "description": "User who created the set",
-                    "type": "string"
                 }
             }
         },
@@ -7243,6 +7717,9 @@ const docTemplate = `{
         "models.DBSavedSet": {
             "type": "object",
             "properties": {
+                "creator": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -7252,9 +7729,6 @@ const docTemplate = `{
                 },
                 "selected_types": {
                     "$ref": "#/definitions/models.SelectedTypes"
-                },
-                "user_created": {
-                    "type": "string"
                 }
             }
         },
@@ -7593,7 +8067,7 @@ const docTemplate = `{
                 }
             }
         },
-        "models.MediuxUserInfo": {
+        "models.MediuxCreatorInfo": {
             "type": "object",
             "properties": {
                 "avatar": {
@@ -7705,6 +8179,10 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "creator": {
+                    "description": "Creator of the set",
+                    "type": "string"
+                },
                 "date_created": {
                     "description": "Creation date",
                     "type": "string"
@@ -7744,10 +8222,6 @@ const docTemplate = `{
                 },
                 "type": {
                     "description": "Set Type (movie, show, collection, boxset)",
-                    "type": "string"
-                },
-                "user_created": {
-                    "description": "User who created the set",
                     "type": "string"
                 }
             }
@@ -7956,12 +8430,17 @@ const docTemplate = `{
             "properties": {
                 "plan": {
                     "$ref": "#/definitions/mediaserver.SwitchMainPlan"
-                },
-                "status": {
-                    "description": "Set once the main media server has changed",
+                }
+            }
+        },
+        "routes_config.mainMediaServerSwitchResponse": {
+            "type": "object",
+            "properties": {
+                "task": {
+                    "description": "The switch, follow it with the app's events stream",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/routes_config.AppConfigStatus"
+                            "$ref": "#/definitions/tasks.Task"
                         }
                     ]
                 }
@@ -8108,6 +8587,34 @@ const docTemplate = `{
                 }
             }
         },
+        "routes_db.bulkRequest": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "description": "redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags or delete",
+                    "type": "string"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/savedsets.Item"
+                    }
+                }
+            }
+        },
+        "routes_db.bulkResponse": {
+            "type": "object",
+            "properties": {
+                "task": {
+                    "description": "The action, follow it with the app's events stream. Its result is a savedsets.BulkResult.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/tasks.Task"
+                        }
+                    ]
+                }
+            }
+        },
         "routes_db.createDatabaseBackupResponse": {
             "type": "object",
             "properties": {
@@ -8168,7 +8675,7 @@ const docTemplate = `{
                 "total_items": {
                     "type": "integer"
                 },
-                "unique_users": {
+                "unique_creators": {
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -8467,6 +8974,34 @@ const docTemplate = `{
                 }
             }
         },
+        "routes_download.downloadImagesForMediaItemRequest": {
+            "type": "object",
+            "properties": {
+                "images": {
+                    "description": "Applied in order",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.ImageFile"
+                    }
+                },
+                "media_item": {
+                    "$ref": "#/definitions/models.MediaItem"
+                }
+            }
+        },
+        "routes_download.downloadImagesForMediaItemResponse": {
+            "type": "object",
+            "properties": {
+                "task": {
+                    "description": "Follow it with the app's events stream. Its result has each image's result.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/tasks.Task"
+                        }
+                    ]
+                }
+            }
+        },
         "routes_images.DeleteTempImages_Response": {
             "type": "object",
             "properties": {
@@ -8552,6 +9087,17 @@ const docTemplate = `{
                 }
             }
         },
+        "routes_mediux.GetFollowedAndHiddenCreators_Response": {
+            "type": "object",
+            "properties": {
+                "creators": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.MediuxCreatorInfo"
+                    }
+                }
+            }
+        },
         "routes_mediux.GetSetByID_Response": {
             "type": "object",
             "properties": {
@@ -8563,17 +9109,6 @@ const docTemplate = `{
                 },
                 "set": {
                     "$ref": "#/definitions/models.SetRef"
-                }
-            }
-        },
-        "routes_mediux.GetUserFollowingAndHiding_Response": {
-            "type": "object",
-            "properties": {
-                "users": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/models.MediuxUserInfo"
-                    }
                 }
             }
         },
@@ -8600,16 +9135,16 @@ const docTemplate = `{
                 "collection_item": {
                     "$ref": "#/definitions/models.CollectionItem"
                 },
+                "followed_hidden_creators": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.MediuxCreatorInfo"
+                    }
+                },
                 "sets": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/models.SetRef"
-                    }
-                },
-                "user_follow_hide": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/models.MediuxUserInfo"
                     }
                 }
             }
@@ -8628,6 +9163,12 @@ const docTemplate = `{
         "routes_ms.GetMediaItemDetails_Response": {
             "type": "object",
             "properties": {
+                "followed_hidden_creators": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.MediuxCreatorInfo"
+                    }
+                },
                 "media_item": {
                     "$ref": "#/definitions/models.MediaItem"
                 },
@@ -8636,12 +9177,6 @@ const docTemplate = `{
                 },
                 "server_type": {
                     "type": "string"
-                },
-                "user_follow_hide": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/models.MediuxUserInfo"
-                    }
                 }
             }
         },
@@ -8735,6 +9270,35 @@ const docTemplate = `{
                 }
             }
         },
+        "routes_ms.refreshMetadataBatchRequest": {
+            "type": "object",
+            "properties": {
+                "rating_key": {
+                    "description": "The media item",
+                    "type": "string"
+                },
+                "targets": {
+                    "description": "The item, its seasons and its episodes to refresh, in order",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/mediaserver.RefreshTarget"
+                    }
+                }
+            }
+        },
+        "routes_ms.refreshMetadataBatchResponse": {
+            "type": "object",
+            "properties": {
+                "task": {
+                    "description": "Follow it with the app's events stream. Its result has each target's result.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/tasks.Task"
+                        }
+                    ]
+                }
+            }
+        },
         "routes_ms.startMediaServerSyncRequest": {
             "type": "object",
             "properties": {
@@ -8815,13 +9379,13 @@ const docTemplate = `{
                 "media_items_last_full_update": {
                     "type": "integer"
                 },
-                "mediux_usernames": {
+                "mediux_creators": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/models.MediuxUserInfo"
+                        "$ref": "#/definitions/models.MediuxCreatorInfo"
                     }
                 },
-                "mediux_usernames_last_full_update": {
+                "mediux_creators_last_full_update": {
                     "type": "integer"
                 },
                 "saved_sets": {
@@ -8851,6 +9415,30 @@ const docTemplate = `{
             "properties": {
                 "app_version": {
                     "type": "string"
+                }
+            }
+        },
+        "routes_tasks.taskResponse": {
+            "type": "object",
+            "properties": {
+                "task": {
+                    "description": "Null when the task isn't known, like after aura restarted",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/tasks.Task"
+                        }
+                    ]
+                }
+            }
+        },
+        "routes_tasks.tasksResponse": {
+            "type": "object",
+            "properties": {
+                "tasks": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/tasks.Task"
+                    }
                 }
             }
         },
@@ -9011,6 +9599,20 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/sandbox.FailureRule"
                     }
+                }
+            }
+        },
+        "savedsets.Item": {
+            "type": "object",
+            "properties": {
+                "edition": {
+                    "type": "string"
+                },
+                "library_title": {
+                    "type": "string"
+                },
+                "tmdb_id": {
+                    "type": "string"
                 }
             }
         },
@@ -9546,6 +10148,65 @@ const docTemplate = `{
                 },
                 "type": {
                     "type": "string"
+                }
+            }
+        },
+        "tasks.Task": {
+            "type": "object",
+            "properties": {
+                "current": {
+                    "description": "The item being worked on",
+                    "type": "string"
+                },
+                "done": {
+                    "description": "Items done",
+                    "type": "integer"
+                },
+                "error": {
+                    "description": "Why the task stopped before the end",
+                    "type": "string"
+                },
+                "errors": {
+                    "description": "The first few errors",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "failed": {
+                    "description": "Items that couldn't be done",
+                    "type": "integer"
+                },
+                "finished_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "description": "What the task does, like saved_sets_bulk",
+                    "type": "string"
+                },
+                "result": {
+                    "description": "What the task did, once it has finished"
+                },
+                "running": {
+                    "type": "boolean"
+                },
+                "started_at": {
+                    "type": "string"
+                },
+                "step": {
+                    "description": "The step the task is on, if it has steps",
+                    "type": "string"
+                },
+                "title": {
+                    "description": "What the task is doing, for the app's notifications",
+                    "type": "string"
+                },
+                "total": {
+                    "description": "Items to do",
+                    "type": "integer"
                 }
             }
         }

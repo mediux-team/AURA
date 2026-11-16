@@ -75,10 +75,10 @@ func SendTestNotification(w http.ResponseWriter, r *http.Request) {
 	sampleSet := models.DBPosterSetDetail{
 		PosterSet: models.PosterSet{
 			BaseSetInfo: models.BaseSetInfo{
-				ID:          "7917",
-				Title:       "Game of Thrones (2011) Set",
-				Type:        "show",
-				UserCreated: "willtong93",
+				ID:      "7917",
+				Title:   "Game of Thrones (2011) Set",
+				Type:    "show",
+				Creator: "willtong93",
 			},
 		},
 	}
@@ -110,7 +110,7 @@ func SendTestNotification(w http.ResponseWriter, r *http.Request) {
 				"SetID":                 sampleSet.ID,
 				"SetTitle":              sampleSet.Title,
 				"SetType":               sampleSet.Type,
-				"SetCreator":            sampleSet.UserCreated,
+				"SetCreator":            sampleSet.Creator,
 				"ImageName":             "S01E01 Titlecard",
 				"ImageType":             "titlecard",
 				"ReasonTitle":           "Episode Changed",
@@ -133,7 +133,7 @@ func SendTestNotification(w http.ResponseWriter, r *http.Request) {
 				"SetID":                 sampleSet.ID,
 				"SetTitle":              sampleSet.Title,
 				"SetType":               sampleSet.Type,
-				"SetCreator":            sampleSet.UserCreated,
+				"SetCreator":            sampleSet.Creator,
 				"ReasonTitle":           "Success",
 				"Reason":                "Download completed successfully with no issues detected.",
 			},
@@ -154,9 +154,9 @@ func SendTestNotification(w http.ResponseWriter, r *http.Request) {
 				"SetID":                 sampleSet.ID,
 				"SetTitle":              sampleSet.Title,
 				"SetType":               sampleSet.Type,
-				"SetCreator":            sampleSet.UserCreated,
+				"SetCreator":            sampleSet.Creator,
 				"ReasonTitle":           "Success",
-				"Reason":                fmt.Sprintf("A new media item was detected and %s found a set by one of your favorite creators \"%s\". This set was automatically downloaded with no issues.", config.AppName, sampleSet.UserCreated),
+				"Reason":                fmt.Sprintf("A new media item was detected and %s found a set by one of your favorite creators \"%s\". This set was automatically downloaded with no issues.", config.AppName, sampleSet.Creator),
 			},
 		)
 		title = utils.RenderTemplate(req.Template.Title, vars)
@@ -214,7 +214,7 @@ func SendTestNotification(w http.ResponseWriter, r *http.Request) {
 				"SetID":                 sampleSet.ID,
 				"SetTitle":              sampleSet.Title,
 				"SetType":               sampleSet.Type,
-				"SetCreator":            sampleSet.UserCreated,
+				"SetCreator":            sampleSet.Creator,
 				"ImageName":             "S01E01 Titlecard",
 				"ImageType":             "titlecard",
 				"ReasonTitle":           "New Download",

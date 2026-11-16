@@ -12,10 +12,10 @@ import (
 )
 
 type GetMediaItemDetails_Response struct {
-	ServerType     string                    `json:"server_type"`
-	MediaItem      models.MediaItem          `json:"media_item"`
-	PosterSets     models.PosterSetsResponse `json:"poster_sets"`
-	UserFollowHide []models.MediuxUserInfo   `json:"user_follow_hide"`
+	ServerType             string                     `json:"server_type"`
+	MediaItem              models.MediaItem           `json:"media_item"`
+	PosterSets             models.PosterSetsResponse  `json:"poster_sets"`
+	FollowedHiddenCreators []models.MediuxCreatorInfo `json:"followed_hidden_creators"`
 }
 
 // GetMediaItemDetails godoc
@@ -132,11 +132,11 @@ func GetMediaItemDetails(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get MediUX user follow/hide info
-	userFollowHide, Err := mediux.GetUserFollowingAndHiding(ctx)
+	followedHidden, Err := mediux.GetFollowedAndHiddenCreators(ctx)
 	if Err.Message != "" {
 		logAction.Status = logging.StatusWarn
 	} else {
-		response.UserFollowHide = userFollowHide
+		response.FollowedHiddenCreators = followedHidden
 	}
 
 	httpx.SendResponse(w, ld, response)

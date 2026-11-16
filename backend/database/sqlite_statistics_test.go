@@ -15,7 +15,7 @@ func TestStatisticsQueries(t *testing.T) {
 
 	day := time.Date(2026, 10, 20, 12, 0, 0, 0, time.Local)
 	item := models.MediaItem{TMDB_ID: "1", LibraryTitle: "Movies", Type: "movie", Title: "Movie"}
-	set := models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "set", Type: "movie", UserCreated: "creator"}}
+	set := models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "set", Type: "movie", Creator: "creator"}}
 	add := func(kind string, created time.Time, images ...string) {
 		event := models.NewDownloadEvent(item, set, models.SourceDownloadWindow, kind)
 		for _, imageType := range images {

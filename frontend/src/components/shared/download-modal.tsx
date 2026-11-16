@@ -418,7 +418,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   const [savedAtOpen, setSavedAtOpen] = useState<Set<string>>(new Set());
   const savedFromCreator = (item: FormItemDisplay) =>
     !!item.MediaItem.db_saved_sets?.some(
-      (set) => set.id === item.Set.id || set.user_created?.toLowerCase() === baseSetInfo.user_created?.toLowerCase()
+      (set) => set.id === item.Set.id || set.creator?.toLowerCase() === baseSetInfo.creator?.toLowerCase()
     );
   // The items shown and downloaded
   const formItems = useMemo(
@@ -468,7 +468,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     id: baseSetInfo.id,
     title: baseSetInfo.title,
     type: baseSetInfo.type,
-    user_created: baseSetInfo.user_created,
+    creator: baseSetInfo.creator,
   };
 
   // The window's jobs in the Download Queue, their progress, and the task each job is for
@@ -890,7 +890,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
 
   // Mark the item as saved on the page
   const markItemSaved = (latestMediaItem: MediaItem, item: FormItemDisplay, selectedTypes: SelectedTypes) => {
-    onDownloadComplete?.(upsertSavedSets(latestMediaItem, item.Set.id, item.Set.user_created, selectedTypes));
+    onDownloadComplete?.(upsertSavedSets(latestMediaItem, item.Set.id, item.Set.creator, selectedTypes));
   };
 
   const runAddToDBTask = async (taskId: string, payload: AddToDBTaskPayload): Promise<boolean> => {
@@ -1314,7 +1314,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                               key={set.id}
                               type="button"
                               className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-secondary cursor-pointer"
-                              aria-label={`View saved set ${set.id} ${set.user_created ? `by ${set.user_created}` : ""}`}
+                              aria-label={`View saved set ${set.id} ${set.creator ? `by ${set.creator}` : ""}`}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSearchQuery(
@@ -1324,7 +1324,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                               }}
                             >
                               <span className="truncate">
-                                {set.user_created ? `${set.user_created} · ` : ""}
+                                {set.creator ? `${set.creator} · ` : ""}
                                 <span className="text-[var(--primary-dynamic)]">{set.id}</span>
                               </span>
                               {set.id.toString() === item.Set.id.toString() && (
@@ -1419,7 +1419,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                       <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" />
                       <span>
                         {labels.join(", ")} already downloaded in set {set.id}
-                        {set.user_created ? ` by ${set.user_created}` : ""}
+                        {set.creator ? ` by ${set.creator}` : ""}
                       </span>
                     </p>
                   ))}
@@ -1478,7 +1478,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
             id: item.Set.id,
             type: item.Set.type,
             title: item.Set.title,
-            user_created: item.Set.user_created,
+            creator: item.Set.creator,
             date_created: item.Set.date_created,
             date_updated: item.Set.date_updated,
             popularity: item.Set.popularity,
@@ -1808,16 +1808,13 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
             <DialogDescription asChild>
               <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
                 <Avatar className="h-[18px] w-[18px] shrink-0 rounded-full">
-                  <AvatarImage src={`/api/images/mediux/avatar?username=${baseSetInfo.user_created}`} />
+                  <AvatarImage src={`/api/images/mediux/avatar?username=${baseSetInfo.creator}`} />
                   <AvatarFallback>
                     <User className="h-3 w-3" />
                   </AvatarFallback>
                 </Avatar>
-                <Link
-                  href={`/user/${baseSetInfo.user_created}`}
-                  className="truncate text-foreground/90 hover:underline"
-                >
-                  {baseSetInfo.user_created}
+                <Link href={`/creator/${baseSetInfo.creator}`} className="truncate text-foreground/90 hover:underline">
+                  {baseSetInfo.creator}
                 </Link>
                 <span aria-hidden="true">·</span>
                 <Link
@@ -1840,7 +1837,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                   <div className={cn(panelClass, "border-border bg-secondary/30 py-3")}>
                     <SettingSwitch
                       label="Hide Already Saved"
-                      description={`Hide the ${savedAtOpen.size} ${makePlural(savedAtOpen.size, "item")} already saved from ${baseSetInfo.user_created}'s sets. Hidden items aren't downloaded.`}
+                      description={`Hide the ${savedAtOpen.size} ${makePlural(savedAtOpen.size, "item")} already saved from ${baseSetInfo.creator}'s sets. Hidden items aren't downloaded.`}
                       checked={hideSaved}
                       disabled={isMounted}
                       onCheckedChange={setHideSaved}
@@ -1849,7 +1846,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                 )}
                 {formItems.length === 0 && (
                   <p className="py-2 text-center text-sm text-muted-foreground">
-                    Everything in this box set is already saved from {baseSetInfo.user_created}.
+                    Everything in this box set is already saved from {baseSetInfo.creator}.
                   </p>
                 )}
                 {/* The collection's own poster and backdrop */}

@@ -207,7 +207,7 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 		for _, image := range set.Images {
 			selected, saved := selectedBySet[set.ID]
 			saved = saved && typeSelected(selected, image.Type, image.SeasonNumber)
-			if refresh && !saved && (savedKinds[kindKey(image)] || !favorites[strings.ToLower(set.UserCreated)]) {
+			if refresh && !saved && (savedKinds[kindKey(image)] || !favorites[strings.ToLower(set.Creator)]) {
 				continue
 			}
 			preview, Err := previewURL(ctx, image)
@@ -229,7 +229,7 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 				Modified:      image.Modified,
 				SeasonNumber:  image.SeasonNumber,
 				EpisodeNumber: image.EpisodeNumber,
-				Creator:       set.UserCreated,
+				Creator:       set.Creator,
 				Refresh:       refresh,
 			})
 			if err != nil {
@@ -246,7 +246,7 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 				SetID:         set.ID,
 				SetTitle:      set.Title,
 				SetType:       set.Type,
-				Creator:       set.UserCreated,
+				Creator:       set.Creator,
 				SetRank:       rank + 1,
 				Saved:         saved,
 				PreviewURL:    preview,

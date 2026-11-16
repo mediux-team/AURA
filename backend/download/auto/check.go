@@ -23,11 +23,11 @@ type AutoDownloadResult struct {
 }
 
 type AutoDownloadSetResult struct {
-	ID          string `json:"id"`
-	Title       string `json:"title"`
-	UserCreated string `json:"user_created"`
-	Result      string `json:"result"`
-	Reason      string `json:"reason"`
+	ID      string `json:"id"`
+	Title   string `json:"title"`
+	Creator string `json:"creator"`
+	Result  string `json:"result"`
+	Reason  string `json:"reason"`
 }
 
 type ImageFileWithReason struct {

@@ -40,7 +40,7 @@ export interface SandboxChange {
 
 export interface SandboxRecheckResult {
   item: string;
-  sets: { id: string; title: string; user_created: string; result: string; reason: string }[] | null;
+  sets: { id: string; title: string; creator: string; result: string; reason: string }[] | null;
   overall_result: string;
   overall_message: string;
 }

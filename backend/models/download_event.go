@@ -83,7 +83,7 @@ func NewDownloadEvent(item MediaItem, set PosterSet, source, kind string) Downlo
 		SetID:          set.ID,
 		SetTitle:       set.Title,
 		SetType:        set.Type,
-		SetCreator:     set.UserCreated,
+		SetCreator:     set.Creator,
 		Source:         source,
 		Kind:           kind,
 		ImageTypes:     map[string]int{},
@@ -95,7 +95,7 @@ func NewCollectionDownloadEvent(collection CollectionItem, set *BaseSetInfo, sou
 	event := NewDownloadEvent(MediaItem{TMDB_ID: collection.TMDB_ID, LibraryTitle: collection.LibraryTitle, Title: collection.Title, Type: "collection"},
 		PosterSet{}, source, DownloadKindDownload)
 	if set != nil {
-		event.SetID, event.SetTitle, event.SetType, event.SetCreator = set.ID, set.Title, set.Type, set.UserCreated
+		event.SetID, event.SetTitle, event.SetType, event.SetCreator = set.ID, set.Title, set.Type, set.Creator
 	}
 	return event
 }

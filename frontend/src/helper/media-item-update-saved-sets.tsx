@@ -3,13 +3,13 @@ import type { DBSavedSet, MediaItem, SelectedTypes } from "@/types/media-and-pos
 export function upsertSavedSets(
   mediaItem: MediaItem,
   setID: string,
-  setUser: string,
+  setCreator: string,
   selectedTypes: SelectedTypes
 ): MediaItem {
   const currentSets: DBSavedSet[] = mediaItem.db_saved_sets ?? [];
   const nextSets: DBSavedSet[] = [
     ...currentSets.filter((s) => String(s.id) !== String(setID)),
-    { id: setID, user_created: setUser, selected_types: selectedTypes },
+    { id: setID, creator: setCreator, selected_types: selectedTypes },
   ];
 
   return { ...mediaItem, db_saved_sets: nextSets };

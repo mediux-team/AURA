@@ -13,26 +13,26 @@ import (
 )
 
 type HandleSearch_Response struct {
-	SearchQuery                   string                  `json:"search_query"`
-	MediaItems                    []models.MediaItem      `json:"media_items"`
-	MediaItemsLastFullUpdate      int64                   `json:"media_items_last_full_update"`
-	CollectionItems               []models.CollectionItem `json:"collection_items"`
-	CollectionItemsLastFullUpdate int64                   `json:"collection_items_last_full_update"`
-	MediuxUsernames               []models.MediuxUserInfo `json:"mediux_usernames"`
-	MediuxUsernamesLastFullUpdate int64                   `json:"mediux_usernames_last_full_update"`
-	SavedSets                     []models.DBSavedItem    `json:"saved_sets"`
+	SearchQuery                   string                     `json:"search_query"`
+	MediaItems                    []models.MediaItem         `json:"media_items"`
+	MediaItemsLastFullUpdate      int64                      `json:"media_items_last_full_update"`
+	CollectionItems               []models.CollectionItem    `json:"collection_items"`
+	CollectionItemsLastFullUpdate int64                      `json:"collection_items_last_full_update"`
+	MediuxCreators                []models.MediuxCreatorInfo `json:"mediux_creators"`
+	MediuxCreatorsLastFullUpdate  int64                      `json:"mediux_creators_last_full_update"`
+	SavedSets                     []models.DBSavedItem       `json:"saved_sets"`
 }
 
 // HandleSearch godoc
 // @Summary      Search
-// @Description  Perform a search across media items, collection items, Mediux users, and saved sets based on the provided query and filters. The search supports filtering by year, library section, and unique identifiers (TMDB ID or RatingKey) using specific query syntax. The response includes matching media items, collection items, Mediux users, and saved sets, along with metadata about the last full update for each category to help clients determine if they need to refresh their cached data.
+// @Description  Perform a search across media items, collection items, MediUX creators, and saved sets based on the provided query and filters. The search supports filtering by year, library section, and unique identifiers (TMDB ID or RatingKey) using specific query syntax. The response includes matching media items, collection items, MediUX creators, and saved sets, along with metadata about the last full update for each category to help clients determine if they need to refresh their cached data.
 // @Tags         Search
 // @Accept       json
 // @Produce      json
 // @Param        query query string true "The search query string with optional filters (e.g., 'Inception y:2010 l:Movies id:12345')"
 // @Param        search_media_items query bool false "Whether to include media items in the search results"
 // @Param        search_collection_items query bool false "Whether to include collection items in the search results"
-// @Param        search_mediux_users query bool false "Whether to include Mediux users in the search results"
+// @Param        search_mediux_creators query bool false "Whether to include MediUX creators in the search results"
 // @Param        search_saved_sets query bool false "Whether to include saved sets in the search results"
 // @Success	  200  {object}  httpx.JSONResponse{data=HandleSearch_Response}
 // @Failure	  500  {object}  httpx.JSONResponse "Internal Server Error"
@@ -52,10 +52,10 @@ func HandleSearch(w http.ResponseWriter, r *http.Request) {
 	// Get Filters from Query
 	searchMediaItems := r.URL.Query().Get("search_media_items") == "true"
 	searchCollectionItems := r.URL.Query().Get("search_collection_items") == "true"
-	searchMediuxUsers := r.URL.Query().Get("search_mediux_users") == "true"
+	searchMediuxCreators := r.URL.Query().Get("search_mediux_creators") == "true"
 	searchSavedSets := r.URL.Query().Get("search_saved_sets") == "true"
 
-	if !searchMediaItems && !searchCollectionItems && !searchMediuxUsers && !searchSavedSets {
+	if !searchMediaItems && !searchCollectionItems && !searchMediuxCreators && !searchSavedSets {
 		return
 	}
 
@@ -82,14 +82,14 @@ func HandleSearch(w http.ResponseWriter, r *http.Request) {
 		Str("id_filter", idFilter).
 		Bool("search_media_items", searchMediaItems).
 		Bool("search_collection_items", searchCollectionItems).
-		Bool("search_mediux_users", searchMediuxUsers).
+		Bool("search_mediux_creators", searchMediuxCreators).
 		Bool("search_saved_sets", searchSavedSets).
 		Msg("Processing search query")
 
 	var Err logging.LogErrorInfo
 
 	response.MediaItemsLastFullUpdate = cache.LibraryStore.LastFullUpdate
-	response.MediuxUsernamesLastFullUpdate = cache.MediuxUsers.LastFullUpdate
+	response.MediuxCreatorsLastFullUpdate = cache.MediuxCreators.LastFullUpdate
 	response.CollectionItemsLastFullUpdate = cache.CollectionsStore.LastFullUpdate
 
 	if searchMediaItems {
@@ -157,10 +157,10 @@ func HandleSearch(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if searchMediuxUsers {
-		// Get MediUX Usernames and filter based on query
+	if searchMediuxCreators {
+		// Get MediUX creators and filter based on query
 		if cleanedQuery != "" {
-			response.MediuxUsernames, Err = mediux.SearchUsersByUsername(ctx, cleanedQuery)
+			response.MediuxCreators, Err = mediux.SearchCreatorsByUsername(ctx, cleanedQuery)
 			if Err.Message != "" {
 				ld.Status = logging.StatusWarn
 				httpx.SendResponse(w, ld, response)
@@ -188,7 +188,7 @@ func HandleSearch(w http.ResponseWriter, r *http.Request) {
 
 	logging.LOGGER.Trace().Timestamp().
 		Int("found_media_items", len(response.MediaItems)).
-		Int("found_mediux_usernames", len(response.MediuxUsernames)).
+		Int("found_mediux_creators", len(response.MediuxCreators)).
 		Int("found_saved_sets", len(response.SavedSets)).
 		Msg("Search completed")
 

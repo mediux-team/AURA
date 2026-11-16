@@ -53,9 +53,9 @@ type SavedSetsFilterProps = {
   filterAutoDownload: TYPE_FILTER_AUTO_DOWNLOAD_OPTIONS;
   setFilterAutoDownload: (val: TYPE_FILTER_AUTO_DOWNLOAD_OPTIONS) => void;
 
-  filterUserOptions: string[];
-  filteredUsers: string[];
-  setFilteredUsers: (users: string[]) => void;
+  filterCreatorOptions: string[];
+  filteredCreators: string[];
+  setFilteredCreators: (creators: string[]) => void;
 
   filterMultiSetOnly: boolean;
   setFilterMultiSetOnly: (val: boolean) => void;
@@ -92,9 +92,9 @@ function SavedSetsFilterContent({
   setFilteredTypes,
   filterAutoDownload,
   setFilterAutoDownload,
-  filterUserOptions,
-  filteredUsers,
-  setFilteredUsers,
+  filterCreatorOptions,
+  filteredCreators,
+  setFilteredCreators,
   filterMultiSetOnly,
   setFilterMultiSetOnly,
   filterMediaItemOnServer,
@@ -118,13 +118,13 @@ function SavedSetsFilterContent({
 }: SavedSetsFilterProps) {
   const { setSearchQuery } = useSearchQueryStore();
 
-  const [userFilterSearch, setUserFilterSearch] = useState<string>("");
+  const [creatorFilterSearch, setCreatorFilterSearch] = useState<string>("");
   const [pendingFilterLibraries, setPendingFilterLibraries] = useState<string[]>(filteredLibraries);
   const [pendingFilterAutoDownload, setPendingFilterAutoDownload] =
     useState<TYPE_FILTER_AUTO_DOWNLOAD_OPTIONS>(filterAutoDownload);
   const [pendingFilterTypes, setPendingFilterTypes] = useState<string[]>(filteredTypes);
   const [pendingFilterMultiSetOnly, setPendingFilterMultiSetOnly] = useState<boolean>(filterMultiSetOnly);
-  const [pendingFilteredUsers, setPendingFilteredUsers] = useState<string[]>(filteredUsers);
+  const [pendingFilteredCreators, setPendingFilteredCreators] = useState<string[]>(filteredCreators);
   const [pendingFilterMediaItemOnServer, setPendingFilterMediaItemOnServer] =
     useState<TYPE_FILTER_MEDIA_ITEM_ON_SERVER_OPTIONS>(filterMediaItemOnServer);
 
@@ -136,14 +136,14 @@ function SavedSetsFilterContent({
     setPendingFilterTypes([]);
     setFilterAutoDownload("");
     setPendingFilterAutoDownload("");
-    setFilteredUsers([]);
-    setPendingFilteredUsers([]);
+    setFilteredCreators([]);
+    setPendingFilteredCreators([]);
     setFilterMultiSetOnly(false);
     setPendingFilterMultiSetOnly(false);
     setFilterMediaItemOnServer("");
     setPendingFilterMediaItemOnServer("");
     setCurrentPage(1);
-    setUserFilterSearch("");
+    setCreatorFilterSearch("");
     if (setModalOpen) setModalOpen(false);
   };
 
@@ -153,7 +153,7 @@ function SavedSetsFilterContent({
     setFilteredTypes(pendingFilterTypes);
     setFilterAutoDownload(pendingFilterAutoDownload);
     setFilterMultiSetOnly(pendingFilterMultiSetOnly);
-    setFilteredUsers(pendingFilteredUsers);
+    setFilteredCreators(pendingFilteredCreators);
     setFilterMediaItemOnServer(pendingFilterMediaItemOnServer);
     if (setModalOpen) setModalOpen(false);
   };
@@ -405,99 +405,99 @@ function SavedSetsFilterContent({
         </ToggleGroup>
         <Separator className="my-4 w-full" />
 
-        {/* Users */}
-        <Label className="text-md font-semibold mb-2 block">Users</Label>
+        {/* Creators */}
+        <Label className="text-md font-semibold mb-2 block">Creators</Label>
         <Input
           type="search"
-          placeholder="Search users..."
+          placeholder="Search creators..."
           className="mb-2"
-          value={userFilterSearch || ""}
-          onChange={(e) => setUserFilterSearch(e.target.value)}
+          value={creatorFilterSearch || ""}
+          onChange={(e) => setCreatorFilterSearch(e.target.value)}
           tabIndex={-1}
           autoFocus={false}
         />
         <div className="flex flex-col gap-1 max-h-48 overflow-y-auto border p-2 rounded-md">
-          {/* All User Option */}
+          {/* All Creators Option */}
           <div
             className={`flex items-center space-x-2 px-2 py-1 rounded cursor-pointer transition-colors ${
-              pendingFilteredUsers.length === 0 ? "bg-muted" : "hover:bg-muted/60"
+              pendingFilteredCreators.length === 0 ? "bg-muted" : "hover:bg-muted/60"
             }`}
             onClick={() => {
-              setPendingFilteredUsers([]);
+              setPendingFilteredCreators([]);
             }}
           >
-            <Checkbox checked={pendingFilteredUsers.length === 0} id={`users-all`} />
+            <Checkbox checked={pendingFilteredCreators.length === 0} id={`creators-all`} />
             <Label
-              htmlFor={`users-all`}
+              htmlFor={`creators-all`}
               className="text-sm flex-1 cursor-pointer truncate"
               onClick={(e) => e.stopPropagation()}
             >
-              All User
+              All Creators
             </Label>
-            {pendingFilteredUsers.length === 0 && <Check className="h-4 w-4 text-primary" />}
+            {pendingFilteredCreators.length === 0 && <Check className="h-4 w-4 text-primary" />}
           </div>
 
-          {/* No User Option - only show if present in filterUserOptions */}
-          {filterUserOptions.includes("|||no-user|||") && (
+          {/* No Creator Option - only show if present in filterCreatorOptions */}
+          {filterCreatorOptions.includes("|||no-creator|||") && (
             <div
               className={`flex items-center space-x-2 px-2 py-1 rounded cursor-pointer transition-colors ${
-                pendingFilteredUsers.includes("|||no-user|||") ? "bg-muted" : "hover:bg-muted/60"
+                pendingFilteredCreators.includes("|||no-creator|||") ? "bg-muted" : "hover:bg-muted/60"
               }`}
               onClick={() => {
-                if (pendingFilteredUsers.includes("|||no-user|||")) {
-                  setPendingFilteredUsers(pendingFilteredUsers.filter((u) => u !== "|||no-user|||"));
+                if (pendingFilteredCreators.includes("|||no-creator|||")) {
+                  setPendingFilteredCreators(pendingFilteredCreators.filter((u) => u !== "|||no-creator|||"));
                 } else {
-                  setPendingFilteredUsers([...pendingFilteredUsers, "|||no-user|||"]);
+                  setPendingFilteredCreators([...pendingFilteredCreators, "|||no-creator|||"]);
                 }
               }}
             >
-              <Checkbox checked={pendingFilteredUsers.includes("|||no-user|||")} id={`users-no-user`} />
+              <Checkbox checked={pendingFilteredCreators.includes("|||no-creator|||")} id={`creators-no-creator`} />
               <Label
-                htmlFor={`users-no-user`}
+                htmlFor={`creators-no-creator`}
                 className="text-sm flex-1 cursor-pointer truncate"
                 onClick={(e) => e.stopPropagation()}
               >
-                No User
+                No Creator
               </Label>
-              {pendingFilteredUsers.includes("|||no-user|||") && <Check className="h-4 w-4 text-primary" />}
+              {pendingFilteredCreators.includes("|||no-creator|||") && <Check className="h-4 w-4 text-primary" />}
             </div>
           )}
 
           <div className="border-b my-1" />
 
-          {/* List of actual users, excluding "|||no-user|||" */}
-          {filterUserOptions
+          {/* List of actual creators, excluding "|||no-creator|||" */}
+          {filterCreatorOptions
             .filter(
-              (user) =>
-                user !== "|||no-user|||" &&
-                (!userFilterSearch || user.toLowerCase().includes(userFilterSearch.toLowerCase()))
+              (creator) =>
+                creator !== "|||no-creator|||" &&
+                (!creatorFilterSearch || creator.toLowerCase().includes(creatorFilterSearch.toLowerCase()))
             )
             .sort((a, b) => a.localeCompare(b))
-            .map((user) => (
+            .map((creator) => (
               <div
-                key={user}
+                key={creator}
                 className={`flex items-center space-x-2 px-2 py-1 rounded cursor-pointer transition-colors ${
-                  pendingFilteredUsers.includes(user) ? "bg-muted" : "hover:bg-muted/60"
+                  pendingFilteredCreators.includes(creator) ? "bg-muted" : "hover:bg-muted/60"
                 }`}
                 onClick={() => {
-                  let newUsers;
-                  if (pendingFilteredUsers.includes(user)) {
-                    newUsers = pendingFilteredUsers.filter((u) => u !== user);
+                  let newCreators;
+                  if (pendingFilteredCreators.includes(creator)) {
+                    newCreators = pendingFilteredCreators.filter((u) => u !== creator);
                   } else {
-                    newUsers = [...pendingFilteredUsers, user];
+                    newCreators = [...pendingFilteredCreators, creator];
                   }
-                  setPendingFilteredUsers(newUsers);
+                  setPendingFilteredCreators(newCreators);
                 }}
               >
-                <Checkbox checked={pendingFilteredUsers.includes(user)} id={`user-${user}`} />
+                <Checkbox checked={pendingFilteredCreators.includes(creator)} id={`creator-${creator}`} />
                 <Label
-                  htmlFor={`user-${user}`}
+                  htmlFor={`creator-${creator}`}
                   className="text-sm flex-1 cursor-pointer truncate"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {user}
+                  {creator}
                 </Label>
-                {pendingFilteredUsers.includes(user) && <Check className="h-4 w-4 text-primary" />}
+                {pendingFilteredCreators.includes(creator) && <Check className="h-4 w-4 text-primary" />}
               </div>
             ))}
         </div>
@@ -531,9 +531,9 @@ export function FilterSavedSets({
   filterAutoDownload,
   setFilterAutoDownload,
 
-  filterUserOptions,
-  filteredUsers,
-  setFilteredUsers,
+  filterCreatorOptions,
+  filteredCreators,
+  setFilteredCreators,
   filterMultiSetOnly,
   setFilterMultiSetOnly,
   filterMediaItemOnServer,
@@ -561,7 +561,7 @@ export function FilterSavedSets({
     let count = 0;
     if (filteredLibraries.length > 0) count++;
     if (filterAutoDownload) count++;
-    if (filteredUsers.length > 0) count++;
+    if (filteredCreators.length > 0) count++;
     if (filteredTypes.length > 0) count++;
     if (filterMultiSetOnly) count++;
     if (searchTitle) count++;
@@ -573,7 +573,7 @@ export function FilterSavedSets({
   }, [
     filteredLibraries.length,
     filterAutoDownload,
-    filteredUsers.length,
+    filteredCreators.length,
     filteredTypes.length,
     filterMultiSetOnly,
     searchTitle,
@@ -604,15 +604,15 @@ export function FilterSavedSets({
           getSectionSummaries={getSectionSummaries}
           librarySectionsLoaded={librarySectionsLoaded}
           typeOptions={typeOptions}
-          filterUserOptions={filterUserOptions}
+          filterCreatorOptions={filterCreatorOptions}
           filteredLibraries={filteredLibraries}
           setFilteredLibraries={setFilteredLibraries}
           filteredTypes={filteredTypes}
           setFilteredTypes={setFilteredTypes}
           filterAutoDownload={filterAutoDownload}
           setFilterAutoDownload={setFilterAutoDownload}
-          filteredUsers={filteredUsers}
-          setFilteredUsers={setFilteredUsers}
+          filteredCreators={filteredCreators}
+          setFilteredCreators={setFilteredCreators}
           filterMultiSetOnly={filterMultiSetOnly}
           setFilterMultiSetOnly={setFilterMultiSetOnly}
           searchTitle={searchTitle}

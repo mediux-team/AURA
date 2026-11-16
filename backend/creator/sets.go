@@ -29,7 +29,7 @@ var (
 )
 
 // Replaced in tests
-var getAllUserSets = mediux.GetAllUserSets
+var getAllCreatorSets = mediux.GetAllCreatorSets
 
 // creatorSets returns the creator's sets, from MediUX if they aren't kept or are too old
 func creatorSets(ctx context.Context, username string, refresh bool) (models.CreatorSetsResponse, logging.LogErrorInfo) {
@@ -41,7 +41,7 @@ func creatorSets(ctx context.Context, username string, refresh bool) (models.Cre
 		return saved.sets, logging.LogErrorInfo{}
 	}
 
-	sets, Err := getAllUserSets(ctx, username)
+	sets, Err := getAllCreatorSets(ctx, username)
 	if Err.Message != "" {
 		return sets, Err
 	}
@@ -51,7 +51,7 @@ func creatorSets(ctx context.Context, username string, refresh bool) (models.Cre
 	return sets, logging.LogErrorInfo{}
 }
 
-// Tabs of the user page
+// Tabs of the creator page
 const (
 	TabShowSets       = "showSets"
 	TabMovieSets      = "movieSets"
@@ -59,7 +59,7 @@ const (
 	TabBoxSets        = "boxSets"
 )
 
-// Query is what the user page asks for
+// Query is what the creator page asks for
 type Query struct {
 	Username string
 	Library  string // The library to match the sets against, empty lists the libraries
@@ -371,7 +371,7 @@ func (f filter) canUpgrade(item models.MediaItem) bool {
 		return false
 	}
 	rank := f.rankOf(f.query.Username)
-	return all(item.DBSavedSets, func(saved models.DBSavedSet) bool { return f.rankOf(saved.UserCreated) > rank })
+	return all(item.DBSavedSets, func(saved models.DBSavedSet) bool { return f.rankOf(saved.Creator) > rank })
 }
 
 // missingTypes is whether the item is saved with this set, but the set has a Download Defaults type for it that no saved set downloads
@@ -436,7 +436,7 @@ func typeFlags(types models.SelectedTypes) map[string]bool {
 // savedFromCreator is whether the item is saved with any of the creator's sets
 func (f filter) savedFromCreator(item models.MediaItem) bool {
 	return slices.ContainsFunc(item.DBSavedSets, func(saved models.DBSavedSet) bool {
-		return strings.EqualFold(saved.UserCreated, f.query.Username)
+		return strings.EqualFold(saved.Creator, f.query.Username)
 	})
 }
 

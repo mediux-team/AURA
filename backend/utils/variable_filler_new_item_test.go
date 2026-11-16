@@ -8,7 +8,7 @@ import (
 
 func TestTemplateVarsNewItemAutoDownload(t *testing.T) {
 	item := models.MediaItem{Title: "Animals"}
-	set := models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "123", UserCreated: "willtong93"}}}
+	set := models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "123", Creator: "willtong93"}}}
 
 	vars := TemplateVars_NewItemAutoDownload(item, set, nil, nil, true)
 	want := `A new media item was detected and aura found a set by one of your favorite creators "willtong93". This set was automatically downloaded with no issues.`

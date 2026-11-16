@@ -235,7 +235,7 @@ export function ManualImportModal({ mediaItem, isOpen, onClose }: MediaItemManua
                   <User className="w-4 h-4" />
                 </AvatarFallback>
               </Avatar>
-              <Link href={`/user/${setAuthor}`} className="hover:underline">
+              <Link href={`/creator/${setAuthor}`} className="hover:underline">
                 {setAuthor}
               </Link>
             </div>
@@ -361,7 +361,7 @@ export function yamlToPosterSet(
     id: setId || "",
     title: mediaItem.title,
     type: type,
-    user_created: setAuthor || "",
+    creator: setAuthor || "",
     date_created: new Date().toISOString(),
     date_updated: new Date().toISOString(),
     popularity: 0,

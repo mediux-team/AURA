@@ -8,7 +8,7 @@ import (
 
 func TestTemplateVarsSiloPlugin(t *testing.T) {
 	item := models.MediaItem{Title: "Carrie"}
-	set := models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "59977", UserCreated: "willtong93"}}}
+	set := models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "59977", Creator: "willtong93"}}}
 
 	vars := TemplateVars_SiloPlugin(item, set, nil, nil)
 	if vars["ReasonTitle"] != "Success" {
