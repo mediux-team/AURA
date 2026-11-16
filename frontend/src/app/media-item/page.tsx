@@ -125,7 +125,7 @@ const MediaItemPage = () => {
   // Test: the page takes its colours from the backdrop, or the poster without one, until MediUX sends them
   useImageTheme(
     mediaItem?.rating_key
-      ? ["backdrop", "poster"].map(
+      ? ["poster", "backdrop"].map(
           (type) => `/api/images/media/item?rating_key=${mediaItem.rating_key}&image_type=${type}&cb=${imageVersion}`
         )
       : []
