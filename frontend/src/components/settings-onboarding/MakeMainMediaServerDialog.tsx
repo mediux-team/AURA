@@ -6,7 +6,6 @@ import {
   type SwitchMainPlan,
 } from "@/services/config/main-media-server";
 import { Loader2, TriangleAlert } from "lucide-react";
-import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
 
@@ -20,30 +19,57 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
 
 import { ClearAllStores } from "@/lib/stores/clear-all-stores";
+import { useRunningTask, useTask, useTasksStore } from "@/lib/stores/global-store-tasks";
 
 import type { AppConfigMediaServer } from "@/types/config/config";
+import type { BackgroundTask } from "@/types/tasks";
 
 interface MakeMainMediaServerDialogProps {
   server: AppConfigMediaServer | null; // The media server to make the main one. The dialog is open while it is set.
   onClose: () => void;
 }
 
-// Shows what happens to the saved items, then makes the media server the main one
+// What each step of the switch is doing
+const switchStepText = (task: BackgroundTask) => {
+  switch (task.step) {
+    case "getting_items":
+      return "Getting your saved items from the new main media server";
+    case "moving_items":
+      return "Moving your saved sets";
+    case "reloading":
+      return "Loading the new main media server's libraries";
+    default:
+      return "Checking your saved items";
+  }
+};
+
+// Shows what happens to the saved items, then makes the media server the main one.
+// The switch is a background task, so it finishes even if this window is closed or the connection drops.
 export const MakeMainMediaServerDialog: React.FC<MakeMainMediaServerDialogProps> = ({ server, onClose }) => {
   const [plan, setPlan] = useState<SwitchMainPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [switching, setSwitching] = useState(false);
+  const [taskID, setTaskID] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
   const name = server?.name || server?.type || "this media server";
 
-  // Check the saved items when the dialog opens
+  // The switch this window started, or one that is already running
+  const runningSwitch = useRunningTask("main_media_server_switch");
+  const startedSwitch = useTask(taskID);
+  const task = startedSwitch ?? runningSwitch;
+  const switching = starting || !!task?.running;
+
+  // Check the saved items when the window opens, unless a switch is already running
   useEffect(() => {
-    if (!server?.id) return;
+    const serverID = server?.id;
+    if (!serverID) return;
     let cancelled = false;
     setPlan(null);
     setError(null);
-    void PreviewMainMediaServerSwitch(server.id).then((response) => {
+    setTaskID(null);
+    void PreviewMainMediaServerSwitch(serverID).then((response) => {
       if (cancelled) return;
       if (response.status === "error" || !response.data) {
         setError(response.error?.message || "Could not check the saved items");
@@ -56,20 +82,28 @@ export const MakeMainMediaServerDialog: React.FC<MakeMainMediaServerDialogProps>
     };
   }, [server?.id]);
 
+  // Once the switch has finished, every item is different on the new main media server, so load everything again
+  useEffect(() => {
+    if (!startedSwitch || startedSwitch.running) return;
+    if (startedSwitch.error) {
+      setError(startedSwitch.error);
+      return;
+    }
+    void ClearAllStores().then(() => window.location.reload());
+  }, [startedSwitch]);
+
   const handleSwitch = async () => {
     if (!server?.id) return;
-    setSwitching(true);
+    setStarting(true);
     setError(null);
     const response = await SwitchMainMediaServer(server.id);
-    if (response.status === "error" || !response.data?.status) {
-      setSwitching(false);
+    setStarting(false);
+    if (response.status === "error" || !response.data?.task) {
       setError(response.error?.message || "Could not change the main media server");
       return;
     }
-    // Every item is different on the new main media server, so load everything again
-    toast.success(`${name} is now the main media server`);
-    await ClearAllStores();
-    window.location.reload();
+    useTasksStore.getState().setTask(response.data.task);
+    setTaskID(response.data.task.id);
   };
 
   const notFound = (plan?.items ?? []).filter((item) => !item.found);
@@ -78,7 +112,7 @@ export const MakeMainMediaServerDialog: React.FC<MakeMainMediaServerDialogProps>
   const libraryChanges = Object.entries(plan?.library_changes ?? {}).filter(([from, to]) => from !== to);
 
   return (
-    <Dialog open={server !== null} onOpenChange={(open) => !open && !switching && onClose()}>
+    <Dialog open={server !== null} onOpenChange={(open) => !open && !starting && onClose()}>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Make {name} the main media server?</DialogTitle>
@@ -88,14 +122,34 @@ export const MakeMainMediaServerDialog: React.FC<MakeMainMediaServerDialogProps>
           </DialogDescription>
         </DialogHeader>
 
-        {!plan && !error && (
+        {!plan && !task?.running && !error && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             Checking your saved items on {name}...
           </p>
         )}
 
-        {plan && (
+        {/* The switch, while it runs on the server */}
+        {task?.running && (
+          <div className="space-y-2 text-sm">
+            <p className="flex items-center gap-2 font-medium">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {switchStepText(task)}
+              {task.step === "getting_items" && task.total > 0 && (
+                <span className="ml-auto tabular-nums text-muted-foreground">
+                  {task.done.toLocaleString()} of {task.total.toLocaleString()}
+                </span>
+              )}
+            </p>
+            {task.step === "getting_items" && task.total > 0 && <Progress value={(task.done / task.total) * 100} />}
+            <p className="text-muted-foreground">
+              This can take a few minutes. It keeps going if you close this window, and the page reloads when it&apos;s
+              done.
+            </p>
+          </div>
+        )}
+
+        {plan && !task?.running && (
           <div className="space-y-3 text-sm">
             {plan.blocked && (
               <Alert className="border-amber-500 text-amber-500">
@@ -158,8 +212,8 @@ export const MakeMainMediaServerDialog: React.FC<MakeMainMediaServerDialogProps>
         {error && <p className="text-sm text-red-500">{error}</p>}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={switching} className="cursor-pointer">
-            Cancel
+          <Button variant="ghost" onClick={onClose} disabled={starting} className="cursor-pointer">
+            {task?.running ? "Close" : "Cancel"}
           </Button>
           <Button onClick={handleSwitch} disabled={!plan || !!plan.blocked || switching} className="cursor-pointer">
             {switching && <Loader2 className="h-4 w-4 animate-spin" />}

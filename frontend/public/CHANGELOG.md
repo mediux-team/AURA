@@ -7,6 +7,8 @@
 - Added a link to the Media Item page from the item titles in the Download Modal.
 - Added a Following and Hidden on MediUX badge to a Creator's page, next to their Favorite Creator rank.
 - Added logic to process multiple Auto Download jobs at the same time.
+- Added logic to live events as one per page.
+- Added logic to close live events when the page is changed.
 
 ### Fixed
 
@@ -19,6 +21,7 @@
 - Fixed issue where the In Database (Other Creators) filter on a Creator's page didn't match the Creator's name if the capitalization was different.
 - Fixed issue where the Plex Web Socket Listener would override the Download Queue item due to race condition.
 - Fixed issue where the "Search" text was cut off in the Search Bar on mobile.
+- Fixed issue where making another media server the main one failed behind a proxy like Cloudflare, because the switch took longer than the proxy would wait.
 
 ### Updated
 

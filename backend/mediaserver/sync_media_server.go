@@ -6,6 +6,7 @@ import (
 	"aura/database"
 	"aura/logging"
 	"aura/models"
+	"aura/tasks"
 	"aura/utils"
 	"context"
 	"errors"
@@ -40,6 +41,7 @@ var (
 	syncMu     sync.Mutex
 	syncState  *MediaServerSync // The latest sync, nil if there hasn't been one
 	syncCancel context.CancelFunc
+	syncTask   *tasks.Handle // The sync's background task, so the app can tell you when it's done
 )
 
 // Replaced in tests
@@ -51,6 +53,11 @@ var (
 // StartMediaServerSync applies every saved set to a media server that isn't the main one.
 // It runs in the background, GetMediaServerSync returns its progress.
 func StartMediaServerSync(serverID string) (MediaServerSync, error) {
+	// Checked before taking the lock, the switch checks for a sync the same way
+	if name, running := MainMediaServerSwitchRunning(); running {
+		return MediaServerSync{}, fmt.Errorf("the main media server is changing (%s), wait for it to finish", name)
+	}
+
 	syncMu.Lock()
 	defer syncMu.Unlock()
 
@@ -66,7 +73,20 @@ func StartMediaServerSync(serverID string) (MediaServerSync, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	syncCancel = cancel
 	syncState = &MediaServerSync{ServerID: server.ID, ServerName: server.Name, Running: true, Failures: []string{}, StartedAt: time.Now()}
-	go runMediaServerSync(ctx, server)
+	tasks.Start(tasks.KindMediaServerSync, fmt.Sprintf("Apply saved sets to %s", server.Name), 0, func(task *tasks.Handle) {
+		syncMu.Lock()
+		syncTask = task
+		syncMu.Unlock()
+		result := runMediaServerSync(ctx, server)
+		switch {
+		case result.Error != "":
+			task.Fail(errors.New(result.Error))
+		case result.Stopped:
+			task.Fail(errors.New("stopped from Settings"))
+		default:
+			task.Finish(result)
+		}
+	})
 	return syncState.copy(), nil
 }
 
@@ -113,6 +133,12 @@ func updateSync(update func(state *MediaServerSync)) {
 	syncMu.Lock()
 	defer syncMu.Unlock()
 	update(syncState)
+	if syncTask != nil {
+		state := *syncState
+		syncTask.Update(func(task *tasks.Task) {
+			task.Done, task.Total, task.Current, task.Failed = state.Done, state.Total, state.Current, state.Failed
+		})
+	}
 }
 
 // syncableMediaServer returns the media server, if saved sets can be applied to it
@@ -133,7 +159,7 @@ func syncableMediaServer(serverID string) (config.Config_MediaServer, error) {
 	return config.Config_MediaServer{}, errors.New("the media server was not found")
 }
 
-func runMediaServerSync(ctx context.Context, server config.Config_MediaServer) {
+func runMediaServerSync(ctx context.Context, server config.Config_MediaServer) MediaServerSync {
 	logCtx, ld := logging.CreateLoggingContext(context.Background(), "Apply Saved Sets to Media Server")
 	logAction := ld.AddAction(fmt.Sprintf("Applying Saved Sets to %s", server.Name), logging.LevelInfo)
 	logCtx = logging.WithCurrentAction(logCtx, logAction)
@@ -162,6 +188,7 @@ func runMediaServerSync(ctx context.Context, server config.Config_MediaServer) {
 	}
 	logAction.Complete()
 	ld.Log()
+	return result
 }
 
 // syncMediaServerRecovered runs the sync, and returns a panic as an error so aura keeps running

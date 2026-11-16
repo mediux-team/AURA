@@ -3,7 +3,9 @@ package routes_config
 import (
 	"aura/logging"
 	"aura/mediaserver"
+	"aura/tasks"
 	"aura/utils/httpx"
+	"fmt"
 	"net/http"
 )
 
@@ -12,8 +14,11 @@ type mainMediaServerRequest struct {
 }
 
 type mainMediaServerResponse struct {
-	Plan   mediaserver.SwitchMainPlan `json:"plan"`
-	Status *AppConfigStatus           `json:"status,omitempty"` // Set once the main media server has changed
+	Plan mediaserver.SwitchMainPlan `json:"plan"`
+}
+
+type mainMediaServerSwitchResponse struct {
+	Task tasks.Task `json:"task"` // The switch, follow it with the app's events stream
 }
 
 // PreviewMainMediaServerSwitch godoc
@@ -45,13 +50,16 @@ func PreviewMainMediaServerSwitch(w http.ResponseWriter, r *http.Request) {
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 	}
+	if title, running := mediaserver.MainMediaServerSwitchRunning(); running {
+		plan.Blocked = fmt.Sprintf("The main media server is already changing: %s.", title)
+	}
 	response.Plan = plan
 	httpx.SendResponse(w, ld, response)
 }
 
 // SwitchMainMediaServer godoc
 // @Summary      Switch Main Media Server
-// @Description  Make another media server the main one. The saved items move to its items, and the library maps change to its libraries.
+// @Description  Make another media server the main one. The saved items move to its items, and the library maps change to its libraries. It runs as a background task, so it isn't stopped by a proxy's time limit. Follow it with GET /api/events.
 // @Tags         Config
 // @Accept       json
 // @Produce      json
@@ -59,33 +67,28 @@ func PreviewMainMediaServerSwitch(w http.ResponseWriter, r *http.Request) {
 // @Security     SessionCookie
 // @Security     ApiKeyAuth
 // @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"
-// @Success      200     {object}  httpx.JSONResponse{data=routes_config.mainMediaServerResponse}
+// @Success      200     {object}  httpx.JSONResponse{data=routes_config.mainMediaServerSwitchResponse}
 // @Failure      500     {object}  httpx.JSONResponse "Internal Server Error"
 // @Router       /api/config/main-media-server [post]
 func SwitchMainMediaServer(w http.ResponseWriter, r *http.Request) {
 	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
-	logAction := ld.AddAction("Switch Main Media Server", logging.LevelInfo)
+	logAction := ld.AddAction("Start Switching Main Media Server", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 
 	var req mainMediaServerRequest
-	var response mainMediaServerResponse
+	var response mainMediaServerSwitchResponse
 	if Err := httpx.DecodeRequestBodyToJSON(ctx, r.Body, &req, "Main Media Server"); Err.Message != "" {
 		httpx.SendResponse(w, ld, response)
 		return
 	}
 
-	plan, Err := mediaserver.SwitchMainMediaServer(ctx, req.ID)
-	response.Plan = plan
-	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
+	// The Plex event listener follows the main media server
+	task, err := mediaserver.StartMainMediaServerSwitch(req.ID, restartPlexEventListener)
+	if err != nil {
+		logAction.SetError("Could not change the main media server", err.Error(), map[string]any{"id": req.ID})
 		httpx.SendResponse(w, ld, response)
 		return
 	}
-
-	// The Plex event listener follows the main media server
-	restartPlexEventListener()
-
-	status := currentConfigStatus(ctx)
-	response.Status = &status
+	response.Task = task
 	httpx.SendResponse(w, ld, response)
 }

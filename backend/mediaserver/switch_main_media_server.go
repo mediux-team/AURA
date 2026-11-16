@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // SwitchMainItem is what happens to a saved item when the main media server changes
@@ -136,10 +137,12 @@ func PlanMainMediaServerSwitch(ctx context.Context, serverID string) (plan Switc
 
 // SwitchMainMediaServer makes another media server the main one.
 // The saved items move to its items, the library maps change to its libraries, and the caches are loaded again.
-func SwitchMainMediaServer(ctx context.Context, serverID string) (plan SwitchMainPlan, Err logging.LogErrorInfo) {
+// progress is told each step, and how many items are done.
+func SwitchMainMediaServer(ctx context.Context, serverID string, progress func(step string, done, total int)) (plan SwitchMainPlan, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Switching Main Media Server", logging.LevelInfo)
 	defer logAction.Complete()
 
+	progress(SwitchStepLoadingLibraries, 0, 0)
 	plan, Err = PlanMainMediaServerSwitch(ctx, serverID)
 	if Err.Message != "" {
 		return plan, Err
@@ -154,24 +157,11 @@ func SwitchMainMediaServer(ctx context.Context, serverID string) (plan SwitchMai
 	if Err.Message != "" {
 		return plan, Err
 	}
-	moves := make([]database.MediaItemMove, 0, len(plan.Items))
-	for _, item := range plan.Items {
-		move := database.MediaItemMove{
-			TMDB_ID: item.TMDB_ID, OldLibrary: item.LibraryTitle, OldEdition: item.Edition,
-			NewItem: models.MediaItem{LibraryTitle: item.NewLibraryTitle}, Found: item.Found,
-		}
-		if item.Found {
-			newItem := item.newItem
-			found, Err := msClient.GetMediaItemDetails(ctx, &newItem)
-			if Err.Message != "" || !found {
-				logAction.SetError(fmt.Sprintf("Could not get '%s' from %s", item.Title, plan.server.Name), "Check that the media server is running, then try again",
-					map[string]any{"error": Err.Message})
-				return plan, *logAction.Error
-			}
-			newItem.LibraryTitle, newItem.Edition = item.NewLibraryTitle, item.NewEdition
-			move.NewItem = newItem
-		}
-		moves = append(moves, move)
+	moves, failed, Err := getSwitchItemDetails(ctx, msClient, plan.Items, progress)
+	if Err.Message != "" {
+		logAction.SetError(fmt.Sprintf("Could not get '%s' from %s", failed.Title, plan.server.Name), "Check that the media server is running, then try again",
+			map[string]any{"error": Err.Message})
+		return plan, *logAction.Error
 	}
 
 	config.UpdateLock.Lock()
@@ -189,6 +179,7 @@ func SwitchMainMediaServer(ctx context.Context, serverID string) (plan SwitchMai
 	}
 	newConfig.MediaServer.UserID = plan.server.UserID
 
+	progress(SwitchStepMovingItems, len(plan.Items), len(plan.Items))
 	if Err := database.MoveMediaItems(ctx, moves); Err.Message != "" {
 		config.UpdateLock.Unlock()
 		return plan, Err
@@ -208,6 +199,7 @@ func SwitchMainMediaServer(ctx context.Context, serverID string) (plan SwitchMai
 		Msg("Main media server changed")
 
 	// Load the new main media server into the main cache, and the others again
+	progress(SwitchStepReloading, len(plan.Items), len(plan.Items))
 	cache.LibraryStore.ClearAllSections()
 	cache.CollectionsStore.ClearAllCollections()
 	if Err := database.SaveCollections(ctx, nil); Err.Message != "" {
@@ -215,4 +207,83 @@ func SwitchMainMediaServer(ctx context.Context, serverID string) (plan SwitchMai
 	}
 	GetAllLibrarySectionsAndItems(ctx, true)
 	return plan, logging.LogErrorInfo{}
+}
+
+// switchItemLookups is how many saved items are looked up on the new main media server at once.
+// It matches the HTTP client's idle connections per host, so the connections are reused.
+const switchItemLookups = 20
+
+// getSwitchItemDetails gets the full details of each saved item on the new main media server, several at once.
+// It stops at the first item that can't be got, and returns it.
+func getSwitchItemDetails(ctx context.Context, msClient MediaServerInterface, items []SwitchMainItem,
+	progress func(step string, done, total int)) (moves []database.MediaItemMove, failed SwitchMainItem, Err logging.LogErrorInfo) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	moves = make([]database.MediaItemMove, len(items))
+	var (
+		mu       sync.Mutex
+		done     int
+		firstErr logging.LogErrorInfo
+		next     = make(chan int)
+		wg       sync.WaitGroup
+	)
+	progress(SwitchStepGettingItems, 0, len(items))
+
+	worker := func() {
+		defer wg.Done()
+		for i := range next {
+			item := items[i]
+			move := database.MediaItemMove{
+				TMDB_ID: item.TMDB_ID, OldLibrary: item.LibraryTitle, OldEdition: item.Edition,
+				NewItem: models.MediaItem{LibraryTitle: item.NewLibraryTitle}, Found: item.Found,
+			}
+			var itemErr logging.LogErrorInfo
+			if item.Found {
+				newItem := item.newItem
+				found, getErr := msClient.GetMediaItemDetails(ctx, &newItem)
+				switch {
+				case getErr.Message != "":
+					itemErr = getErr
+				case !found:
+					itemErr = logging.LogErrorInfo{Message: "The item wasn't found"}
+				}
+				newItem.LibraryTitle, newItem.Edition = item.NewLibraryTitle, item.NewEdition
+				move.NewItem = newItem
+			}
+			moves[i] = move
+
+			mu.Lock()
+			if itemErr.Message != "" && firstErr.Message == "" {
+				firstErr, failed = itemErr, item
+				cancel()
+			}
+			done++
+			progress(SwitchStepGettingItems, done, len(items))
+			mu.Unlock()
+		}
+	}
+	for range min(switchItemLookups, len(items)) {
+		wg.Add(1)
+		go worker()
+	}
+	for i := range items {
+		select {
+		case next <- i:
+		case <-ctx.Done():
+		}
+		if ctx.Err() != nil {
+			break
+		}
+	}
+	close(next)
+	wg.Wait()
+
+	if firstErr.Message != "" {
+		return nil, failed, firstErr
+	}
+	if ctx.Err() != nil {
+		return nil, failed, logging.LogErrorInfo{Message: ctx.Err().Error()}
+	}
+	return moves, failed, logging.LogErrorInfo{}
 }
