@@ -6,6 +6,7 @@ import (
 	"aura/mediux"
 	"aura/utils"
 	"aura/utils/httpx"
+	"fmt"
 	"net/http"
 )
 
@@ -103,6 +104,11 @@ func GetMediuxAvatarImage(w http.ResponseWriter, r *http.Request) {
 		cachedCreator, found := cache.MediuxCreators.GetMediuxCreatorByUsername(username)
 		if found && cachedCreator.Avatar != "" {
 			avatarID = cachedCreator.Avatar
+		} else if found {
+			// The creator has no avatar, so the browser doesn't ask again for a day
+			w.Header().Set("Cache-Control", fmt.Sprintf("private, max-age=%d", int(mediux.AvatarCacheDuration.Seconds())))
+			w.WriteHeader(http.StatusNotFound)
+			return
 		} else {
 			logAction.SetError("Creator not found", "No creator found with the provided username",
 				map[string]any{
@@ -113,7 +119,7 @@ func GetMediuxAvatarImage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	imageData, imageType, Err := mediux.GetAvatarImage(ctx, avatarID)
+	imageData, imageType, Err := mediux.GetCachedAvatarImage(ctx, avatarID)
 	if Err.Message != "" {
 		httpx.SendResponse(w, ld, nil)
 		return
@@ -127,7 +133,8 @@ func GetMediuxAvatarImage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", imageType)
+	// The browser keeps it for a day too, so pages show it without asking again
+	w.Header().Set("Cache-Control", fmt.Sprintf("private, max-age=%d", int(mediux.AvatarCacheDuration.Seconds())))
 	w.WriteHeader(http.StatusOK)
 	w.Write(imageData)
-
 }

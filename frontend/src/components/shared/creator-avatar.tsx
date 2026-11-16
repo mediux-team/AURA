@@ -16,7 +16,7 @@ export function CreatorAvatar({
 }) {
   return (
     <Avatar className={cn("rounded-md", className)}>
-      <AvatarImage src={`/api/images/mediux/avatar?username=${username}`} />
+      <AvatarImage src={`/api/images/mediux/avatar?username=${encodeURIComponent(username)}`} />
       <AvatarFallback>
         <User className={cn("h-4 w-4", iconClassName)} />
       </AvatarFallback>

@@ -1,5 +1,9 @@
 ## [0.9.123] - 2026-11-15
 
+### Added
+
+- Added caching to the MediUX profile avatar images, so they don't need to be downloaded every time the page is loaded.
+
 ### Updated
 
 - Updated the frontend dependencies to latest versions for better security and performance.
