@@ -1,3 +1,4 @@
+import type { CollectionItem } from "@/app/collections/page";
 import apiClient from "@/services/api-client";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 
@@ -12,6 +13,8 @@ interface HandleSearch_Response {
   search_query: string;
   media_items: MediaItem[];
   media_items_last_full_update: number;
+  collection_items: CollectionItem[];
+  collection_items_last_full_update: number;
   mediux_creators: MediuxCreatorInfo[];
   mediux_creators_last_full_update: number;
   saved_sets: DBSavedItem[];

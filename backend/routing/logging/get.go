@@ -477,6 +477,7 @@ type GetLogContents_Response struct {
 // @Param        log_levels  query     string  false  "Comma-separated list of log levels to filter by (e.g. info,error,debug)"
 // @Param        statuses    query     string  false  "Comma-separated list of statuses to filter by (e.g. success,error)"
 // @Param        actions     query     string  false  "Comma-separated list of route paths or action names to filter by (e.g. GET:/api/db,User Login)"
+// @Param        search      query     string  false  "Only the log entries with this text in any of their values"
 // @Param        items_per_page query   int     false  "Number of log entries to return per page (default: 20)"
 // @Param        page_number query     int     false  "Page number to return (default: 1)"
 // @Security     SessionCookie
@@ -525,6 +526,9 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 		filteredActions = strings.Split(filteredActionsStr, ",")
 	}
 
+	// Query Param - Search
+	search := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("search")))
+
 	// Query Param - Pagination
 	itemsPerPage := 20
 	pageNumber := 1
@@ -554,6 +558,10 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 			parseLogAction.SetError("Failed to read log file line", err.Error(), nil)
 			httpx.SendResponse(w, ld, response)
 			return
+		}
+		// The quick check first, then the values, so a search doesn't match the names of the fields
+		if search != "" && (!strings.Contains(strings.ToLower(line), search) || !logLineHasText([]byte(line), search)) {
+			continue
 		}
 		var entry logging.LogData
 		if err := json.Unmarshal([]byte(line), &entry); err == nil {
@@ -739,6 +747,35 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 }
 
 // Recursively filter sub-actions by log level
+// logLineHasText reports whether one of a log line's values contains the lowercase text
+func logLineHasText(line []byte, text string) bool {
+	var value any
+	if err := json.Unmarshal(line, &value); err != nil {
+		return false
+	}
+	var has func(value any) bool
+	has = func(value any) bool {
+		switch v := value.(type) {
+		case string:
+			return strings.Contains(strings.ToLower(v), text)
+		case map[string]any:
+			for _, child := range v {
+				if has(child) {
+					return true
+				}
+			}
+		case []any:
+			for _, child := range v {
+				if has(child) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	return has(value)
+}
+
 func filterLogActionByLevels(action *logging.LogAction, filteredLogLevels []string) *logging.LogAction {
 	// If the level is error, always keep it
 	if strings.EqualFold(action.Level, "error") {

@@ -8,15 +8,20 @@ import type { DownloadHistoryEntry } from "@/types/database/download-queue";
 
 export interface GetDownloadHistory_Response {
   entries: DownloadHistoryEntry[];
-  total: number;
+  total: number; // The entries matching the search
+  all_total: number; // Every failed download
   max_retries: number; // How many times a failed download is retried automatically
 }
 
-export const GetDownloadHistory = async (limit = -1, offset = 0): Promise<APIResponse<GetDownloadHistory_Response>> => {
+export const GetDownloadHistory = async (
+  limit = -1,
+  offset = 0,
+  search = ""
+): Promise<APIResponse<GetDownloadHistory_Response>> => {
   try {
     log("INFO", "API - Download History", "Fetch", "Fetching download history entries");
     const response = await apiClient.get<APIResponse<GetDownloadHistory_Response>>(`/download/history`, {
-      params: { limit, offset },
+      params: { limit, offset, search },
     });
     if (response.data.status === "error") {
       throw new Error(response.data.error?.message || "Unknown error fetching download history");

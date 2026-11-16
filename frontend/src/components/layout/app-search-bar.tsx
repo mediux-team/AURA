@@ -1,19 +1,25 @@
 "use client";
 
+import type { CollectionItem } from "@/app/collections/page";
 import { type SettingsSearchEntry, searchSettings, settingURL } from "@/helper/config/settings-search";
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { HandleSearch } from "@/services/search/api-search";
 import {
-  BookmarkIcon,
+  Bookmark,
+  Check,
   ChevronRight,
+  Clapperboard,
   EyeOff,
   Film,
-  FilmIcon,
+  Heart,
+  Layers,
+  ListFilter,
+  type LucideIcon,
   Search,
   Settings,
   Star,
-  TvIcon,
+  Tv,
   User,
   UserIcon,
   X,
@@ -29,16 +35,17 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { ErrorMessage } from "@/components/shared/error-message";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import AuraSpinner from "@/components/ui/mediux-spinner";
-import { Separator } from "@/components/ui/separator";
 
 import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
+import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
+import { useSearchFiltersStore } from "@/lib/stores/global-store-search-filters";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
+import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
+
+import { extractInfoFromSearchQuery } from "@/hooks/search-query";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { DBSavedItem } from "@/types/database/db-poster-set";
@@ -57,29 +64,6 @@ export interface DynamicSearchProps {
 // Types for filter keys
 type SearchTypeFilter = "mediaItem" | "collectionItem" | "mediuxCreator" | "savedSets";
 const filterOrder: SearchTypeFilter[] = ["mediaItem", "collectionItem", "mediuxCreator", "savedSets"];
-
-// Animation variants for results
-const wrapperVariants = {
-  open: {
-    transition: { staggerChildren: 0.1, delayChildren: 0.2 },
-  },
-  closed: {
-    transition: { staggerChildren: 0.1, staggerDirection: -1 },
-  },
-};
-
-const itemVariants = {
-  open: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.2 },
-  },
-  closed: {
-    opacity: 0,
-    y: 20,
-    transition: { duration: 0.2 },
-  },
-};
 
 export function DynamicSearch({ placeholder = "Search", className }: DynamicSearchProps) {
   const router = useRouter();
@@ -105,25 +89,30 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
 
   // Media Store
   const { setMediaItem } = useMediaStore();
+  const { setCollectionItem } = useCollectionStore();
 
-  // Some media servers do not support collections
-
-  // Filter States
-  const [filters, setFilters] = useState<{ [key: string]: boolean }>({
-    mediaItem: true,
-    collectionItem: true,
-    mediuxCreator: true,
-    savedSets: false,
-  });
+  // The result types shown, saved so they're the same on every device
+  const filters = useSearchFiltersStore();
+  const favoriteCreators = useUserPreferencesStore((state) => state.favoriteCreators);
 
   // Focused Index for keyboard navigation
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
+  const movedWithKeys = useRef(false);
+
+  // The sections showing all their results, instead of the first few
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+
+  // Where the results go on phones, under the navbar
+  const [panelTop, setPanelTop] = useState(72);
+
+  // The shortcut that focuses the search bar, for this computer
+  const [shortcutLabel, setShortcutLabel] = useState("");
 
   // Search Results States
   const [searchResultMediaItems, setSearchResultMediaitems] = useState<MediaItem[]>([]);
   const [searchResultMediaItemLastUpdate, setSearchResultMediaItemLastUpdate] = useState<number>(0);
+  const [searchResultCollections, setSearchResultCollections] = useState<CollectionItem[]>([]);
   const [searchResultCreators, setSearchResultCreators] = useState<MediuxCreatorInfo[]>([]);
-  const [searchResultCreatorsLastUpdate, setSearchResultCreatorsLastUpdate] = useState<number>(0);
   const [searchResultSavedSets, setSearchResultsSavedSets] = useState<DBSavedItem[]>([]);
 
   // --- Handlers and Effects ---
@@ -134,6 +123,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
     setSearchInput(value);
     setIsExpanded(value.length > 0 || document.activeElement === inputRef.current);
     setFocusedIndex(-1);
+    setExpandedSections(new Set());
   };
 
   // Input Focus Handler
@@ -142,14 +132,16 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   };
 
   // Toggle Filter Handler
-  const toggleFilter = (filter: SearchTypeFilter) => {
-    setFilters((prev) => ({ ...prev, [filter]: !prev[filter] }));
-  };
+  const toggleFilter = filters.toggleFilter;
 
   // Memoized Filtered Results
   const filteredMediaItems = useMemo(() => {
     return filters.mediaItem ? searchResultMediaItems : [];
   }, [searchResultMediaItems, filters.mediaItem]);
+
+  const filteredCollections = useMemo(() => {
+    return filters.collectionItem ? searchResultCollections : [];
+  }, [searchResultCollections, filters.collectionItem]);
 
   const filteredCreators = useMemo(() => {
     return filters.mediuxCreator ? searchResultCreators : [];
@@ -159,11 +151,31 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
     return filters.savedSets ? searchResultSavedSets : [];
   }, [searchResultSavedSets, filters.savedSets]);
 
-  const hasFilteredResults = filteredMediaItems.length > 0 || filteredCreators.length > 0;
-
   // Show matching settings first. They are searched locally, so they show right away
   const settingsResults = useMemo(() => searchSettings(searchInput), [searchInput]);
-  const settingsOffset = settingsResults.length;
+
+  // Cmd/Ctrl+K or / focuses the search bar
+  useEffect(() => {
+    setShortcutLabel(/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K");
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing = target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
+      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
+        e.preventDefault();
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // On phones the results go across the screen, just under the navbar
+  useEffect(() => {
+    if (!isExpanded) return;
+    const bottom = inputRef.current?.closest("nav")?.getBoundingClientRect().bottom;
+    if (bottom) setPanelTop(Math.round(bottom) + 4);
+  }, [isExpanded]);
 
   // Use Effect - To handle clicks outside the search results to close the dropdown
   useEffect(() => {
@@ -188,8 +200,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   const clearAllResults = () => {
     setSearchResultMediaitems([]);
     setSearchResultMediaItemLastUpdate(0);
+    setSearchResultCollections([]);
     setSearchResultCreators([]);
-    setSearchResultCreatorsLastUpdate(0);
     setSearchResultsSavedSets([]);
   };
 
@@ -232,7 +244,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
 
     setIsLoading(true);
     setIsSearching(true);
-    setIsExpanded(true);
+    // Typing or focusing the search bar opens the results, not the search. So a search kept from before doesn't open
+    // them when a page loads, and changing the result types on a phone, which takes focus from the search bar, keeps them open.
 
     const delayDebounceFn = setTimeout(async () => {
       setIsSearching(true);
@@ -260,8 +273,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
 
         setSearchResultMediaitems(results?.media_items || []);
         setSearchResultMediaItemLastUpdate(results?.media_items_last_full_update || 0);
+        setSearchResultCollections(results?.collection_items || []);
         setSearchResultCreators(results?.mediux_creators || []);
-        setSearchResultCreatorsLastUpdate(results?.mediux_creators_last_full_update || 0);
         setSearchResultsSavedSets(results?.saved_sets || []);
       } catch (error) {
         clearAllResults();
@@ -282,55 +295,6 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
     setSearchQuery,
   ]);
 
-  // Keyboard Navigation Handler
-  // Handles keyboard events for navigating and selecting search results
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!isExpanded) return;
-
-    const totalItems = settingsOffset + filteredMediaItems.length + filteredCreators.length + filteredSavedSets.length;
-
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setFocusedIndex(
-        (prev) => (totalItems === 0 ? -1 : prev < totalItems - 1 ? prev + 1 : 0) // loop to start
-      );
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setFocusedIndex(
-        (prev) => (totalItems === 0 ? -1 : prev > 0 ? prev - 1 : totalItems - 1) // loop to end
-      );
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-
-      // If an item is focused, select it
-      if (focusedIndex >= 0 && focusedIndex < settingsOffset) {
-        // Selecting from Settings
-        handleSettingClick(settingsResults[focusedIndex]);
-      } else if (focusedIndex >= 0) {
-        const index = focusedIndex - settingsOffset;
-        // Determine if we're selecting Media Items or MediUX Creators
-        if (index < filteredMediaItems.length) {
-          // Selecting from Media Items
-          handleMediaItemClick(filteredMediaItems[index]);
-        } else if (index < filteredMediaItems.length + filteredCreators.length) {
-          // Selecting from MediUX Creators
-          handleCreatorClick(filteredCreators[index - filteredMediaItems.length].username);
-        } else {
-          // Selecting from Saved Sets
-          handleSavedSetsClick(filteredSavedSets[index - filteredMediaItems.length - filteredCreators.length]);
-        }
-
-        setIsExpanded(false);
-      } else {
-        // No item focused, trigger manual search
-      }
-    } else if (e.key === "Escape") {
-      setIsExpanded(false);
-      setFocusedIndex(-1);
-      inputRef.current?.blur();
-    }
-  };
-
   // Handle Setting Click
   const handleSettingClick = (entry: SettingsSearchEntry) => {
     setIsExpanded(false);
@@ -342,6 +306,13 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
     setMediaItem(item);
     setIsExpanded(false);
     router.push("/media-item/");
+  };
+
+  // Handle Collection Click
+  const handleCollectionClick = (collection: CollectionItem) => {
+    setCollectionItem(collection);
+    setIsExpanded(false);
+    router.push("/collection-item/");
   };
 
   // Handle MediUX Creator Click
@@ -362,40 +333,131 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
     router.push("/saved-sets/");
   };
 
-  const mediaTypes = Array.from(new Set(filteredMediaItems.map((item) => item.type)));
-  let mediaSectionTitle = "Media Items";
-  if (mediaTypes.length === 1) {
-    if (mediaTypes[0] === "movie") mediaSectionTitle = "Movies";
-    else if (mediaTypes[0] === "show" || mediaTypes[0] === "series" || mediaTypes[0] === "tv")
-      mediaSectionTitle = "Shows";
-  } else if (mediaTypes.includes("movie") && mediaTypes.some((t) => t === "show")) {
-    mediaSectionTitle = "Movies & Shows";
-  }
+  // --- Results, in the order they show ---
+
+  const highlightQuery = extractInfoFromSearchQuery(searchInput).searchTitle;
+  const visibleMediaItems = expandedSections.has("media")
+    ? filteredMediaItems
+    : filteredMediaItems.slice(0, SECTION_LIMIT);
+  const visibleCollections = expandedSections.has("collections")
+    ? filteredCollections
+    : filteredCollections.slice(0, SECTION_LIMIT);
+  const visibleSavedSets = expandedSections.has("saved")
+    ? filteredSavedSets
+    : filteredSavedSets.slice(0, SECTION_LIMIT);
+  const visibleCreators = expandedSections.has("creators")
+    ? filteredCreators
+    : filteredCreators.slice(0, SECTION_LIMIT);
+
+  type ResultRow =
+    | { kind: "setting"; entry: SettingsSearchEntry }
+    | { kind: "media"; item: MediaItem }
+    | { kind: "collection"; collection: CollectionItem }
+    | { kind: "saved"; set: DBSavedItem }
+    | { kind: "creator"; creator: MediuxCreatorInfo };
+  const rows: ResultRow[] = [
+    ...settingsResults.map((entry) => ({ kind: "setting" as const, entry })),
+    ...visibleMediaItems.map((item) => ({ kind: "media" as const, item })),
+    ...visibleCollections.map((collection) => ({ kind: "collection" as const, collection })),
+    ...visibleSavedSets.map((set) => ({ kind: "saved" as const, set })),
+    ...visibleCreators.map((creator) => ({ kind: "creator" as const, creator })),
+  ];
+  const mediaStart = settingsResults.length;
+  const collectionsStart = mediaStart + visibleMediaItems.length;
+  const savedStart = collectionsStart + visibleCollections.length;
+  const creatorsStart = savedStart + visibleSavedSets.length;
+
+  const openRow = (row: ResultRow) => {
+    setIsExpanded(false);
+    setFocusedIndex(-1);
+    if (row.kind === "setting") handleSettingClick(row.entry);
+    else if (row.kind === "media") handleMediaItemClick(row.item);
+    else if (row.kind === "collection") handleCollectionClick(row.collection);
+    else if (row.kind === "saved") handleSavedSetsClick(row.set);
+    else handleCreatorClick(row.creator.username);
+  };
+
+  // Keyboard Navigation Handler
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (isExpanded) setIsExpanded(false);
+      else inputRef.current?.blur();
+      setFocusedIndex(-1);
+      return;
+    }
+    if (!isExpanded || rows.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      movedWithKeys.current = true;
+      setFocusedIndex((prev) => (prev < rows.length - 1 ? prev + 1 : 0));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      movedWithKeys.current = true;
+      setFocusedIndex((prev) => (prev > 0 ? prev - 1 : rows.length - 1));
+    } else if (e.key === "Enter" && focusedIndex >= 0 && focusedIndex < rows.length) {
+      e.preventDefault();
+      openRow(rows[focusedIndex]);
+    }
+  };
+
+  // Keep the row picked with the keyboard in view
+  useEffect(() => {
+    if (focusedIndex < 0 || !movedWithKeys.current) return;
+    movedWithKeys.current = false;
+    resultsRef.current?.querySelector(`[data-index="${focusedIndex}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [focusedIndex]);
+
+  // A favorite creator's rank, 1 is the best, 0 when they aren't a favorite
+  const favoriteRank = (username: string) =>
+    favoriteCreators.findIndex((favorite) => favorite.toLowerCase() === username.toLowerCase()) + 1;
+
+  const showAll = (section: string) => setExpandedSections((prev) => new Set(prev).add(section));
+
+  const filteringPage = pageFilteredBySearch(pathname);
+  const hasResults = rows.length > settingsResults.length;
+  const showPanel = isExpanded && isSearching;
 
   return (
     <div className={cn("w-full", className)}>
-      <div className="flex w-full relative sm:max-w-lg sm:mx-auto">
+      <div className="relative w-full sm:mx-auto sm:max-w-xl">
         {/* Search Input */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-          <Input
+        <div
+          className={cn(
+            "group flex h-10 items-center gap-2.5 rounded-full border px-3.5 transition-all duration-200",
+            "border-border/70 bg-muted/50 hover:border-border dark:bg-white/[0.04]",
+            "focus-within:border-primary/70 focus-within:bg-background focus-within:ring-4 focus-within:ring-primary/15 dark:focus-within:bg-background-dark"
+          )}
+        >
+          {isLoading ? (
+            <AuraSpinner size="sm" className="shrink-0 text-primary" />
+          ) : (
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-focus-within:text-primary" />
+          )}
+          <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded={showPanel}
+            aria-controls="search-results"
+            aria-activedescendant={focusedIndex >= 0 ? `search-result-${focusedIndex}` : undefined}
+            aria-label="Search"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="search"
             placeholder={placeholder}
             value={searchInput}
             onChange={handleInputChange}
             onFocus={handleInputFocus}
             onKeyDown={handleKeyDown}
-            className={cn(
-              "pl-10 py-3 text-lg border-2 rounded-xl transition-all duration-200 focus:border-primary-dynamic w-full",
-              // Room for the clear button only when there is text, so the placeholder fits on phones
-              searchInput ? "pr-10" : "pr-3"
-            )}
+            // 16px on phones, so Safari doesn't zoom in when it's focused
+            // w-0 so it doesn't push the navbar wider than a phone's screen
+            className="h-full w-0 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-sm"
           />
-          {searchInput && (
+          {searchInput ? (
             <button
               type="button"
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-destructive focus:outline-none"
+              className="-mr-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               aria-label="Clear search"
               onClick={() => {
                 setSearchInput("");
@@ -403,363 +465,514 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                 clearAllResults();
                 inputRef.current?.focus();
               }}
-              tabIndex={0}
             >
-              <X className="w-4 h-4" />
+              <X className="h-4 w-4" />
             </button>
+          ) : (
+            shortcutLabel && <Kbd className="hidden sm:inline-flex">{shortcutLabel}</Kbd>
           )}
         </div>
-      </div>
 
-      {/* Expanded Results */}
-      <AnimatePresence>
-        {isExpanded && isSearching && (
-          <motion.div
-            ref={resultsRef}
-            initial={{ opacity: 0, y: 10, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.98 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            style={{ originY: "top" }}
-            className={cn(
-              // Mobile: fixed, full width, centered, with padding and max width
-              "fixed top-16 left-0 right-0 w-full max-w-md mx-auto px-1 py-2 z-50 rounded-2xl bg-background dark:bg-background-dark border border-primary shadow-lg",
-              // Desktop: absolute, matches search bar width
-              "sm:absolute sm:top-full sm:left-0 sm:w-full sm:max-w-lg sm:mx-auto sm:mt-2 sm:rounded-xl"
-            )}
-          >
-            <div className="p-4 max-h-[60vh] overflow-y-auto scrollbar-hide">
-              {/* Filter Controls - Always show when searching */}
-              {isSearching && (
-                <>
-                  <div className="flex items-center gap-2 mb-4 flex-wrap">
-                    <span className="text-xs font-medium text-muted-foreground mr-2 shrink-0">Filter:</span>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {filterOrder.map((filterType) => (
-                        <Badge
-                          key={filterType}
-                          variant={filters[filterType] ? "default" : "secondary"}
-                          className={cn(
-                            "capitalize text-xs cursor-pointer transition-colors",
-                            filters[filterType]
-                              ? "hover:bg-primary-dynamic/20"
-                              : "text-muted-foreground hover:text-primary-dynamic hover:border-primary-dynamic/50"
-                          )}
-                          onClick={() => toggleFilter(filterType)}
-                        >
-                          {filterType === "mediaItem"
-                            ? "Media Items"
-                            : filterType === "collectionItem"
-                              ? "Collection Items"
-                              : filterType === "mediuxCreator"
-                                ? "MediUX Creators"
-                                : filterType === "savedSets"
-                                  ? "Saved Sets"
-                                  : filterType}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                  <Separator className="mb-4" />
-                </>
+        {/* Expanded Results */}
+        <AnimatePresence>
+          {showPanel && (
+            <motion.div
+              ref={resultsRef}
+              id="search-results"
+              role="listbox"
+              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ duration: 0.15, ease: "easeOut" }}
+              style={{ originY: 0, "--search-top": `${panelTop}px` } as React.CSSProperties}
+              className={cn(
+                "fixed inset-x-2 top-(--search-top) z-50 overflow-hidden rounded-2xl border border-border/70",
+                "bg-background/95 shadow-2xl shadow-black/30 backdrop-blur-xl dark:bg-background-dark/95",
+                // Under the search bar on bigger screens
+                "sm:absolute sm:inset-x-0 sm:top-full sm:mt-2"
               )}
-
-              {/* Close Icon */}
-              <Button
-                size={"icon"}
-                variant={"ghost"}
-                className="absolute top-1 right-1"
-                aria-label="Close search results"
-                onClick={() => setIsExpanded(false)}
-              >
-                <X className="w-4 h-4 text-destructive" />
-              </Button>
-
-              {/* Settings Section */}
-              {settingsResults.length > 0 && (
-                <div className="mb-6">
-                  <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-                    <Settings className="h-4 w-4" />
-                    Settings ({settingsResults.length})
-                  </h3>
-                  <div className="space-y-1">
-                    {settingsResults.map((entry, index) => (
-                      <Link
-                        key={`setting-${entry.sectionId}-${entry.label}`}
-                        href={settingURL(entry)}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          handleSettingClick(entry);
-                        }}
+            >
+              {/* Result Types */}
+              <div className="border-b border-border/60 px-3 py-2.5">
+                {/* Two to a row on phones, so all four show */}
+                <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center">
+                  {filterOrder.map((filterType) => {
+                    const { label, Icon } = FILTER_LABELS[filterType];
+                    const active = filters[filterType];
+                    return (
+                      <button
+                        key={filterType}
+                        type="button"
+                        aria-pressed={active}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => toggleFilter(filterType)}
                         className={cn(
-                          "flex items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-muted",
-                          index === focusedIndex && "bg-muted"
+                          "inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 ring-inset transition-colors sm:h-7 sm:shrink-0",
+                          active
+                            ? "bg-primary/15 text-primary ring-primary/40"
+                            : "text-muted-foreground ring-border hover:bg-muted/60 hover:text-foreground"
                         )}
                       >
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10">
-                          <Settings className="h-4 w-4 text-primary" />
+                        {active ? (
+                          <Check className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <Icon className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span className="truncate">{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {filteringPage && (
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <ListFilter className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">
+                      Also filtering <span className="font-medium text-foreground">{filteringPage}</span>
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              <div className="max-h-[min(65vh,34rem)] overflow-y-auto overscroll-contain p-1.5">
+                {/* Settings */}
+                {settingsResults.length > 0 && (
+                  <ResultSection icon={Settings} title="Settings" count={settingsResults.length}>
+                    {settingsResults.map((entry, index) => (
+                      <ResultRowLink
+                        key={`setting-${entry.sectionId}-${entry.label}`}
+                        index={index}
+                        active={index === focusedIndex}
+                        href={settingURL(entry)}
+                        onHover={setFocusedIndex}
+                        onOpen={() => openRow({ kind: "setting", entry })}
+                        leading={
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <Settings className="h-4 w-4" />
+                          </div>
+                        }
+                        title={<Highlight text={entry.label} query={highlightQuery} />}
+                        subtitle={`${entry.sectionLabel} · ${entry.description}`}
+                      />
+                    ))}
+                  </ResultSection>
+                )}
+
+                {isLoading && !hasResults ? (
+                  <div className="space-y-1 p-1" aria-label="Searching">
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} className="flex items-center gap-3 px-2 py-1.5">
+                        <div className="h-12 w-8 shrink-0 animate-pulse rounded-md bg-muted" />
+                        <div className="flex-1 space-y-2">
+                          <div className="h-3 w-2/5 animate-pulse rounded bg-muted" />
+                          <div className="h-2.5 w-1/4 animate-pulse rounded bg-muted/70" />
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">{entry.label}</p>
-                          <p className="truncate text-xs text-muted-foreground">
-                            {entry.sectionLabel} • {entry.description}
-                          </p>
-                        </div>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                      </Link>
+                      </div>
                     ))}
                   </div>
-                  {(isLoading || hasFilteredResults) && <Separator className="mt-4" />}
-                </div>
-              )}
+                ) : (
+                  <>
+                    {/* Movies & Shows */}
+                    {filteredMediaItems.length > 0 && (
+                      <ResultSection
+                        icon={Clapperboard}
+                        title={mediaSectionTitle(filteredMediaItems)}
+                        count={filteredMediaItems.length}
+                      >
+                        {visibleMediaItems.map((item, i) => {
+                          const index = mediaStart + i;
+                          const saved = (item.db_saved_sets?.length ?? 0) > 0;
+                          return (
+                            <ResultRowLink
+                              key={`media-item-${item.library_title}-${item.rating_key}`}
+                              index={index}
+                              active={index === focusedIndex}
+                              href="/media-item/"
+                              onHover={setFocusedIndex}
+                              onOpen={() => openRow({ kind: "media", item })}
+                              leading={
+                                <ResultPoster
+                                  src={itemPoster(item.rating_key)}
+                                  Icon={item.type === "movie" ? Film : Tv}
+                                />
+                              }
+                              title={<Highlight text={item.title} query={highlightQuery} />}
+                              subtitle={[item.year || null, item.library_title].filter(Boolean).join(" · ")}
+                              trailing={
+                                saved && (
+                                  <span
+                                    className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-500 sm:px-2"
+                                    aria-label="Saved"
+                                  >
+                                    <Check className="h-3 w-3" />
+                                    {/* Just the check on phones, so the title has room */}
+                                    <span className="hidden sm:inline">Saved</span>
+                                  </span>
+                                )
+                              }
+                            />
+                          );
+                        })}
+                        {visibleMediaItems.length < filteredMediaItems.length && (
+                          <ShowAllButton count={filteredMediaItems.length} onClick={() => showAll("media")} />
+                        )}
+                      </ResultSection>
+                    )}
 
-              {isLoading ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <AuraSpinner size="lg" className="mx-auto mb-2 text-primary-dynamic" />
-                  <p>Searching...</p>
-                </div>
-              ) : hasFilteredResults ? (
-                <motion.div variants={wrapperVariants} initial="closed" animate="open" exit="closed">
-                  {/* Movies & TV Shows Section */}
-                  {filteredMediaItems.length > 0 && (
-                    <motion.div variants={itemVariants}>
-                      <div className="mb-6">
-                        <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-                          {mediaTypes.includes("movie") && mediaTypes.includes("show") ? (
-                            <>
-                              <FilmIcon className="h-4 w-4" />
-                              <TvIcon className="h-4 w-4" />
-                            </>
-                          ) : mediaTypes.includes("movie") ? (
-                            <FilmIcon className="h-4 w-4" />
-                          ) : (
-                            <TvIcon className="h-4 w-4" />
-                          )}
-                          {mediaSectionTitle} ({filteredMediaItems.length})
-                          {searchResultMediaItemLastUpdate > 0 && (
-                            <span className="ml-auto text-[10px] text-muted-foreground whitespace-nowrap">
-                              (Last Update: {formatDateAndTime(searchResultMediaItemLastUpdate * 1000)})
-                            </span>
-                          )}
-                        </h3>
-                        <div className="space-y-1">
-                          {filteredMediaItems.map((item, index) => {
-                            const isHighlighted = settingsOffset + index === focusedIndex;
-                            return (
-                              <SearchResultMediaItem
-                                key={`media-item-${item.library_title}-${item.rating_key}`}
-                                title={item.title}
-                                subtitle={`${item.library_title} • ${item.year}`}
-                                href={`/media-item/`}
-                                isHighlighted={isHighlighted}
-                                imageSrc={`/api/images/media/item?rating_key=${item.rating_key}&image_type=poster`}
-                                imageAlt={item.title}
-                                fallbackIcon={
-                                  item.type === "movie" ? (
-                                    <FilmIcon className="h-4 w-4 text-muted-foreground" />
-                                  ) : (
-                                    <TvIcon className="h-4 w-4 text-muted-foreground" />
-                                  )
-                                }
-                                onLinkClick={() => {
-                                  handleMediaItemClick(item);
-                                }}
-                              />
-                            );
-                          })}
+                    {/* Collections */}
+                    {filteredCollections.length > 0 && (
+                      <ResultSection icon={Layers} title="Collections" count={filteredCollections.length}>
+                        {visibleCollections.map((collection, i) => {
+                          const index = collectionsStart + i;
+                          return (
+                            <ResultRowLink
+                              key={`collection-${collection.library_title}-${collection.rating_key}`}
+                              index={index}
+                              active={index === focusedIndex}
+                              href="/collection-item/"
+                              onHover={setFocusedIndex}
+                              onOpen={() => openRow({ kind: "collection", collection })}
+                              leading={
+                                <ResultPoster
+                                  src={`/api/images/media/collection?rating_key=${collection.rating_key}&image_type=poster&index=${collection.index}`}
+                                  Icon={Layers}
+                                />
+                              }
+                              title={<Highlight text={collection.title} query={highlightQuery} />}
+                              subtitle={[
+                                `${collection.child_count} ${collection.child_count === 1 ? "item" : "items"}`,
+                                collection.library_title,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            />
+                          );
+                        })}
+                        {visibleCollections.length < filteredCollections.length && (
+                          <ShowAllButton count={filteredCollections.length} onClick={() => showAll("collections")} />
+                        )}
+                      </ResultSection>
+                    )}
+
+                    {/* Saved Sets */}
+                    {filteredSavedSets.length > 0 && (
+                      <ResultSection icon={Bookmark} title="Saved Sets" count={filteredSavedSets.length}>
+                        {visibleSavedSets.map((set, i) => {
+                          const index = savedStart + i;
+                          const sets =
+                            set.poster_sets.length > 1
+                              ? `${set.poster_sets.length} sets`
+                              : `Set by ${set.poster_sets[0]?.creator ?? "unknown"}`;
+                          return (
+                            <ResultRowLink
+                              key={`saved-set-${set.media_item.library_title}-${set.media_item.tmdb_id}`}
+                              index={index}
+                              active={index === focusedIndex}
+                              href="/saved-sets/"
+                              onHover={setFocusedIndex}
+                              onOpen={() => openRow({ kind: "saved", set })}
+                              leading={
+                                <ResultPoster
+                                  src={itemPoster(set.media_item.rating_key)}
+                                  Icon={set.media_item.type === "movie" ? Film : Tv}
+                                />
+                              }
+                              title={<Highlight text={set.media_item.title} query={highlightQuery} />}
+                              subtitle={`${set.media_item.library_title} · ${sets}`}
+                            />
+                          );
+                        })}
+                        {visibleSavedSets.length < filteredSavedSets.length && (
+                          <ShowAllButton count={filteredSavedSets.length} onClick={() => showAll("saved")} />
+                        )}
+                      </ResultSection>
+                    )}
+
+                    {/* MediUX Creators */}
+                    {filteredCreators.length > 0 && (
+                      <ResultSection icon={UserIcon} title="MediUX Creators" count={filteredCreators.length}>
+                        {visibleCreators.map((creator, i) => {
+                          const index = creatorsStart + i;
+                          return (
+                            <ResultRowLink
+                              key={`creator-${creator.username}`}
+                              index={index}
+                              active={index === focusedIndex}
+                              href={`/creator/${creator.username}`}
+                              onHover={setFocusedIndex}
+                              onOpen={() => openRow({ kind: "creator", creator })}
+                              leading={<CreatorAvatar creator={creator} />}
+                              title={<Highlight text={creator.username} query={highlightQuery} />}
+                              subtitle={`${creator.total_sets ?? 0} ${creator.total_sets === 1 ? "set" : "sets"}`}
+                              trailing={
+                                <span className="flex items-center gap-1">
+                                  {favoriteRank(creator.username) > 0 && (
+                                    <span title={`Favorite creator #${favoriteRank(creator.username)}`}>
+                                      <Star
+                                        className="h-4 w-4 fill-yellow-400 text-yellow-400"
+                                        aria-label={`Favorite creator #${favoriteRank(creator.username)}`}
+                                      />
+                                    </span>
+                                  )}
+                                  {creator.follow && (
+                                    <span title="Followed on MediUX">
+                                      <Heart
+                                        className="h-4 w-4 fill-pink-500 text-pink-500"
+                                        aria-label="Followed on MediUX"
+                                      />
+                                    </span>
+                                  )}
+                                  {creator.hide && (
+                                    <span title="Hidden on MediUX">
+                                      <EyeOff className="h-4 w-4 text-red-500" aria-label="Hidden on MediUX" />
+                                    </span>
+                                  )}
+                                </span>
+                              }
+                            />
+                          );
+                        })}
+                        {visibleCreators.length < filteredCreators.length && (
+                          <ShowAllButton count={filteredCreators.length} onClick={() => showAll("creators")} />
+                        )}
+                      </ResultSection>
+                    )}
+
+                    {/* Nothing found */}
+                    {!isLoading && !hasResults && settingsResults.length === 0 && (
+                      <div className="flex flex-col items-center px-6 py-10 text-center">
+                        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+                          <Search className="h-5 w-5 text-muted-foreground" />
                         </div>
+                        {error ? (
+                          <p className="text-sm font-medium">Something went wrong searching for “{searchInput}”</p>
+                        ) : (
+                          <>
+                            <p className="text-sm font-medium">No results for “{searchInput}”</p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Try a different spelling, or turn on more result types above.
+                            </p>
+                          </>
+                        )}
                       </div>
-                    </motion.div>
-                  )}
+                    )}
 
-                  {/* Saved Sets Section */}
-                  {filteredSavedSets.length > 0 && (
-                    <motion.div variants={itemVariants}>
-                      {(filteredMediaItems.length > 0 || filteredCreators.length > 0) && <Separator className="mb-6" />}
-                      <div className="mb-6">
-                        <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-                          <BookmarkIcon className="h-4 w-4" />
-                          Saved Sets ({filteredSavedSets.length})
-                        </h3>
-                        <div className="space-y-1">
-                          {filteredSavedSets.map((set, index) => {
-                            const adjustedIndex = settingsOffset + filteredMediaItems.length + index;
-                            const isHighlighted = adjustedIndex === focusedIndex;
-                            const subtitle = `${set.media_item.library_title} • ${
-                              set.poster_sets.length > 1
-                                ? `${set.poster_sets.length} sets`
-                                : `Set by ${set.poster_sets[0].creator}`
-                            }`;
-                            return (
-                              <SearchResultMediaItem
-                                key={`saved-set-${set.media_item.library_title}-${set.media_item.tmdb_id}`}
-                                title={set.media_item.title}
-                                subtitle={subtitle}
-                                href={`/saved-sets/`}
-                                isHighlighted={isHighlighted}
-                                imageSrc={`/api/images/media/item?rating_key=${set.media_item.rating_key}&image_type=poster`}
-                                imageAlt={set.media_item.title}
-                                fallbackIcon={<Film className="h-4 w-4 text-muted-foreground" />}
-                                onLinkClick={() => {
-                                  handleSavedSetsClick(set);
-                                }}
-                              />
-                            );
-                          })}
-                        </div>
+                    {error && (
+                      <div className="p-2">
+                        <ErrorMessage error={error} />
                       </div>
-                    </motion.div>
-                  )}
+                    )}
+                  </>
+                )}
+              </div>
 
-                  {/* MediUX Creators Section */}
-                  {filteredCreators.length > 0 && (
-                    <motion.div variants={itemVariants}>
-                      {filteredMediaItems.length > 0 && <Separator className="mb-6" />}
-                      <div className="mb-6">
-                        <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-                          <UserIcon className="h-4 w-4" />
-                          MediUX Creators ({filteredCreators.length})
-                          {searchResultCreatorsLastUpdate > 0 && (
-                            <span className="ml-auto text-[10px] text-muted-foreground whitespace-nowrap">
-                              (Last Update: {formatDateAndTime(searchResultCreatorsLastUpdate * 1000)})
-                            </span>
-                          )}
-                        </h3>
-
-                        <div className="space-y-1">
-                          {filteredCreators.map((item, index) => {
-                            const adjustedIndex =
-                              settingsOffset + filteredMediaItems.length + filteredSavedSets.length + index;
-                            const isHighlighted = adjustedIndex === focusedIndex;
-                            return (
-                              <SearchResultCreatorItem
-                                key={`creator-${item.username}`}
-                                creator={item}
-                                isHighlighted={isHighlighted}
-                                onLinkClick={() => {
-                                  handleCreatorClick(item.username);
-                                }}
-                              />
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {error && <ErrorMessage error={error} />}
-                </motion.div>
-              ) : isSearching && settingsResults.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  {!error ? (
-                    <>
-                      <Search className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                      <p>No results found for '{searchInput}'</p>
-                      <p className="text-xs mt-1">Try adjusting your search terms or filter settings</p>
-                    </>
-                  ) : (
-                    <>
-                      <Search className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                      <p className="text-sm mt-1">There was an error processing your search of</p>
-                      <p className="text-sm mt-1">'{searchInput}'</p>
-                      <ErrorMessage error={error} />
-                    </>
-                  )}
+              {/* Footer */}
+              <div className="hidden items-center justify-between gap-4 border-t border-border/60 px-3 py-2 text-[11px] text-muted-foreground sm:flex">
+                <div className="flex items-center gap-3">
+                  <span className="flex items-center gap-1">
+                    <Kbd>↑</Kbd>
+                    <Kbd>↓</Kbd>
+                    Move
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Kbd>↵</Kbd>
+                    Open
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Kbd>esc</Kbd>
+                    Close
+                  </span>
                 </div>
-              ) : null}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                {searchResultMediaItemLastUpdate > 0 && (
+                  <span className="truncate">
+                    Libraries updated {formatDateAndTime(searchResultMediaItemLastUpdate * 1000)}
+                  </span>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }
 
-// Reusable search result item component
-interface SearchResultItemProps {
-  title: string;
-  subtitle: string;
-  href: string;
-  isHighlighted: boolean;
-  imageSrc?: string;
-  imageAlt: string;
-  fallbackIcon?: React.ReactNode;
-  onLinkClick?: () => void;
-}
+// How many results each section shows before Show All
+const SECTION_LIMIT = 5;
 
-const SearchResultMediaItem: React.FC<SearchResultItemProps> = ({
-  title,
-  subtitle,
-  href,
-  isHighlighted,
-  imageSrc,
-  imageAlt,
-  fallbackIcon,
-  onLinkClick,
-}) => {
+const FILTER_LABELS: Record<SearchTypeFilter, { label: string; Icon: LucideIcon }> = {
+  mediaItem: { label: "Movies & Shows", Icon: Clapperboard },
+  collectionItem: { label: "Collections", Icon: Layers },
+  mediuxCreator: { label: "Creators", Icon: UserIcon },
+  savedSets: { label: "Saved Sets", Icon: Bookmark },
+};
+
+// The page the search bar also filters, if it does
+const pageFilteredBySearch = (pathname: string): string | null => {
+  if (pathname === "/") return "Home";
+  if (pathname.startsWith("/saved-sets")) return "Saved Sets";
+  if (pathname.startsWith("/collections")) return "Collections";
+  if (pathname.startsWith("/creator/")) return "this creator's sets";
+  if (pathname.startsWith("/download-queue")) return "the Download Queue";
+  if (pathname.startsWith("/logs")) return "Logs";
+  return null;
+};
+
+const mediaSectionTitle = (items: MediaItem[]) => {
+  const hasMovies = items.some((item) => item.type === "movie");
+  const hasShows = items.some((item) => item.type !== "movie");
+  if (hasMovies && hasShows) return "Movies & Shows";
+  return hasMovies ? "Movies" : "Shows";
+};
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Highlight shows the words of the search in the text
+const Highlight: React.FC<{ text: string; query: string }> = ({ text, query }) => {
+  const words = query.trim().split(/\s+/).filter(Boolean).map(escapeRegExp);
+  if (words.length === 0) return <>{text}</>;
+  const parts = text.split(new RegExp(`(${words.join("|")})`, "gi"));
   return (
-    <Link
-      href={href}
-      className={cn(
-        "flex items-center gap-3 p-1.5 rounded-lg cursor-pointer transition-colors group",
-        isHighlighted ? "bg-muted" : "hover:bg-primary/50"
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <mark key={i} className="bg-transparent font-semibold text-primary">
+            {part}
+          </mark>
+        ) : (
+          part
+        )
       )}
-      onClick={onLinkClick}
-      aria-label={title}
-      title={title}
-    >
-      {imageSrc ? (
-        <div className="relative w-[24px] h-[35px] rounded overflow-hidden">
-          <Image src={imageSrc} alt={imageAlt} fill className="object-cover" loading="lazy" unoptimized />
-        </div>
-      ) : (
-        <div className="h-10 w-10 shrink-0 rounded-md bg-muted flex items-center justify-center">{fallbackIcon}</div>
-      )}
-      <div className="flex-1 min-w-0">
-        <div className="font-medium text-sm truncate">{title}</div>
-        <div className="text-xs text-muted-foreground truncate">{subtitle}</div>
-      </div>
-    </Link>
+    </>
   );
 };
 
-interface SearchResultCreatorItemProps {
-  creator: MediuxCreatorInfo;
-  isHighlighted: boolean;
-  onLinkClick?: () => void;
+const Kbd: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
+  <kbd
+    className={cn(
+      "inline-flex h-5 min-w-5 items-center justify-center rounded border border-border/80 bg-muted/60 px-1 font-sans text-[10px] font-medium text-muted-foreground",
+      className
+    )}
+  >
+    {children}
+  </kbd>
+);
+
+const ResultSection: React.FC<{ icon: LucideIcon; title: string; count: number; children: React.ReactNode }> = ({
+  icon: Icon,
+  title,
+  count,
+  children,
+}) => (
+  <div className="pb-1.5">
+    <div className="flex items-center gap-2 px-2.5 pt-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+      <Icon className="h-3.5 w-3.5" />
+      {title}
+      <span className="rounded-full bg-muted px-1.5 py-px text-[10px] tabular-nums">{count}</span>
+    </div>
+    <div className="space-y-0.5">{children}</div>
+  </div>
+);
+
+interface ResultRowLinkProps {
+  index: number;
+  active: boolean;
+  href: string;
+  onHover: (index: number) => void;
+  onOpen: () => void;
+  leading: React.ReactNode;
+  title: React.ReactNode;
+  subtitle: string;
+  trailing?: React.ReactNode;
 }
 
-const SearchResultCreatorItem: React.FC<SearchResultCreatorItemProps> = ({ creator, isHighlighted, onLinkClick }) => {
+const ResultRowLink: React.FC<ResultRowLinkProps> = ({
+  index,
+  active,
+  href,
+  onHover,
+  onOpen,
+  leading,
+  title,
+  subtitle,
+  trailing,
+}) => (
+  <Link
+    href={href}
+    id={`search-result-${index}`}
+    role="option"
+    aria-selected={active}
+    data-index={index}
+    onMouseMove={() => !active && onHover(index)}
+    onClick={(e) => {
+      e.preventDefault();
+      onOpen();
+    }}
+    className={cn(
+      "group/row flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors",
+      active ? "bg-primary/10 ring-1 ring-inset ring-primary/30" : "hover:bg-muted/60"
+    )}
+  >
+    {leading}
+    <div className="min-w-0 flex-1">
+      <div className="truncate text-sm font-medium">{title}</div>
+      <div className="truncate text-xs text-muted-foreground">{subtitle}</div>
+    </div>
+    {trailing}
+    <ChevronRight
+      className={cn(
+        "h-4 w-4 shrink-0 text-muted-foreground transition-opacity",
+        active ? "opacity-100" : "opacity-0 group-hover/row:opacity-60"
+      )}
+    />
+  </Link>
+);
+
+const itemPoster = (ratingKey: string) =>
+  ratingKey ? `/api/images/media/item?rating_key=${ratingKey}&image_type=poster` : "";
+
+// ResultPoster is a poster, or an icon when there's none
+const ResultPoster: React.FC<{ src: string; Icon: LucideIcon }> = ({ src, Icon }) => {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="relative flex h-12 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted shadow-sm ring-1 ring-border/60">
+      <Icon className="h-4 w-4 text-muted-foreground" />
+      {src && !failed && (
+        <Image
+          src={src}
+          alt=""
+          fill
+          className="object-cover"
+          loading="lazy"
+          unoptimized
+          onError={() => setFailed(true)}
+        />
+      )}
+    </div>
+  );
+};
+
+const ShowAllButton: React.FC<{ count: number; onClick: () => void }> = ({ count, onClick }) => (
+  <button
+    type="button"
+    // Stops the input losing focus, so the keys keep working
+    onMouseDown={(e) => e.preventDefault()}
+    onClick={onClick}
+    className="w-full rounded-xl px-2.5 py-1.5 text-left text-xs font-medium text-primary transition-colors hover:bg-muted/60"
+  >
+    Show all {count}
+  </button>
+);
+
+const CreatorAvatar: React.FC<{ creator: MediuxCreatorInfo }> = ({ creator }) => {
   const avatarSrc = creator.avatar
     ? `/api/images/mediux/avatar?avatar_id=${creator.avatar}`
     : `/api/images/mediux/avatar?username=${creator.username}`;
-
   return (
-    <Link
-      href={`/creator/${creator.username}`}
-      className={cn(
-        "flex items-center gap-3 p-1.5 rounded-lg cursor-pointer transition-colors group",
-        isHighlighted ? "bg-muted" : "hover:bg-primary/50"
-      )}
-      onClick={onLinkClick}
-      aria-label={creator.username}
-      title={creator.username}
-    >
-      <Avatar className="rounded-lg mr-1 w-7 h-7 min-w-[1.75rem] min-h-[1.75rem]">
-        <AvatarImage src={avatarSrc} className="w-7 h-7" />
-        <AvatarFallback className="">
-          <User className="w-4 h-4" />
-        </AvatarFallback>
-      </Avatar>
-      <div className="flex-1 min-w-0">
-        <div className="font-medium text-sm truncate">{creator.username}</div>
-        <div className="text-xs text-muted-foreground truncate">{`${creator.total_sets ?? 0} ${creator.total_sets === 1 ? "set" : "sets"}`}</div>
-      </div>
-
-      <div className="flex items-center gap-1">
-        {creator.follow && <Star className="h-4 w-4 text-yellow-400" />}
-        {creator.hide && <EyeOff className="h-4 w-4 text-red-500" />}
-      </div>
-    </Link>
+    <Avatar className="h-9 w-9 shrink-0 rounded-full ring-1 ring-border/60">
+      <AvatarImage src={avatarSrc} />
+      <AvatarFallback>
+        <User className="h-4 w-4" />
+      </AvatarFallback>
+    </Avatar>
   );
 };

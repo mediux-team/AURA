@@ -29,7 +29,11 @@ import { Separator } from "@/components/ui/separator";
 import { Small } from "@/components/ui/typography";
 
 import { cn } from "@/lib/cn";
+import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useLogsPageStore } from "@/lib/stores/page-store-logs";
+
+import { extractInfoFromSearchQuery } from "@/hooks/search-query";
+import { useFirstPageOnSearch } from "@/hooks/use-paged-load";
 
 import type { APIResponse, LogAction, LogData } from "@/types/api/api-response";
 
@@ -58,11 +62,23 @@ export default function LogsPage() {
     setItemsPerPage,
   } = useLogsPageStore();
 
+  // Only the entries with what's in the search bar
+  const searchQuery = useSearchQueryStore((state) => state.searchQuery);
+  const search = extractInfoFromSearchQuery(searchQuery).searchTitle;
+  useFirstPageOnSearch(search, setCurrentPage);
+
   useEffect(() => {
     const fetchLogs = async () => {
       try {
         setLoading(true);
-        const response = await GetLogContents(levelsFilter, statusFilter, actionsFilter, itemsPerPage, currentPage);
+        const response = await GetLogContents(
+          levelsFilter,
+          statusFilter,
+          actionsFilter,
+          itemsPerPage,
+          currentPage,
+          search
+        );
         if (response.status === "error") {
           setError(response);
           setLogEntries([]);
@@ -96,7 +112,7 @@ export default function LogsPage() {
     };
 
     fetchLogs();
-  }, [actionsFilter, currentPage, itemsPerPage, levelsFilter, statusFilter]);
+  }, [actionsFilter, currentPage, itemsPerPage, levelsFilter, statusFilter, search]);
 
   const clearLogsFromToday = async () => {
     try {
@@ -172,6 +188,7 @@ export default function LogsPage() {
                 error={ReturnErrorMessage<string>(
                   [
                     `No Log Entries found`,
+                    search ? `matching "${search}"` : null,
                     levelsFilter.length > 0
                       ? `with ${makePlural(levelsFilter, "level")} ${levelsFilter.map((lvl) => `"${lvl}"`).join(", ")}`
                       : null,

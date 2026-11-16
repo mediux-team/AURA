@@ -3,6 +3,7 @@ import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { usePosterSetsStore } from "@/lib/stores/global-store-poster-sets";
 // Global Stores
+import { useSearchFiltersStore } from "@/lib/stores/global-store-search-filters";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 // Page Stores
@@ -36,6 +37,7 @@ export const ClearAllStores = async (options?: { deep?: boolean }) => {
     useLogsPageStore.getState().clear();
     useDownloadQueuePageStore.getState().clear();
     useStatisticsPageStore.getState().clear();
+    useSearchFiltersStore.getState().clear();
   });
 
   // Global stores

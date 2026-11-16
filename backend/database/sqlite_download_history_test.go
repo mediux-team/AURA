@@ -25,13 +25,19 @@ func TestDownloadHistoryFailures(t *testing.T) {
 		}
 	}
 
-	entries, total, Err := db.GetDownloadHistory(ctx, 50, 0)
+	entries, total, Err := db.GetDownloadHistory(ctx, "", 50, 0)
 	if Err.Message != "" || total != 4 {
 		t.Fatalf("GetDownloadHistory = %d %s, want 4", total, Err.Message)
 	}
 	// -1 gets every entry
-	if all, _, _ := db.GetDownloadHistory(ctx, -1, 0); len(all) != 4 {
+	if all, _, _ := db.GetDownloadHistory(ctx, "", -1, 0); len(all) != 4 {
 		t.Errorf("GetDownloadHistory(-1) = %d entries, want 4", len(all))
+	}
+	// A search matches the item, library, set title or creator
+	for search, want := range map[string]int{"carrie": 4, "WILLTONG": 4, "series": 4, "2026) set": 4, "nothing": 0} {
+		if _, total, _ := db.GetDownloadHistory(ctx, search, 50, 0); total != want {
+			t.Errorf("GetDownloadHistory(%q) total = %d, want %d", search, total, want)
+		}
 	}
 	got := entries[0]
 	if one, found, Err := db.GetDownloadHistoryEntry(ctx, got.ID); Err.Message != "" || !found || one.SetID != got.SetID || one.SetCreator != "willtong93" || !one.SelectedTypes.Titlecard {
@@ -48,7 +54,7 @@ func TestDownloadHistoryFailures(t *testing.T) {
 	if Err := db.DeleteDownloadHistoryForSet(ctx, "1", "Series", "", "set"); Err.Message != "" {
 		t.Fatal(Err.Message)
 	}
-	entries, _, _ = db.GetDownloadHistory(ctx, 50, 0)
+	entries, _, _ = db.GetDownloadHistory(ctx, "", 50, 0)
 	left := map[string]bool{}
 	for _, e := range entries {
 		left[e.TMDB_ID+"|"+e.SetID] = true
@@ -132,7 +138,7 @@ func TestDownloadHistoryKeepsTheSource(t *testing.T) {
 		ImagesFailed: 1, FailedImages: []models.ImageDownloadResult{{ImageType: "titlecard", FailureReason: "timed out"}}}
 
 	source := func() string {
-		entries, _, Err := db.GetDownloadHistory(ctx, 10, 0)
+		entries, _, Err := db.GetDownloadHistory(ctx, "", 10, 0)
 		if Err.Message != "" || len(entries) != 1 {
 			t.Fatalf("history = %+v %s", entries, Err.Message)
 		}

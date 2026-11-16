@@ -27,7 +27,7 @@ interface UserPreferences {
 
 // The pages whose sort and filter options are saved, the same as PageViewPages in aura
 export type PageViewPage =
-  "home" | "saved_sets" | "collections" | "logs" | "media_item" | "download_queue" | "statistics";
+  "home" | "saved_sets" | "collections" | "logs" | "media_item" | "download_queue" | "statistics" | "search";
 
 export type UserPreferencesSaveStatus = "idle" | "saving" | "saved" | "error";
 

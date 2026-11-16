@@ -16,7 +16,8 @@ export const GetLogContents = async (
   filteredStatuses: string[],
   filteredActions: string[],
   itemsPerPage: number,
-  pageNumber: number
+  pageNumber: number,
+  search = ""
 ): Promise<APIResponse<GetLogContents_Response>> => {
   log("INFO", "API - Logs", "Fetch Log Contents", "Fetching log contents");
   try {
@@ -24,6 +25,7 @@ export const GetLogContents = async (
       log_levels: filteredLogLevels.join(","),
       statuses: filteredStatuses.join(","),
       actions: filteredActions.join(","),
+      search,
       items_per_page: itemsPerPage,
       page_number: pageNumber,
     };

@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"strings"
 )
 
 // DownloadQueuePage is one page of the Download Queue
@@ -24,9 +25,20 @@ const queueJobSource = `CASE WHEN source = '' THEN '` + models.SourceDownloadQue
 const queueJobColumns = `id, tmdb_id, library_title, edition, media_item_title, payload, status,
        result_message, result_errors, result_warnings, created_at, started_at, finished_at`
 
+// queueJobMatches matches a job whose item, library, set title or set creator contains the search, or every job when it's empty
+const queueJobMatches = `(? = '' OR media_item_title LIKE ? ESCAPE '\' OR library_title LIKE ? ESCAPE '\' OR EXISTS (
+	SELECT 1 FROM json_each(payload, '$.poster_sets')
+	WHERE json_extract(value, '$.title') LIKE ? ESCAPE '\' OR json_extract(value, '$.creator') LIKE ? ESCAPE '\'))`
+
+// queueJobMatchArgs are the arguments of queueJobMatches
+func queueJobMatchArgs(search string) []any {
+	pattern := likeContains(search)
+	return []any{strings.TrimSpace(search), pattern, pattern, pattern, pattern}
+}
+
 // GetDownloadQueuePage gets one page of the Download Queue. source is a source to show only its jobs, or empty for every job.
-// limit -1 is every job.
-func (s *SQliteDB) GetDownloadQueuePage(ctx context.Context, source string, limit, offset int) (page DownloadQueuePage, Err logging.LogErrorInfo) {
+// search shows only the jobs matching it. Sources and AllTotal are always of the whole queue. limit -1 is every job.
+func (s *SQliteDB) GetDownloadQueuePage(ctx context.Context, source, search string, limit, offset int) (page DownloadQueuePage, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Get a Page of the Download Queue", logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -64,9 +76,18 @@ GROUP BY job_source;`)
 		return page, *logAction.Error
 	}
 
-	if source == "" {
+	switch {
+	case strings.TrimSpace(search) != "":
+		args := append([]any{source, source}, queueJobMatchArgs(search)...)
+		if err := s.conn.QueryRowContext(ctx, `
+SELECT COUNT(*) FROM DownloadQueueJobs
+WHERE status IN ('pending', 'processing') AND (? = '' OR `+queueJobSource+` = ?) AND `+queueJobMatches+`;`, args...).Scan(&page.Total); err != nil {
+			logAction.SetError("DB: count the matching Download Queue jobs failed", err.Error(), map[string]any{"error": err.Error()})
+			return page, *logAction.Error
+		}
+	case source == "":
 		page.Total = page.AllTotal
-	} else {
+	default:
 		page.Total = page.Sources[source]
 	}
 
@@ -74,10 +95,11 @@ GROUP BY job_source;`)
 	q := `
 SELECT ` + queueJobColumns + `
 FROM DownloadQueueJobs
-WHERE status IN ('pending', 'processing') AND (? = '' OR ` + queueJobSource + ` = ?)
+WHERE status IN ('pending', 'processing') AND (? = '' OR ` + queueJobSource + ` = ?) AND ` + queueJobMatches + `
 ORDER BY CASE status WHEN 'processing' THEN 0 ELSE 1 END, created_at ASC, id ASC
 LIMIT ? OFFSET ?;`
-	if page.Jobs, Err = s.queryDownloadQueueJobs(ctx, q, source, source, limit, max(0, offset)); Err.Message != "" {
+	args := append([]any{source, source}, queueJobMatchArgs(search)...)
+	if page.Jobs, Err = s.queryDownloadQueueJobs(ctx, q, append(args, limit, max(0, offset))...); Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return page, *logAction.Error
 	}

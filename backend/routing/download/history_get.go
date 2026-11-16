@@ -7,11 +7,13 @@ import (
 	"aura/utils/httpx"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
 type GetDownloadHistory_Response struct {
 	Entries    []database.DownloadHistoryEntry `json:"entries"`
-	Total      int                             `json:"total"`
+	Total      int                             `json:"total"`     // The entries matching the search
+	AllTotal   int                             `json:"all_total"` // Every failed download
 	MaxRetries int                             `json:"max_retries"` // How many times a failed download is retried automatically
 }
 
@@ -23,6 +25,7 @@ type GetDownloadHistory_Response struct {
 // @Produce      json
 // @Param        limit   query     int  false  "Max entries to return (default 50, -1 for all)"
 // @Param        offset  query     int  false  "Offset for pagination (default 0)"
+// @Param        search  query     string  false  "Only the entries whose item, library, set title or set creator contains this"
 // @Security     SessionCookie
 // @Security     ApiKeyAuth
 // @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"
@@ -44,10 +47,18 @@ func GetDownloadHistory(w http.ResponseWriter, r *http.Request) {
 		offset = v
 	}
 
-	entries, total, Err := database.GetDownloadHistory(ctx, limit, offset)
+	search := strings.TrimSpace(r.URL.Query().Get("search"))
+	entries, total, Err := database.GetDownloadHistory(ctx, search, limit, offset)
 	if Err.Message != "" {
 		httpx.SendResponse(w, ld, response)
 		return
+	}
+	allTotal := total
+	if search != "" {
+		if _, allTotal, Err = database.GetDownloadHistory(ctx, "", 0, 0); Err.Message != "" {
+			httpx.SendResponse(w, ld, response)
+			return
+		}
 	}
 
 	for i := range entries {
@@ -61,6 +72,7 @@ func GetDownloadHistory(w http.ResponseWriter, r *http.Request) {
 
 	response.Entries = entries
 	response.Total = total
+	response.AllTotal = allTotal
 	response.MaxRetries = len(database.DownloadRetryDelays)
 	httpx.SendResponse(w, ld, response)
 }

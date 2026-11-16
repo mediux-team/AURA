@@ -21,6 +21,7 @@ type GetAllDownloadQueueItems_Response = database.DownloadQueuePage
 // @Param        limit   query     int     false  "Max jobs to return (default 20, -1 for all)"
 // @Param        offset  query     int     false  "Offset for pagination (default 0)"
 // @Param        source  query     string  false  "Only the jobs this source added, like auto_download or plex_refresh"
+// @Param        search  query     string  false  "Only the jobs whose item, library, set title or set creator contains this"
 // @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"
 // @Success      200  {object}  httpx.JSONResponse{data=GetAllDownloadQueueItems_Response}
 // @Failure      500           {object}  httpx.JSONResponse "Internal Server Error"
@@ -39,7 +40,7 @@ func GetAllDownloadQueueItems(w http.ResponseWriter, r *http.Request) {
 		offset = v
 	}
 
-	page, Err := database.GetDownloadQueuePage(ctx, r.URL.Query().Get("source"), limit, offset)
+	page, Err := database.GetDownloadQueuePage(ctx, r.URL.Query().Get("source"), r.URL.Query().Get("search"), limit, offset)
 	if Err.Message != "" {
 		httpx.SendResponse(w, ld, GetAllDownloadQueueItems_Response{})
 		return

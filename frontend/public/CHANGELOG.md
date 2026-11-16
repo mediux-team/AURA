@@ -9,6 +9,10 @@
 - Added logic to process multiple Auto Download jobs at the same time.
 - Added logic to live events as one per page.
 - Added logic to close live events when the page is changed.
+- Added Search Bar filtering to the Download Queue and Logs pages.
+- Added Cmd/Ctrl+K and / shortcuts to focus the Search Bar.
+- Added saving the Search Bar result types, so they're the same on every device.
+- Added a star for Favorite Creators and a heart for creators followed on MediUX in the Search Bar results.
 
 ### Fixed
 
@@ -21,6 +25,7 @@
 - Fixed issue where the In Database (Other Creators) filter on a Creator's page didn't match the Creator's name if the capitalization was different.
 - Fixed issue where the Plex Web Socket Listener would override the Download Queue item due to race condition.
 - Fixed issue where the "Search" text was cut off in the Search Bar on mobile.
+- Fixed issue where Collections never showed in the Search Bar results.
 - Fixed issue where making another media server the main one failed behind a proxy like Cloudflare, because the switch took longer than the proxy would wait.
 
 ### Updated
@@ -28,6 +33,7 @@
 - Updated the Creator's page with new UI.
 - Updated the Creator's page to open the last used library, or the one with the most sets.
 - Updated the Box Sets on a Creator's page to show a strip of the posters.
+- Updated the Search Bar and its results with new UI.
 - Updated the Creator's page link from /user/ to /creator/. Old links still work.
 - Updated "MediUX Users" to "MediUX Creators" in the search bar, filters and the Refresh MediUX Creators job.
 - Updated "Show Hidden Users" to "Show Hidden Creators", and the "User Name" sort to "Creator".

@@ -26,7 +26,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { H2 } from "@/components/ui/typography";
 
 import { useFailedDownloadsStore } from "@/lib/stores/global-store-failed-downloads";
+import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useDownloadQueuePageStore } from "@/lib/stores/page-store-download-queue";
+
+import { extractInfoFromSearchQuery } from "@/hooks/search-query";
+import { useFirstPageOnSearch } from "@/hooks/use-paged-load";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type {
@@ -112,7 +116,8 @@ const DownloadQueuePage: React.FC = () => {
 
   // States - History, the page of it shown
   const [historyEntries, setHistoryEntries] = useState<DownloadHistoryEntry[]>([]);
-  const [historyTotal, setHistoryTotal] = useState(0);
+  const [historyTotal, setHistoryTotal] = useState(0); // The failed downloads matching the search
+  const [historyAllTotal, setHistoryAllTotal] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState<APIResponse<unknown> | null>(null);
   const [maxRetries, setMaxRetries] = useState(0);
@@ -128,6 +133,12 @@ const DownloadQueuePage: React.FC = () => {
 
   const setFailedCount = useFailedDownloadsStore((state) => state.setFailedCount);
 
+  // Both tabs show only what matches the search bar
+  const searchQuery = useSearchQueryStore((state) => state.searchQuery);
+  const search = extractInfoFromSearchQuery(searchQuery).searchTitle;
+  useFirstPageOnSearch(search, setQueuePage);
+  useFirstPageOnSearch(search, setHistoryPage);
+
   // Only the latest request updates the page, when pages are changed quickly
   const queueRequest = useRef(0);
   const historyRequest = useRef(0);
@@ -138,7 +149,7 @@ const DownloadQueuePage: React.FC = () => {
       const request = ++queueRequest.current;
       if (!quiet) setQueueLoading(true);
       const source = sourceFilter === "all" ? "" : sourceFilter;
-      const response = await GetAllDownloadQueueItems(queuePerPage, (queuePage - 1) * queuePerPage, source);
+      const response = await GetAllDownloadQueueItems(queuePerPage, (queuePage - 1) * queuePerPage, source, search);
       if (request !== queueRequest.current) return;
       if (response.status === "error") {
         setQueueError(response);
@@ -148,27 +159,28 @@ const DownloadQueuePage: React.FC = () => {
       }
       setQueueLoading(false);
     },
-    [queuePage, queuePerPage, sourceFilter]
+    [queuePage, queuePerPage, sourceFilter, search]
   );
 
   const fetchHistory = useCallback(
     async (quiet = false) => {
       const request = ++historyRequest.current;
       if (!quiet) setHistoryLoading(true);
-      const response = await GetDownloadHistory(historyPerPage, (historyPage - 1) * historyPerPage);
+      const response = await GetDownloadHistory(historyPerPage, (historyPage - 1) * historyPerPage, search);
       if (request !== historyRequest.current) return;
       if (response.status === "error") {
         setHistoryError(response);
       } else {
         setHistoryEntries(response.data?.entries || []);
         setHistoryTotal(response.data?.total ?? 0);
+        setHistoryAllTotal(response.data?.all_total ?? 0);
         setMaxRetries(response.data?.max_retries ?? 0);
         setHistoryError(null);
-        setFailedCount(response.data?.total ?? 0);
+        setFailedCount(response.data?.all_total ?? 0);
       }
       setHistoryLoading(false);
     },
-    [historyPage, historyPerPage, setFailedCount]
+    [historyPage, historyPerPage, search, setFailedCount]
   );
 
   // Each tab loads its page when it opens, and quietly when its page, per page or source changes
@@ -359,6 +371,8 @@ const DownloadQueuePage: React.FC = () => {
                 <p className="text-gray-500">
                   No download queue entries found. Add some items to the queue to get started.
                 </p>
+              ) : (queue?.total ?? 0) === 0 ? (
+                <p className="text-gray-500">No download queue entries matching '{search}'.</p>
               ) : (
                 <>
                   <ResponsiveGrid size="regular" className={ITEM_CARD_GRID}>
@@ -404,7 +418,7 @@ const DownloadQueuePage: React.FC = () => {
                   page.
                 </p>
                 <div className="flex items-center gap-2 ml-auto">
-                  {historyTotal > 0 && (
+                  {historyAllTotal > 0 && (
                     <PerPageSelect
                       value={historyPerPage}
                       onChange={(value) => {
@@ -420,15 +434,17 @@ const DownloadQueuePage: React.FC = () => {
                     title="Clear Failed Downloads?"
                     description="Are you sure you want to remove all failed downloads from this list? This action cannot be undone."
                     onConfirm={onClearHistory}
-                    disabled={historyTotal === 0}
+                    disabled={historyAllTotal === 0}
                   >
                     Clear Failed
                   </ConfirmDestructiveDialogActionButton>
                 </div>
               </div>
 
-              {historyTotal === 0 ? (
+              {historyAllTotal === 0 ? (
                 <p className="text-gray-500">No failed downloads.</p>
+              ) : historyTotal === 0 ? (
+                <p className="text-gray-500">No failed downloads matching '{search}'.</p>
               ) : (
                 <>
                   <ResponsiveGrid size="regular" className={ITEM_CARD_GRID}>

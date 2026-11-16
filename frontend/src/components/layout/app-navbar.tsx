@@ -241,7 +241,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       </div>
 
       {/* Center: Search, only once set up and loaded */}
-      <div className="relative flex-1 flex justify-center mx-2 sm:mx-3">
+      <div className="relative flex min-w-0 flex-1 justify-center mx-2 sm:mx-3">
         {appReady && !isLoginPage && !isOnboardingPage && (
           <div className="relative w-full max-w-2xl">
             <DynamicSearch placeholder="Search" />

@@ -8,16 +8,17 @@ import type { DownloadQueuePage } from "@/types/database/download-queue";
 
 export type GetAllDownloadQueueItems_Response = DownloadQueuePage;
 
-// GetAllDownloadQueueItems gets one page of the Download Queue, of one source when it's set
+// GetAllDownloadQueueItems gets one page of the Download Queue, of one source and matching the search when they're set
 export const GetAllDownloadQueueItems = async (
   limit: number,
   offset: number,
-  source = ""
+  source = "",
+  search = ""
 ): Promise<APIResponse<GetAllDownloadQueueItems_Response>> => {
   try {
-    log("INFO", "API - Download Queue", "Fetch", "Fetching download queue entries", { limit, offset, source });
+    log("INFO", "API - Download Queue", "Fetch", "Fetching download queue entries", { limit, offset, source, search });
     const response = await apiClient.get<APIResponse<GetAllDownloadQueueItems_Response>>(`/download/queue/item`, {
-      params: { limit, offset, source },
+      params: { limit, offset, source, search },
     });
     if (response.data.status === "error") {
       throw new Error(response.data.error?.message || "Unknown error fetching download queue entries");

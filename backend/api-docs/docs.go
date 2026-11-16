@@ -1776,6 +1776,12 @@ const docTemplate = `{
                         "description": "Offset for pagination (default 0)",
                         "name": "offset",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only the entries whose item, library, set title or set creator contains this",
+                        "name": "search",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -2341,6 +2347,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Only the jobs this source added, like auto_download or plex_refresh",
                         "name": "source",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only the jobs whose item, library, set title or set creator contains this",
+                        "name": "search",
                         "in": "query"
                     }
                 ],
@@ -3294,6 +3306,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Comma-separated list of route paths or action names to filter by (e.g. GET:/api/db,User Login)",
                         "name": "actions",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only the log entries with this text in any of their values",
+                        "name": "search",
                         "in": "query"
                     },
                     {
@@ -8841,6 +8859,10 @@ const docTemplate = `{
         "routes_download.GetDownloadHistory_Response": {
             "type": "object",
             "properties": {
+                "all_total": {
+                    "description": "Every failed download",
+                    "type": "integer"
+                },
                 "entries": {
                     "type": "array",
                     "items": {
@@ -8852,6 +8874,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "total": {
+                    "description": "The entries matching the search",
                     "type": "integer"
                 }
             }

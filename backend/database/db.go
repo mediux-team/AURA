@@ -153,7 +153,7 @@ type DB interface {
 	GetAllDownloadQueueJobs(ctx context.Context) (jobs []DownloadQueueJob, Err logging.LogErrorInfo)
 
 	// Get one page of the Download Queue, with the jobs downloading and the count of each source
-	GetDownloadQueuePage(ctx context.Context, source string, limit, offset int) (page DownloadQueuePage, Err logging.LogErrorInfo)
+	GetDownloadQueuePage(ctx context.Context, source, search string, limit, offset int) (page DownloadQueuePage, Err logging.LogErrorInfo)
 
 	// Get the IDs of the jobs in the Download Queue
 	GetDownloadQueueJobIDs(ctx context.Context) (ids []int64, Err logging.LogErrorInfo)
@@ -177,7 +177,7 @@ type DB interface {
 	InsertDownloadEvent(ctx context.Context, event models.DownloadEvent) (Err logging.LogErrorInfo)
 
 	// Get Download History entries
-	GetDownloadHistory(ctx context.Context, limit, offset int) (entries []DownloadHistoryEntry, total int, Err logging.LogErrorInfo)
+	GetDownloadHistory(ctx context.Context, search string, limit, offset int) (entries []DownloadHistoryEntry, total int, Err logging.LogErrorInfo)
 
 	// Get a single Download History entry by ID
 	GetDownloadHistoryEntry(ctx context.Context, id int64) (entry DownloadHistoryEntry, found bool, Err logging.LogErrorInfo)
@@ -615,11 +615,11 @@ func GetAllDownloadQueueJobs(ctx context.Context) (jobs []DownloadQueueJob, Err 
 	return Client.GetAllDownloadQueueJobs(ctx)
 }
 
-func GetDownloadQueuePage(ctx context.Context, source string, limit, offset int) (page DownloadQueuePage, Err logging.LogErrorInfo) {
+func GetDownloadQueuePage(ctx context.Context, source, search string, limit, offset int) (page DownloadQueuePage, Err logging.LogErrorInfo) {
 	if Client == nil {
 		return DownloadQueuePage{}, logging.Error_DBClientNotInitialized()
 	}
-	return Client.GetDownloadQueuePage(ctx, source, limit, offset)
+	return Client.GetDownloadQueuePage(ctx, source, search, limit, offset)
 }
 
 func GetDownloadQueueJobIDs(ctx context.Context) (ids []int64, Err logging.LogErrorInfo) {
@@ -671,11 +671,11 @@ func InsertDownloadEvent(ctx context.Context, event models.DownloadEvent) (Err l
 	return Client.InsertDownloadEvent(ctx, event)
 }
 
-func GetDownloadHistory(ctx context.Context, limit, offset int) (entries []DownloadHistoryEntry, total int, Err logging.LogErrorInfo) {
+func GetDownloadHistory(ctx context.Context, search string, limit, offset int) (entries []DownloadHistoryEntry, total int, Err logging.LogErrorInfo) {
 	if Client == nil {
 		return []DownloadHistoryEntry{}, 0, logging.Error_DBClientNotInitialized()
 	}
-	return Client.GetDownloadHistory(ctx, limit, offset)
+	return Client.GetDownloadHistory(ctx, search, limit, offset)
 }
 
 func GetDownloadHistoryEntry(ctx context.Context, id int64) (entry DownloadHistoryEntry, found bool, Err logging.LogErrorInfo) {

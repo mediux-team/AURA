@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -149,7 +150,12 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? IS NULL THEN NULL 
 	return logging.LogErrorInfo{}
 }
 
-func (s *SQliteDB) GetDownloadHistory(ctx context.Context, limit, offset int) (entries []DownloadHistoryEntry, total int, Err logging.LogErrorInfo) {
+// downloadHistoryMatches matches an entry whose item, library, set title or set creator contains the search, or every entry when it's empty
+const downloadHistoryMatches = `(? = '' OR media_item_title LIKE ? ESCAPE '\' OR library_title LIKE ? ESCAPE '\'
+	OR set_title LIKE ? ESCAPE '\' OR set_creator LIKE ? ESCAPE '\')`
+
+// GetDownloadHistory gets a page of the failed downloads, newest first. search shows only the entries matching it.
+func (s *SQliteDB) GetDownloadHistory(ctx context.Context, search string, limit, offset int) (entries []DownloadHistoryEntry, total int, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Download History", logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -160,17 +166,20 @@ func (s *SQliteDB) GetDownloadHistory(ctx context.Context, limit, offset int) (e
 		return entries, 0, *logAction.Error
 	}
 
-	if err := s.conn.QueryRowContext(ctx, `SELECT COUNT(*) FROM DownloadHistory;`).Scan(&total); err != nil {
+	pattern := likeContains(search)
+	matchArgs := []any{strings.TrimSpace(search), pattern, pattern, pattern, pattern}
+	if err := s.conn.QueryRowContext(ctx, `SELECT COUNT(*) FROM DownloadHistory WHERE `+downloadHistoryMatches+`;`, matchArgs...).Scan(&total); err != nil {
 		logAction.SetError("DB: COUNT DownloadHistory failed", err.Error(), map[string]any{"error": err.Error()})
 		return entries, 0, *logAction.Error
 	}
 
 	q := `SELECT ` + downloadHistoryColumns + `
 FROM DownloadHistory
+WHERE ` + downloadHistoryMatches + `
 ORDER BY created_at DESC
 LIMIT ? OFFSET ?;
 `
-	rows, err := s.conn.QueryContext(ctx, q, limit, offset)
+	rows, err := s.conn.QueryContext(ctx, q, append(matchArgs, limit, offset)...)
 	if err != nil {
 		logAction.SetError("DB: SELECT DownloadHistory failed", err.Error(), map[string]any{"error": err.Error()})
 		return entries, 0, *logAction.Error

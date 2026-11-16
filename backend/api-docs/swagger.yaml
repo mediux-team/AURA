@@ -2138,6 +2138,9 @@ definitions:
     type: object
   routes_download.GetDownloadHistory_Response:
     properties:
+      all_total:
+        description: Every failed download
+        type: integer
       entries:
         items:
           $ref: '#/definitions/database.DownloadHistoryEntry'
@@ -2146,6 +2149,7 @@ definitions:
         description: How many times a failed download is retried automatically
         type: integer
       total:
+        description: The entries matching the search
         type: integer
     type: object
   routes_download.GetDownloadQueueStatus_Response:
@@ -4155,6 +4159,11 @@ paths:
         in: query
         name: offset
         type: integer
+      - description: Only the entries whose item, library, set title or set creator
+          contains this
+        in: query
+        name: search
+        type: string
       produces:
       - application/json
       responses:
@@ -4498,6 +4507,11 @@ paths:
       - description: Only the jobs this source added, like auto_download or plex_refresh
         in: query
         name: source
+        type: string
+      - description: Only the jobs whose item, library, set title or set creator contains
+          this
+        in: query
+        name: search
         type: string
       produces:
       - application/json
@@ -5097,6 +5111,10 @@ paths:
           by (e.g. GET:/api/db,User Login)
         in: query
         name: actions
+        type: string
+      - description: Only the log entries with this text in any of their values
+        in: query
+        name: search
         type: string
       - description: 'Number of log entries to return per page (default: 20)'
         in: query
