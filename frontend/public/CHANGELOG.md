@@ -4,6 +4,10 @@
 
 - Added caching to the MediUX profile avatar images, so they don't need to be downloaded every time the page is loaded.
 
+### Fixed
+
+- Fixed issue where the Upgrade set option was slow. Now we get the Media Item sets instead of the Creator's sets for smaller batches.
+
 ### Updated
 
 - Updated the frontend dependencies to latest versions for better security and performance.

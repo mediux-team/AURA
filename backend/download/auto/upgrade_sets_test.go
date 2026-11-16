@@ -6,6 +6,9 @@ import (
 	"aura/logging"
 	"aura/models"
 	"context"
+	"fmt"
+	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -32,12 +35,25 @@ func setupUpgradeTest(t *testing.T, creatorSets map[string]models.CreatorSetsRes
 		jobs   func(context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo)
 		add    func(context.Context, models.DBSavedItem) logging.LogErrorInfo
 		saved  func(context.Context, models.DBFilter) (database.PagedSavedItems, logging.LogErrorInfo)
+		items  func(context.Context, models.MediaItem) ([]models.SetRef, logging.LogErrorInfo)
 		prefs  config.Config_UserPreferences
-	}{getCreatorSets, getFollowing, getQueueJobs, addToQueue, getSavedSets, config.Current.UserPreferences}
+	}{getCreatorSets, getFollowing, getQueueJobs, addToQueue, getSavedSets, getItemSets, config.Current.UserPreferences}
 	t.Cleanup(func() {
-		getCreatorSets, getFollowing, getQueueJobs, addToQueue, getSavedSets = previous.sets, previous.follow, previous.jobs, previous.add, previous.saved
+		getCreatorSets, getFollowing, getQueueJobs, addToQueue, getSavedSets, getItemSets = previous.sets, previous.follow, previous.jobs, previous.add, previous.saved, previous.items
 		config.Current.UserPreferences = previous.prefs
 	})
+	// An item's own sets are every creator's sets that have it
+	getItemSets = func(ctx context.Context, item models.MediaItem) ([]models.SetRef, logging.LogErrorInfo) {
+		sets := []models.SetRef{}
+		for _, creatorSets := range creatorSets {
+			for _, set := range slices.Concat(creatorSets.MovieSets, creatorSets.ShowSets, creatorSets.CollectionSets) {
+				if slices.Contains(set.ItemIDs, item.TMDB_ID) {
+					sets = append(sets, set)
+				}
+			}
+		}
+		return sets, logging.LogErrorInfo{}
+	}
 	getCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
 		return creatorSets[username], logging.LogErrorInfo{}
 	}
@@ -253,5 +269,63 @@ func TestReApplySavedImagesSkipsItemsInTheQueue(t *testing.T) {
 	reApplySavedImages(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "movie"})
 	if len(*queued) != 1 || (*queued)[0].Source != models.SourcePlexRefresh || (*queued)[0].MediaItem.TMDB_ID != "1" {
 		t.Errorf("queued = %+v, want item 1 from the Plex refresh", *queued)
+	}
+}
+
+func TestUpgradeChosenItemsLooksUpOnlyTheItems(t *testing.T) {
+	day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	creatorSets := map[string]models.CreatorSetsResponse{
+		"first":  {MovieSets: []models.SetRef{withImages(testSet("first-1", "first", "movie", 0, day, "1"), "1", "poster")}},
+		"second": {MovieSets: []models.SetRef{withImages(testSet("second-1", "second", "movie", 0, day, "1"), "1", "poster")}},
+	}
+	saved := []models.DBSavedItem{savedItem("1", "movie", savedSet("old-1", "second", "movie", false, models.SelectedTypes{Poster: true}))}
+	queued := setupUpgradeTest(t, creatorSets, &saved)
+	config.Current.UserPreferences.DownloadDefaults = []string{"poster"}
+	var creatorLookups atomic.Int32
+	getCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
+		creatorLookups.Add(1)
+		return creatorSets[username], logging.LogErrorInfo{}
+	}
+
+	// One item is looked up on its own, without getting every favorite creator's sets
+	result, Err := UpgradeSets(testContext(), []UpgradeItem{{TMDB_ID: "1", LibraryTitle: "Movies"}})
+	if Err.Message != "" || result.Upgraded != 1 || len(*queued) != 1 || (*queued)[0].PosterSets[0].ID != "first-1" {
+		t.Fatalf("result %+v %s, queued %+v", result, Err.Message, *queued)
+	}
+	if n := creatorLookups.Load(); n != 0 {
+		t.Errorf("got %d creators' sets, want none", n)
+	}
+
+	// Many items get each favorite creator's sets instead
+	many := []UpgradeItem{}
+	saved = nil
+	for i := range itemLookupLimit + 1 {
+		id := fmt.Sprint(100 + i)
+		saved = append(saved, savedItem(id, "movie", savedSet("old-"+id, "second", "movie", false, models.SelectedTypes{Poster: true})))
+		many = append(many, UpgradeItem{TMDB_ID: id, LibraryTitle: "Movies"})
+	}
+	if _, Err := UpgradeSets(testContext(), many); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if n := creatorLookups.Load(); n != 2 {
+		t.Errorf("got %d creators' sets, want 2", n)
+	}
+}
+
+func TestFavoriteSetsByRankKeepsTheRankOrder(t *testing.T) {
+	previous := getCreatorSets
+	t.Cleanup(func() { getCreatorSets = previous })
+	// The first creators answer last
+	favorites := []string{"a", "b", "c", "d", "e", "f"}
+	getCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
+		time.Sleep(time.Duration(len(favorites)-slices.Index(favorites, username)) * 5 * time.Millisecond)
+		return models.CreatorSetsResponse{MovieSets: []models.SetRef{testSet(username+"-1", username, "movie", 0, time.Time{}, "1")}}, logging.LogErrorInfo{}
+	}
+	_, logAction := logging.AddSubActionToContext(testContext(), "test", logging.LevelInfo)
+	setsByRank := favoriteSetsByRank(testContext(), logAction, favorites)
+	for rank, username := range favorites {
+		if sets := setsByRank[rank]["1"]; len(sets) != 1 || sets[0].Creator != username {
+			t.Errorf("rank %d = %+v, want %s's set", rank, sets, username)
+		}
 	}
 }

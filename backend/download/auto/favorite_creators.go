@@ -116,15 +116,19 @@ func favoriteCreators(ctx context.Context, ranked []string) []string {
 	return slices.DeleteFunc(favorites, func(name string) bool { return hidden[strings.ToLower(name)] })
 }
 
-// favoriteSetsByRank is each favorite creator's sets, by the TMDB ID of the items, in rank order
+// mediuxLookups is how many requests for sets go to MediUX at once
+const mediuxLookups = 4
+
+// favoriteSetsByRank is each favorite creator's sets, by the TMDB ID of the items, in rank order.
+// The creators' sets are got a few at a time.
 func favoriteSetsByRank(ctx context.Context, logAction *logging.LogAction, favorites []string) []map[string][]models.SetRef {
-	setsByRank := make([]map[string][]models.SetRef, 0, len(favorites))
-	for _, username := range favorites {
-		sets, Err := getCreatorSets(ctx, username)
+	setsByRank := make([]map[string][]models.SetRef, len(favorites))
+	errs := make([]logging.LogErrorInfo, len(favorites))
+	forEachAtOnce(len(favorites), mediuxLookups, func(rank int) {
+		sets, Err := getCreatorSets(ctx, favorites[rank])
 		if Err.Message != "" {
-			logAction.AppendWarning(fmt.Sprintf("%s_sets", username), Err.Message)
-			setsByRank = append(setsByRank, nil)
-			continue
+			errs[rank] = Err
+			return
 		}
 		byItem := map[string][]models.SetRef{}
 		for _, set := range slices.Concat(sets.MovieSets, sets.ShowSets, sets.CollectionSets) {
@@ -132,9 +136,30 @@ func favoriteSetsByRank(ctx context.Context, logAction *logging.LogAction, favor
 				byItem[id] = append(byItem[id], set)
 			}
 		}
-		setsByRank = append(setsByRank, byItem)
+		setsByRank[rank] = byItem
+	})
+	for rank, Err := range errs {
+		if Err.Message != "" {
+			logAction.AppendWarning(fmt.Sprintf("%s_sets", favorites[rank]), Err.Message)
+		}
 	}
 	return setsByRank
+}
+
+// forEachAtOnce runs do for 0 to n-1, at most limit at a time
+func forEachAtOnce(n, limit int, do func(i int)) {
+	slots := make(chan struct{}, limit)
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Add(1)
+		slots <- struct{}{}
+		go func() {
+			defer wg.Done()
+			defer func() { <-slots }()
+			do(i)
+		}()
+	}
+	wg.Wait()
 }
 
 // queuedItems is the items waiting in the Download Queue

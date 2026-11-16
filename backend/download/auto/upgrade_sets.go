@@ -4,6 +4,7 @@ import (
 	"aura/config"
 	"aura/database"
 	"aura/logging"
+	"aura/mediux"
 	"aura/models"
 	"context"
 	"fmt"
@@ -12,7 +13,13 @@ import (
 )
 
 // Set in tests
-var getSavedSets = database.GetAllSavedSets
+var (
+	getSavedSets = database.GetAllSavedSets
+	getItemSets  = itemSets
+)
+
+// itemLookupLimit is the most items looked up one by one. More than that, each favorite creator's sets are got instead.
+const itemLookupLimit = 20
 
 // UpgradeSavedSetsResult is what a run did
 type UpgradeSavedSetsResult struct {
@@ -61,7 +68,6 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem) (result UpgradeSavedSe
 	if Err.Message != "" {
 		return result, Err
 	}
-	setsByRank := favoriteSetsByRank(ctx, logAction, favorites)
 	queued := queuedItems(ctx)
 
 	// rankOf is the creator's rank from 0, a creator who isn't a favorite ranks last
@@ -79,14 +85,28 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem) (result UpgradeSavedSe
 		wanted[item.TMDB_ID+"|"+item.LibraryTitle+"|"+item.Edition] = true
 	}
 
-	defaults := DownloadDefaultTypes()
+	// The saved items to check, without the ones waiting in the Download Queue
+	items := []models.DBSavedItem{}
 	for _, item := range saved.Items {
-		if len(only) > 0 && !wanted[item.MediaItem.TMDB_ID+"|"+item.MediaItem.LibraryTitle+"|"+item.MediaItem.Edition] {
+		key := item.MediaItem.TMDB_ID + "|" + item.MediaItem.LibraryTitle + "|" + item.MediaItem.Edition
+		if (len(only) > 0 && !wanted[key]) || len(item.PosterSets) == 0 || queued[key] {
 			continue
 		}
-		if len(item.PosterSets) == 0 || queued[item.MediaItem.TMDB_ID+"|"+item.MediaItem.LibraryTitle+"|"+item.MediaItem.Edition] {
-			continue
-		}
+		items = append(items, item)
+	}
+
+	// A few items are quicker to look up on their own than every favorite creator's sets
+	var setsByRank []map[string][]models.SetRef
+	if len(only) > 0 && len(items) <= itemLookupLimit {
+		setsByRank = itemSetsByRank(ctx, logAction, favorites, items)
+		logAction.AppendResult("lookup", "by item")
+	} else if len(items) > 0 {
+		setsByRank = favoriteSetsByRank(ctx, logAction, favorites)
+		logAction.AppendResult("lookup", "by creator")
+	}
+
+	defaults := DownloadDefaultTypes()
+	for _, item := range items {
 		result.Checked++
 
 		upgrades := upgradeItemTypes(item, defaults.ForSetType(item.MediaItem.Type), setsByRank, rankOf)
@@ -114,6 +134,70 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem) (result UpgradeSavedSe
 	logAction.AppendResult("checked", result.Checked)
 	logAction.AppendResult("upgraded", result.Upgraded)
 	return result, logging.LogErrorInfo{}
+}
+
+// itemSets is the item's sets on MediUX, with the collection sets for a movie
+func itemSets(ctx context.Context, item models.MediaItem) ([]models.SetRef, logging.LogErrorInfo) {
+	switch item.Type {
+	case "show":
+		sets, _, Err := mediux.GetShowItemSets(ctx, item.TMDB_ID, item.LibraryTitle, item.Edition)
+		return sets, Err
+	case "movie":
+		setItems := map[string]models.IncludedItem{}
+		sets, Err := mediux.GetMovieItemSets(ctx, item.TMDB_ID, item.LibraryTitle, item.Edition, &setItems)
+		if Err.Message != "" {
+			return nil, Err
+		}
+		collectionSets, Err := mediux.GetMovieItemCollectionSets(ctx, item.TMDB_ID, item.LibraryTitle, item.Edition, &setItems)
+		if Err.Message != "" {
+			return nil, Err
+		}
+		return append(sets, collectionSets...), logging.LogErrorInfo{}
+	}
+	return nil, logging.LogErrorInfo{}
+}
+
+// itemSetsByRank is like favoriteSetsByRank, but from the items' own sets on MediUX, so only their sets are got.
+// Items with the same TMDB ID and type have the same sets, so they're looked up once.
+func itemSetsByRank(ctx context.Context, logAction *logging.LogAction, favorites []string, items []models.DBSavedItem) []map[string][]models.SetRef {
+	rankOf := map[string]int{}
+	for rank, username := range favorites {
+		if _, found := rankOf[strings.ToLower(username)]; !found {
+			rankOf[strings.ToLower(username)] = rank
+		}
+	}
+
+	lookups := []models.MediaItem{}
+	seen := map[string]bool{}
+	for _, item := range items {
+		key := item.MediaItem.Type + "|" + item.MediaItem.TMDB_ID
+		if !seen[key] {
+			seen[key] = true
+			lookups = append(lookups, item.MediaItem)
+		}
+	}
+	found := make([][]models.SetRef, len(lookups))
+	errs := make([]logging.LogErrorInfo, len(lookups))
+	forEachAtOnce(len(lookups), mediuxLookups, func(i int) {
+		found[i], errs[i] = getItemSets(ctx, lookups[i])
+	})
+
+	setsByRank := make([]map[string][]models.SetRef, len(favorites))
+	for rank := range setsByRank {
+		setsByRank[rank] = map[string][]models.SetRef{}
+	}
+	for i, item := range lookups {
+		if errs[i].Message != "" {
+			logAction.AppendWarning(fmt.Sprintf("%s_sets", item.Title), errs[i].Message)
+			continue
+		}
+		for _, set := range found[i] {
+			if rank, isFavorite := rankOf[strings.ToLower(set.Creator)]; isFavorite {
+				setsByRank[rank][item.TMDB_ID] = append(setsByRank[rank][item.TMDB_ID], set)
+			}
+		}
+	}
+	return setsByRank
 }
 
 // upgradeItemTypes returns the sets to save for the image types that a higher ranked favorite creator has.
