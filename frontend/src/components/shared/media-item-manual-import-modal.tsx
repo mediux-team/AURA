@@ -1,7 +1,8 @@
 "use client";
 
 import { makePlural } from "@/helper/make_plural";
-import { downloadImageFileForMediaItem } from "@/services/downloads/download-image";
+import { type ItemTaskResult, taskRowStatus } from "@/helper/task-rows";
+import { DownloadImagesForMediaItem } from "@/services/downloads/download-image";
 import * as yaml from "js-yaml";
 import { User } from "lucide-react";
 
@@ -24,10 +25,12 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 
 import { cn } from "@/lib/cn";
+import { useTask, useTasksStore } from "@/lib/stores/global-store-tasks";
 
 import type { PosterSet } from "@/types/database/db-poster-set";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { ImageFile } from "@/types/media-and-posters/sets";
+import type { BackgroundTask } from "@/types/tasks";
 import { TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
 
 export type MediaItemManualImportModalProps = {
@@ -36,7 +39,7 @@ export type MediaItemManualImportModalProps = {
   onClose: () => void;
 };
 
-type ImportTaskStatus = "pending" | "in-progress" | "completed" | "failed";
+type ImportTaskStatus = "pending" | "in-progress" | "completed" | "failed" | "skipped";
 type ImportTask = {
   id: string;
   status: ImportTaskStatus;
@@ -94,23 +97,25 @@ export function ManualImportModal({ mediaItem, isOpen, onClose }: MediaItemManua
     setImportProgress({ currentText: "", totalPlanned: 0, tasks: [] });
   };
 
+  // The import runs on the server as a background task, the rows follow it
+  const [importTaskID, setImportTaskID] = useState<string | null>(null);
+  const importTask = useTask(importTaskID) as BackgroundTask<ItemTaskResult[]> | undefined;
   useEffect(() => {
-    // When closing, clear progress so the next open starts clean
-    if (!isOpen) {
-      resetImportProgress();
-    }
-  }, [isOpen]);
-
-  const setImportText = (text: string) => {
-    setImportProgress((prev) => ({ ...prev, currentText: text }));
-  };
-
-  const updateImportTask = (taskId: string, updater: (t: ImportTask) => ImportTask) => {
+    if (!importTask) return;
     setImportProgress((prev) => ({
       ...prev,
-      tasks: prev.tasks.map((t) => (t.id === taskId ? updater(t) : t)),
+      currentText: importTask.running ? (importTask.current ?? "") : "Completed!",
+      tasks: prev.tasks.map((t, i) => ({ ...t, ...taskRowStatus(importTask, i) })),
     }));
-  };
+  }, [importTask]);
+
+  useEffect(() => {
+    // When closing, clear progress so the next open starts clean. An import keeps going on the server.
+    if (!isOpen) {
+      resetImportProgress();
+      setImportTaskID(null);
+    }
+  }, [isOpen]);
 
   const handleValidateYaml = () => {
     try {
@@ -189,32 +194,24 @@ export function ManualImportModal({ mediaItem, isOpen, onClose }: MediaItemManua
     return tasks;
   };
 
-  const runImportTask = async (t: ImportTask) => {
-    updateImportTask(t.id, (task) => ({ ...task, status: "in-progress" }));
-    try {
-      setImportText(t.label);
-      const response = await downloadImageFileForMediaItem(t.imageFile, mediaItem, t.label);
-      if (response.status === "error") {
-        throw new Error(response.error?.message || "Unknown error");
-      }
-
-      updateImportTask(t.id, (task) => ({ ...task, status: "completed" }));
-    } catch (error) {
-      updateImportTask(t.id, (task) => ({
-        ...task,
-        status: "failed",
-        error: error instanceof Error ? error.message : String(error),
-      }));
-    }
-  };
-
   const handleImport = async () => {
     const tasks = buildImportTasks(validPosterSet!);
     setImportProgress({ currentText: "Starting import...", totalPlanned: tasks.length, tasks });
-    for (const task of tasks) {
-      await runImportTask(task);
+    const response = await DownloadImagesForMediaItem(
+      mediaItem,
+      tasks.map((t) => t.imageFile)
+    );
+    if (response.status === "error" || !response.data?.task) {
+      const message = response.error?.message || "Could not import the images";
+      setImportProgress((prev) => ({
+        ...prev,
+        currentText: message,
+        tasks: prev.tasks.map((t) => ({ ...t, status: "failed", error: message })),
+      }));
+      return;
     }
-    setImportText("Completed!");
+    useTasksStore.getState().setTask(response.data.task);
+    setImportTaskID(response.data.task.id);
   };
 
   const percent = getImportPercentComplete(importProgress);

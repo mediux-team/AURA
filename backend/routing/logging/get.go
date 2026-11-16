@@ -189,6 +189,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Download Media Item Image",
 		Section: "DOWNLOAD",
 	},
+	"POST:/api/download/image/item/batch": {
+		Label:   "Download Images (Background Task)",
+		Section: "DOWNLOAD",
+	},
 	"POST:/api/download/image/collection": {
 		Label:   "Download Collection Image",
 		Section: "DOWNLOAD",
@@ -341,6 +345,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 	},
 	"POST:/api/mediaserver/refresh": {
 		Label:   "Refresh Media Item Metadata",
+		Section: "MEDIA SERVER",
+	},
+	"POST:/api/mediaserver/refresh/batch": {
+		Label:   "Refresh Media Item Metadata (Background Task)",
 		Section: "MEDIA SERVER",
 	},
 	"GET:/api/mediaserver/sync": {

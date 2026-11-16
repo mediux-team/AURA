@@ -1,7 +1,8 @@
 "use client";
 
 import { makePlural } from "@/helper/make_plural";
-import { RefreshMediaItemMetadata } from "@/services/mediaserver/media-item-refresh";
+import { type ItemTaskResult, taskRowStatus } from "@/helper/task-rows";
+import { RefreshMediaItemMetadataBatch } from "@/services/mediaserver/media-item-refresh";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -11,8 +12,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Progress } from "@/components/ui/progress";
 
 import { cn } from "@/lib/cn";
+import { useTask, useTasksStore } from "@/lib/stores/global-store-tasks";
 
 import type { MediaItem, MediaItemEpisode, MediaItemSeason } from "@/types/media-and-posters/media-item-and-library";
+import type { BackgroundTask } from "@/types/tasks";
 
 export interface MediaItemDetailsRefreshMetadataProps {
   mediaItem: MediaItem;
@@ -63,6 +66,10 @@ export const RefreshMetadataModal = ({ mediaItem, isOpen, onClose }: MediaItemDe
     totalPlanned: 0,
     tasks: [],
   });
+
+  // The refresh runs on the server as a background task, the rows follow it
+  const [refreshTaskID, setRefreshTaskID] = useState<string | null>(null);
+  const refreshTask = useTask(refreshTaskID) as BackgroundTask<ItemTaskResult[]> | undefined;
 
   const [selectedSeasons, setSelectedSeasons] = useState<Record<number, boolean>>({});
 
@@ -116,19 +123,11 @@ export const RefreshMetadataModal = ({ mediaItem, isOpen, onClose }: MediaItemDe
 
   useEffect(() => {
     // When closing, clear progress so the next open starts clean
-    if (!isOpen) resetRefreshProgress();
+    if (!isOpen) {
+      resetRefreshProgress();
+      setRefreshTaskID(null);
+    }
   }, [isOpen]);
-
-  const updateRefreshTask = (taskId: string, updater: (t: RefreshTask) => RefreshTask) => {
-    setRefreshProgress((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((t) => (t.id === taskId ? updater(t) : t)),
-    }));
-  };
-
-  const setRefreshText = (text: string) => {
-    setRefreshProgress((prev) => ({ ...prev, currentText: text }));
-  };
 
   const buildRefreshTasks = (): RefreshTask[] => {
     // Movie: single task
@@ -187,57 +186,33 @@ export const RefreshMetadataModal = ({ mediaItem, isOpen, onClose }: MediaItemDe
     return tasks;
   };
 
-  const refreshByRatingKey = async (refreshKey: string, refreshTitle: string) => {
-    try {
-      const response = await RefreshMediaItemMetadata(mediaItem, refreshTitle, refreshKey);
-      if (response.status === "error") {
-        throw new Error(response.error?.message || "Unknown error refreshing media server item");
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
-      throw new Error(message, { cause: error });
-    }
-  };
-
-  const runRefreshTask = async (t: RefreshTask) => {
-    // Missing ratingKey => skip (counts as done so progress completes)
-    if (!t.refresh_key) {
-      updateRefreshTask(t.id, (x) => ({
-        ...x,
-        status: "skipped",
-        error: "Missing ratingKey for refresh",
-      }));
-      return;
-    }
-
-    updateRefreshTask(t.id, (x) => ({ ...x, status: "in-progress", error: undefined }));
-    setRefreshText(`Refreshing ${t.label}`);
-
-    try {
-      await refreshByRatingKey(t.refresh_key, t.label);
-      updateRefreshTask(t.id, (x) => ({ ...x, status: "completed" }));
-    } catch (e) {
-      updateRefreshTask(t.id, (x) => ({
-        ...x,
-        status: "failed",
-        error: e instanceof Error ? e.message : "Unknown error",
-      }));
-    }
-  };
+  useEffect(() => {
+    if (!refreshTask) return;
+    setRefreshProgress((prev) => ({
+      ...prev,
+      currentText: refreshTask.running ? `Refreshing ${refreshTask.current ?? ""}` : "Completed!",
+      tasks: prev.tasks.map((t, i) => ({ ...t, ...taskRowStatus(refreshTask, i) })),
+    }));
+  }, [refreshTask]);
 
   const handleRefresh = async () => {
     const tasks = buildRefreshTasks();
-    setRefreshProgress({
-      currentText: "Starting...",
-      totalPlanned: tasks.length,
-      tasks,
-    });
-
-    for (const t of tasks) {
-      await runRefreshTask(t);
+    setRefreshProgress({ currentText: "Starting...", totalPlanned: tasks.length, tasks });
+    const response = await RefreshMediaItemMetadataBatch(
+      mediaItem,
+      tasks.map((t) => ({ rating_key: t.refresh_key ?? "", label: t.label }))
+    );
+    if (response.status === "error" || !response.data?.task) {
+      const error = response.error?.message || "Could not refresh the metadata";
+      setRefreshProgress((prev) => ({
+        ...prev,
+        currentText: error,
+        tasks: prev.tasks.map((t) => ({ ...t, status: "failed", error })),
+      }));
+      return;
     }
-
-    setRefreshText("Completed!");
+    useTasksStore.getState().setTask(response.data.task);
+    setRefreshTaskID(response.data.task.id);
   };
 
   const percent = getRefreshPercent(refreshProgress);

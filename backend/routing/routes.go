@@ -125,6 +125,7 @@ func AddRoutes(r *chi.Mux) {
 		r.Route("/download", func(r chi.Router) {
 			// Download
 			r.Post("/image/item", routes_download.DownloadImageFileForMediaItem)
+			r.Post("/image/item/batch", routes_download.DownloadImagesForMediaItem)
 			r.Post("/image/collection", routes_download.DownloadImageFileForCollectionItem)
 			r.Post("/favorite-creators", routes_download.DownloadFromFavoriteCreators)
 			r.Post("/upgrade-sets", routes_download.UpgradeSets)
@@ -194,6 +195,7 @@ func AddRoutes(r *chi.Mux) {
 			r.Get("/collections/item", routes_ms.GetAllCollectionChildrenItems)
 			r.Patch("/rate", routes_ms.RateMediaItem)
 			r.Post("/refresh", routes_ms.RefreshMediaItemMetadata)
+			r.Post("/refresh/batch", routes_ms.RefreshMediaItemMetadataBatch)
 			r.Post("/sync", routes_ms.StartMediaServerSync)
 			r.Get("/sync", routes_ms.GetMediaServerSync)
 			r.Delete("/sync", routes_ms.StopMediaServerSync)
