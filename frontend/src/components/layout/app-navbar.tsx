@@ -20,10 +20,10 @@ import {
 
 import { useEffect, useRef, useState } from "react";
 
-import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 
 import { DynamicSearch } from "@/components/layout/app-search-bar";
+import { AuraLogo } from "@/components/layout/aura-logo";
 import { ViewDensitySlider } from "@/components/shared/view-density-context";
 import {
   DropdownMenu,
@@ -236,7 +236,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
             height: logoSrc === "/aura_logo.svg" ? "30px" : "35px",
           }}
         >
-          <Image src={logoSrc} alt="Logo" fill className="object-contain filter" loading="eager" />
+          <AuraLogo small={logoSrc === "/aura_logo.svg"} className="absolute inset-0 h-full w-full" />
         </div>
       </div>
 

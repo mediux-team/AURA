@@ -42,6 +42,8 @@ import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
 import { useMediaPageStore } from "@/lib/stores/page-store-media";
 
+import { useImageTheme } from "@/hooks/use-image-theme";
+
 import type { APIResponse } from "@/types/api/api-response";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
@@ -119,6 +121,15 @@ const MediaItemPage = () => {
 
   // Image Version State (for forcing image reloads)
   const [imageVersion, setImageVersion] = useState(Date.now());
+
+  // Test: the page takes its colours from the backdrop, or the poster without one, until MediUX sends them
+  useImageTheme(
+    mediaItem?.rating_key
+      ? ["backdrop", "poster"].map(
+          (type) => `/api/images/media/item?rating_key=${mediaItem.rating_key}&image_type=${type}&cb=${imageVersion}`
+        )
+      : []
+  );
 
   // The items before and after this one on the Home page, for the arrows in the navbar
   const { setNextMediaItem, setPreviousMediaItem } = useHomePageStore();
