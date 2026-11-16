@@ -408,28 +408,6 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
         </Button>
       </div>
 
-      {/* Name */}
-      {showName && (
-        <div className={cn("space-y-1")}>
-          <div className="flex items-center justify-between">
-            <Label htmlFor={`media-server-name-${value.id ?? "new"}`}>Name</Label>
-            {editing && (
-              <PopoverHelp ariaLabel="help-media-server-name">
-                <p>The name shown for this media server in aura.</p>
-              </PopoverHelp>
-            )}
-          </div>
-          <Input
-            id={`media-server-name-${value.id ?? "new"}`}
-            disabled={!editing}
-            placeholder={value.type || "Media Server"}
-            value={value.name ?? ""}
-            onChange={(e) => onChange("name", e.target.value)}
-            className={cn(dirtyFields.name && "border-amber-500")}
-          />
-        </div>
-      )}
-
       {/* Type */}
       <div className={cn("space-y-1")}>
         <div className="flex items-center justify-between">
@@ -485,6 +463,28 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
         </Select>
         {errors.type && <p className="text-xs text-red-500">{errors.type}</p>}
       </div>
+
+      {/* Name */}
+      {showName && (
+        <div className={cn("space-y-1")}>
+          <div className="flex items-center justify-between">
+            <Label htmlFor={`media-server-name-${value.id ?? "new"}`}>Name</Label>
+            {editing && (
+              <PopoverHelp ariaLabel="help-media-server-name">
+                <p>The name shown for this media server in aura.</p>
+              </PopoverHelp>
+            )}
+          </div>
+          <Input
+            id={`media-server-name-${value.id ?? "new"}`}
+            disabled={!editing}
+            placeholder={value.type || "Media Server"}
+            value={value.name ?? ""}
+            onChange={(e) => onChange("name", e.target.value)}
+            className={cn(dirtyFields.name && "border-amber-500")}
+          />
+        </div>
+      )}
 
       {/* If the Type is Plex, then show a Sign in with Plex button here */}
       {editing && value.type === "Plex" && plexPIN && plexID && plexConnectionsAvailable.length === 0 && (
