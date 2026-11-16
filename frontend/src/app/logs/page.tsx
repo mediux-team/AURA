@@ -408,7 +408,7 @@ export default function LogsPage() {
         <>
           {/* New entries that aren't shown yet */}
           {newEntries > 0 && (
-            <div className="sticky top-[84px] z-20 flex justify-center">
+            <div className="sticky top-[calc(var(--navbar-height)+0.75rem)] z-20 flex justify-center">
               <button
                 type="button"
                 onClick={showNewEntries}
@@ -424,7 +424,7 @@ export default function LogsPage() {
             {groups.map((group) => (
               <section key={group.heading}>
                 {/* Stays under the navbar while its entries scroll past */}
-                <h2 className="sticky top-[72px] z-10 -mx-1 mb-1.5 bg-background/90 px-1 py-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase backdrop-blur">
+                <h2 className="sticky top-(--navbar-height) z-10 -mx-1 mb-1.5 bg-background/90 px-1 py-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase backdrop-blur">
                   {group.heading}
                 </h2>
                 <div className="space-y-1.5">

@@ -84,6 +84,9 @@
 
 	--radius: 0.625rem;
 
+	/* The height of the bar at the top, for what sticks under it */
+	--navbar-height: 3.5rem;
+
 	/* Sidebar colors with deeper purple tones */
 	--sidebar: oklch(0.14 0.02 280);
 	--sidebar-foreground: oklch(0.95 0.01 270);

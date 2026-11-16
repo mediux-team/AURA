@@ -698,7 +698,7 @@ const MediaItemPage = () => {
           {!isLoading && !hasError && posterSets && posterSets.length > 0 && mediaItem && (
             <>
               {/* Toolbar, it stays under the navbar while the sets scroll */}
-              <div className="sticky top-[69px] z-30 -mx-4 mb-6 border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:-mx-6 lg:px-6">
+              <div className="sticky top-(--navbar-height) z-30 -mx-4 mb-6 border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:-mx-6 lg:px-6">
                 <div className="flex items-center gap-x-2">
                   <h2 className="min-w-0 truncate text-lg font-semibold sm:text-xl">
                     {filteredPosterSets && filteredPosterSets.length !== posterSets.length

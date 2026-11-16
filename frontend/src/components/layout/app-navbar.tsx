@@ -3,28 +3,32 @@
 import { Logout } from "@/services/auth/logout";
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import {
-  ArrowLeftCircle,
-  ArrowRightCircle,
   Bookmark as BookmarkIcon,
   ChartColumn,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   FileCog as FileCogIcon,
   FlaskConical,
+  House,
   LayoutGrid,
   ListOrdered,
   LogOutIcon,
   Logs,
+  type LucideIcon,
   MenuIcon,
   Sparkles,
 } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { DynamicSearch } from "@/components/layout/app-search-bar";
 import { AuraLogo } from "@/components/layout/aura-logo";
 import { ViewDensitySlider } from "@/components/shared/view-density-context";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -214,6 +218,47 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     });
   }, [appReady, isAuthed, refreshFailedCount]);
 
+  // The previous and next item on a media or collection item page
+  const goToPrevious = () => {
+    if (isMediaPage && previousMediaItem) useMediaStore.setState({ mediaItem: previousMediaItem });
+    if (isCollectionItemPage && previousCollectionItem)
+      useCollectionStore.setState({ collectionItem: previousCollectionItem });
+  };
+  const goToNext = () => {
+    if (isMediaPage && nextMediaItem) useMediaStore.setState({ mediaItem: nextMediaItem });
+    if (isCollectionItemPage && nextCollectionItem) useCollectionStore.setState({ collectionItem: nextCollectionItem });
+  };
+
+  // The left and right arrow keys go to the previous and next item, unless typing or a window is open
+  const goToPreviousRef = useRef(goToPrevious);
+  const goToNextRef = useRef(goToNext);
+  goToPreviousRef.current = goToPrevious;
+  goToNextRef.current = goToNext;
+  useEffect(() => {
+    if (!isMediaPage && !isCollectionItemPage) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest("input, textarea, select, [contenteditable='true'], [role='slider']")
+      )
+        return;
+      if (document.querySelector("[role='dialog'], [role='menu'], [role='listbox']")) return;
+      if (e.key === "ArrowLeft") goToPreviousRef.current();
+      else goToNextRef.current();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMediaPage, isCollectionItemPage]);
+
+  // Going Home from Home clears the search and filters, like the logo
+  const handleHomeLinkClick = (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    handleHomeClick();
+  };
+
   // Handle Logout
   const handleLogout = async () => {
     await Logout(); // clears the HttpOnly session cookie server-side
@@ -221,179 +266,204 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     window.location.href = "/login";
   };
 
+  // The main pages, shown in the bar on bigger screens and in the menu on smaller ones
+  const navLinks: { href: string; label: string; icon: LucideIcon; active: boolean; badge?: number }[] = [
+    { href: "/", label: "Home", icon: House, active: isHomePage || isMediaPage },
+    { href: "/saved-sets", label: "Saved Sets", icon: BookmarkIcon, active: pathName.startsWith("/saved-sets") },
+    {
+      href: "/collections",
+      label: "Collections",
+      icon: LayoutGrid,
+      active: pathName.startsWith("/collections") || isCollectionItemPage,
+    },
+    {
+      href: "/download-queue",
+      label: "Queue",
+      icon: ListOrdered,
+      active: pathName.startsWith("/download-queue"),
+      badge: failedCount,
+    },
+    { href: "/statistics", label: "Statistics", icon: ChartColumn, active: pathName.startsWith("/statistics") },
+  ];
+
+  const changeLogUpdateHref = `/change-log?currentVersion=${encodeURIComponent(version)}&updates=true&latestVersion=${encodeURIComponent(latestVersion ?? "")}`;
+
   return (
     <nav
       suppressHydrationWarning
-      className="sticky top-0 z-50 flex items-center px-4 sm:px-6 py-4 justify-between shadow-md bg-background border-b border-border"
+      className="sticky top-0 z-50 flex h-(--navbar-height) items-center gap-2 border-b border-border/60 bg-background/75 px-4 backdrop-blur-xl sm:px-6"
     >
       {/* Left: Logo */}
-      <div className="relative flex-shrink-0">
-        <div
-          onClick={handleHomeClick}
-          className="relative cursor-pointer active:scale-95 transition-transform select-none"
-          style={{
-            width: logoSrc === "/aura_logo.svg" ? "50px" : "150px",
-            height: logoSrc === "/aura_logo.svg" ? "30px" : "35px",
-          }}
-        >
-          <AuraLogo small={logoSrc === "/aura_logo.svg"} className="absolute inset-0 h-full w-full" />
-        </div>
-      </div>
+      <button
+        type="button"
+        onClick={handleHomeClick}
+        aria-label="aura, go to Home"
+        className="relative shrink-0 cursor-pointer select-none transition-transform active:scale-95"
+        style={{
+          width: logoSrc === "/aura_logo.svg" ? "40px" : "120px",
+          height: logoSrc === "/aura_logo.svg" ? "24px" : "28px",
+        }}
+      >
+        <AuraLogo small={logoSrc === "/aura_logo.svg"} className="absolute inset-0 h-full w-full" />
+      </button>
 
-      {/* Center: Search, only once set up and loaded */}
-      <div className="relative flex min-w-0 flex-1 justify-center mx-2 sm:mx-3">
+      {/* Search, beside the logo, only once set up and loaded */}
+      <div className="relative mx-1 flex min-w-0 flex-1 sm:mx-2 lg:max-w-md">
         {appReady && !isLoginPage && !isOnboardingPage && (
-          <div className="relative w-full max-w-2xl">
+          <div className="relative w-full">
             <DynamicSearch placeholder="Search" />
           </div>
         )}
       </div>
 
-      {/* Right: Arrows and/or Settings */}
-      <div className="flex items-center gap-2 flex-shrink-0">
-        {isMediaPage && (
-          <>
-            <ArrowLeftCircle
-              className={`h-8 w-8 hover:scale-105 active:scale-95 transition-colors cursor-pointer ${!previousMediaItem ? "opacity-30 pointer-events-none" : "text-primary hover:text-primary/80"}`}
-              onClick={() => {
-                if (previousMediaItem) useMediaStore.setState({ mediaItem: previousMediaItem });
-              }}
-            />
-            <ArrowRightCircle
-              className={`h-8 w-8 hover:scale-105 active:scale-95 transition-colors cursor-pointer ${!nextMediaItem ? "opacity-30 pointer-events-none" : "text-primary hover:text-primary/80"}`}
-              onClick={() => {
-                if (nextMediaItem) useMediaStore.setState({ mediaItem: nextMediaItem });
-              }}
-            />
-          </>
+      {/* Right: the main pages, previous and next item, and the menu */}
+      <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        {/* The main pages, with labels when there's room */}
+        {appReady && isAuthed && !isLoginPage && !isOnboardingPage && (
+          <div className="mr-1 hidden items-center gap-0.5 lg:flex">
+            {navLinks.map(({ href, label, icon: Icon, active, badge }) => (
+              <Link
+                key={href}
+                href={href}
+                onClick={href === "/" ? handleHomeLinkClick : undefined}
+                aria-current={active ? "page" : undefined}
+                aria-label={label}
+                title={label}
+                className={cn(
+                  "relative inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-primary/15 text-primary"
+                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                <span className="hidden xl:inline">{label}</span>
+                {!!badge && (
+                  <span
+                    className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white tabular-nums"
+                    title={`${badge} failed`}
+                  >
+                    {badge}
+                  </span>
+                )}
+              </Link>
+            ))}
+          </div>
         )}
-        {isCollectionItemPage && (
-          <>
-            <ArrowLeftCircle
-              className={`h-8 w-8 hover:scale-105 active:scale-95 transition-colors cursor-pointer ${!previousCollectionItem ? "opacity-30 pointer-events-none" : "text-primary hover:text-primary/80"}`}
-              onClick={() => {
-                if (previousCollectionItem) useCollectionStore.setState({ collectionItem: previousCollectionItem });
-              }}
-            />
-            <ArrowRightCircle
-              className={`h-8 w-8 hover:scale-105 active:scale-95 transition-colors cursor-pointer ${!nextCollectionItem ? "opacity-30 pointer-events-none" : "text-primary hover:text-primary/80"}`}
-              onClick={() => {
-                if (nextCollectionItem) useCollectionStore.setState({ collectionItem: nextCollectionItem });
-              }}
-            />
-          </>
+        {(isMediaPage || isCollectionItemPage) && (
+          <div className="flex items-center rounded-lg border border-border/60">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 cursor-pointer rounded-r-none text-primary disabled:text-muted-foreground"
+              disabled={!(isMediaPage ? previousMediaItem : previousCollectionItem)}
+              onClick={goToPrevious}
+              aria-label="Previous item"
+              title="Previous item (←)"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 cursor-pointer rounded-l-none border-l border-border/60 text-primary disabled:text-muted-foreground"
+              disabled={!(isMediaPage ? nextMediaItem : nextCollectionItem)}
+              onClick={goToNext}
+              aria-label="Next item"
+              title="Next item (→)"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </Button>
+          </div>
         )}
         {isAuthed && !isLoginPage && menuHasItems && (
           <DropdownMenu>
-            <DropdownMenuTrigger
-              asChild
-              className="cursor-pointer hover:brightness-120 active:scale-95 transition text-muted-foreground"
-            >
-              <MenuIcon
-                className={cn(
-                  "w-8 h-8 ml-2",
-                  hasNewVersion && "text-yellow-500 animate-pulse",
-                  appReady && failedCount > 0 && "text-red-500"
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={
+                  hasNewVersion
+                    ? "Menu, a new version is available"
+                    : failedCount > 0
+                      ? `Menu, ${failedCount} failed downloads`
+                      : "Menu"
+                }
+                className="relative h-9 w-9 cursor-pointer text-muted-foreground hover:text-foreground"
+              >
+                <MenuIcon className="h-5 w-5" />
+                {/* Failed downloads, shown on the Queue link on bigger screens */}
+                {appReady && failedCount > 0 && (
+                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-background lg:hidden" />
                 )}
-              />
+                {hasNewVersion && (
+                  <span className="absolute right-1.5 bottom-1.5 h-2 w-2 rounded-full bg-amber-400 ring-2 ring-background" />
+                )}
+              </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56 md:w-64" side="bottom" align="end">
+            <DropdownMenuContent className="w-56" side="bottom" align="end">
               {appReady && (
                 <>
-                  <DropdownMenuItem
-                    className="cursor-pointer flex items-center active:scale-95 hover:brightness-120"
-                    onClick={() => router.push("/saved-sets")}
-                  >
-                    <BookmarkIcon className="w-6 h-6 mr-2" />
-                    Saved Sets
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="cursor-pointer flex items-center active:scale-95 hover:brightness-120"
-                    onClick={() => router.push("/collections")}
-                  >
-                    <LayoutGrid className="w-6 h-6 mr-2" />
-                    Collections
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="cursor-pointer flex items-center active:scale-95 hover:brightness-120"
-                    onClick={() => router.push("/download-queue")}
-                  >
-                    <ListOrdered className="w-6 h-6 mr-2" />
-                    <div className="flex flex-col">
-                      <span>Download Queue</span>
-                      {failedCount > 0 && <span className="text-xs text-red-500">{failedCount} Failed</span>}
-                    </div>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="cursor-pointer flex items-center active:scale-95 hover:brightness-120"
-                    onClick={() => router.push("/statistics")}
-                  >
-                    <ChartColumn className="w-6 h-6 mr-2" />
-                    Statistics
-                  </DropdownMenuItem>
+                  {/* The main pages are in the bar on bigger screens */}
+                  {navLinks
+                    .filter(({ href }) => href !== "/")
+                    .map(({ href, label, icon: Icon, badge }) => (
+                      <DropdownMenuItem
+                        key={href}
+                        className="cursor-pointer lg:hidden"
+                        onClick={() => router.push(href)}
+                      >
+                        <Icon />
+                        <span className="flex-1">{href === "/download-queue" ? "Download Queue" : label}</span>
+                        {!!badge && <span className="text-xs font-medium text-red-400">{badge} failed</span>}
+                      </DropdownMenuItem>
+                    ))}
                   {IS_DEV_BUILD && (
-                    <DropdownMenuItem
-                      className="cursor-pointer flex items-center active:scale-95 hover:brightness-120"
-                      onClick={() => router.push("/sandbox")}
-                    >
-                      <FlaskConical className="w-6 h-6 mr-2" />
+                    <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/sandbox")}>
+                      <FlaskConical />
                       Test Sandbox
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    className="cursor-pointer flex items-center active:scale-95 hover:brightness-120"
-                    onClick={() => router.push("/settings")}
-                  >
-                    <FileCogIcon className="w-6 h-6 mr-2" />
+                  <DropdownMenuSeparator className="lg:hidden" />
+                  <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/settings")}>
+                    <FileCogIcon />
                     Settings
                   </DropdownMenuItem>
+                  <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/logs")}>
+                    <Logs />
+                    Logs
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/jobs")}>
+                    <Clock />
+                    Jobs
+                  </DropdownMenuItem>
                   {isWideScreen && (
-                    <DropdownMenuItem className="cursor-pointer flex items-center active:scale-95 hover:brightness-120">
-                      <ViewDensitySlider />
-                    </DropdownMenuItem>
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem className="cursor-pointer" onSelect={(e) => e.preventDefault()}>
+                        <ViewDensitySlider />
+                      </DropdownMenuItem>
+                    </>
                   )}
                 </>
               )}
-              {appReady && (
-                <DropdownMenuItem
-                  className="cursor-pointer flex items-center active:scale-95 hover:brightness-120"
-                  onClick={() => router.push("/logs")}
-                >
-                  <Logs className="w-6 h-6 mr-2" />
-                  Logs
-                </DropdownMenuItem>
-              )}
-              {appReady && (
-                <DropdownMenuItem
-                  className="cursor-pointer flex items-center active:scale-95 hover:brightness-120"
-                  onClick={() => router.push("/jobs")}
-                >
-                  <Clock className="w-6 h-6 mr-2" />
-                  Jobs
-                </DropdownMenuItem>
-              )}
               {hasNewVersion && (
-                <DropdownMenuItem
-                  className="cursor-pointer flex items-center active:scale-95 hover:brightness-120 text-yellow-500 animate-pulse"
-                  onClick={() =>
-                    router.push(
-                      `/change-log?currentVersion=${encodeURIComponent(version)}&updates=true&latestVersion=${encodeURIComponent(latestVersion ?? "")}`
-                    )
-                  }
-                >
-                  <Sparkles className="w-6 h-6 mr-2 text-yellow-500" />
-                  New Version Available ({latestVersion})
-                </DropdownMenuItem>
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="cursor-pointer text-amber-400 focus:text-amber-300"
+                    onClick={() => router.push(changeLogUpdateHref)}
+                  >
+                    <Sparkles className="text-amber-400" />
+                    New version {latestVersion}
+                  </DropdownMenuItem>
+                </>
               )}
               {showLogout && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    className="cursor-pointer flex items-center active:scale-95 hover:brightness-120 text-red-600 focus:text-red-700"
-                    onClick={handleLogout}
-                  >
-                    <LogOutIcon className="w-6 h-6 mr-2" />
+                  <DropdownMenuItem variant="destructive" className="cursor-pointer" onClick={handleLogout}>
+                    <LogOutIcon />
                     Logout
                   </DropdownMenuItem>
                 </>

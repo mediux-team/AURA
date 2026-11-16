@@ -756,7 +756,7 @@ const OnboardingPage = () => {
       <div className="md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-8">
         {/* Desktop: Section list */}
         <nav className="hidden md:block" aria-label="Setup sections">
-          <div className="sticky top-20 space-y-5">
+          <div className="sticky top-[calc(var(--navbar-height)+1rem)] space-y-5">
             {GROUPS.map((group) => {
               const groupSections = visibleSections.filter((section) => section.group === group);
               if (groupSections.length === 0) return null;

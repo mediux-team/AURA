@@ -751,7 +751,7 @@ function SettingsPageContent() {
           <div className="md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-8">
             {/* Desktop: Section list */}
             <nav className="hidden md:block" aria-label="Settings sections">
-              <div className="sticky top-20 space-y-5">
+              <div className="sticky top-[calc(var(--navbar-height)+1rem)] space-y-5">
                 {groups.map((group) => (
                   <div key={group}>
                     <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
