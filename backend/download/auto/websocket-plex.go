@@ -3,7 +3,6 @@ package autodownload
 import (
 	"aura/cache"
 	"aura/config"
-	"aura/database"
 	"aura/logging"
 	"aura/mediaserver"
 	"aura/models"
@@ -307,7 +306,15 @@ func reApplySavedImages(item PlexRefreshedItem) {
 	logCtx = logging.WithCurrentAction(logCtx, logAction)
 	//defer ld.Log()
 
-	savedItems, Err := database.GetAllSavedSets(logCtx, models.DBFilter{
+	// A job in the Download Queue for the item applies and saves its latest sets. The refresh is often from that job's
+	// own upload, before it has saved, so the saved sets would put back the images it is replacing.
+	if queuedItems(logCtx)[item.MediaItem.TMDB_ID+"|"+item.MediaItem.LibraryTitle+"|"+item.MediaItem.Edition] {
+		logAction.AppendResult("result", "skipped, the item has a job in the Download Queue")
+		logAction.Complete()
+		return
+	}
+
+	savedItems, Err := getSavedSets(logCtx, models.DBFilter{
 		ItemTMDB_ID:      item.MediaItem.TMDB_ID,
 		ItemLibraryTitle: item.MediaItem.LibraryTitle,
 	})

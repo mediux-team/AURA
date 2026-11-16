@@ -221,3 +221,37 @@ func TestBestSetMovieSetsBeforeCollectionSets(t *testing.T) {
 		t.Error("a show got a collection set")
 	}
 }
+
+func TestReApplySavedImagesSkipsItemsInTheQueue(t *testing.T) {
+	poster := models.SelectedTypes{Poster: true}
+	saved := []models.DBSavedItem{
+		savedItem("1", "movie", savedSet("old-1", "someone", "movie", false, poster)),
+		savedItem("5", "movie", savedSet("old-5", "someone", "movie", false, poster)),
+	}
+	for i := range saved {
+		saved[i].MediaItem.RatingKey = "key-" + saved[i].MediaItem.TMDB_ID
+		saved[i].PosterSets[0].AutoDownload = true
+		saved[i].PosterSets[0].Images = []models.ImageFile{{ID: "poster-" + saved[i].MediaItem.TMDB_ID, Type: "poster", ItemTMDB_ID: saved[i].MediaItem.TMDB_ID}}
+	}
+	queued := setupUpgradeTest(t, nil, &saved)
+	getSavedSets = func(ctx context.Context, filter models.DBFilter) (database.PagedSavedItems, logging.LogErrorInfo) {
+		for _, item := range saved {
+			if item.MediaItem.TMDB_ID == filter.ItemTMDB_ID {
+				return database.PagedSavedItems{Items: []models.DBSavedItem{item}}, logging.LogErrorInfo{}
+			}
+		}
+		return database.PagedSavedItems{}, logging.LogErrorInfo{}
+	}
+
+	// Item 5 has a job in the Download Queue, its own upload makes Plex refresh it
+	reApplySavedImages(PlexRefreshedItem{MediaItem: saved[1].MediaItem, ItemType: "movie"})
+	if len(*queued) != 0 {
+		t.Fatalf("queued = %+v, want nothing while the item has a job", *queued)
+	}
+
+	// Item 1 has no job, so its saved poster is applied again
+	reApplySavedImages(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "movie"})
+	if len(*queued) != 1 || (*queued)[0].Source != models.SourcePlexRefresh || (*queued)[0].MediaItem.TMDB_ID != "1" {
+		t.Errorf("queued = %+v, want item 1 from the Plex refresh", *queued)
+	}
+}
