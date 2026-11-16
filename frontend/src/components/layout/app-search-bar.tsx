@@ -24,7 +24,7 @@ import {
   UserIcon,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import * as React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -60,6 +60,11 @@ export interface DynamicSearchProps {
   placeholder?: string;
   className?: string;
 }
+
+// On bigger screens an empty search bar cycles through what it finds
+const PLACEHOLDER_HINTS = ["Media Items", "Collections", "Saved Sets", "Creators"];
+const PLACEHOLDER_HINT_MS = 1500;
+const PLACEHOLDER_HINTS_QUERY = "(min-width: 768px)";
 
 // Types for filter keys
 type SearchTypeFilter = "mediaItem" | "collectionItem" | "mediuxCreator" | "savedSets";
@@ -107,6 +112,21 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
 
   // The shortcut that focuses the search bar, for this computer
   const [shortcutLabel, setShortcutLabel] = useState("");
+
+  // The placeholder hint shown while the search bar is empty, -1 for the plain placeholder on phones
+  // A count of the changes, so each hint is a new element to animate even when the words come round again
+  const [hintTick, setHintTick] = useState(-1);
+  const hintIndex = hintTick < 0 ? -1 : hintTick % PLACEHOLDER_HINTS.length;
+  const reduceMotion = useReducedMotion();
+  const showHint = !searchInput && hintIndex >= 0;
+  useEffect(() => {
+    if (searchInput) return;
+    // Each tick checks the screen size, so turning a tablet or resizing the window switches it
+    const bigScreen = window.matchMedia(PLACEHOLDER_HINTS_QUERY);
+    setHintTick(bigScreen.matches ? 0 : -1);
+    const timer = setInterval(() => setHintTick((tick) => (bigScreen.matches ? tick + 1 : -1)), PLACEHOLDER_HINT_MS);
+    return () => clearInterval(timer);
+  }, [searchInput]);
 
   // Search Results States
   const [searchResultMediaItems, setSearchResultMediaitems] = useState<MediaItem[]>([]);
@@ -434,26 +454,53 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
           ) : (
             <Search className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-focus-within:text-primary" />
           )}
-          <input
-            ref={inputRef}
-            type="text"
-            role="combobox"
-            aria-expanded={showPanel}
-            aria-controls="search-results"
-            aria-activedescendant={focusedIndex >= 0 ? `search-result-${focusedIndex}` : undefined}
-            aria-label="Search"
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="search"
-            placeholder={placeholder}
-            value={searchInput}
-            onChange={handleInputChange}
-            onFocus={handleInputFocus}
-            onKeyDown={handleKeyDown}
-            // 16px on phones, so Safari doesn't zoom in when it's focused
-            // w-0 so it doesn't push the navbar wider than a phone's screen
-            className="h-full w-0 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-sm"
-          />
+          <div className="relative flex h-full min-w-0 flex-1">
+            <input
+              ref={inputRef}
+              type="text"
+              role="combobox"
+              aria-expanded={showPanel}
+              aria-controls="search-results"
+              aria-activedescendant={focusedIndex >= 0 ? `search-result-${focusedIndex}` : undefined}
+              aria-label="Search"
+              autoComplete="off"
+              spellCheck={false}
+              enterKeyHint="search"
+              placeholder={showHint ? "" : placeholder}
+              value={searchInput}
+              onChange={handleInputChange}
+              onFocus={handleInputFocus}
+              onKeyDown={handleKeyDown}
+              // 16px on phones, so Safari doesn't zoom in when it's focused
+              // w-0 so it doesn't push the navbar wider than a phone's screen
+              className="h-full w-0 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-sm"
+            />
+            {/* The placeholder on bigger screens, the word after Search slides up to the next one */}
+            {showHint && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 flex min-w-0 items-center text-sm text-muted-foreground"
+              >
+                <span className="flex min-w-0 items-baseline gap-[0.25em]">
+                  <span>Search</span>
+                  <span className="inline-grid min-w-0 overflow-hidden">
+                    <AnimatePresence initial={false}>
+                      <motion.span
+                        key={hintTick}
+                        className="truncate [grid-area:1/1]"
+                        initial={{ y: "100%", opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: "-100%", opacity: 0 }}
+                        transition={{ duration: reduceMotion ? 0 : 0.4, ease: "easeInOut" }}
+                      >
+                        {PLACEHOLDER_HINTS[hintIndex]}
+                      </motion.span>
+                    </AnimatePresence>
+                  </span>
+                </span>
+              </span>
+            )}
+          </div>
           {searchInput ? (
             <button
               type="button"
@@ -488,8 +535,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
               className={cn(
                 "fixed inset-x-2 top-(--search-top) z-50 overflow-hidden rounded-2xl border border-border/70",
                 "bg-background/95 shadow-2xl shadow-black/30 backdrop-blur-xl",
-                // Under the search bar on bigger screens
-                "sm:absolute sm:inset-x-0 sm:top-full sm:mt-2"
+                // Under the search bar on bigger screens, wider than it when there's room
+                "sm:absolute sm:inset-x-0 sm:top-full sm:mt-2 lg:right-auto lg:w-[max(100%,34rem)]"
               )}
             >
               {/* Result Types */}

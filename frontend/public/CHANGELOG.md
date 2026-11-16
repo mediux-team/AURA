@@ -14,6 +14,7 @@
 - Updated App Footer with new UI.
 - Updated Changelog Page with new UI.
 - Updated Navbar with new UI.
+- Updated Search Bar with changing placeholder text that cycles through keywords.
 
 ---
 
