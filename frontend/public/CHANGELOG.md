@@ -18,6 +18,7 @@
 - Fixed issue where the Not in Database filter on a Creator's page showed sets that only had items missing from the library.
 - Fixed issue where the In Database (Other Creators) filter on a Creator's page didn't match the Creator's name if the capitalization was different.
 - Fixed issue where the Plex Web Socket Listener would override the Download Queue item due to race condition.
+- Fixed issue where the "Search" text was cut off in the Search Bar on mobile.
 
 ### Updated
 

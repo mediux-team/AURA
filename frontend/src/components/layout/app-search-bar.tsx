@@ -386,7 +386,11 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
             onChange={handleInputChange}
             onFocus={handleInputFocus}
             onKeyDown={handleKeyDown}
-            className="pl-10 pr-10 py-3 text-lg border-2 rounded-xl transition-all duration-200 focus:border-primary-dynamic w-full"
+            className={cn(
+              "pl-10 py-3 text-lg border-2 rounded-xl transition-all duration-200 focus:border-primary-dynamic w-full",
+              // Room for the clear button only when there is text, so the placeholder fits on phones
+              searchInput ? "pr-10" : "pr-3"
+            )}
           />
           {searchInput && (
             <button

@@ -220,7 +220,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   return (
     <nav
       suppressHydrationWarning
-      className="sticky top-0 z-50 flex items-center px-6 py-4 justify-between shadow-md bg-background dark:bg-background-dark border-b border-border dark:border-border-dark"
+      className="sticky top-0 z-50 flex items-center px-4 sm:px-6 py-4 justify-between shadow-md bg-background dark:bg-background-dark border-b border-border dark:border-border-dark"
     >
       {/* Left: Logo */}
       <div className="relative flex-shrink-0">
@@ -237,7 +237,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       </div>
 
       {/* Center: Search, only once set up and loaded */}
-      <div className="relative flex-1 flex justify-center mx-3">
+      <div className="relative flex-1 flex justify-center mx-2 sm:mx-3">
         {appReady && !isLoginPage && !isOnboardingPage && (
           <div className="relative w-full max-w-2xl">
             <DynamicSearch placeholder="Search" />
