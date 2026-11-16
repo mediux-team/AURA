@@ -37,7 +37,7 @@ export const ViewControl: React.FC<ViewControlProps> = ({
         <Button
           variant="ghost"
           size="icon"
-          className="cursor-default hover:bg-transparent focus:bg-transparent p-0"
+          className="cursor-default p-0"
           onClick={() => {
             // Change to card view
             setViewOption("card");
@@ -49,7 +49,7 @@ export const ViewControl: React.FC<ViewControlProps> = ({
         <Button
           variant="ghost"
           size="icon"
-          className="cursor-default hover:bg-transparent focus:bg-transparent p-0"
+          className="cursor-default p-0"
           onClick={() => {
             // Change to table view
             setViewOption("table");

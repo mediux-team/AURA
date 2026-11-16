@@ -32,7 +32,7 @@ export function PopoverHelp({
         ) : (
           <Button
             variant="outline"
-            className="h-6 w-6 rounded-md border flex items-center justify-center text-xs bg-background hover:bg-muted transition hover:cursor-help active:scale-95 hover:brightness-120 p-0"
+            className="h-6 w-6 rounded-md border flex items-center justify-center text-xs transition hover:cursor-help active:scale-95 hover:brightness-120 p-0"
             aria-label={ariaLabel}
           >
             <HelpCircle className="w-4 h-4" />

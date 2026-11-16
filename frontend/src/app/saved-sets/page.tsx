@@ -486,9 +486,7 @@ const SavedSetsPage: React.FC = () => {
               onClick={handleBulkEditButtonToggleClick}
               className={cn(
                 "flex items-center gap-1 text-xs sm:text-sm cursor-pointer",
-                bulkEditMode
-                  ? "border-red-600 bg-red-600/10 hover:bg-red-600/20"
-                  : "border border-1 border-yellow-500 hover:bg-yellow-800"
+                bulkEditMode ? "border-red-600" : "border border-1 border-yellow-500 hover:bg-yellow-800"
               )}
             >
               {bulkEditMode ? "Cancel Bulk Edit" : "Bulk Edit"}
@@ -901,7 +899,7 @@ const SavedSetsPage: React.FC = () => {
             <Separator orientation="vertical" className="h-5" />
 
             <Select value={bulkEditSelectedAction} onValueChange={(value) => setBulkEditSelectedAction(value)}>
-              <SelectTrigger className="h-8 w-[190px] rounded-full border-0 bg-muted/60 text-xs shadow-none focus-visible:ring-1">
+              <SelectTrigger className="h-8 w-[190px] rounded-full border-0 text-xs shadow-none focus-visible:ring-1">
                 <SelectValue placeholder="Choose an action" />
               </SelectTrigger>
               <SelectContent className="z-102">
@@ -948,7 +946,7 @@ const SavedSetsPage: React.FC = () => {
                 cancelText="Cancel"
                 variant="destructive"
                 disabled={bulkEditSelectedItems.size === 0}
-                className="h-8 w-8 rounded-full shrink-0 p-0 inline-flex items-center justify-center bg-destructive text-white hover:bg-destructive/90"
+                className="h-8 w-8 rounded-full shrink-0 p-0 inline-flex items-center justify-center text-white"
               >
                 <Trash2 className="h-4 w-4" />
               </ConfirmDestructiveDialogActionButton>

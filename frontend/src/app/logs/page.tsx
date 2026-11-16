@@ -424,7 +424,7 @@ export default function LogsPage() {
             {groups.map((group) => (
               <section key={group.heading}>
                 {/* Stays under the navbar while its entries scroll past */}
-                <h2 className="sticky top-[72px] z-10 -mx-1 mb-1.5 bg-background/90 px-1 py-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase backdrop-blur dark:bg-background-dark/90">
+                <h2 className="sticky top-[72px] z-10 -mx-1 mb-1.5 bg-background/90 px-1 py-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase backdrop-blur">
                   {group.heading}
                 </h2>
                 <div className="space-y-1.5">

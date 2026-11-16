@@ -224,7 +224,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   return (
     <nav
       suppressHydrationWarning
-      className="sticky top-0 z-50 flex items-center px-4 sm:px-6 py-4 justify-between shadow-md bg-background dark:bg-background-dark border-b border-border dark:border-border-dark"
+      className="sticky top-0 z-50 flex items-center px-4 sm:px-6 py-4 justify-between shadow-md bg-background border-b border-border"
     >
       {/* Left: Logo */}
       <div className="relative flex-shrink-0">

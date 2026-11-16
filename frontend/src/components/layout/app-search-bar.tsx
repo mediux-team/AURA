@@ -425,8 +425,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
         <div
           className={cn(
             "group flex h-10 items-center gap-2.5 rounded-full border px-3.5 transition-all duration-200",
-            "border-border/70 bg-muted/50 hover:border-border dark:bg-white/[0.04]",
-            "focus-within:border-primary/70 focus-within:bg-background focus-within:ring-4 focus-within:ring-primary/15 dark:focus-within:bg-background-dark"
+            "border-border/70 bg-white/[0.04] hover:border-border",
+            "focus-within:border-primary/70 focus-within:ring-4 focus-within:ring-primary/15"
           )}
         >
           {isLoading ? (
@@ -487,7 +487,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
               style={{ originY: 0, "--search-top": `${panelTop}px` } as React.CSSProperties}
               className={cn(
                 "fixed inset-x-2 top-(--search-top) z-50 overflow-hidden rounded-2xl border border-border/70",
-                "bg-background/95 shadow-2xl shadow-black/30 backdrop-blur-xl dark:bg-background-dark/95",
+                "bg-background/95 shadow-2xl shadow-black/30 backdrop-blur-xl",
                 // Under the search bar on bigger screens
                 "sm:absolute sm:inset-x-0 sm:top-full sm:mt-2"
               )}

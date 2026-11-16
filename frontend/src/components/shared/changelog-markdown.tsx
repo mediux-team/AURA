@@ -124,13 +124,10 @@ export function ChangelogMarkdown({ currentVersion, children }: ChangelogMarkdow
           li: ({ node: _node, ...props }) => <li className="text-md mb-1" {...props} />,
           // react-markdown no longer says if code is inline, so code blocks are styled by pre
           pre: ({ node: _node, ...props }) => (
-            <pre
-              className="bg-zinc-100 dark:bg-zinc-800 p-3 rounded mb-4 overflow-x-auto [&>code]:p-0 [&>code]:text-base"
-              {...props}
-            />
+            <pre className="bg-zinc-800 p-3 rounded mb-4 overflow-x-auto [&>code]:p-0 [&>code]:text-base" {...props} />
           ),
           code: ({ node: _node, className, ...props }) => (
-            <code className={cn("bg-zinc-100 dark:bg-zinc-800 px-1 rounded text-sm", className)} {...props} />
+            <code className={cn("bg-zinc-800 px-1 rounded text-sm", className)} {...props} />
           ),
           blockquote: ({ node: _node, ...props }) => (
             <blockquote className="border-l-4 border-primary pl-4 italic text-muted-foreground my-4" {...props} />

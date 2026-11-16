@@ -100,7 +100,7 @@ export function ErrorMessage<T>({ error, className, isWarning }: ErrorMessagePro
                     <>
                       <Textarea
                         rows={Math.max(6, getPrettyDetails().split("\n").length)}
-                        className="mt-2 w-full resize-none font-mono bg-muted/30"
+                        className="mt-2 w-full resize-none font-mono"
                         value={getPrettyDetails()}
                         readOnly
                       />

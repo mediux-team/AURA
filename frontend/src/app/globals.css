@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -41,38 +40,62 @@
 }
 
 :root {
+	/* Dark theme with purple primary */
+	--background: oklch(0.16 0.0202 282.55);
+	--foreground: oklch(0.98 0.005 270);
+
+	--card: oklch(0.16 0.02 270);
+	--card-foreground: oklch(0.98 0.005 270);
+
+	--popover: oklch(0.16 0.02 270);
+	--popover-foreground: oklch(0.98 0.005 270);
+
+	/* Purple primary color */
+	--primary: oklch(0.65 0.22 290);
+	--primary-foreground: oklch(0.12 0.01 270);
+	--primary-dynamic: oklch(0.65 0.22 290);
+
+	/* Dynamic color variables from image palette - initialized with defaults */
+	--dynamic-left: oklch(0.16 0.02 270);
+	--dynamic-bottom: oklch(0.16 0.02 270);
+	--dynamic-dark-muted: oklch(0.25 0.02 270);
+
+	--secondary: oklch(0.22 0.02 270);
+	--secondary-foreground: oklch(0.98 0.005 270);
+
+	--muted: oklch(0.22 0.02 270);
+	--muted-foreground: oklch(0.8 0.01 270);
+
+	--accent: oklch(0.22 0.02 270);
+	--accent-foreground: oklch(0.99 0.01 270);
+
+	--destructive: oklch(0.65 0.18 25);
+
+	--border: oklch(0.25 0.02 270);
+	--input: oklch(0.25 0.02 270);
+	--ring: var(--primary-dynamic);
+
+	/* Chart colors that complement purple */
+	--chart-1: oklch(0.65 0.22 290); /* Primary purple */
+	--chart-2: oklch(0.6 0.18 320); /* Magenta */
+	--chart-3: oklch(0.7 0.15 260); /* Lavender */
+	--chart-4: oklch(0.55 0.2 230); /* Blue-purple */
+	--chart-5: oklch(0.75 0.12 350); /* Pink */
+
 	--radius: 0.625rem;
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.13 0.028 261.692);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.13 0.028 261.692);
-	--primary: oklch(0.21 0.034 264.665);
-	--primary-foreground: oklch(0.985 0.002 247.839);
-	--secondary: oklch(0.967 0.003 264.542);
-	--secondary-foreground: oklch(0.21 0.034 264.665);
-	--muted: oklch(0.967 0.003 264.542);
-	--muted-foreground: oklch(0.551 0.027 264.364);
-	--accent: oklch(0.967 0.003 264.542);
-	--accent-foreground: oklch(0.21 0.034 264.665);
-	--destructive: oklch(0.577 0.245 27.325);
-	--border: oklch(0.928 0.006 264.531);
-	--input: oklch(0.928 0.006 264.531);
-	--ring: oklch(0.707 0.022 261.325);
-	--chart-1: oklch(0.646 0.222 41.116);
-	--chart-2: oklch(0.6 0.118 184.704);
-	--chart-3: oklch(0.398 0.07 227.392);
-	--chart-4: oklch(0.828 0.189 84.429);
-	--chart-5: oklch(0.769 0.188 70.08);
-	--sidebar: oklch(0.985 0.002 247.839);
-	--sidebar-foreground: oklch(0.13 0.028 261.692);
-	--sidebar-primary: oklch(0.21 0.034 264.665);
-	--sidebar-primary-foreground: oklch(0.985 0.002 247.839);
-	--sidebar-accent: oklch(0.967 0.003 264.542);
-	--sidebar-accent-foreground: oklch(0.21 0.034 264.665);
-	--sidebar-border: oklch(0.928 0.006 264.531);
-	--sidebar-ring: oklch(0.707 0.022 261.325);
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.13 0.028 261.692);
+
+	/* Sidebar colors with deeper purple tones */
+	--sidebar: oklch(0.14 0.02 280);
+	--sidebar-foreground: oklch(0.95 0.01 270);
+	--sidebar-primary: oklch(0.65 0.22 290); /* Match primary */
+	--sidebar-primary-foreground: oklch(0.12 0.01 270);
+	--sidebar-accent: oklch(0.25 0.03 280);
+	--sidebar-accent-foreground: oklch(0.95 0.01 270);
+	--sidebar-border: oklch(0.2 0.02 280);
+	--sidebar-ring: oklch(0.55 0.15 290); /* Match ring */
+
+	/* Dark native controls and scrollbars */
+	color-scheme: dark;
 
 	scrollbar-width: none; /* Firefox */
 	-ms-overflow-style: none; /* IE 10+ */
@@ -116,77 +139,6 @@
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);
 	--radius-xl: calc(var(--radius) + 4px);
-}
-
-.dark {
-	/* Dark theme with purple primary */
-	--background: oklch(0.16 0.0202 282.55);
-	--background-dynamic: oklch(0.12 0.01 270);
-	--foreground: oklch(0.98 0.005 270);
-
-	--card: oklch(0.16 0.02 270);
-	--card-foreground: oklch(0.98 0.005 270);
-
-	--popover: oklch(0.16 0.02 270);
-	--popover-foreground: oklch(0.98 0.005 270);
-
-	/* Purple primary color */
-	--primary: oklch(0.65 0.22 290);
-	--primary-foreground: oklch(0.12 0.01 270);
-	--primary-dynamic: oklch(0.65 0.22 290);
-
-	/* Dynamic color variables from image palette - initialized with defaults */
-	--dynamic-left: oklch(0.16 0.02 270);
-	--dynamic-bottom: oklch(0.16 0.02 270);
-	--dynamic-dark-muted: oklch(0.25 0.02 270);
-
-	/* Dynamic color variables from image palette */
-	--dark-muted: oklch(0.25 0.02 270);
-	--dark-vibrant: oklch(0.16 0.0202 282.55);
-	--light-muted: oklch(0.7 0.05 270);
-	--light-vibrant: oklch(0.65 0.22 290);
-	--muted: oklch(0.35 0.05 270);
-	--vibrant: oklch(0.55 0.18 290);
-	--ultra-dark-muted: oklch(0.15 0.02 270);
-
-	--secondary: oklch(0.22 0.02 270);
-	--secondary-foreground: oklch(0.98 0.005 270);
-
-	--muted: oklch(0.22 0.02 270);
-	--muted-foreground: oklch(0.8 0.01 270);
-
-	--accent: oklch(0.22 0.02 270);
-	--accent-foreground: oklch(0.99 0.01 270);
-
-	--destructive: oklch(0.65 0.18 25);
-	--destructive-foreground: oklch(0.98 0.005 270);
-
-	/* Success color - Tailwind's emerald-500 */
-	--success: oklch(0.63 0.16 155);
-	--success-foreground: oklch(0.98 0.005 270);
-
-	--border: oklch(0.25 0.02 270);
-	--input: oklch(0.25 0.02 270);
-	--ring: var(--primary-dynamic);
-
-	/* Chart colors that complement purple */
-	--chart-1: oklch(0.65 0.22 290); /* Primary purple */
-	--chart-2: oklch(0.6 0.18 320); /* Magenta */
-	--chart-3: oklch(0.7 0.15 260); /* Lavender */
-	--chart-4: oklch(0.55 0.2 230); /* Blue-purple */
-	--chart-5: oklch(0.75 0.12 350); /* Pink */
-
-	--radius: 0.625rem;
-
-	/* Sidebar colors with deeper purple tones */
-	--sidebar: oklch(0.14 0.02 280);
-	--sidebar-foreground: oklch(0.95 0.01 270);
-	--sidebar-primary: oklch(0.65 0.22 290); /* Match primary */
-	--sidebar-primary-foreground: oklch(0.12 0.01 270);
-	--sidebar-accent: oklch(0.25 0.03 280);
-	--sidebar-accent-foreground: oklch(0.95 0.01 270);
-	--sidebar-border: oklch(0.2 0.02 280);
-	--sidebar-ring: oklch(0.55 0.15 290); /* Match ring */
 }
 
 @layer base {

@@ -628,7 +628,7 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="gap-2 text-red-400 hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
+                        className="gap-2 text-red-400 hover:text-red-400 cursor-pointer"
                         onClick={() => update({ to_delete: true })}
                       >
                         <Trash2 className="h-4 w-4" />
