@@ -5,6 +5,7 @@ import (
 	"aura/logging"
 	"aura/models"
 	"context"
+	"sync"
 	"testing"
 	"time"
 )
@@ -66,5 +67,47 @@ func TestFormatReasonDate(t *testing.T) {
 	// A MediUX date in UTC is shown in the server's time zone
 	if got := formatReasonDate(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)); got != "1/1/2026 at 10:04:05 PM" {
 		t.Errorf("formatReasonDate = %q", got)
+	}
+}
+
+func TestCheckItemsRunsSeveralAtOnce(t *testing.T) {
+	oldCheck := checkItem
+	t.Cleanup(func() { checkItem = oldCheck })
+
+	// The first item waits until every other item has been checked
+	slow := make(chan struct{})
+	var mu sync.Mutex
+	checked := 0
+	checkItem = func(_ context.Context, item models.DBSavedItem) AutoDownloadResult {
+		if item.MediaItem.TMDB_ID == "slow" {
+			select {
+			case <-slow:
+			case <-time.After(5 * time.Second):
+				t.Error("the slow item held up the other items")
+			}
+			return AutoDownloadResult{OverallResult: "warning"}
+		}
+		mu.Lock()
+		checked++
+		if checked == 4 {
+			close(slow)
+		}
+		mu.Unlock()
+		if item.MediaItem.TMDB_ID == "bad" {
+			return AutoDownloadResult{OverallResult: "error"}
+		}
+		return AutoDownloadResult{OverallResult: "success"}
+	}
+
+	items := []models.DBSavedItem{
+		{MediaItem: models.MediaItem{TMDB_ID: "slow"}},
+		{MediaItem: models.MediaItem{TMDB_ID: "1"}},
+		{MediaItem: models.MediaItem{TMDB_ID: "2"}},
+		{MediaItem: models.MediaItem{TMDB_ID: "bad"}},
+		{MediaItem: models.MediaItem{TMDB_ID: "3"}},
+	}
+	counts := checkItems(items)
+	if counts["success"] != 3 || counts["error"] != 1 || counts["warning"] != 1 {
+		t.Errorf("counts = %v, want 3 success, 1 error and 1 warning", counts)
 	}
 }

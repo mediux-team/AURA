@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"runtime/debug"
 	"sort"
+	"sync"
 	"time"
 )
 
@@ -47,47 +48,70 @@ func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
 
 	mediaserver.GetAllLibrarySectionsAndItems(ctx, true)
 
-	errorCount := 0
-	warningCount := 0
-	successCount := 0
-	skippedCount := 0
 	// Silo has one item for every library it is in, and saving its sets saves them in the other libraries,
 	// so an item checked in one library isn't checked again in the others
+	toCheck := make([]models.DBSavedItem, 0, len(out.Items))
+	skippedSilo := 0
 	checkedSiloItems := map[string]bool{}
 	for _, item := range out.Items {
 		if config.Current.MediaServer.Type == "Silo" && item.MediaItem.RatingKey != "" {
 			key := item.MediaItem.RatingKey + "|" + item.MediaItem.Edition
 			if checkedSiloItems[key] {
-				skippedCount++
+				skippedSilo++
 				continue
 			}
 			checkedSiloItems[key] = true
 		}
-
-		itemCtx, ld := logging.CreateLoggingContext(context.Background(), "AutoDownload - Check For Updates")
-		itemAction := ld.AddAction(fmt.Sprintf("Checking Item %s", utils.MediaItemInfo(item.MediaItem)), logging.LevelInfo)
-		itemCtx = logging.WithCurrentAction(itemCtx, itemAction)
-		result := CheckItem(itemCtx, item)
-		switch result.OverallResult {
-		case "error":
-			errorCount++
-		case "warning":
-			warningCount++
-		case "success":
-			successCount++
-		case "skipped":
-			skippedCount++
-		}
-		itemAction.AppendResult("outcomes", result)
-		ld.Log()
+		toCheck = append(toCheck, item)
 	}
 
-	logging.LOGGER.Info().Timestamp().Int("error_count", errorCount).
-		Int("warning_count", warningCount).
-		Int("success_count", successCount).
-		Int("skipped_count", skippedCount).
+	counts := checkItems(toCheck)
+	counts["skipped"] += skippedSilo
+
+	logging.LOGGER.Info().Timestamp().Int("error_count", counts["error"]).
+		Int("warning_count", counts["warning"]).
+		Int("success_count", counts["success"]).
+		Int("skipped_count", counts["skipped"]).
 		Msg("Completed AutoDownload Check for all items")
 	return logging.LogErrorInfo{}
+}
+
+// checkItemsAtOnce is how many saved items the AutoDownload check works on at once
+const checkItemsAtOnce = 10
+
+var checkItem = CheckItem
+
+// checkItems checks the saved items several at once, so a slow item doesn't hold up the rest.
+// It returns how many items had each result.
+func checkItems(items []models.DBSavedItem) map[string]int {
+	counts := map[string]int{}
+	var (
+		mu   sync.Mutex
+		wg   sync.WaitGroup
+		next = make(chan models.DBSavedItem)
+	)
+	for range min(checkItemsAtOnce, len(items)) {
+		wg.Go(func() {
+			for item := range next {
+				itemCtx, ld := logging.CreateLoggingContext(context.Background(), "AutoDownload - Check For Updates")
+				itemAction := ld.AddAction(fmt.Sprintf("Checking Item %s", utils.MediaItemInfo(item.MediaItem)), logging.LevelInfo)
+				itemCtx = logging.WithCurrentAction(itemCtx, itemAction)
+				result := checkItem(itemCtx, item)
+				itemAction.AppendResult("outcomes", result)
+				ld.Log()
+
+				mu.Lock()
+				counts[result.OverallResult]++
+				mu.Unlock()
+			}
+		})
+	}
+	for _, item := range items {
+		next <- item
+	}
+	close(next)
+	wg.Wait()
+	return counts
 }
 
 func CheckItem(ctx context.Context, dbItem models.DBSavedItem) (result AutoDownloadResult) {

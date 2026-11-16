@@ -6,6 +6,7 @@
 - Added a Hide Already Saved option to the Download Modal for Box Sets, so only the items not already saved from the Creator are shown and downloaded.
 - Added a link to the Media Item page from the item titles in the Download Modal.
 - Added a Following and Hidden on MediUX badge to a Creator's page, next to their Favorite Creator rank.
+- Added logic to process multiple Auto Download jobs at the same time.
 
 ### Fixed
 
