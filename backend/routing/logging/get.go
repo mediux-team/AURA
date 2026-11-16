@@ -205,6 +205,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Download From Favorite Creators",
 		Section: "DOWNLOAD",
 	},
+	"POST:/api/download/window": {
+		Label:   "Download Window - Submit",
+		Section: "DOWNLOAD",
+	},
 	"POST:/api/download/upgrade-sets": {
 		Label:   "Upgrade Saved Sets",
 		Section: "DOWNLOAD",

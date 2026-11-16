@@ -47,56 +47,11 @@ func AddItemToDownloadQueue(w http.ResponseWriter, r *http.Request) {
 
 	// Validate the JSON structure
 	validateAction := logAction.AddSubAction("Validate Save Item", logging.LevelDebug)
-
-	// Only collection images, applied to their media server collection
-	if req.Item.IsCollectionOnly() {
-		collection := req.Item.CollectionImages.Collection
-		if collection.RatingKey == "" || collection.LibraryTitle == "" {
-			validateAction.SetError("Invalid collection",
-				"Ensure that the collection has a rating key and library",
-				map[string]any{"collection": collection})
-			validateAction.Complete()
-			httpx.SendResponse(w, ld, response)
-			return
-		}
-	}
-
-	// Items with sets need their media item
-	if !req.Item.IsCollectionOnly() && (req.Item.MediaItem.Title == "" || req.Item.MediaItem.LibraryTitle == "" || req.Item.MediaItem.TMDB_ID == "" || req.Item.MediaItem.RatingKey == "") {
-		validateAction.SetError("Invalid Save Item structure",
-			"Ensure that the request body contains a valid Save Item with all required fields",
-			map[string]any{
-				"item": req.Item,
-			})
+	if invalid := downloadqueue.ValidateItem(req.Item); invalid != nil {
+		validateAction.SetError(invalid.Message, invalid.Help, map[string]any{"item": req.Item})
 		validateAction.Complete()
 		httpx.SendResponse(w, ld, response)
 		return
-	}
-
-	// Make sure there is at least one Poster Set, or collection images to apply
-	if len(req.Item.PosterSets) == 0 && !req.Item.HasCollectionImages() {
-		validateAction.SetError("Invalid Save Item structure - No Poster Sets",
-			"Ensure that the Media Item contains at least one Poster Set",
-			map[string]any{
-				"item": req.Item,
-			})
-		validateAction.Complete()
-		httpx.SendResponse(w, ld, response)
-		return
-	}
-
-	// Make sure that each Poster Set has a Set ID
-	for _, posterSet := range req.Item.PosterSets {
-		if posterSet.ID == "" {
-			validateAction.SetError("Invalid Save Item structure - Poster Set missing Set ID",
-				"Ensure that each Poster Set in the Media Item contains a valid Set ID",
-				map[string]any{
-					"set": posterSet,
-				})
-			validateAction.Complete()
-			httpx.SendResponse(w, ld, response)
-			return
-		}
 	}
 	validateAction.Complete()
 

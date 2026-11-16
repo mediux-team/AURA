@@ -9,7 +9,7 @@ import { AddNewItemToDB } from "@/services/database/add";
 import type { DownloadResult } from "@/services/database/add";
 import { AddItemToDownloadQueue } from "@/services/downloads/queue-add";
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
-import { GetMediaItemDetails } from "@/services/mediaserver/get-media-item-details";
+import { type DownloadWindowResult, SubmitDownloadWindow } from "@/services/downloads/window-submit";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Check,
@@ -474,6 +474,8 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   // The window's jobs in the Download Queue, their progress, and the task each job is for
   const [jobProgress, setJobProgress] = useState<Record<number, DownloadQueueProgress>>({});
   const queueJobsRef = useRef<Record<number, AddToQueueTaskPayload & { taskId: string }>>({});
+  // Jobs that finished before the window knew they were its own
+  const finishedJobsRef = useRef<Record<number, { status: "completed" | "failed"; error?: string }>>({});
   const [waitingJobs, setWaitingJobs] = useState(0);
   const [followingQueue, setFollowingQueue] = useState(false);
   const [queuingDone, setQueuingDone] = useState(false);
@@ -939,11 +941,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       if (resp.status === "error" || !resp.data?.job_id) {
         throw new Error(resp.error?.message || (typeof resp.error === "string" ? resp.error : "Unknown error"));
       }
-      // It stays in progress until the job finishes in the Download Queue
-      const jobId = resp.data.job_id;
-      queueJobsRef.current[jobId] = { ...payload, jobId, taskId };
-      setWaitingJobs((n) => n + 1);
-      updateTask(taskId, (t) => ({ ...t, payload: { ...payload, jobId } }));
+      followQueueJob(taskId, { ...payload, jobId: resp.data.job_id });
       return true;
     } catch (error) {
       updateTask(taskId, (t) => ({
@@ -973,10 +971,27 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     setButtonTexts((prev) => ({ ...prev, download: "Download Again" }));
   };
 
+  // followQueueJob follows a job the window added. It stays in progress until the job finishes in the Download Queue.
+  // A job can finish before the window knows its ID, then it's finished straight away.
+  const followQueueJob = (taskId: string, payload: AddToQueueTaskPayload & { jobId: number }) => {
+    queueJobsRef.current[payload.jobId] = { ...payload, taskId };
+    setWaitingJobs((n) => n + 1);
+    updateTask(taskId, (t) => ({ ...t, payload }));
+    const finished = finishedJobsRef.current[payload.jobId];
+    if (finished) {
+      delete finishedJobsRef.current[payload.jobId];
+      finishQueueJob(payload.jobId, finished.status, finished.error);
+    }
+  };
+
   // finishQueueJob records how the window's job ended in the Download Queue
   const finishQueueJob = (jobId: number, status: "completed" | "failed", error?: string) => {
     const job = queueJobsRef.current[jobId];
-    if (!job) return;
+    if (!job) {
+      // Kept in case it's one of the window's jobs that finished before the window knew its ID
+      finishedJobsRef.current[jobId] = { status, error };
+      return;
+    }
     delete queueJobsRef.current[jobId];
     updateTask(job.taskId, (t) => ({ ...t, status, error }));
     // The set is saved when its job finishes, unless the job was stopped
@@ -1568,6 +1583,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
 
       // Follow the jobs in the Download Queue from the start, so none of their updates are missed
       queueJobsRef.current = {};
+      finishedJobsRef.current = {};
       setJobProgress({});
       setWaitingJobs(0);
       setFollowingQueue(true);
@@ -1583,173 +1599,135 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           ? { collection: collectionImages.collection, images: selectedCollectionImages, set: setSummary }
           : undefined;
 
-      // Sort formItems by MediaItemTitle for consistent order
-      const sortedFormItems = formItems;
-      log("INFO", "Download Modal", "Debug Info", "Sorted Form Items:", sortedFormItems);
-
-      // Go through each item in the formItems
-      for (let idx = 0; idx < sortedFormItems.length; idx++) {
-        if (cancelRef.current) return; // Exit if cancelled
-        const item = sortedFormItems[idx];
-        log("INFO", "Download Modal", "Debug Info", "Processing Item:", item);
-
-        const selectedOptions = data.selectedOptionsByItem[getItemFormKey(item.MediaItem)];
-        log("INFO", "Download Modal", "Debug Info", "Selected Types for Item:", selectedOptions);
+      // Every item goes to the server in one request. The queue gets each item's latest details when it runs.
+      type PlannedEntry = {
+        taskId: string;
+        item: FormItemDisplay;
+        payload: AddToDBTaskPayload | AddToQueueTaskPayload;
+      };
+      const planned: PlannedEntry[] = [];
+      for (const item of formItems) {
+        const itemKey = getItemFormKey(item.MediaItem);
+        const selectedOptions = data.selectedOptionsByItem[itemKey];
 
         // If no types are selected and not set to "Add to DB Only", skip this item
-        if (selectedOptions.types?.length === 0 && !selectedOptions.addToDBOnly) {
-          log("INFO", "Download Modal", "Debug Info", `Skipping ${item.MediaItem.title} - Nothing to do here.`);
-          continue;
-        }
+        if (!selectedOptions || (selectedOptions.types?.length === 0 && !selectedOptions.addToDBOnly)) continue;
 
-        upsertItem(getItemFormKey(item.MediaItem), item.MediaItem.title);
-
-        // If the item set is a movie or collection, check for duplicates
-        // If this duplicate type is not selected, skip it
+        // If the item set is a movie or collection, and the other one is selected for it, skip it
+        const duplicate = duplicates[itemKey];
         if (
           (item.Set.type === "movie" || item.Set.type === "collection") &&
-          duplicates[getItemFormKey(item.MediaItem)] &&
-          duplicates[getItemFormKey(item.MediaItem)].selectedType &&
-          duplicates[getItemFormKey(item.MediaItem)].selectedType !== item.Set.type
+          duplicate?.selectedType &&
+          duplicate.selectedType !== item.Set.type
         ) {
-          log(
-            "INFO",
-            "Download Modal",
-            "Debug Info",
-            `Skipping ${item.MediaItem.title} in ${item.Set.id} - Duplicate type selected: ${duplicates[getItemFormKey(item.MediaItem)].selectedType}`
-          );
           continue;
         }
 
-        // Get the latest media item from the server
-        const latestMediaItemResp = await GetMediaItemDetails(
-          item.MediaItem.title,
-          item.MediaItem.rating_key,
-          item.MediaItem.library_title,
-          "item"
-        );
-        if (latestMediaItemResp.status === "error" || !latestMediaItemResp.data) {
-          const noteId = newId();
-          const msg =
-            latestMediaItemResp.status === "error"
-              ? latestMediaItemResp.error?.help ||
-                latestMediaItemResp.error?.detail ||
-                latestMediaItemResp.error?.message ||
-                "Unknown error"
-              : "No media item found.";
-
-          addTask(getItemFormKey(item.MediaItem), item.MediaItem.title, {
-            id: noteId,
-            status: "failed",
-            label: "Fetch latest media item",
-            attempts: 1,
-            error: `Error fetching latest media item for ${item.MediaItem.title}: ${msg}`,
-            payload: { kind: "note", itemKey: getItemFormKey(item.MediaItem), itemTitle: item.MediaItem.title },
-          });
-          continue;
-        }
-
-        const latestMediaItem = latestMediaItemResp.data.media_item;
-        const createdSavedItem = createDBItem(item, selectedOptions, latestMediaItem);
-
-        // Add to DB only
-        if (selectedOptions.addToDBOnly) {
-          const taskId = newId();
-          addTask(getItemFormKey(item.MediaItem), item.MediaItem.title, {
-            id: taskId,
-            status: "pending",
-            label: `Add "${item.MediaItem.title}" to DB`,
-            attempts: 0,
-            payload: {
-              kind: "addToDB",
-              itemKey: getItemFormKey(item.MediaItem),
-              itemTitle: item.MediaItem.title,
-              mediaItem: createdSavedItem.dbItem.media_item,
-              posterSet: createdSavedItem.dbItem.poster_sets[0],
-              addToDBOnly: selectedOptions.addToDBOnly,
-            },
-          });
-
-          const ok = await runAddToDBTask(taskId, {
-            kind: "addToDB",
-            itemKey: getItemFormKey(item.MediaItem),
-            itemTitle: item.MediaItem.title,
-            mediaItem: createdSavedItem.dbItem.media_item,
-            posterSet: createdSavedItem.dbItem.poster_sets[0],
-            addToDBOnly: selectedOptions.addToDBOnly,
-          });
-
-          if (ok) {
-            markItemSaved(latestMediaItem, item, {
-              poster: selectedOptions.types?.includes("poster"),
-              backdrop: selectedOptions.types?.includes("backdrop"),
-              season_poster: selectedOptions.types?.includes("season_poster"),
-              special_season_poster: selectedOptions.types?.includes("special_season_poster"),
-              titlecard: selectedOptions.types?.includes("titlecard"),
-            });
-          }
-          continue;
-        }
-
-        const selectedTypes = selectedOptions.types.sort((a, b) => {
-          const order = ["poster", "backdrop", "season_poster", "special_season_poster", "titlecard"];
-          return order.indexOf(a) - order.indexOf(b);
-        });
-
-        // If no types are selected, skip this item
-        if (selectedTypes.length === 0) {
-          log("INFO", "Download Modal", "Debug Info", `Skipping ${item.MediaItem.title} - No types selected.`);
-          continue;
-        }
-
-        log("INFO", "Download Modal", "Debug Info", `Selected Types for ${item.MediaItem.title}:`, selectedTypes);
-
-        // The Download Queue downloads the item's images, before the jobs that run in the background
+        upsertItem(itemKey, item.MediaItem.title);
+        const { dbItem } = createDBItem(item, selectedOptions, item.MediaItem);
         const taskId = newId();
-        const queuePayload: AddToQueueTaskPayload = {
+
+        if (selectedOptions.addToDBOnly) {
+          const payload: AddToDBTaskPayload = {
+            kind: "addToDB",
+            itemKey,
+            itemTitle: item.MediaItem.title,
+            mediaItem: dbItem.media_item,
+            posterSet: dbItem.poster_sets[0],
+            addToDBOnly: true,
+          };
+          addTask(itemKey, item.MediaItem.title, {
+            id: taskId,
+            status: "in-progress",
+            label: `Add "${item.MediaItem.title}" to DB`,
+            attempts: 1,
+            payload,
+          });
+          planned.push({ taskId, item, payload });
+          continue;
+        }
+
+        const payload: AddToQueueTaskPayload = {
           kind: "addToQueue",
-          itemKey: getItemFormKey(item.MediaItem),
+          itemKey,
           itemTitle: item.MediaItem.title,
-          dbItem: { ...createdSavedItem.dbItem, source: "download_window" },
-          imageCount: queuedImageCount(item.Set.images, selectedTypes, latestMediaItem),
+          dbItem: { ...dbItem, source: "download_window" },
+          imageCount: queuedImageCount(item.Set.images, selectedOptions.types, item.MediaItem),
           formItem: item,
         };
-        addTask(getItemFormKey(item.MediaItem), item.MediaItem.title, {
+        addTask(itemKey, item.MediaItem.title, {
           id: taskId,
-          status: "pending",
+          status: "in-progress",
           label: `Download "${item.MediaItem.title}" in the Download Queue`,
-          attempts: 0,
-          payload: queuePayload,
+          attempts: 1,
+          payload,
         });
-        await runAddToQueueTask(taskId, queuePayload);
+        planned.push({ taskId, item, payload });
       }
 
       // The collection images get their own job, listed by the collection
-      if (queuedCollectionImages && formItems.length > 0 && !cancelRef.current) {
-        const item = formItems[0];
-        const dbItem: DBSavedItem = {
-          media_item: item.MediaItem,
-          poster_sets: [],
-          collection_images: queuedCollectionImages,
-          source: "download_window",
-        };
-        const taskId = newId();
+      let collectionTask: { taskId: string; payload: AddToQueueTaskPayload } | undefined;
+      if (queuedCollectionImages && formItems.length > 0) {
         const payload: AddToQueueTaskPayload = {
           kind: "addToQueue",
           itemKey: COLLECTION_PROGRESS_KEY,
           itemTitle: queuedCollectionImages.collection.title,
-          dbItem,
+          dbItem: {
+            media_item: formItems[0].MediaItem,
+            poster_sets: [],
+            collection_images: queuedCollectionImages,
+            source: "download_window",
+          },
           imageCount: queuedCollectionImages.images.length,
         };
+        collectionTask = { taskId: newId(), payload };
         addTask(COLLECTION_PROGRESS_KEY, queuedCollectionImages.collection.title, {
-          id: taskId,
-          status: "pending",
+          id: collectionTask.taskId,
+          status: "in-progress",
           label: `Download the "${queuedCollectionImages.collection.title}" collection images in the Download Queue`,
-          attempts: 0,
+          attempts: 1,
           payload,
         });
-        await runAddToQueueTask(taskId, payload);
       }
+
+      setCurrentText("Adding to the Download Queue", "Adding to the queue");
+      const response = await SubmitDownloadWindow({
+        entries: planned.map(({ payload }) =>
+          payload.kind === "addToDB"
+            ? { item: { media_item: payload.mediaItem, poster_sets: [payload.posterSet] }, add_to_db_only: true }
+            : { item: payload.dbItem, add_to_db_only: false }
+        ),
+        auto_add_new_collection_items: autoAddNewCollectionItems,
+        collection_images: collectionTask?.payload.dbItem,
+      });
+
+      // What happened to an entry: a job to follow, saved, or an error
+      const settle = (
+        taskId: string,
+        payload: AddToDBTaskPayload | AddToQueueTaskPayload,
+        result: DownloadWindowResult | undefined,
+        item?: FormItemDisplay
+      ) => {
+        const failed = (error: string) =>
+          updateTask(taskId, (t) => ({
+            ...t,
+            status: "failed",
+            error: `"${payload.itemTitle}" - ${payload.kind === "addToDB" ? "Add to DB" : "Add to queue"} failed - ${error}`,
+          }));
+        if (response.status === "error" || !result) {
+          failed(response.error?.message || "Unknown error");
+        } else if (result.error) {
+          failed(result.error);
+        } else if (payload.kind === "addToDB") {
+          updateTask(taskId, (t) => ({ ...t, status: "completed" }));
+          if (item)
+            markItemSaved(result.saved_item?.media_item ?? item.MediaItem, item, payload.posterSet.selected_types);
+        } else if (result.job_id) {
+          followQueueJob(taskId, { ...payload, jobId: result.job_id });
+        }
+      };
+      planned.forEach(({ taskId, item, payload }, i) => settle(taskId, payload, response.data?.results[i], item));
+      if (collectionTask) settle(collectionTask.taskId, collectionTask.payload, response.data?.collection);
 
       // The total is the queued images now, and the window is done when the queue finishes its jobs
       setProgress((prev) => ({ ...prev, totalPlanned: 0 }));
