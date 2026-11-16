@@ -116,6 +116,7 @@ func AddRoutes(r *chi.Mux) {
 			r.Patch("/ignore", routes_db.IgnoreItemInDB)
 			r.Patch("/ignore/stop", routes_db.StopIgnoringItemInDB)
 			r.Post("/force-check", routes_db.AutoDownloadForceCheck)
+			r.Post("/bulk", routes_db.BulkEditSavedSets)
 			r.Get("/creators", routes_db.GetSavedSetCreators)
 			r.Get("/backups", routes_db.GetDatabaseBackups)
 			r.Post("/backups", routes_db.CreateDatabaseBackup)

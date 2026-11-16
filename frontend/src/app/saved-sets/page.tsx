@@ -4,12 +4,10 @@ import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import type { AutodownloadResult } from "@/services/database/autodownload-force-check";
 import { AutoDownloadForceCheck } from "@/services/database/autodownload-force-check";
-import { DeleteItemFromDB } from "@/services/database/delete";
+import { type BulkEditAction, type BulkEditResult, BulkEditSavedSets } from "@/services/database/bulk";
 import { getAllItemsFromDB } from "@/services/database/get-all";
-import { UpdateItemInDB } from "@/services/database/update";
 import { UpgradeSavedSets, upgradeSetsMessage } from "@/services/downloads/favorite-creators";
 import { AddItemToDownloadQueue } from "@/services/downloads/queue-add";
-import { ApplyLabelsAndTagsToItem } from "@/services/labels-tags/apply";
 import { GetLibrarySummaries } from "@/services/mediaserver/library-items";
 import {
   ArrowBigUpDash,
@@ -60,8 +58,8 @@ import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import { cn } from "@/lib/cn";
-import { log } from "@/lib/logger";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
+import { useTask, useTasksStore } from "@/lib/stores/global-store-tasks";
 import { useSavedSetsPageStore } from "@/lib/stores/page-store-saved-sets";
 
 import { extractInfoFromSearchQuery } from "@/hooks/search-query";
@@ -69,6 +67,7 @@ import { useRefreshing } from "@/hooks/use-refreshing";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { DBSavedItem } from "@/types/database/db-poster-set";
+import type { BackgroundTask } from "@/types/tasks";
 
 const SavedSetsPage: React.FC = () => {
   const [savedSets, setSavedSets] = useState<DBSavedItem[]>([]);
@@ -285,6 +284,26 @@ const SavedSetsPage: React.FC = () => {
   const nothingSavedYet =
     (!savedSets || savedSets.length === 0) && !hasActiveFilters && !Object.keys(recheckStatus).length;
 
+  // The Bulk Edit action running on the server. Once it finishes, the saved sets are loaded again.
+  const [bulkTaskID, setBulkTaskID] = useState<string | null>(null);
+  const bulkTask = useTask(bulkTaskID) as BackgroundTask<BulkEditResult> | undefined;
+  useEffect(() => {
+    if (!bulkTask || bulkTask.running) return;
+    const result = bulkTask.result;
+    if (result?.action === "recheck") {
+      setRecheckStatus(Object.fromEntries((result.rechecks ?? []).map((recheck) => [recheck.title, recheck.result])));
+    }
+    if (
+      result?.action === "delete" ||
+      result?.action === "auto_download_on" ||
+      result?.action === "auto_download_off"
+    ) {
+      setBulkEditSelectedItems(new Set());
+    }
+    setBulkTaskID(null);
+    fetchSavedSets();
+  }, [bulkTask, fetchSavedSets]);
+
   if (loading && !refreshing) {
     return <Loader className="mt-10" message="Loading saved sets..." />;
   }
@@ -329,166 +348,27 @@ const SavedSetsPage: React.FC = () => {
     }
   };
 
-  const handleApplyLabelsTagsToItem = async (item: DBSavedItem): Promise<void> => {
-    try {
-      const response = await ApplyLabelsAndTagsToItem(item);
-      if (response.status === "error") {
-        toast.error(response.error?.message || "Failed to apply labels/tags");
-        return;
-      }
-    } catch (error) {
-      const errorResponse = ReturnErrorMessage<unknown>(error);
-      toast.error(errorResponse.error?.message || "An unexpected error occurred");
+  // runBulkAction runs a Bulk Edit action on the server as one background task. Its progress shows in a notification.
+  const runBulkAction = async (action: BulkEditAction, items: DBSavedItem[]) => {
+    if (bulkTask?.running) {
+      toast.warning("Wait for the last Bulk Edit action to finish");
+      return;
     }
-  };
-
-  const handleDeleteItemFromDB = async (item: DBSavedItem): Promise<void> => {
-    try {
-      const response = await DeleteItemFromDB(item);
-      if (response.status === "error") {
-        toast.error(response.error?.message || "Failed to delete item");
-        return;
-      }
-    } catch (error) {
-      const errorResponse = ReturnErrorMessage<unknown>(error);
-      toast.error(errorResponse.error?.message || "An unexpected error occurred");
-    }
-  };
-
-  const actionForceRedownload = async (itemsToRedownload: DBSavedItem[]) => {
-    if (isFetchingRef.current) return;
-    isFetchingRef.current = true;
-    setRecheckStatus({}); // Reset recheck status
-
-    log("INFO", "Saved Sets Page", "Force Redownload", `Forcing redownload for ${itemsToRedownload.length} sets`, {
-      itemsToRedownload,
-    });
-
-    // Show loading toast
-    toast.loading(`Adding ${itemsToRedownload.length} items to download queue...`, {
-      id: "force-redownload",
-      duration: 0, // Keep it open until we manually close it
-    });
-
-    for (const [index, item] of itemsToRedownload.entries()) {
-      toast.loading(`Adding ${index + 1} of ${itemsToRedownload.length} - ${item.media_item.title} to download queue`, {
-        id: "force-redownload",
-        duration: 0, // Keep it open until we manually close it
-      });
-      await handleRedownloadItem(item);
-    }
-
-    // Close loading toast
-    toast.success("Add to download queue completed", {
-      id: "force-redownload",
-      duration: 2000,
-    });
-
-    isFetchingRef.current = false;
-    fetchSavedSets();
-  };
-
-  const actionForceAutoDownloadRecheck = async (setsToRecheck: DBSavedItem[]) => {
-    if (isFetchingRef.current) return;
-    isFetchingRef.current = true;
-    setRecheckStatus({}); // Reset recheck status
-
-    log("INFO", "Saved Sets Page", "Force Recheck", `Forcing recheck for ${setsToRecheck.length} sets`, {
-      setsToRecheck,
-    });
-
-    // Show loading toast
-    toast.loading(`Rechecking ${setsToRecheck.length} sets...`, {
-      id: "force-recheck",
-      duration: 0, // Keep it open until we manually close it
-    });
-
-    for (const [index, set] of setsToRecheck.entries()) {
-      toast.loading(`Rechecking ${index + 1} of ${setsToRecheck.length} - ${set.media_item.title}`, {
-        id: "force-recheck",
-        duration: 0, // Keep it open until we manually close it
-      });
-      await handleRecheckItem(set.media_item.title, set);
-    }
-
-    // Close loading toast
-    toast.success("Recheck completed", {
-      id: "force-recheck",
-      duration: 2000,
-    });
-
-    isFetchingRef.current = false;
-    fetchSavedSets();
-  };
-
-  const actionBulkSetAutodownload = async (setsToUpdate: DBSavedItem[], autoDownload: boolean) => {
-    const actionLabel = autoDownload ? "Enable Autodownload" : "Disable Autodownload";
-    log(
-      "INFO",
-      "Saved Sets Page",
-      actionLabel,
-      `Setting autodownload to ${autoDownload} for ${setsToUpdate.length} sets`,
-      { setsToUpdate }
+    if (action === "recheck") setRecheckStatus({});
+    const response = await BulkEditSavedSets(
+      action,
+      items.map((item) => ({
+        tmdb_id: item.media_item.tmdb_id,
+        library_title: item.media_item.library_title,
+        edition: item.media_item.edition ?? "",
+      }))
     );
-
-    toast.loading(`Updating autodownload for ${setsToUpdate.length} sets...`, {
-      id: "bulk-set-autodownload",
-      duration: 0, // Keep it open until we manually close it
-    });
-
-    for (const [index, set] of setsToUpdate.entries()) {
-      toast.loading(`Updating ${index + 1} of ${setsToUpdate.length} - ${set.media_item.title}`, {
-        id: "bulk-set-autodownload",
-        duration: 0, // Keep it open until we manually close it
-      });
-
-      const updatedSet: DBSavedItem = {
-        ...set,
-        poster_sets: set.poster_sets.map((posterSet) => ({
-          ...posterSet,
-          auto_download: autoDownload,
-        })),
-      };
-
-      const response = await UpdateItemInDB(updatedSet);
-      if (response.status === "error") {
-        toast.error(response.error?.message || `Failed to update ${set.media_item.title}`);
-      }
+    if (response.status === "error" || !response.data?.task) {
+      toast.error(response.error?.message || "Could not start the Bulk Edit action");
+      return;
     }
-
-    toast.success(`Autodownload ${autoDownload ? "enabled" : "disabled"} successfully`, {
-      id: "bulk-set-autodownload",
-      duration: 2000,
-    });
-
-    setBulkEditSelectedItems(new Set());
-    fetchSavedSets();
-  };
-
-  const actionApplyLabelsTags = async (setsToApply: DBSavedItem[]) => {
-    log("INFO", "Saved Sets Page", "Apply Labels/Tags", `Applying labels/tags to ${setsToApply.length} sets`, {
-      setsToApply,
-    });
-
-    // Show loading toast
-    toast.loading(`Applying labels/tags to ${setsToApply.length} sets...`, {
-      id: "apply-labels-tags",
-      duration: 0, // Keep it open until we manually close it
-    });
-
-    for (const [index, set] of setsToApply.entries()) {
-      toast.loading(`Applying labels/tags to ${index + 1} of ${setsToApply.length} - ${set.media_item.title}`, {
-        id: "apply-labels-tags",
-        duration: 0, // Keep it open until we manually close it
-      });
-      await handleApplyLabelsTagsToItem(set);
-    }
-
-    // Close loading toast
-    toast.success("Labels/Tags applied successfully", {
-      id: "apply-labels-tags",
-      duration: 2000,
-    });
+    useTasksStore.getState().setTask(response.data.task);
+    setBulkTaskID(response.data.task.id);
   };
 
   // actionUpgradeSets replaces the selected sets with a set from a higher ranked favorite creator
@@ -508,34 +388,6 @@ const SavedSetsPage: React.FC = () => {
       return;
     }
     toast.success(upgradeSetsMessage(response.data), { id: "upgrade-sets", duration: 5000 });
-  };
-
-  const actionDeleteSelectedSets = async (setsToDelete: DBSavedItem[]) => {
-    log("INFO", "Saved Sets Page", "Delete Selected Sets", `Deleting ${setsToDelete.length} sets`, {
-      setsToDelete,
-    });
-
-    // Show loading toast
-    toast.loading(`Deleting ${setsToDelete.length} sets...`, {
-      id: "delete-sets",
-      duration: 0, // Keep it open until we manually close it
-    });
-
-    for (const [index, set] of setsToDelete.entries()) {
-      toast.loading(`Deleting ${index + 1} of ${setsToDelete.length} - ${set.media_item.title}`, {
-        id: "delete-sets",
-        duration: 0, // Keep it open until we manually close it
-      });
-      await handleDeleteItemFromDB(set);
-    }
-
-    // Close loading toast
-    toast.success("Sets deleted successfully", {
-      id: "delete-sets",
-      duration: 2000,
-    });
-    setBulkEditSelectedItems(new Set());
-    fetchSavedSets();
   };
 
   const handleBulkEditButtonToggleClick = () => {
@@ -570,18 +422,16 @@ const SavedSetsPage: React.FC = () => {
       return;
     }
 
-    if (bulkEditSelectedAction === "force-recheck") {
-      actionForceAutoDownloadRecheck(selectedSavedItems as DBSavedItem[]);
-    } else if (bulkEditSelectedAction === "enable-autodownload") {
-      actionBulkSetAutodownload(selectedSavedItems as DBSavedItem[], true);
-    } else if (bulkEditSelectedAction === "disable-autodownload") {
-      actionBulkSetAutodownload(selectedSavedItems as DBSavedItem[], false);
-    } else if (bulkEditSelectedAction === "apply-label-tag") {
-      actionApplyLabelsTags(selectedSavedItems as DBSavedItem[]);
-    } else if (bulkEditSelectedAction === "delete-selected") {
-      actionDeleteSelectedSets(selectedSavedItems as DBSavedItem[]);
-    } else if (bulkEditSelectedAction === "force-redownload") {
-      actionForceRedownload(selectedSavedItems as DBSavedItem[]);
+    const bulkActions: Record<string, BulkEditAction> = {
+      "force-recheck": "recheck",
+      "enable-autodownload": "auto_download_on",
+      "disable-autodownload": "auto_download_off",
+      "apply-label-tag": "apply_labels_tags",
+      "delete-selected": "delete",
+      "force-redownload": "redownload",
+    };
+    if (bulkActions[bulkEditSelectedAction]) {
+      void runBulkAction(bulkActions[bulkEditSelectedAction], selectedSavedItems as DBSavedItem[]);
     } else if (bulkEditSelectedAction === "upgrade-sets") {
       actionUpgradeSets(selectedSavedItems as DBSavedItem[]);
     }

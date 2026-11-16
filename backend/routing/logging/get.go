@@ -157,6 +157,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Stop Ignoring Saved Item",
 		Section: "DATABASE",
 	},
+	"POST:/api/db/bulk": {
+		Label:   "Bulk Edit Saved Sets",
+		Section: "DATABASE",
+	},
 	"POST:/api/db/force-check": {
 		Label:   "Force Check Saved Items",
 		Section: "DATABASE",
