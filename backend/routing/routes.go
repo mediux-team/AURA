@@ -8,6 +8,7 @@ import (
 	routes_config "aura/routing/config"
 	routes_db "aura/routing/database"
 	routes_download "aura/routing/download"
+	routes_events "aura/routing/events"
 	routes_images "aura/routing/images"
 	routes_jobs "aura/routing/jobs"
 	routes_labels_tags "aura/routing/labels-tags"
@@ -21,6 +22,7 @@ import (
 	routes_silo_plugin "aura/routing/siloplugin"
 	routes_sonarr_radarr "aura/routing/sonarr-radarr"
 	routes_statistics "aura/routing/statistics"
+	routes_tasks "aura/routing/tasks"
 	routes_validation "aura/routing/validation"
 	"aura/sandbox"
 	"aura/utils/httpx"
@@ -94,6 +96,15 @@ func AddRoutes(r *chi.Mux) {
 			r.Patch("/{section}", routes_config.UpdateAppConfigSection)
 			r.Get("/auth-methods", routes_auth.GetAuthMethods)
 			r.Post("/auth/api-key", routes_auth.GenerateAPIKey)
+		})
+
+		// Everything the app shows live, in one stream
+		r.Get("/events", routes_events.StreamEvents)
+
+		// Background Task Routes
+		r.Route("/tasks", func(r chi.Router) {
+			r.Get("/", routes_tasks.GetTasks)
+			r.Get("/{id}", routes_tasks.GetTask)
 		})
 
 		// Database Routes

@@ -207,7 +207,11 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   useEffect(() => {
     if (!appReady || !isAuthed) return;
     void refreshFailedCount();
-    return subscribeToDownloadQueue({ onJobFinished: () => void refreshFailedCount() });
+    return subscribeToDownloadQueue({
+      onJobFinished: () => void refreshFailedCount(),
+      // Jobs may have finished while the stream was closed
+      onSnapshot: () => void refreshFailedCount(),
+    });
   }, [appReady, isAuthed, refreshFailedCount]);
 
   // Handle Logout

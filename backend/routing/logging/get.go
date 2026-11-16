@@ -119,6 +119,18 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Switch Main Media Server",
 		Section: "CONFIG",
 	},
+	"GET:/api/events": {
+		Label:   "Stream App Events",
+		Section: "EVENTS",
+	},
+	"GET:/api/tasks": {
+		Label:   "Get Background Tasks",
+		Section: "TASKS",
+	},
+	"GET:/api/tasks/{id}": {
+		Label:   "Get Background Task",
+		Section: "TASKS",
+	},
 
 	// Database Routes
 	"GET:/api/db": {

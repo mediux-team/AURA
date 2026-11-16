@@ -1,5 +1,6 @@
 import apiClient from "@/services/api-client";
 import { ReturnErrorMessage } from "@/services/api-error-return";
+import { subscribeToAppEvents } from "@/services/events";
 
 import { log } from "@/lib/logger";
 
@@ -200,33 +201,5 @@ export const RefreshLibrary = async (): Promise<APIResponse<LibraryProgress>> =>
 };
 
 // Gets how far loading the libraries has got, now and every time it changes
-export const subscribeToLibraryProgress = (onProgress: (progress: LibraryProgress) => void): (() => void) => {
-  let es: EventSource | null = null;
-  let retry: ReturnType<typeof setTimeout> | undefined;
-  let stopped = false;
-
-  const connect = () => {
-    es = new EventSource(`/api/mediaserver/library/refresh/stream`, { withCredentials: true });
-    es.onmessage = (event: MessageEvent<string>) => {
-      try {
-        onProgress(JSON.parse(event.data));
-      } catch (error) {
-        log("ERROR", "API - Library", "Refresh Stream", "Failed to read the library progress", { error });
-      }
-    };
-    es.onerror = () => {
-      log("ERROR", "API - Library", "Refresh Stream", "Library progress stream connection error, will reconnect");
-      // Reconnect after an error, as the browser stops trying
-      if (es?.readyState === EventSource.CLOSED && !stopped) {
-        retry = setTimeout(connect, 3000);
-      }
-    };
-  };
-  connect();
-
-  return () => {
-    stopped = true;
-    clearTimeout(retry);
-    es?.close();
-  };
-};
+export const subscribeToLibraryProgress = (onProgress: (progress: LibraryProgress) => void): (() => void) =>
+  subscribeToAppEvents("library", onProgress);

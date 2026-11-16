@@ -207,13 +207,12 @@ const DownloadQueuePage: React.FC = () => {
 
   // Live updates over SSE. The events have no jobs, the page is loaded again after them.
   useEffect(() => {
-    let connected = false;
     const unsubscribe = subscribeToDownloadQueue({
+      // The stream connected again, after the page was hidden or the connection dropped
       onSnapshot: () => {
         setProgress({});
-        // The page was just loaded, a snapshot after that is a reconnect
-        if (connected) scheduleRefresh("queue");
-        connected = true;
+        scheduleRefresh("queue");
+        scheduleRefresh("history");
       },
       onJobAdded: (job) => {
         scheduleRefresh("queue");
