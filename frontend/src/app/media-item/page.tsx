@@ -43,6 +43,7 @@ import { useHomePageStore } from "@/lib/stores/page-store-home";
 import { useMediaPageStore } from "@/lib/stores/page-store-media";
 
 import { useImageTheme } from "@/hooks/use-image-theme";
+import { usePinned } from "@/hooks/use-pinned";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
@@ -52,6 +53,9 @@ import { TYPE_MEDIA_ITEM_TYPE_OPTIONS } from "@/types/ui-options";
 const MediaItemPage = () => {
   const router = useRouter();
   const isMounted = useRef(false);
+  // The toolbar is clear until it's pinned under the navbar, then it's frosted like the navbar
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const toolbarPinned = usePinned(toolbarRef);
 
   // Partial Media Item States
   const partialMediaItem = useMediaStore((state) => state.mediaItem);
@@ -698,7 +702,13 @@ const MediaItemPage = () => {
           {!isLoading && !hasError && posterSets && posterSets.length > 0 && mediaItem && (
             <>
               {/* Toolbar, it stays under the navbar while the sets scroll */}
-              <div className="sticky top-(--navbar-height) z-30 -mx-4 mb-6 border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:-mx-6 lg:px-6">
+              <div
+                ref={toolbarRef}
+                className={cn(
+                  "sticky top-(--navbar-height) z-30 -mx-4 mb-6 border-b px-4 py-3 transition-[background-color,border-color] duration-200 lg:-mx-6 lg:px-6",
+                  toolbarPinned ? "border-border/60 bg-background/75 backdrop-blur-xl" : "border-transparent"
+                )}
+              >
                 <div className="flex items-center gap-x-2">
                   <h2 className="min-w-0 truncate text-lg font-semibold sm:text-xl">
                     {filteredPosterSets && filteredPosterSets.length !== posterSets.length

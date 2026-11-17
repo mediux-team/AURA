@@ -11,7 +11,7 @@ import {
 import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
 import { ExternalLink, EyeOff, Heart } from "lucide-react";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useParams } from "next/navigation";
 
@@ -33,6 +33,7 @@ import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useCreatorPageStore } from "@/lib/stores/page-store-creator";
 
 import { useFirstPageOnSearch, usePagedLoad } from "@/hooks/use-paged-load";
+import { usePinned } from "@/hooks/use-pinned";
 import { useRefreshing } from "@/hooks/use-refreshing";
 
 import type { IncludedItem } from "@/types/media-and-posters/sets";
@@ -59,6 +60,9 @@ const countFor = (counts: CreatorTabCounts, tab: CreatorTab) => counts[TABS.find
 export default function CreatorPage() {
   const { username: usernameParam } = useParams();
   const username = String(usernameParam);
+  // The toolbar is clear until it's pinned under the navbar, then it's frosted like the navbar
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const toolbarPinned = usePinned(toolbarRef);
 
   const { searchQuery, setSearchQuery } = useSearchQueryStore();
   const {
@@ -275,7 +279,13 @@ export default function CreatorPage() {
       {data && hasSets && (
         <>
           {/* Toolbar, it stays under the navbar while the sets scroll */}
-          <div className="sticky top-(--navbar-height) z-30 -mx-4 mb-6 border-b border-border bg-background/90 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">
+          <div
+            ref={toolbarRef}
+            className={cn(
+              "sticky top-(--navbar-height) z-30 -mx-4 mb-6 border-b px-4 py-3 transition-[background-color,border-color] duration-200 sm:-mx-8 sm:px-8",
+              toolbarPinned ? "border-border/60 bg-background/75 backdrop-blur-xl" : "border-transparent"
+            )}
+          >
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               {/* The tabs, they scroll sideways on a phone */}
               <div className="min-w-0 flex-1 overflow-x-auto scrollbar-hide">
