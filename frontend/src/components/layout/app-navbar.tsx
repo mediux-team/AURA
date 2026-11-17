@@ -43,7 +43,7 @@ import { DeepResetAllStores } from "@/lib/stores/clear-all-stores";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useFailedDownloadsStore } from "@/lib/stores/global-store-failed-downloads";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
-import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
+import { useHasCollections, useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
@@ -103,7 +103,8 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   // App Version Hook
   const { latestVersion, isNewerVersion } = useAppVersion(version);
 
-  // Some media servers do not support collections
+  // Collections are hidden when the media server has none
+  const hasCollections = useHasCollections();
 
   // Fetch onboarding/status on mount, and again whenever the route changes
   useEffect(() => {
@@ -270,12 +271,16 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   const navLinks: { href: string; label: string; icon: LucideIcon; active: boolean; badge?: number }[] = [
     { href: "/", label: "Home", icon: House, active: isHomePage || isMediaPage },
     { href: "/saved-sets", label: "Saved Sets", icon: BookmarkIcon, active: pathName.startsWith("/saved-sets") },
-    {
-      href: "/collections",
-      label: "Collections",
-      icon: LayoutGrid,
-      active: pathName.startsWith("/collections") || isCollectionItemPage,
-    },
+    ...(hasCollections
+      ? [
+          {
+            href: "/collections",
+            label: "Collections",
+            icon: LayoutGrid,
+            active: pathName.startsWith("/collections") || isCollectionItemPage,
+          },
+        ]
+      : []),
     {
       href: "/download-queue",
       label: "Queue",

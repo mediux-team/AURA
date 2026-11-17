@@ -8407,6 +8407,10 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "has_collections": {
+                    "description": "Whether the media server has any collections, the app hides them without",
+                    "type": "boolean"
+                },
                 "media_server_name": {
                     "description": "Friendly name of the media server",
                     "type": "string"

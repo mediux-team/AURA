@@ -1,6 +1,7 @@
 package routes_config
 
 import (
+	"aura/cache"
 	"aura/config"
 	"aura/logging"
 	"aura/mediux"
@@ -27,6 +28,7 @@ type AppConfigStatus struct {
 	SetupCodeRequired bool          `json:"setup_code_required,omitempty"` // Whether the setup code must be entered first
 	ConfigHasErrors   bool          `json:"config_has_errors"`             // Whether the required settings are entered, but have errors
 	ServerTimeZone    string        `json:"server_time_zone"`              // The server's IANA time zone, dates are shown in it
+	HasCollections    bool          `json:"has_collections"`               // Whether the media server has any collections, the app hides them without
 }
 
 type configStatusResponse struct {
@@ -71,6 +73,7 @@ func currentConfigStatus(ctx context.Context) AppConfigStatus {
 		AuthDisabledByEnv: config.AuthDisabledByEnv(),
 		ConfigHasErrors:   config.Loaded && !(config.Valid && config.MediuxValid && config.MediaServerValid) && config.Current.IsSetUp(),
 		ServerTimeZone:    utils.ServerTimeZone(),
+		HasCollections:    cache.CollectionsStore.HasCollections(),
 	}
 }
 

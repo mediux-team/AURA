@@ -1,3 +1,11 @@
+## [0.9.XXX] - 2026-11-16
+
+### Added
+
+- Added check to see if user has any Collections, if not, hide the Collections page from the Navbar and the Search Bar results.
+
+---
+
 ## [0.9.123] - 2026-11-16
 
 ### Added

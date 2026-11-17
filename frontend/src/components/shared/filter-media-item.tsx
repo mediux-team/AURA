@@ -12,6 +12,7 @@ import {
   ToggleChips,
 } from "@/components/shared/filter-panel";
 
+import { useHasCollections } from "@/lib/stores/global-store-onboarding";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import { DOWNLOAD_DEFAULT_TYPE_OPTIONS } from "@/types/ui-options";
@@ -121,6 +122,8 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
   } = props;
   const { filters, clearAll } = useMediaItemActiveFilters(props);
 
+  // The collection image types only apply to media server collections
+  const hasCollections = useHasCollections();
   const downloadDefaultsTypes = useUserPreferencesStore((state) => state.downloadDefaults);
   const setDownloadDefaultsTypes = useUserPreferencesStore((state) => state.setDownloadDefaults);
   const showOnlyDownloadDefaults = useUserPreferencesStore((state) => state.showOnlyDownloadDefaults);
@@ -196,7 +199,9 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
       <FilterSection title="Download defaults" hint={<SettingsNote />}>
         <p className="mb-2.5 text-xs text-muted-foreground">Image types ticked for each download.</p>
         <ToggleChips
-          options={DOWNLOAD_DEFAULT_TYPE_OPTIONS.map((option) => ({ value: option.value, label: `${option.label}s` }))}
+          options={DOWNLOAD_DEFAULT_TYPE_OPTIONS.filter(
+            (option) => hasCollections || !option.value.startsWith("collection_")
+          ).map((option) => ({ value: option.value, label: `${option.label}s` }))}
           values={downloadDefaultsTypes}
           onChange={setDownloadDefaultsTypes}
           minSelected={1}

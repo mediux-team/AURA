@@ -40,6 +40,18 @@ func (msc *MediaServerCollectionsCache) ClearAllCollections() {
 	msc.LastFullUpdate = 0
 }
 
+// HasCollections is whether any library has a collection
+func (msc *MediaServerCollectionsCache) HasCollections() bool {
+	msc.mu.RLock()
+	defer msc.mu.RUnlock()
+	for _, lib := range msc.collections {
+		if len(lib) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 func (msc *MediaServerCollectionsCache) GetAllCollections() []models.CollectionItem {
 	msc.mu.RLock()
 	defer msc.mu.RUnlock()

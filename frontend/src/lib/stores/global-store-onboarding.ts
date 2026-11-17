@@ -66,3 +66,6 @@ export const useOnboardingStore = create<OnboardingStore>()(
 
 // Dates are shown in the server's time zone
 useOnboardingStore.subscribe((state) => setServerTimeZone(state.status?.server_time_zone));
+
+// useHasCollections is whether the media server has any collections. It's true until the status says otherwise.
+export const useHasCollections = () => useOnboardingStore((state) => state.status?.has_collections !== false);

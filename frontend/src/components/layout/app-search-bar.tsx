@@ -41,6 +41,7 @@ import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
+import { useHasCollections } from "@/lib/stores/global-store-onboarding";
 import { useSearchFiltersStore } from "@/lib/stores/global-store-search-filters";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
@@ -160,8 +161,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   }, [searchResultMediaItems, filters.mediaItem]);
 
   const filteredCollections = useMemo(() => {
-    return filters.collectionItem ? searchResultCollections : [];
-  }, [searchResultCollections, filters.collectionItem]);
+    return filters.collectionItem && hasCollections ? searchResultCollections : [];
+  }, [searchResultCollections, filters.collectionItem, hasCollections]);
 
   const filteredCreators = useMemo(() => {
     return filters.mediuxCreator ? searchResultCreators : [];
@@ -276,7 +277,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
         const searchResp = await HandleSearch({
           searchQuery: searchInput,
           searchMediaItems: filters.mediaItem,
-          searchCollectionItems: filters.collectionItem,
+          searchCollectionItems: filters.collectionItem && hasCollections,
           searchMediuxCreators: filters.mediuxCreator,
           searchSavedSets: filters.savedSets,
         });
@@ -311,6 +312,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
     filters.collectionItem,
     filters.mediuxCreator,
     filters.savedSets,
+    hasCollections,
     searchInput,
     setSearchQuery,
   ]);
@@ -543,7 +545,9 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
               <div className="border-b border-border/60 px-3 py-2.5">
                 {/* Two to a row on phones, so all four show */}
                 <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center">
-                  {filterOrder.map((filterType) => {
+                  {filterOrder
+                    .filter((filterType) => filterType !== "collectionItem" || hasCollections)
+                    .map((filterType) => {
                     const { label, Icon } = FILTER_LABELS[filterType];
                     const active = filters[filterType];
                     return (

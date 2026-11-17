@@ -15,4 +15,5 @@ export interface AppStatusResponse {
   setup_code_required?: boolean; // The setup code must be entered first
   config_has_errors?: boolean; // The required settings are entered, but have errors
   server_time_zone?: string; // The server's IANA time zone, dates are shown in it
+  has_collections?: boolean; // Whether the media server has any collections, they're hidden without
 }

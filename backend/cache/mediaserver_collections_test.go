@@ -115,3 +115,18 @@ func TestFindCollectionForMovie(t *testing.T) {
 		}
 	}
 }
+
+func TestHasCollections(t *testing.T) {
+	store := Cache_NewCollectionsCache()
+	if store.HasCollections() {
+		t.Fatal("a new store has no collections")
+	}
+	store.UpsertCollection(&models.CollectionItem{RatingKey: "1", LibraryTitle: "Movies", Title: "Saga"})
+	if !store.HasCollections() {
+		t.Fatal("the store has a collection")
+	}
+	store.ClearAllCollections()
+	if store.HasCollections() {
+		t.Fatal("a cleared store has no collections")
+	}
+}

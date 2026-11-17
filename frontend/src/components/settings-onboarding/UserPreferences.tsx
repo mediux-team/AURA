@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
 import { cn } from "@/lib/cn";
+import { useHasCollections } from "@/lib/stores/global-store-onboarding";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import { DOWNLOAD_DEFAULT_TYPE_OPTIONS } from "@/types/ui-options";
@@ -27,6 +28,12 @@ export function UserPreferencesCard() {
   );
   const defaultAutoUpgrade = useUserPreferencesStore((state) => state.defaultAutoUpgrade);
   const setDefaultAutoUpgrade = useUserPreferencesStore((state) => state.setDefaultAutoUpgrade);
+
+  // The collection image types only apply to media server collections
+  const hasCollections = useHasCollections();
+  const downloadTypeOptions = DOWNLOAD_DEFAULT_TYPE_OPTIONS.filter(
+    (option) => hasCollections || !option.value.startsWith("collection_")
+  );
 
   // View Density
   const { densityStep, setDensityStep } = useViewDensity();
@@ -96,7 +103,7 @@ export function UserPreferencesCard() {
           </PopoverHelp>
         </div>
         <div className="flex flex-wrap gap-2">
-          {DOWNLOAD_DEFAULT_TYPE_OPTIONS.map((opt) => (
+          {downloadTypeOptions.map((opt) => (
             <Badge
               key={opt.value}
               className={cn(
