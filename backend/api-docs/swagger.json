@@ -7049,13 +7049,52 @@
                 "job_name": {
                     "type": "string"
                 },
+                "last_run": {
+                    "description": "How the last run since aura started went",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/jobs.JobRun"
+                        }
+                    ]
+                },
+                "log_name": {
+                    "description": "The name of its step in the logs",
+                    "type": "string"
+                },
                 "next_run": {
                     "type": "string"
                 },
                 "prev_run": {
                     "type": "string"
                 },
+                "running": {
+                    "description": "Whether it's running now",
+                    "type": "boolean"
+                },
+                "running_since": {
+                    "description": "When the run going now started",
+                    "type": "string"
+                },
                 "spec": {
+                    "type": "string"
+                }
+            }
+        },
+        "jobs.JobRun": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "description": "Why the job failed",
+                    "type": "string"
+                },
+                "finished_at": {
+                    "type": "string"
+                },
+                "problems": {
+                    "description": "How many of its steps had an error, when it still finished",
+                    "type": "integer"
+                },
+                "started_at": {
                     "type": "string"
                 }
             }

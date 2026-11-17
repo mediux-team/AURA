@@ -13,6 +13,18 @@ export type JobInfo = {
   prev_run: string;
   job_name: string;
   description: string;
+  log_name?: string; // The name of its step in the logs
+  running?: boolean; // Whether it's running now
+  running_since?: string; // When the run going now started
+  last_run?: JobRun; // How the last run since aura started went
+};
+
+// JobRun is how a job's last run went
+export type JobRun = {
+  started_at: string;
+  finished_at: string;
+  error?: string; // Why the job failed
+  problems?: number; // How many of its steps had an error, when it still finished
 };
 
 export interface GetAllJobs_Response {

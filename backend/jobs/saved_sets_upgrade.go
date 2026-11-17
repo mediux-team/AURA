@@ -8,6 +8,9 @@ import (
 )
 
 func runUpgradeSavedSetsJobBody(ctx context.Context) {
+	// Running until it returns, then how it went
+	result := runResult{err: jobStoppedUnexpectedly}
+	defer startRun(JobKeyUpgradeSavedSets)(&result)
 	defer func() {
 		if r := recover(); r != nil {
 			logging.LOGGER.Error().Timestamp().Interface("recover", r).Msg("PANIC: in UpgradeSavedSetsJob")
@@ -26,6 +29,7 @@ func runUpgradeSavedSetsJobBody(ctx context.Context) {
 			Str("next_run", nextRunString(JobKeyUpgradeSavedSets)).
 			Msg("Upgrade Saved Sets Job Completed")
 	}
+	result = resultOf(ld, Err.Message)
 	ld.Log()
 }
 

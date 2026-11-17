@@ -1,0 +1,42 @@
+package jobs
+
+import (
+	"aura/logging"
+	"testing"
+)
+
+func TestRunTracking(t *testing.T) {
+	const key JobKey = "test_job"
+	t.Cleanup(func() {
+		runsMu.Lock()
+		delete(lastRuns, key)
+		delete(runningSince, key)
+		runsMu.Unlock()
+	})
+
+	// Running while it goes
+	result := runResult{err: jobStoppedUnexpectedly}
+	finish := startRun(key)
+	if running, since, _ := runState(key); !running || since == "" {
+		t.Fatalf("running = %v since %q, want running", running, since)
+	}
+
+	// A run that stops early is a failed run
+	finish(&result)
+	running, _, last := runState(key)
+	if running || last == nil || last.Error != jobStoppedUnexpectedly {
+		t.Fatalf("after a panic: running %v, last %+v", running, last)
+	}
+
+	// The steps with an error are counted, with their sub-steps
+	ld := &logging.LogData{Actions: []*logging.LogAction{
+		{Name: "a", Error: &logging.LogErrorInfo{Message: "x"}},
+		{Name: "b", SubActions: []*logging.LogAction{{Name: "c", Error: &logging.LogErrorInfo{Message: "y"}}, {Name: "d"}}},
+	}}
+	finish = startRun(key)
+	result = resultOf(ld, "")
+	finish(&result)
+	if _, _, last := runState(key); last == nil || last.Error != "" || last.Problems != 2 {
+		t.Fatalf("last run = %+v, want no error and 2 problems", last)
+	}
+}

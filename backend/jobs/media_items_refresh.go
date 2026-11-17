@@ -9,6 +9,9 @@ import (
 )
 
 func runRefreshMediaItemsAndCollectionsJobBody(ctx context.Context) {
+	// Running until it returns, then how it went
+	result := runResult{err: jobStoppedUnexpectedly}
+	defer startRun(JobKeyRefreshMediaItemsAndCollections)(&result)
 	defer func() {
 		if r := recover(); r != nil {
 			logging.LOGGER.Error().Timestamp().Interface("recover", r).Msg("PANIC: in RefreshMediaItemsAndCollectionsJob")
@@ -17,8 +20,13 @@ func runRefreshMediaItemsAndCollectionsJobBody(ctx context.Context) {
 	ctx, ld := logging.CreateLoggingContext(ctx, "Cron Job")
 	action := ld.AddAction("Refresh Media Items and Collections", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
-	if mediaserver.GetAllLibrarySectionsAndItems(ctx, true) {
+	loaded := mediaserver.GetAllLibrarySectionsAndItems(ctx, true)
+	if loaded {
 		statistics.RecordLibrarySnapshot(ctx)
+	}
+	result = resultOf(ld, "")
+	if !loaded {
+		result.err = "The libraries couldn't be loaded from the media server"
 	}
 	ld.Log()
 }

@@ -8,6 +8,9 @@ import (
 )
 
 func runCheckMediuxSiteLinkJobBody(ctx context.Context) {
+	// Running until it returns, then how it went
+	result := runResult{err: jobStoppedUnexpectedly}
+	defer startRun(JobKeyCheckMediuxSiteLink)(&result)
 	defer func() {
 		if r := recover(); r != nil {
 			logging.LOGGER.Error().Timestamp().Interface("recover", r).Msg("PANIC: in CheckMediuxSiteLinkJob")
@@ -17,6 +20,7 @@ func runCheckMediuxSiteLinkJobBody(ctx context.Context) {
 	action := ld.AddAction("Check Mediux Site Link Availability", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
 	mediux.CheckSiteLinkAvailability()
+	result = resultOf(ld, "")
 	ld.Log()
 }
 

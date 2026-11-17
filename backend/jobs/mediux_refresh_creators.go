@@ -8,6 +8,9 @@ import (
 )
 
 func runRefreshMediuxCreatorsJobBody(ctx context.Context) {
+	// Running until it returns, then how it went
+	result := runResult{err: jobStoppedUnexpectedly}
+	defer startRun(JobKeyRefreshMediuxCreators)(&result)
 	defer func() {
 		if r := recover(); r != nil {
 			logging.LOGGER.Error().Timestamp().Interface("recover", r).Msg("PANIC: in RefreshMediuxCreatorsJob")
@@ -26,6 +29,7 @@ func runRefreshMediuxCreatorsJobBody(ctx context.Context) {
 			Str("next_run", nextRunString(JobKeyRefreshMediuxCreators)).
 			Msg("Refresh MediUX Creators Job Completed")
 	}
+	result = resultOf(ld, Err.Message)
 	ld.Log()
 }
 

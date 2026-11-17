@@ -8,6 +8,9 @@ import (
 )
 
 func runCheckForMediaItemChangesJobBody(ctx context.Context) {
+	// Running until it returns, then how it went
+	result := runResult{err: jobStoppedUnexpectedly}
+	defer startRun(JobKeyCheckForMediaItemChanges)(&result)
 	defer func() {
 		if r := recover(); r != nil {
 			logging.LOGGER.Error().Timestamp().Interface("recover", r).Msg("PANIC: in CheckForMediaItemChangesJob")
@@ -26,6 +29,7 @@ func runCheckForMediaItemChangesJobBody(ctx context.Context) {
 			Str("next_run", nextRunString(JobKeyCheckForMediaItemChanges)).
 			Msg("Check for Media Item Changes Job Completed")
 	}
+	result = resultOf(ld, Err.Message)
 	ld.Log()
 }
 

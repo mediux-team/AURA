@@ -8,6 +8,9 @@ import (
 )
 
 func runBackupDatabaseJobBody(ctx context.Context) {
+	// Running until it returns, then how it went
+	result := runResult{err: jobStoppedUnexpectedly}
+	defer startRun(JobKeyBackupDatabase)(&result)
 	defer func() {
 		if r := recover(); r != nil {
 			logging.LOGGER.Error().Timestamp().Interface("recover", r).Msg("PANIC: in BackupDatabaseJob")
@@ -27,6 +30,7 @@ func runBackupDatabaseJobBody(ctx context.Context) {
 			Str("next_run", nextRunString(JobKeyBackupDatabase)).
 			Msg("Backup Database Job Completed")
 	}
+	result = resultOf(ld, Err.Message)
 	ld.Log()
 }
 

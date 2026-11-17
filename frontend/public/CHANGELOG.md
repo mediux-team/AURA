@@ -7,6 +7,7 @@
 ### Updated
 
 - Updated Search Bar on mobile to have same changing placeholder text as desktop, cycling through keywords.
+- Updated Jobs page with new UI.
 
 ---
 

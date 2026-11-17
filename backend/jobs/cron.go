@@ -30,6 +30,7 @@ type jobDefinition struct {
 	Key         JobKey
 	Name        string
 	Description string
+	LogName     string // The name of its step in the logs
 	Setting     func() config.Config_JobSetting
 	Default     config.JobSettingDefault
 	Start       func() error
@@ -39,7 +40,8 @@ type jobDefinition struct {
 var jobDefinitions = []jobDefinition{
 	{
 		Key:         JobKeyRefreshMediaItemsAndCollections,
-		Name:        "Refresh Media Items and Collections Job",
+		Name:        "Refresh Media Items and Collections",
+		LogName:     "Refresh Media Items and Collections",
 		Description: "Re-scans your Media Server libraries, pulling in new and updated movies, shows, and collections to update the backend cache.",
 		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.RefreshMediaItemsAndCollections },
 		Default:     config.JobDefaults.RefreshMediaItemsAndCollections,
@@ -48,7 +50,8 @@ var jobDefinitions = []jobDefinition{
 	},
 	{
 		Key:         JobKeyCheckForNewMediaItems,
-		Name:        "Check for New Media Items Job",
+		Name:        "Check for New Media Items",
+		LogName:     "Check for New Media Items",
 		Description: "Asks your Media Server libraries for their newest movies and shows, and adds the ones aura doesn't have yet. It only looks at the newest items, so it can run often.",
 		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.CheckForNewMediaItems },
 		Default:     config.JobDefaults.CheckForNewMediaItems,
@@ -57,7 +60,8 @@ var jobDefinitions = []jobDefinition{
 	},
 	{
 		Key:         JobKeyCheckForMediaItemChanges,
-		Name:        "Check for Media Item Changes Job",
+		Name:        "Check for Media Item Changes",
+		LogName:     "Check for Media Item Changes",
 		Description: "Compare Media Items from the database with the Media Server cache to see if any items have been removed or changed. If a Media Item is no longer in the cache, it will be removed from the database unless it has Saved Sets or is Temp Ignored.",
 		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.CheckForMediaItemChanges },
 		Default:     config.JobDefaults.CheckForMediaItemChanges,
@@ -66,7 +70,8 @@ var jobDefinitions = []jobDefinition{
 	},
 	{
 		Key:         JobKeyHandleTempIgnoredItems,
-		Name:        "Handle Temp Ignored Items Job",
+		Name:        "Handle Temp Ignored Items",
+		LogName:     "Handle Temp Ignored Items",
 		Description: "Rechecks temporarily ignored media items to see if a matching set has since become available on MediUX.",
 		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.HandleTempIgnoredItems },
 		Default:     config.JobDefaults.HandleTempIgnoredItems,
@@ -75,7 +80,8 @@ var jobDefinitions = []jobDefinition{
 	},
 	{
 		Key:         JobKeyRefreshMediuxCreators,
-		Name:        "Refresh MediUX Creators Job",
+		Name:        "Refresh MediUX Creators",
+		LogName:     "Refresh MediUX Creators",
 		Description: "Update the list of MediUX creators in the backend cache, so that search results reflect the current set of creators on MediUX.",
 		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.RefreshMediuxCreators },
 		Default:     config.JobDefaults.RefreshMediuxCreators,
@@ -84,7 +90,8 @@ var jobDefinitions = []jobDefinition{
 	},
 	{
 		Key:         JobKeyCheckMediuxSiteLink,
-		Name:        "Check Mediux Site Link Availability Job",
+		Name:        "Check MediUX Site Link",
+		LogName:     "Check Mediux Site Link Availability",
 		Description: "Currently, MediUX has 2 sites. 1 for live and 1 for testing. This job checks the availability of the testing site, and falls back to the live site if the testing site is unavailable.",
 		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.CheckMediuxSiteLink },
 		Default:     config.JobDefaults.CheckMediuxSiteLink,
@@ -93,7 +100,8 @@ var jobDefinitions = []jobDefinition{
 	},
 	{
 		Key:         JobKeyAutoDownload,
-		Name:        "AutoDownload Job",
+		Name:        "AutoDownload",
+		LogName:     "AutoDownload Check",
 		Description: "Automatically checks your saved sets for new or updated images and downloads them.",
 		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.AutoDownload },
 		Default:     config.JobDefaults.AutoDownload,
@@ -102,7 +110,8 @@ var jobDefinitions = []jobDefinition{
 	},
 	{
 		Key:         JobKeyBackupDatabase,
-		Name:        "Backup Database Job",
+		Name:        "Backup Database",
+		LogName:     "Backup Database",
 		Description: "Saves a copy of the database, with your settings and saved sets, to the backups folder next to it. The oldest copies are deleted so only the number set in Settings > Backups are kept.",
 		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.BackupDatabase },
 		Default:     config.JobDefaults.BackupDatabase,
@@ -111,7 +120,8 @@ var jobDefinitions = []jobDefinition{
 	},
 	{
 		Key:         JobKeyUpgradeSavedSets,
-		Name:        "Upgrade Saved Sets Job",
+		Name:        "Upgrade Saved Sets",
+		LogName:     "Upgrade Saved Sets",
 		Description: "When Automatically Upgrade Sets is on in User Preferences, replaces saved sets with a set from a higher ranked favorite creator. Sets with Auto Upgrade off are kept.",
 		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.UpgradeSavedSets },
 		Default:     config.JobDefaults.UpgradeSavedSets,
@@ -237,13 +247,17 @@ func nextRunString(key JobKey) string {
 }
 
 type JobInfo struct {
-	ID          string `json:"id"`
-	Spec        string `json:"spec"`
-	Enabled     bool   `json:"enabled"`
-	NextRun     string `json:"next_run"`
-	PrevRun     string `json:"prev_run"`
-	JobName     string `json:"job_name"`
-	Description string `json:"description"`
+	ID           string  `json:"id"`
+	Spec         string  `json:"spec"`
+	Enabled      bool    `json:"enabled"`
+	NextRun      string  `json:"next_run"`
+	PrevRun      string  `json:"prev_run"`
+	JobName      string  `json:"job_name"`
+	Description  string  `json:"description"`
+	LogName      string  `json:"log_name"`                // The name of its step in the logs
+	Running      bool    `json:"running"`                 // Whether it's running now
+	RunningSince string  `json:"running_since,omitempty"` // When the run going now started
+	LastRun      *JobRun `json:"last_run,omitempty"`      // How the last run since aura started went
 }
 
 // GetListOfJobs returns one JobInfo per known job, including jobs that are
@@ -263,7 +277,9 @@ func GetListOfJobs() []JobInfo {
 			Description: def.Description,
 			Enabled:     enabled,
 			Spec:        cron,
+			LogName:     def.LogName,
 		}
+		info.Running, info.RunningSince, info.LastRun = runState(def.Key)
 
 		if entryID, ok := jobEntryIDs[def.Key]; ok && entryID != 0 && c != nil {
 			entry := c.Entry(entryID)
