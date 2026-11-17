@@ -14,7 +14,6 @@ import type { DownloadQueueProgress, DownloadQueueProgressImage } from "@/types/
 interface DownloadQueueProgressPanelProps {
   progress: DownloadQueueProgress | null; // The job's images being downloaded
   processingTitle?: string; // Title of the job being downloaded, shown before its first image starts
-  waiting?: number; // Jobs waiting, shown on the first job
 }
 
 const plural = (count: number, one: string, many: string) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
@@ -37,7 +36,6 @@ const ImageStatusIcon: React.FC<{ status: DownloadQueueProgressImage["status"] }
 export const DownloadQueueProgressPanel: React.FC<DownloadQueueProgressPanelProps> = ({
   progress,
   processingTitle,
-  waiting = 0,
 }) => {
   const title = progress?.media_item_title || processingTitle;
   if (!title) return null;
@@ -70,16 +68,11 @@ export const DownloadQueueProgressPanel: React.FC<DownloadQueueProgressPanelProp
   );
 
   return (
-    <div className="w-full space-y-2 rounded-lg border p-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-          <span className="truncate">Downloading {title}</span>
-        </p>
-        {waiting > 0 && (
-          <span className="shrink-0 text-xs text-muted-foreground">{plural(waiting, "job", "jobs")} waiting</span>
-        )}
-      </div>
+    <div className="w-full min-w-0 space-y-2 rounded-lg border p-4">
+      <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+        <span className="truncate">Downloading {title}</span>
+      </p>
 
       <DownloadProgressBar value={percent} label={label} shortLabel={shortLabel} hasErrors={failed > 0} />
 

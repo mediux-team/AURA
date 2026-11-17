@@ -4,6 +4,10 @@
 
 - Fixed issue where text was cut off on the Jobs page (on mobile).
 
+### Updated
+
+- Moved "Waiting" count to outside first Download Queue card, so it is always visible.
+
 ---
 
 ## [0.9.124] - 2026-11-16
