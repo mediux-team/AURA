@@ -11,7 +11,7 @@ import { Aside } from "@astrojs/starlight/components";
 
 A creator's page shows the sets they've made on MediUX for the items in your libraries. Open it by clicking a creator's name on a set, or by searching for them.
 
-Choose one of your libraries at the top. Each library shows how many of the creator's sets match its items.
+The top of the page shows the creator's avatar and name, how many sets they have, and whether you follow or hide them on MediUX. The page takes its colour from their avatar.
 
 ## Set Types
 
@@ -28,9 +28,23 @@ Download a whole boxset at once with its download button. Each set in it is save
 
 ## Sort & Filter
 
-- **Search**: what you type in the search bar matches set titles, and the titles of the items in a set.
-- **In-Database Filter**: only sets for items that are **in the database**, **not in the database**, or **in the database with another set**.
-- **Sort** by **Date Updated** or **Title**.
+**Sort & Filter** opens a panel on the side. Changes apply straight away.
+
+- **Library**: which of your libraries to match the creator's sets against. Each library shows how many of their sets match its items.
+- **Sort by** **Date updated** or **Title**.
+- **Per page**: how many sets to show on each page.
+- **Sets**: which sets to show, by what you've saved:
+
+| Option                           | Shows the sets for items that                                                                                                                                                          |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **In Database**                  | Are saved with this creator's set.                                                                                                                                                     |
+| **Not in Database**              | Have no saved set.                                                                                                                                                                     |
+| **In Database (Other Creators)** | Are saved, but only with other creators' sets.                                                                                                                                         |
+| **Upgrade Available**            | Are saved only with sets from creators ranked below this one in your [favorite creators](/AURA/settings/user-preferences/#your-favorite-creators), so an upgrade would move them here. |
+| **Missing Image Types**          | Are saved with this set, which has an image type in the item's [download defaults](/AURA/settings/user-preferences/#download-defaults) that none of its saved sets download.           |
+| **Updated Since Downloaded**     | Are saved with this set, and the creator changed one of its images after you last downloaded it.                                                                                       |
+
+What you type in the search bar matches set titles, and the titles of the items in a set.
 
 <Aside>
   Add creators you like to your [favorite

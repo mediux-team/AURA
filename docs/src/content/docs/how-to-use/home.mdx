@@ -11,39 +11,42 @@ import { Aside } from "@astrojs/starlight/components";
 
 The Home page shows the movies and shows in your main media server's libraries. Click one to open its [Media Item](/AURA/how-to-use/media-item/) page.
 
-Each card shows the item's poster, title, year, library and edition. An icon in the corner shows its status:
+Each card shows the item's poster, title, year, library and edition. A badge in the corner shows its status:
 
-- **Green database icon**: the item has a saved set.
-- **Red eye**: always ignored.
-- **Orange eye**: ignored until a set is available.
-- **Yellow eye**: ignored until a new set is available.
+- **Green Saved badge**: the item has a saved set.
+- **Red Eye badge**: always ignored.
+- **Orange Eye badge**: ignored until a set is available.
+- **Yellow Eye badge**: ignored until a new set is available.
 
 ## Sort & Filter
 
-Open **Sort & Filter** to change what's shown. Your choices are remembered, and are the same on every device.
+**Sort & Filter** opens a panel on the side. Changes apply straight away, and are remembered on every device. Filters that are on show as chips above the list, click one's **×** to remove it.
 
-### Sort
+### Sort by
 
-- **Date Added**: when the item was added to your library.
-- **Date Updated**: when the item was last updated on your media server, if your media server reports it.
-- **New Episode Added**: shows with the newest episodes first. Only shown when it's turned on in [Media Servers](/AURA/settings/media-servers/#enable-sort-by-episode-added-date-plex-only).
-- **Date Released**
+- **Date added**: when the item was added to your library.
+- **Date updated**: when the item was last updated on your media server, if your media server reports it.
+- **New episode added**: shows with the newest episodes first. Only shown when it's turned on in [Media Servers](/AURA/settings/media-servers/#enable-sort-by-episode-added-date-plex-only).
+- **Date released**
 - **Title**
 
 Click the arrow to switch between ascending and descending.
 
 ### Filters
 
-- **Library Sections**: which libraries to show.
-- **In-Database Filter**: only items **in the database** (with a saved set), or only items **not in the database**.
-- **Ignored Filter**: only ignored items, by how they're ignored, or only items that aren't ignored. See [Ignoring Items](/AURA/how-to-use/media-item/#ignoring-items).
-- **Has Sets Available Filter**: only items that have, or don't have, sets on MediUX.
+- **Per page**: how many items to show on each page.
+- **Libraries**: which libraries to show.
+- **In database**: only items **in the database** (with a saved set), or only items **not in the database**.
+- **Sets available**: only items that have, or don't have, sets on MediUX.
+- **Ignored**: only ignored items, by how they're ignored, or only items that aren't ignored. See [Ignoring Items](/AURA/how-to-use/media-item/#ignoring-items).
 
-**Reset to Defaults** puts the sort and filters back to how they started.
+**Reset to defaults** puts the sort and filters back to how they started.
 
 ## Paging
 
-Choose how many items to show per page, and move between pages with the page buttons.
+The page buttons are at the bottom, with how many items there are, like **1–20 of 3,743**. To jump to a page, type its number in the current page's box.
+
+**Jump to Top** and **Refresh** float at the bottom right. **Refresh** reloads your libraries from your media server, and shows its progress at the top of the page.
 
 <Aside>
   New items appear on their own: the **Check for New Media Items** job adds them every 10 minutes. To reload everything

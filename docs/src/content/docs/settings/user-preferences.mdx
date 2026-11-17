@@ -1,6 +1,6 @@
 ---
 title: User Preferences
-description: Download defaults, display options, and automatic downloads from your favorite creators.
+description: Download defaults, how many images download at once, display options, and automatic downloads from your favorite creators.
 sidebar:
   order: 9
 ---
@@ -11,39 +11,65 @@ import { Aside } from "@astrojs/starlight/components";
 
 User preferences are saved in aura, not in your browser, so they're the same on every device. Only View Density is saved separately in each browser. aura also remembers the sort and filter options you choose on each page, like Home, Saved Sets and the Download Queue, and uses them on every device.
 
-## View Density
-
-How large the posters are in lists and carousels.
-
-- **High**: smaller images, more items on screen.
-- **Medium**: a balance of both.
-- **Low**: larger images, fewer items on screen.
-
 ## Download Defaults
 
-The image types that are already checked when you open the [download window](/AURA/how-to-use/downloading-sets/): Poster, Backdrop, Season Poster, Special Season Poster, Title Card, Collection Poster and Collection Backdrop. Click a badge to turn it on or off. You can still change them for each download.
+The image types that are already turned on when you open the [download window](/AURA/how-to-use/downloading-sets/). You can still change them for each download. aura also uses them for the sets it downloads by itself, from your [favorite creators](#favorite-creators--automatic-downloads).
 
-Collection Poster and Collection Backdrop are the collection's own images, offered for collection sets on a movie's page.
+### Default Image Types
 
-Download defaults are also used for sets that aura downloads by itself, from your favorite creators.
+Poster, Backdrop, Season Poster, Special Season Poster and Title Card. Click one to turn it on or off. They're used for every library that doesn't have its own.
 
-## Only Show Download Defaults
+### Collection Images
 
-Only shows sets that have at least one of your download default image types. For example, if your only default is Title Card, sets without title cards are hidden. You can also change this in the filters on a Media Item page.
+Collection Poster and Collection Backdrop: a collection set's own images, offered for collection sets on a movie's page. They're used for every library. Only shown when your media server has collections.
 
-## Add to Database Only by Default
+### Libraries
 
-Checks **Add to Database Only** for each item when you open the download window, so sets are saved without downloading any images. Useful if you've already applied most of your images some other way. You can still uncheck it for each download.
+Give a library its own default image types, for example only posters for a 4K library. Each library of your main media server is listed, with the image types it uses now.
 
-## Auto Add New Collection Items by Default
+- Turn on **Own types** for a library, then choose its image types. It starts with the default image types it can use.
+- A movie library only offers Poster and Backdrop.
+- Turn **Own types** off to use the default image types again.
 
-Checks **Auto Add New Collection Items** when you open the download window for a collection set. Movies added to the collection later then get their images from the set automatically. You can still uncheck it for each download.
+A library's own types are used everywhere the download defaults are: in the download window, the Only Show Download Defaults filter, and the sets aura downloads by itself. If you [switch your main media server](/AURA/settings/media-servers/#make-main), each library keeps its own types on the library that matches it.
 
-## Auto Upgrade by Default
+## Downloads
 
-Checks **Auto Upgrade** for each item when you open the download window, so a higher ranked favorite creator can replace the set's images later. On by default. Turn it off to keep the sets you download as they are. It only does something while [Automatically Upgrade Sets](#automatically-upgrade-sets) is on, and you can still change it for each download.
+### Simultaneous Downloads
 
-## Show Date Modified
+How many images each download gets at once, from 1 to 5. The default is 3. It's used for every download: the [Download Queue](/AURA/how-to-use/download-queue/), the download window, Auto Download and the rest.
+
+The Download Queue also downloads this many sets at once, each with this many images at once. With 3, that's up to 9 images at a time.
+
+MediUX can take a few seconds to send an image it hasn't sent in a while, so downloading several at once is faster. More at once puts more load on MediUX. If MediUX says aura is sending too many requests, aura waits and tries again.
+
+## Download Window
+
+What's turned on for each item when the download window opens. You can still change them for each download.
+
+### Add to Database Only
+
+Saves sets without downloading any images. Useful if you've already applied most of your images some other way.
+
+### Auto Upgrade
+
+Lets a higher ranked favorite creator replace the set's images later. On by default. Turn it off to keep the sets you download as they are. It only does something while [Automatically Upgrade Sets](#automatically-upgrade-sets) is on.
+
+### Auto Add New Collection Items
+
+For collection sets: movies added to the collection later get their images from the set automatically. Only shown when your media server has collections.
+
+## Display
+
+### View Density
+
+How many items fit on the screen: **Compact**, **Comfortable** or **Spacious**. It's only saved in this browser.
+
+### Only Show Download Defaults
+
+Only shows sets that have at least one of the item's download default image types. For example, if your only default is Title Card, sets without title cards are hidden. You can also change this in the filters on a Media Item page.
+
+### Show Date Modified
 
 Shows the date each image was last changed on MediUX, under the image.
 
@@ -55,7 +81,9 @@ Your favorite creators are the MediUX creators whose sets you like best. aura ca
 
 Your favorite creators, ranked best first: rank 1 is your top creator. Use the arrows to change the order, and add a creator by their MediUX username.
 
-Creators you follow on MediUX are always favorites. To remove one of them, unfollow them on MediUX.
+Creators you follow on MediUX are always favorites, and have a pink heart. To remove one of them, unfollow them on MediUX.
+
+**Suggested from your saved sets** lists the creators of sets you've saved, with how many sets you've saved from each. Click **Add** (**+** on a phone) to add one.
 
 ### Automatically Download Images for New Items
 
@@ -91,9 +119,12 @@ UserPreferences:
     - titlecard
     - collection_poster
     - collection_backdrop
+  LibraryDownloadDefaults:
+    4K Movies:
+      - poster
+  SimultaneousDownloads: 3
   ShowOnlyDownloadDefaults: false
   ShowDateModified: false
-  DefaultAddToQueue: false
   DefaultAddToDBOnly: false
   DefaultAutoAddNewCollectionItems: false
   DefaultAutoUpgrade: true
@@ -104,4 +135,10 @@ UserPreferences:
     - creator-two
 ```
 
-View density is saved in your browser, not the config file.
+- **`LibraryDownloadDefaults`** is each library's own image types, by its name on the main media server. Collection images aren't set per library, they always come from `DownloadDefaults`.
+- View density is saved in your browser, not the config file.
+
+<Aside>
+  Older config files have `SimultaneousDownloads` under `Mediux`. They can still be imported, and the value moves to
+  User Preferences.
+</Aside>

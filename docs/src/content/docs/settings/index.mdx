@@ -17,7 +17,13 @@ Open **Settings** from the menu to change how aura works. Settings are split int
 - **Most settings save automatically**, a moment after you change them. The status next to the section title shows **Saving...**, then **Saved**.
 - **Connection settings save with Test & Save.** Changing a media server, MediUX token, Sonarr or Radarr connection or notification provider doesn't save until you click **Test & Save**. aura checks that the connection works first, so a typo can't break it.
 - **Fix errors to save.** If a value isn't valid, the field is highlighted and the section shows **Fix the errors below to save your changes**. Nothing in that section is saved until it's fixed.
-- A highlighted border shows settings you've changed but that aren't saved yet.
+- An amber dot next to a setting, or an amber border around a card, shows changes that aren't saved yet.
+
+Most settings have a short hint under their name. Click the **?** next to a setting for more about it.
+
+Connections show their status next to their name: **Connected**, **Can't connect** or **Not checked**. Notification providers show whether their last test was sent.
+
+The search bar finds settings too. Pick one to open its section, with the setting highlighted.
 
 Your settings are stored in aura's database, so they apply to every browser and device. You can also set aura up with a [config file](/AURA/config/).
 
@@ -59,14 +65,10 @@ Your settings are stored in aura's database, so they apply to every browser and 
     description="Where aura sends notifications, and what they say."
     href="/AURA/settings/notifications/"
   />
-  <LinkCard
-    title="Logging"
-    description="How much aura logs, and how long log files are kept."
-    href="/AURA/settings/logging/"
-  />
+  <LinkCard title="Logging" description="How much aura logs, and the log files." href="/AURA/settings/logging/" />
   <LinkCard
     title="User Preferences"
-    description="Download defaults, favorite creators and display options."
+    description="Download defaults, simultaneous downloads, favorite creators and display options."
     href="/AURA/settings/user-preferences/"
   />
   <LinkCard

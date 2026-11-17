@@ -9,15 +9,17 @@ import { Aside } from "@astrojs/starlight/components";
 
 ![The Jobs page](../../../assets/screenshots/jobs_page.png)
 
-aura runs jobs in the background to keep your libraries, saved sets and backups up to date. The **Jobs** page lists them, sorted by when they run next.
+aura runs jobs in the background to keep your libraries, saved sets and backups up to date. The **Jobs** page lists them **A–Z**, or by when they run next with **Next run**. Your choice is remembered in this browser.
 
 For each job you can:
 
 - **Turn it on or off.** A job that's off doesn't run on its schedule, but you can still run it yourself.
-- **Change its schedule**, as a cron expression. Use [crontab.guru](https://crontab.guru/) to build one. Times use your `TZ` time zone.
-- **Run it now** with the play button.
+- **Change its schedule**: pick a common one, like **Every hour** or **Every day at 3 AM**, or **Custom** to write a cron expression. Use [crontab.guru](https://crontab.guru/) to build one. Times use your `TZ` time zone.
+- **Run it now** with **Run Now**.
 
-Each job shows when it ran last and when it runs next. Changes save automatically.
+Each job shows when it runs next, and how its last run went: when it ran, how long it took, and whether it failed or some of its steps had an error. A coloured dot next to its name shows the same at a glance. **Logs** opens that job's runs on the [Logs](/AURA/how-to-use/logs/) page.
+
+Changes save automatically.
 
 ## The Jobs
 
