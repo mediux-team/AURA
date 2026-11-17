@@ -65,7 +65,6 @@ MediaServers[].Type: string
 MediaServers[].URL: string
 Mediux.ApiToken: string
 Mediux.DownloadQuality: string
-Mediux.SimultaneousDownloads: int
 Notifications.Enabled: bool
 Notifications.NotificationTemplate.AppStartup.Enabled: bool
 Notifications.NotificationTemplate.AppStartup.IncludeImage: bool
@@ -129,8 +128,9 @@ UserPreferences.DefaultAddToDBOnly: bool
 UserPreferences.DefaultAutoAddNewCollectionItems: bool
 UserPreferences.DefaultAutoUpgrade: bool
 UserPreferences.DownloadDefaults: []string
-UserPreferences.LibraryDownloadDefaults: map[string][]string
 UserPreferences.FavoriteCreators: []string
+UserPreferences.LibraryDownloadDefaults: map[string][]string
 UserPreferences.PageViews: map[string]map[string]interface {}
 UserPreferences.ShowDateModified: bool
 UserPreferences.ShowOnlyDownloadDefaults: bool
+UserPreferences.SimultaneousDownloads: int

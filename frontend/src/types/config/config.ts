@@ -68,7 +68,6 @@ export interface AppConfigMediaServerLibrary {
 export interface AppConfigMediux {
   api_token: string; // Authentication token for accessing MediUX services
   download_quality: string; // Preferred download quality (e.g., "original", "optimized")
-  simultaneous_downloads?: number; // How many images are downloaded at once, from 1 to 5
 }
 
 export interface AppConfigJobs {
@@ -212,6 +211,7 @@ export interface AppConfigUserPreferences {
   auto_upgrade_sets: boolean; // Whether to automatically upgrade sets to a better version when available
   favorite_creators: string[]; // MediUX usernames ranked best first
   page_views?: Record<string, PageView>; // Each page's sort and filter options, so they're the same on every device
+  simultaneous_downloads?: number; // How many images each download gets at once, and how many queue jobs run at once
 }
 
 // PageView is a page's sort and filter options

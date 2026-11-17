@@ -15,6 +15,9 @@ import {
   type TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS,
 } from "@/types/ui-options";
 
+// The same as DefaultSimultaneousDownloads in aura
+export const DEFAULT_SIMULTANEOUS_DOWNLOADS = 3;
+
 // User Preferences are saved in the aura config, so they're the same on every device.
 // They are also kept locally, so pages don't show the defaults while loading.
 
@@ -30,6 +33,7 @@ interface UserPreferences {
   autoUpgradeSets: boolean;
   favoriteCreators: string[]; // MediUX usernames ranked best first
   pageViews: Record<string, PageView>; // Each page's sort and filter options, by page
+  simultaneousDownloads: number; // How many images each download gets at once, and how many queue jobs run at once
 }
 
 // The pages whose sort and filter options are saved, the same as PageViewPages in aura
@@ -56,6 +60,7 @@ interface UserPreferencesStore extends UserPreferences {
   setAutoUpgradeSets: (autoUpgradeSets: boolean) => void;
   setFavoriteCreators: (favoriteCreators: string[]) => void;
   setPageView: (page: PageViewPage, view: PageView) => void;
+  setSimultaneousDownloads: (simultaneousDownloads: number) => void;
   // Apply the preferences from the aura config, without saving them again
   applyServerPreferences: (preferences: UserPreferences) => void;
   hasHydrated: boolean;
@@ -75,6 +80,7 @@ const defaultPreferences = (): UserPreferences => ({
   autoUpgradeSets: false,
   favoriteCreators: [],
   pageViews: {},
+  simultaneousDownloads: DEFAULT_SIMULTANEOUS_DOWNLOADS,
 });
 
 const toServerPreferences = (preferences: UserPreferences): AppConfigUserPreferences => ({
@@ -89,6 +95,7 @@ const toServerPreferences = (preferences: UserPreferences): AppConfigUserPrefere
   auto_upgrade_sets: preferences.autoUpgradeSets,
   favorite_creators: preferences.favoriteCreators,
   page_views: preferences.pageViews,
+  simultaneous_downloads: preferences.simultaneousDownloads,
 });
 
 const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPreferences => ({
@@ -103,6 +110,7 @@ const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPrefe
   autoUpgradeSets: preferences.auto_upgrade_sets ?? false,
   favoriteCreators: preferences.favorite_creators ?? [],
   pageViews: preferences.page_views ?? {},
+  simultaneousDownloads: preferences.simultaneous_downloads || DEFAULT_SIMULTANEOUS_DOWNLOADS,
 });
 
 const preferencesEqual = (a: UserPreferences, b: UserPreferences) =>
@@ -203,6 +211,10 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         set((state) => ({ pageViews: { ...state.pageViews, [page]: view } }));
         queueServerSave();
       },
+      setSimultaneousDownloads: (simultaneousDownloads: number) => {
+        set({ simultaneousDownloads });
+        queueServerSave();
+      },
       applyServerPreferences: (preferences: UserPreferences) => set(preferences),
       saveStatus: "idle",
       saveError: undefined,
@@ -227,6 +239,7 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         autoUpgradeSets: state.autoUpgradeSets,
         favoriteCreators: state.favoriteCreators,
         pageViews: state.pageViews,
+        simultaneousDownloads: state.simultaneousDownloads,
       }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();
@@ -261,6 +274,7 @@ const syncFromServer = () => {
     autoUpgradeSets: store.autoUpgradeSets ?? false,
     favoriteCreators: store.favoriteCreators ?? [],
     pageViews: store.pageViews ?? {},
+    simultaneousDownloads: store.simultaneousDownloads || DEFAULT_SIMULTANEOUS_DOWNLOADS,
   };
 
   let synced: boolean;

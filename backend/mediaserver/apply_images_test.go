@@ -13,9 +13,9 @@ import (
 
 func withSimultaneousDownloads(t *testing.T, n int) {
 	t.Helper()
-	old := config.Current.Mediux.SimultaneousDownloads
-	config.Current.Mediux.SimultaneousDownloads = n
-	t.Cleanup(func() { config.Current.Mediux.SimultaneousDownloads = old })
+	old := config.Current.UserPreferences.SimultaneousDownloads
+	config.Current.UserPreferences.SimultaneousDownloads = n
+	t.Cleanup(func() { config.Current.UserPreferences.SimultaneousDownloads = old })
 }
 
 func titlecards(n int) []models.ImageFile {

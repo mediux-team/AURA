@@ -47,6 +47,10 @@ var configMigrations = []configMigration{
 		Description: "Rename MediUX users to creators, in Jobs.RefreshMediuxUsers and the page views",
 		Migrate:     renameUsersToCreators,
 	},
+	{
+		Description: "Move Mediux.SimultaneousDownloads to UserPreferences.SimultaneousDownloads",
+		Migrate:     renameConfigKey("Mediux.SimultaneousDownloads", "UserPreferences.SimultaneousDownloads"),
+	},
 }
 
 // Version 1 is the first config schema, stored without any migrations

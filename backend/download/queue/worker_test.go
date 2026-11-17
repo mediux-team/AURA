@@ -25,7 +25,7 @@ func useFakeQueue(t *testing.T, jobs int, simultaneous int) *fakeQueue {
 		q.waiting = append(q.waiting, id)
 	}
 
-	oldClaim, oldProcess, oldLimit := claimJob, processJob, config.Current.Mediux.SimultaneousDownloads
+	oldClaim, oldProcess, oldLimit := claimJob, processJob, config.Current.UserPreferences.SimultaneousDownloads
 	claimJob = func(context.Context) (database.DownloadQueueJob, bool) {
 		q.mu.Lock()
 		defer q.mu.Unlock()
@@ -44,9 +44,9 @@ func useFakeQueue(t *testing.T, jobs int, simultaneous int) *fakeQueue {
 		case <-q.release:
 		}
 	}
-	config.Current.Mediux.SimultaneousDownloads = simultaneous
+	config.Current.UserPreferences.SimultaneousDownloads = simultaneous
 	t.Cleanup(func() {
-		claimJob, processJob, config.Current.Mediux.SimultaneousDownloads = oldClaim, oldProcess, oldLimit
+		claimJob, processJob, config.Current.UserPreferences.SimultaneousDownloads = oldClaim, oldProcess, oldLimit
 		stopAllJobs()
 		workerWG.Wait()
 	})

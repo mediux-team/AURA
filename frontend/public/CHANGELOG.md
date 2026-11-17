@@ -12,6 +12,7 @@
 
 - Moved "Waiting" count to outside first Download Queue card, so it is always visible.
 - Updated Settings page with new UI.
+- Moved "Simultaneous Downloads" from the MediUX settings to User Preferences, as it is how aura handles downloads. Your current value is kept.
 
 ---
 

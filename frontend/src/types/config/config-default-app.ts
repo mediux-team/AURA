@@ -37,7 +37,6 @@ export const defaultAppConfig = (): AppConfig =>
     mediux: {
       api_token: "",
       download_quality: "",
-      simultaneous_downloads: 3,
     },
     jobs: {
       auto_download: { enabled: false, cron: "0 0 * * *" },
@@ -86,5 +85,6 @@ export const defaultAppConfig = (): AppConfig =>
       auto_upgrade_sets: false,
       favorite_creators: [],
       page_views: {},
+      simultaneous_downloads: 3,
     },
   }) satisfies AppConfig;

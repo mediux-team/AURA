@@ -279,6 +279,36 @@ func TestRenameUsersToCreators(t *testing.T) {
 	}
 }
 
+func TestMoveSimultaneousDownloadsToUserPreferences(t *testing.T) {
+	db := openTestConfigDB(t)
+	ctx := testContext()
+
+	// A config saved when Simultaneous Downloads was a MediUX setting
+	if _, err := db.conn.Exec(`UPDATE ConfigSchemaVersion SET version = 6;`); err != nil {
+		t.Fatal(err)
+	}
+	if Err := db.SaveConfigValues(ctx, map[string]string{
+		"Mediux.SimultaneousDownloads": `5`,
+		"Mediux.DownloadQuality":       `"original"`,
+	}, false); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if Err := db.CreateConfigTables(ctx); Err.Message != "" {
+		t.Fatalf("CreateConfigTables: %s", Err.Message)
+	}
+
+	values, _ := db.GetAllConfigValues(ctx)
+	if _, found := values["Mediux.SimultaneousDownloads"]; found {
+		t.Error("Mediux.SimultaneousDownloads should be moved")
+	}
+	if got := values["UserPreferences.SimultaneousDownloads"]; got != `5` {
+		t.Errorf("UserPreferences.SimultaneousDownloads = %s, want 5", got)
+	}
+	if values["Mediux.DownloadQuality"] != `"original"` {
+		t.Error("other values should not change")
+	}
+}
+
 func writeConfigYAML(t *testing.T, url string) string {
 	t.Helper()
 	yamlFile := filepath.Join(config.ConfigPath, "config.yaml")

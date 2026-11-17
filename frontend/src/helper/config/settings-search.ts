@@ -29,13 +29,6 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
     keywords: ["original", "optimized", "resolution"],
     configPath: "download_quality",
   },
-  {
-    sectionId: "mediux",
-    label: "Simultaneous Downloads",
-    description: "How many images are downloaded at once",
-    keywords: ["parallel", "concurrent", "at once", "speed", "faster", "queue"],
-    configPath: "simultaneous_downloads",
-  },
 
   // Media Server
   {
@@ -279,6 +272,13 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
   },
 
   // User Preferences
+  {
+    sectionId: "user-preferences",
+    label: "Simultaneous Downloads",
+    description: "How many images are downloaded at once",
+    keywords: ["parallel", "concurrent", "at once", "speed", "faster", "queue"],
+    configPath: "simultaneous_downloads",
+  },
   {
     sectionId: "user-preferences",
     label: "View Density",

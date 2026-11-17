@@ -30,7 +30,6 @@ interface ConfigSectionMediuxProps {
 }
 
 const QUALITY_OPTIONS = ["optimized", "original"] as const;
-const SIMULTANEOUS_DOWNLOAD_OPTIONS = [1, 2, 3, 4, 5];
 const QUALITY_LABELS: Record<(typeof QUALITY_OPTIONS)[number], string> = {
   optimized: "Optimized",
   original: "Original",
@@ -203,36 +202,6 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
             {QUALITY_OPTIONS.map((q) => (
               <SelectItem key={q} value={q} className="cursor-pointer">
                 {QUALITY_LABELS[q]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </PreferenceRow>
-
-      <PreferenceRow
-        label="Simultaneous Downloads"
-        description="Images downloaded at once."
-        help="How many images each download gets at once. The Download Queue also downloads this many sets at once. More is faster, but puts more load on MediUX."
-        htmlFor="mediux-simultaneous-downloads-trigger"
-        dirty={dirtyFields.simultaneous_downloads}
-        stackOnPhones
-      >
-        <Select
-          disabled={!editing}
-          value={String(value.simultaneous_downloads || 3)}
-          onValueChange={(v) => onChange("simultaneous_downloads", Number(v))}
-        >
-          <SelectTrigger
-            id="mediux-simultaneous-downloads-trigger"
-            className={cn("w-full cursor-pointer sm:w-44", dirtyFields.simultaneous_downloads && "border-amber-500")}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {/* A value set in the config file is shown too */}
-            {[...new Set([...SIMULTANEOUS_DOWNLOAD_OPTIONS, value.simultaneous_downloads || 3])].map((n) => (
-              <SelectItem key={n} value={String(n)} className="cursor-pointer">
-                {n}
               </SelectItem>
             ))}
           </SelectContent>

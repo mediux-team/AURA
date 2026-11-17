@@ -134,16 +134,15 @@ type Config_MediaServer struct {
 }
 
 type Config_Mediux struct {
-	ApiToken              string `json:"api_token" yaml:"ApiToken"`                           // Authentication token for accessing MediUX services.
-	DownloadQuality       string `json:"download_quality" yaml:"DownloadQuality"`             // Quality of the media to download from MediUX (Options: "original", "optimized") Defaults to "optimized".
-	SimultaneousDownloads int    `json:"simultaneous_downloads" yaml:"SimultaneousDownloads"` // How many images each download gets at once, and how many Download Queue jobs run at once. The settings page offers 1 to 5. Defaults to 3.
+	ApiToken        string `json:"api_token" yaml:"ApiToken"`               // Authentication token for accessing MediUX services.
+	DownloadQuality string `json:"download_quality" yaml:"DownloadQuality"` // Quality of the media to download from MediUX (Options: "original", "optimized") Defaults to "optimized".
 }
 
 const DefaultSimultaneousDownloads = 3
 
 // SimultaneousDownloads is how many images each download gets at once, and how many Download Queue jobs run at once
 func SimultaneousDownloads() int {
-	n := Current.Mediux.SimultaneousDownloads
+	n := Current.UserPreferences.SimultaneousDownloads
 	if n < 1 {
 		return DefaultSimultaneousDownloads
 	}
@@ -340,4 +339,5 @@ type Config_UserPreferences struct {
 	AutoUpgradeSets                  bool                      `json:"auto_upgrade_sets" yaml:"AutoUpgradeSets"`                                      // Whether to automatically upgrade sets when available.
 	FavoriteCreators                 []string                  `json:"favorite_creators" yaml:"FavoriteCreators"`                                     // MediUX usernames ranked best first, the first is rank 1.
 	PageViews                        map[string]map[string]any `json:"page_views" yaml:"PageViews,omitempty"`                                         // Each page's sort and filter options, by page, so they're the same on every device.
+	SimultaneousDownloads            int                       `json:"simultaneous_downloads" yaml:"SimultaneousDownloads"`                           // How many images each download gets at once, and how many Download Queue jobs run at once. The settings page offers 1 to 5. Defaults to 3.
 }

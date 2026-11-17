@@ -219,6 +219,19 @@ func ParseConfigYAML(data []byte) (cfg Config, err error) {
 		strings.EqualFold(episodeNaming.Images.SaveImagesLocally.EpisodeNamingConvention, "static") {
 		cfg.Images.SaveImagesLocally.NameTemplates.Titlecard = "S{{SeasonNumber}}E{{EpisodeNumber}}"
 	}
+	// Older config files have SimultaneousDownloads in Mediux
+	var olderMediux struct {
+		Mediux struct {
+			SimultaneousDownloads int `yaml:"SimultaneousDownloads"`
+		} `yaml:"Mediux"`
+		UserPreferences struct {
+			SimultaneousDownloads *int `yaml:"SimultaneousDownloads"`
+		} `yaml:"UserPreferences"`
+	}
+	if yaml.Unmarshal(data, &olderMediux) == nil && olderMediux.Mediux.SimultaneousDownloads > 0 &&
+		olderMediux.UserPreferences.SimultaneousDownloads == nil {
+		cfg.UserPreferences.SimultaneousDownloads = olderMediux.Mediux.SimultaneousDownloads
+	}
 	// Older config files have one OIDC RedirectURL, and always allow the password
 	var olderAuth struct {
 		Auth struct {

@@ -273,14 +273,6 @@ func ValidateMediux(ctx context.Context, Mediux *Config_Mediux) bool {
 		logAction.AppendWarning("message", "Mediux.DownloadQuality invalid, defaulting to 'optimized'")
 	}
 
-	// Older configs don't have it
-	if Mediux.SimultaneousDownloads < 1 {
-		if Mediux.SimultaneousDownloads != 0 {
-			logAction.AppendWarning("message", fmt.Sprintf("Mediux.SimultaneousDownloads must be 1 or more, defaulting to %d", DefaultSimultaneousDownloads))
-		}
-		Mediux.SimultaneousDownloads = DefaultSimultaneousDownloads
-	}
-
 	return isValid
 }
 
@@ -612,6 +604,14 @@ func ValidateUserPreferences(ctx context.Context, UserPreferences *Config_UserPr
 		}
 	}
 	UserPreferences.DownloadDefaults = downloadDefaults
+
+	// Older configs don't have it
+	if UserPreferences.SimultaneousDownloads < 1 {
+		if UserPreferences.SimultaneousDownloads != 0 {
+			logAction.AppendWarning("message", fmt.Sprintf("UserPreferences.SimultaneousDownloads must be 1 or more, defaulting to %d", DefaultSimultaneousDownloads))
+		}
+		UserPreferences.SimultaneousDownloads = DefaultSimultaneousDownloads
+	}
 
 	// A library's own Download Defaults only have the item image types, as collections aren't in a library
 	for library, types := range UserPreferences.LibraryDownloadDefaults {

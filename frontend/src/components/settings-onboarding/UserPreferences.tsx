@@ -1,4 +1,4 @@
-import { Download, Film, LayoutGrid, Library, MousePointerClick, Tv } from "lucide-react";
+import { Download, Film, Gauge, LayoutGrid, Library, MousePointerClick, Tv } from "lucide-react";
 
 import React from "react";
 
@@ -26,6 +26,8 @@ const imageTypesFor = (libraryType?: string) =>
     (option) => libraryType !== "movie" || option.value === "poster" || option.value === "backdrop"
   );
 
+const SIMULTANEOUS_DOWNLOAD_OPTIONS = [1, 2, 3, 4, 5];
+
 const DENSITY_OPTIONS: { value: DensityStep; label: string }[] = [
   { value: 0, label: "Compact" },
   { value: 1, label: "Comfortable" },
@@ -52,6 +54,13 @@ export function UserPreferencesCard() {
   const hasCollections = useHasCollections();
 
   const { densityStep, setDensityStep } = useViewDensity();
+
+  const simultaneousDownloads = useUserPreferencesStore((state) => state.simultaneousDownloads);
+  const setSimultaneousDownloads = useUserPreferencesStore((state) => state.setSimultaneousDownloads);
+  // A value set in the config file is shown too
+  const simultaneousOptions = [...new Set([...SIMULTANEOUS_DOWNLOAD_OPTIONS, simultaneousDownloads])]
+    .sort((a, b) => a - b)
+    .map((n) => ({ value: n, label: String(n) }));
 
   // The item and collection image types are picked apart, but saved in one list
   const itemTypes = downloadDefaults.filter(
@@ -101,6 +110,23 @@ export function UserPreferencesCard() {
 
         <PreferenceRow label="Libraries" description="Give a library its own default image types." stacked>
           <LibraryDownloadDefaults mainItemTypes={itemTypes} />
+        </PreferenceRow>
+      </PreferenceCard>
+
+      <PreferenceCard icon={Gauge} title="Downloads">
+        <PreferenceRow
+          label="Simultaneous Downloads"
+          description="Images downloaded at once."
+          help="How many images each download gets at once. The Download Queue also downloads this many sets at once."
+          stackOnPhones
+        >
+          <SegmentedControl
+            ariaLabel="Simultaneous Downloads"
+            options={simultaneousOptions}
+            value={simultaneousDownloads}
+            onChange={setSimultaneousDownloads}
+            className="w-64 max-sm:w-full"
+          />
         </PreferenceRow>
       </PreferenceCard>
 

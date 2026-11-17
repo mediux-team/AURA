@@ -105,3 +105,31 @@ func TestParseConfigYAMLDefaultAutoUpgrade(t *testing.T) {
 		t.Errorf("DefaultAutoUpgrade false should be kept, got %v %v", cfg.UserPreferences.DefaultAutoUpgrade, err)
 	}
 }
+
+func TestParseConfigYAMLOlderSimultaneousDownloads(t *testing.T) {
+	// An older config file has Simultaneous Downloads in Mediux
+	cfg, err := ParseConfigYAML([]byte(`
+Mediux:
+  SimultaneousDownloads: 5
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.UserPreferences.SimultaneousDownloads != 5 {
+		t.Errorf("older SimultaneousDownloads = %d, want 5", cfg.UserPreferences.SimultaneousDownloads)
+	}
+
+	// A newer config file keeps its own
+	cfg, err = ParseConfigYAML([]byte(`
+Mediux:
+  SimultaneousDownloads: 5
+UserPreferences:
+  SimultaneousDownloads: 2
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.UserPreferences.SimultaneousDownloads != 2 {
+		t.Errorf("newer SimultaneousDownloads = %d, want 2", cfg.UserPreferences.SimultaneousDownloads)
+	}
+}

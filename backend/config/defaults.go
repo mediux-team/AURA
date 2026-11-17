@@ -70,8 +70,7 @@ func DefaultConfig() Config {
 			KeepFiles: 7,
 		},
 		Mediux: Config_Mediux{
-			DownloadQuality:       "optimized",
-			SimultaneousDownloads: DefaultSimultaneousDownloads,
+			DownloadQuality: "optimized",
 		},
 		Jobs: DefaultJobsConfig(),
 		Backups: Config_Backups{
@@ -110,6 +109,7 @@ func DefaultUserPreferences() Config_UserPreferences {
 		AutoUpgradeSets:                  false,
 		FavoriteCreators:                 []string{},
 		PageViews:                        map[string]map[string]any{},
+		SimultaneousDownloads:            DefaultSimultaneousDownloads,
 	}
 }
 
