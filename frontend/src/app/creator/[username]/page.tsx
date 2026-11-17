@@ -32,6 +32,7 @@ import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useCreatorPageStore } from "@/lib/stores/page-store-creator";
 
+import { useImageTheme } from "@/hooks/use-image-theme";
 import { useFirstPageOnSearch, usePagedLoad } from "@/hooks/use-paged-load";
 import { usePinned } from "@/hooks/use-pinned";
 import { useRefreshing } from "@/hooks/use-refreshing";
@@ -63,6 +64,9 @@ export default function CreatorPage() {
   // The toolbar is clear until it's pinned under the navbar, then it's frosted like the navbar
   const toolbarRef = useRef<HTMLDivElement>(null);
   const toolbarPinned = usePinned(toolbarRef);
+
+  // The page takes its main colour from the creator's avatar, or keeps its own without one
+  useImageTheme(username ? [`/api/images/mediux/avatar?username=${username}`] : []);
 
   const { searchQuery, setSearchQuery } = useSearchQueryStore();
   const {

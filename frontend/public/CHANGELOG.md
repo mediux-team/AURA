@@ -10,6 +10,7 @@
 - Updated Jobs page with new UI.
 - Updated the look of the "Jump to Top" and "Refresh" buttons on every page.
 - Updated the look of Pagination on every page.
+- Updated Creator Page to change primary color based on the Creator's avatar image.
 
 ---
 
