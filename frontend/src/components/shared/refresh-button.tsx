@@ -5,7 +5,7 @@ import { RefreshCcw as RefreshIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { Button } from "@/components/ui/button";
+import { floatingButtonClass } from "@/components/layout/floating-buttons";
 
 import { cn } from "@/lib/cn";
 
@@ -15,32 +15,24 @@ interface RefreshButtonProps {
   className?: string;
 }
 
-// Shown on the right of Jump to Top
+// Shown on the right of Jump to Top. The icon spins while the page refreshes.
 export function RefreshButton({ onClick, refreshing = false, className }: RefreshButtonProps) {
   const [container, setContainer] = useState<HTMLElement | null>(null);
   useEffect(() => setContainer(document.getElementById("floating-buttons")), []);
   if (!container) return null;
 
   return createPortal(
-    <Button
-      variant="ghost"
-      size="sm"
-      className={cn(
-        `order-last cursor-pointer
-				rounded-full shadow-lg
-				transition-all duration-300
-				border-1 border-primary
-				bg-primary/50 
-				hover:text-black hover:!bg-primary
-				`,
-        className
-      )}
+    <button
+      type="button"
+      className={cn(floatingButtonClass, "order-last", refreshing && "cursor-default opacity-70", className)}
       onClick={() => !refreshing && onClick()}
-      aria-label="refresh"
+      aria-disabled={refreshing}
+      aria-label={refreshing ? "Refreshing" : "Refresh"}
+      title={refreshing ? "Refreshing" : "Refresh"}
     >
-      <RefreshIcon className="h-3 w-3" />
-      <span className="text-xs hidden sm:inline">{refreshing ? "Refreshing..." : "Refresh"}</span>
-    </Button>,
+      <RefreshIcon className={cn(refreshing && "animate-spin")} />
+      <span className="hidden sm:inline">{refreshing ? "Refreshing..." : "Refresh"}</span>
+    </button>,
     container
   );
 }

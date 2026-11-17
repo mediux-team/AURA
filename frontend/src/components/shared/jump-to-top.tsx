@@ -1,62 +1,56 @@
 "use client";
 
 import { ArrowUp } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { floatingButtonClass } from "@/components/layout/floating-buttons";
 
 import { cn } from "@/lib/cn";
 
+// How far down the page it shows
+const SCROLL_THRESHOLD_PX = 300;
+
 export function JumpToTop() {
   const [isVisible, setIsVisible] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    const toggleVisibility = () => {
-      // Show button when page is scrolled up to given distance
-      const scrollThreshold = 300;
-      if (window.pageYOffset > scrollThreshold) {
-        setIsVisible(true);
-      } else {
-        setIsVisible(false);
-      }
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setIsVisible(window.scrollY > SCROLL_THRESHOLD_PX);
     };
-
-    window.addEventListener("scroll", toggleVisibility);
-
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
     return () => {
-      window.removeEventListener("scroll", toggleVisibility);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
     };
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  };
-
-  // Hidden near the top of the page
-  if (!isVisible) return null;
-
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className={cn(
-        `order-first cursor-pointer
-				rounded-full shadow-lg
-				transition-all duration-300
-				border-1 border-primary
-				bg-primary/50 
-				hover:text-black hover:!bg-primary
-				`
+    <AnimatePresence initial={false}>
+      {isVisible && (
+        <motion.button
+          type="button"
+          className={cn(floatingButtonClass, "order-first")}
+          onClick={() => window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" })}
+          aria-label="Jump to top"
+          title="Jump to top"
+          initial={{ opacity: 0, y: reduceMotion ? 0 : 8, scale: reduceMotion ? 1 : 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: reduceMotion ? 0 : 8, scale: reduceMotion ? 1 : 0.95 }}
+          transition={{ duration: 0.18, ease: "easeOut" }}
+        >
+          <ArrowUp />
+          <span className="hidden sm:inline">Jump to Top</span>
+        </motion.button>
       )}
-      onClick={scrollToTop}
-      aria-label="jump to top"
-    >
-      <ArrowUp className="h-3 w-3" />
-      <span className="text-xs hidden sm:inline">Jump to Top</span>
-    </Button>
+    </AnimatePresence>
   );
 }

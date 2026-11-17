@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import AppFooter from "@/components/layout/app-footer";
 import { Navbar } from "@/components/layout/app-navbar";
 import { BackgroundTasks } from "@/components/layout/background-tasks";
+import { FloatingButtons } from "@/components/layout/floating-buttons";
 import { JumpToTop } from "@/components/shared/jump-to-top";
 import { ViewDensityProvider } from "@/components/shared/view-density-context";
 
@@ -35,9 +36,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Toaster richColors position="top-center" />
         <BackgroundTasks />
         {/* Floating buttons, a page's Refresh button goes on the right of Jump to Top */}
-        <div id="floating-buttons" className="fixed bottom-5 right-3 z-100 flex items-center gap-2 sm:bottom-15">
+        <FloatingButtons>
           <JumpToTop />
-        </div>
+        </FloatingButtons>
       </body>
     </html>
   );

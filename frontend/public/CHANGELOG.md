@@ -8,6 +8,7 @@
 
 - Updated Search Bar on mobile to have same changing placeholder text as desktop, cycling through keywords.
 - Updated Jobs page with new UI.
+- Updated the look of the "Jump to Top" and "Refresh" buttons on every page.
 
 ---
 
