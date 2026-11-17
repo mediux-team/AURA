@@ -11,20 +11,12 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Bell,
   CheckCircle2,
   Circle,
-  Clapperboard,
   Flag,
-  ImageIcon,
   KeyRound,
   Loader2,
-  ScrollText,
-  Server,
-  ServerCog,
-  ShieldCheck,
   Sparkles,
-  Tags,
   TriangleAlert,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -46,7 +38,7 @@ import {
 import { ConfigSectionOtherMediaServersSetup } from "@/components/settings-onboarding/ConfigSectionOtherMediaServersSetup";
 import { ConfigSectionSonarrRadarr } from "@/components/settings-onboarding/ConfigSectionSonarrRadarr";
 import { NEW_SERVER_PREFIX } from "@/components/settings-onboarding/OtherMediaServerFields";
-import { MediuxLogoIcon } from "@/components/shared/mediux-logo-icon";
+import { CONFIG_SECTIONS, type ConfigSectionInfo } from "@/components/settings-onboarding/config-sections";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -62,13 +54,8 @@ import { defaultAppConfig } from "@/types/config/config-default-app";
 
 type SectionGroup = "Get Started" | "Required" | "Optional" | "Finish";
 
-interface OnboardingSection {
-  id: string;
-  label: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
+interface OnboardingSection extends ConfigSectionInfo {
   group: SectionGroup;
-  configSection?: keyof AppConfig; // Config section the card's errors are reported for
 }
 
 const SECTIONS: OnboardingSection[] = [
@@ -79,78 +66,21 @@ const SECTIONS: OnboardingSection[] = [
     icon: Sparkles,
     group: "Get Started",
   },
+  { ...CONFIG_SECTIONS.mediux, group: "Required" },
   {
-    id: "mediux",
-    label: "MediUX",
-    description: "Your MediUX token, used to find and download images.",
-    icon: MediuxLogoIcon,
-    group: "Required",
-    configSection: "mediux",
-  },
-  {
-    id: "media-server",
+    // Other media servers are a step of their own here
+    ...CONFIG_SECTIONS.mediaServer,
     label: "Media Server",
     description: "The media server aura applies images to, and the libraries it manages.",
-    icon: Server,
     group: "Required",
-    configSection: "media_server",
   },
-  {
-    id: "other-media-servers",
-    label: "Other Media Servers",
-    description: "Other media servers aura also applies images to. Only the main media server saves images locally.",
-    icon: ServerCog,
-    group: "Optional",
-    configSection: "media_servers",
-  },
-  {
-    id: "authentication",
-    label: "Authentication",
-    description: "Require a password or Single Sign-On to use aura.",
-    icon: ShieldCheck,
-    group: "Optional",
-    configSection: "auth",
-  },
-  {
-    id: "images",
-    label: "Images",
-    description: "Image caching, and saving images next to your media.",
-    icon: ImageIcon,
-    group: "Optional",
-    configSection: "images",
-  },
-  {
-    id: "sonarr-radarr",
-    label: "Sonarr & Radarr",
-    description: "Sonarr and Radarr instances, used for tags.",
-    icon: Clapperboard,
-    group: "Optional",
-    configSection: "sonarr_radarr",
-  },
-  {
-    id: "labels-and-tags",
-    label: "Labels & Tags",
-    description: "Labels and tags added to or removed from items when images are applied.",
-    icon: Tags,
-    group: "Optional",
-    configSection: "labels_and_tags",
-  },
-  {
-    id: "notifications",
-    label: "Notifications",
-    description: "Where aura sends notifications, and what they say.",
-    icon: Bell,
-    group: "Optional",
-    configSection: "notifications",
-  },
-  {
-    id: "logging",
-    label: "Logging",
-    description: "How much aura logs.",
-    icon: ScrollText,
-    group: "Optional",
-    configSection: "logging",
-  },
+  { ...CONFIG_SECTIONS.otherMediaServers, group: "Optional" },
+  { ...CONFIG_SECTIONS.authentication, group: "Optional" },
+  { ...CONFIG_SECTIONS.images, group: "Optional" },
+  { ...CONFIG_SECTIONS.sonarrRadarr, group: "Optional" },
+  { ...CONFIG_SECTIONS.labelsAndTags, group: "Optional" },
+  { ...CONFIG_SECTIONS.notifications, group: "Optional" },
+  { ...CONFIG_SECTIONS.logging, group: "Optional" },
   {
     id: "errors",
     label: "Errors",

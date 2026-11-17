@@ -2,17 +2,15 @@
 
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { DeleteTempImages } from "@/services/images/api-images-actions";
+import { FolderDown, ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import React, { useEffect, useRef } from "react";
 
+import { PreferenceCard, PreferenceRow, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
-import { PopoverHelp } from "@/components/shared/popover-help";
 import { VariablePicker, insertAtCursor } from "@/components/shared/variable-picker";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 
 import { cn } from "@/lib/cn";
 
@@ -120,186 +118,140 @@ export const ConfigSectionImages: React.FC<ConfigSectionImagesProps> = ({
     errorsUpdate(errors);
   }, [errors, errorsUpdate]);
 
+  const saveLocally = !!value.save_images_locally.enabled;
+  const nameTemplates = value.save_images_locally.name_templates ?? EMPTY_NAME_TEMPLATES;
+
   return (
-    <Card className="gap-4 border-muted p-4 sm:p-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-blue-500">Images</h2>
-        <ConfirmDestructiveDialogActionButton
-          hidden={editing && !showActions}
-          onConfirm={clearTempImagesFolder}
-          title="Clear Temp Images Folder?"
-          description="This will permanently delete all temporary images. Are you sure you want to continue?"
-          confirmText="Yes, Clear Images"
-          cancelText="Cancel"
-          className="text-destructive border-1 shadow-none hover:text-red-500 cursor-pointer"
-          variant="ghost"
-        >
-          Clear Temp Images
-        </ConfirmDestructiveDialogActionButton>
-      </div>
-      {/* Cache Images */}
-      <div
-        className={cn(
-          "flex items-center justify-between border rounded-md p-3 transition",
-          "border-muted",
-          dirtyFields.cache_images?.enabled && "border-amber-500"
-        )}
+    <div className="space-y-5">
+      <PreferenceCard
+        icon={ImageIcon}
+        title="Image Cache"
+        action={
+          !(editing && !showActions) && (
+            <ConfirmDestructiveDialogActionButton
+              onConfirm={clearTempImagesFolder}
+              title="Clear Temp Images Folder?"
+              description="This will permanently delete all temporary images. Are you sure you want to continue?"
+              confirmText="Yes, Clear Images"
+              cancelText="Cancel"
+              variant="outline"
+              size="sm"
+              className="cursor-pointer text-destructive hover:text-red-500"
+            >
+              Clear Temp Images
+            </ConfirmDestructiveDialogActionButton>
+          )
+        }
       >
-        <Label className="mr-2">Cache Images</Label>
-        <div className="flex items-center gap-2">
-          <Switch
-            disabled={!editing}
-            checked={value.cache_images.enabled}
-            onCheckedChange={(v) => onChange("cache_images", "enabled", v)}
-          />
-          {editing && (
-            <PopoverHelp ariaLabel="help-images-cache">
-              <p>Store downloaded artwork locally to reduce external requests and speed repeat access.</p>
-            </PopoverHelp>
-          )}
-        </div>
-      </div>
+        <PreferenceSwitch
+          label="Cache Images"
+          description="Keep downloaded images, so pages load faster."
+          checked={value.cache_images.enabled}
+          onCheckedChange={(v) => onChange("cache_images", "enabled", v)}
+          disabled={!editing}
+          dirty={dirtyFields.cache_images?.enabled}
+        />
+      </PreferenceCard>
 
-      {/* Save Images Locally */}
-      <div
-        className={cn(
-          "border rounded-md p-3 transition",
-          "border-muted",
-          dirtyFields.save_images_locally?.enabled && "border-amber-500"
-        )}
-      >
-        <div className="flex items-center justify-between mb-1">
-          <Label className="mr-2">Save Images Locally</Label>
-          <div className="flex items-center gap-2">
-            <Switch
-              disabled={!editing}
-              checked={!!value.save_images_locally.enabled}
-              onCheckedChange={(v) => onChange("save_images_locally", "enabled", v)}
-            />
-            {editing && (
-              <PopoverHelp ariaLabel="help-images-save-next-to-content">
-                <p>
-                  Save images to a local folder on the server. This is useful for not relying on your Media Server
-                  database. Make sure the path is accessible by the Aura server.
-                </p>
-              </PopoverHelp>
-            )}
-          </div>
-        </div>
+      <PreferenceCard icon={FolderDown} title="Local Files">
+        <PreferenceSwitch
+          label="Save Images Locally"
+          description="Images are saved next to your media, or in the Path folder."
+          help="aura needs access to those folders."
+          checked={saveLocally}
+          onCheckedChange={(v) => onChange("save_images_locally", "enabled", v)}
+          disabled={!editing}
+          dirty={dirtyFields.save_images_locally?.enabled}
+        />
 
-        {value.save_images_locally.enabled && (
-          <div
-            className={cn("mt-2", dirtyFields.save_images_locally?.enabled && "border border-amber-500 rounded-md p-2")}
+        {saveLocally && (
+          <PreferenceRow
+            label="Path"
+            description="Leave it blank to save images next to your media."
+            htmlFor="images-save-path"
+            dirty={dirtyFields.save_images_locally?.path}
+            stacked
           >
-            <div className="flex items-center justify-between mb-1">
-              <Label className="mr-2">Path</Label>
-              {editing && (
-                <PopoverHelp ariaLabel="help-images-save-path">
-                  <p>
-                    Enter the local folder path where images should be saved. This must be accessible by the Aura
-                    server. Leave this blank if you want to save images next to the content.
-                  </p>
-                </PopoverHelp>
-              )}
-            </div>
             <Input
+              id="images-save-path"
               type="text"
               disabled={!editing}
               value={value.save_images_locally.path || ""}
               onChange={(e) => onChange("save_images_locally", "path", e.target.value)}
               className={cn(
-                "w-full px-3 py-2 border rounded-md text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 transition",
+                "font-mono text-xs sm:text-sm",
                 dirtyFields.save_images_locally?.path && "border-amber-500"
               )}
               placeholder="/path/to/images"
             />
-          </div>
+          </PreferenceRow>
         )}
 
-        {value.save_images_locally.enabled && (
-          <div className="mt-4 space-y-3 border-t pt-4">
-            <div>
-              <Label>File Names</Label>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                The name of each saved image, the extension is added for you. The standard names work with every media
-                server. Use / for folders, and start with / to place the file from the Path folder instead of next to
-                the media. An empty name uses the standard name.
-              </p>
-            </div>
-            {imageNameOptions && (
-              <div className="flex flex-wrap gap-1">
-                {imageNameOptions.variables.map((variable) => (
-                  <span key={variable} className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-[11px] sm:text-xs">
-                    {variable}
-                  </span>
-                ))}
-              </div>
-            )}
-            {NAME_TEMPLATE_FIELDS.map((field) => {
-              const templates = value.save_images_locally.name_templates ?? EMPTY_NAME_TEMPLATES;
-              const template = templates[field.key] ?? "";
-              const problem = imageNameOptions ? nameTemplateProblem(template, imageNameOptions.variables) : "";
-              return (
-                <div key={field.key} className="space-y-1">
-                  <Label htmlFor={`name-template-${field.key}`} className="text-xs sm:text-sm">
-                    {field.label}
-                  </Label>
-                  <div className="flex items-center gap-2">
-                    <VariablePicker
-                      variables={imageNameOptions?.variables ?? []}
-                      disabled={!editing}
-                      label={`the ${field.label} file name`}
-                      onPick={(variable) => insertNameVariable(field.key, variable)}
-                    />
-                    <Input
-                      id={`name-template-${field.key}`}
-                      ref={(el) => {
-                        nameInputRefs.current[field.key] = el;
-                      }}
-                      disabled={!editing}
-                      value={template}
-                      placeholder={imageNameOptions?.defaults[field.key]}
-                      onChange={(e) =>
-                        onChange("save_images_locally", "name_templates", { ...templates, [field.key]: e.target.value })
-                      }
-                      className="h-8 sm:h-9 font-mono text-xs sm:text-sm"
-                    />
-                  </div>
-                  {problem && <p className="text-xs text-red-500">{problem}, the standard name is used.</p>}
-                </div>
-              );
-            })}
-          </div>
+        {saveLocally && (
+          <PreferenceSwitch
+            label="Running on Windows"
+            help={
+              <>
+                Turn on if your media server runs on Windows. Its paths (like{" "}
+                <span className="font-mono">C:\Movies</span>) are changed to paths aura can use (like{" "}
+                <span className="font-mono">/C/Movies</span>), so mount those in the aura container.
+              </>
+            }
+            checked={!!value.save_images_locally.running_on_windows}
+            onCheckedChange={(v) => onChange("save_images_locally", "running_on_windows", v)}
+            disabled={!editing}
+            dirty={dirtyFields.save_images_locally?.running_on_windows}
+          />
         )}
 
-        {value.save_images_locally.enabled && (
-          <div
-            className={cn(
-              "mt-4 flex items-center justify-between border-t pt-4",
-              dirtyFields.save_images_locally?.running_on_windows && "border-amber-500"
-            )}
+        {saveLocally && (
+          <PreferenceRow
+            label="File Names"
+            description="An empty name uses the standard name."
+            help="The name of each saved image, the extension is added for you. The standard names work with every media server. Use / for folders, and start with / to place the file in the Path folder instead of next to the media. An empty name uses the standard name. Use the + button to add in variables."
+            stacked
           >
-            <Label className="mr-2">Running on Windows</Label>
-            <div className="flex items-center gap-2">
-              <Switch
-                disabled={!editing}
-                checked={!!value.save_images_locally.running_on_windows}
-                onCheckedChange={(v) => onChange("save_images_locally", "running_on_windows", v)}
-              />
-              {editing && (
-                <PopoverHelp ariaLabel="help-images-running-on-windows">
-                  <p className="mb-2">Turn on if your media server runs on Windows.</p>
-                  <p className="text-muted-foreground">
-                    Windows paths from the media server (e.g. <span className="font-mono">C:\Movies</span>) are
-                    converted to paths aura can use (e.g. <span className="font-mono">/C/Movies</span>). Make sure those
-                    paths are mounted in the aura container.
-                  </p>
-                </PopoverHelp>
-              )}
+            <div className="space-y-3">
+              {NAME_TEMPLATE_FIELDS.map((field) => {
+                const template = nameTemplates[field.key] ?? "";
+                const problem = imageNameOptions ? nameTemplateProblem(template, imageNameOptions.variables) : "";
+                return (
+                  <div key={field.key} className="space-y-1">
+                    <label htmlFor={`name-template-${field.key}`} className="text-xs font-medium text-muted-foreground">
+                      {field.label}
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <VariablePicker
+                        variables={imageNameOptions?.variables ?? []}
+                        disabled={!editing}
+                        label={`the ${field.label} file name`}
+                        onPick={(variable) => insertNameVariable(field.key, variable)}
+                      />
+                      <Input
+                        id={`name-template-${field.key}`}
+                        ref={(el) => {
+                          nameInputRefs.current[field.key] = el;
+                        }}
+                        disabled={!editing}
+                        value={template}
+                        placeholder={imageNameOptions?.defaults[field.key]}
+                        onChange={(e) =>
+                          onChange("save_images_locally", "name_templates", {
+                            ...nameTemplates,
+                            [field.key]: e.target.value,
+                          })
+                        }
+                        className="h-8 font-mono text-xs sm:h-9 sm:text-sm"
+                      />
+                    </div>
+                    {problem && <p className="text-xs text-red-500">{problem}, the standard name is used.</p>}
+                  </div>
+                );
+              })}
             </div>
-          </div>
+          </PreferenceRow>
         )}
-      </div>
-    </Card>
+      </PreferenceCard>
+    </div>
   );
 };

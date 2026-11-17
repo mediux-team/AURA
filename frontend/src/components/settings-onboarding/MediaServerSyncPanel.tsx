@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 
 import React, { useState } from "react";
 
-import { PopoverHelp } from "@/components/shared/popover-help";
+import { HelpTip } from "@/components/settings-onboarding/preference-card";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 
 interface MediaServerSyncPanelProps {
@@ -55,20 +54,26 @@ export const MediaServerSyncPanel: React.FC<MediaServerSyncPanelProps> = ({
   };
 
   return (
-    <div className="space-y-2 rounded-md border border-muted p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Label>Saved Sets</Label>
-          <PopoverHelp ariaLabel="help-media-server-sync">
-            <p className="mb-2">Applies the images of every saved set to the same items on {serverName}.</p>
-            <p className="text-muted-foreground">
-              New images are applied to {serverName} on their own. Use this to catch up on sets saved before{" "}
-              {serverName} was added, or after it was turned off.
-            </p>
-          </PopoverHelp>
+    <div className="space-y-3 px-4 py-3.5 sm:px-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1">
+            <label className="text-sm font-medium">Saved Sets</label>
+            <HelpTip label="Saved Sets">
+              New images are applied to {serverName} on their own. Apply every saved set to catch up on sets saved
+              before {serverName} was added, or while it was turned off.
+            </HelpTip>
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">Apply every saved set to {serverName}.</p>
         </div>
         {running ? (
-          <Button variant="outline" size="sm" onClick={handleStop} disabled={stopping} className="cursor-pointer">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleStop}
+            disabled={stopping}
+            className="shrink-0 cursor-pointer self-start sm:self-auto"
+          >
             {stopping && <Loader2 className="h-4 w-4 animate-spin" />}
             Stop
           </Button>
@@ -79,7 +84,7 @@ export const MediaServerSyncPanel: React.FC<MediaServerSyncPanelProps> = ({
             onClick={() => setConfirmOpen(true)}
             disabled={!!disabledReason}
             title={disabledReason}
-            className="cursor-pointer"
+            className="shrink-0 cursor-pointer self-start sm:self-auto"
           >
             Apply Saved Sets
           </Button>

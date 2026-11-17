@@ -6,18 +6,21 @@ import { GetLibrarySectionOptions } from "@/services/mediaserver/get-library-sec
 import type { PlexServersResponse } from "@/services/mediaserver/plex";
 import { CheckAuthStatusWithPlex, GetPlexPinAndID } from "@/services/mediaserver/plex";
 import { ValidateMediaServerInfo } from "@/services/validation/mediaserver";
-import { RefreshCcw } from "lucide-react";
+import { RefreshCcw, Server, X } from "lucide-react";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ConfigConnectionStatus } from "@/components/settings-onboarding/ConfigSectionSonarrRadarr";
-import { CONNECTION_STATUS_COLORS_BG } from "@/components/settings-onboarding/ConfigSectionSonarrRadarr";
-import { PopoverHelp } from "@/components/shared/popover-help";
+import {
+  ConnectionStatus,
+  PreferenceBlock,
+  PreferenceCard,
+  PreferenceRow,
+  PreferenceSwitch,
+} from "@/components/settings-onboarding/preference-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -27,7 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 
 import { cn } from "@/lib/cn";
 
@@ -42,7 +44,12 @@ interface ConfigSectionMediaServerProps {
   onConnectionVerifiedChange?: (verified: boolean, checking: boolean) => void; // Reports whether the connection has been checked and works
   configAlreadyLoaded: boolean;
   title?: string; // Card title
+  description?: React.ReactNode; // Shown under the title
   badge?: string; // Badge shown next to the title
+  headerActions?: React.ReactNode; // Buttons next to Test Connection
+  highlighted?: boolean; // Show the border as changed
+  className?: string;
+  children?: React.ReactNode; // More rows at the end
   isMainServer?: boolean; // Options that only apply to the main media server are hidden for the other media servers
   showName?: boolean; // Show the name field
   dirtyFields?: Partial<Record<keyof AppConfigMediaServer, boolean>>;
@@ -87,7 +94,12 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
   onConnectionVerifiedChange,
   configAlreadyLoaded,
   title = "Media Server",
+  description,
   badge,
+  headerActions,
+  highlighted = false,
+  className,
+  children,
   isMainServer = true,
   showName = false,
   dirtyFields = {},
@@ -381,49 +393,53 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
     }
   }
 
-  return (
-    <Card
-      className={`gap-4 p-4 sm:p-5 ${Object.values(displayErrors).some(Boolean) ? "border-red-500" : "border-muted"}`}
-    >
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          {badge && <Badge variant="secondary">{badge}</Badge>}
-          <div className="flex items-center gap-2">
-            <h2 className={`text-xl font-semibold text-${connectionStatus.color}`}>{title}</h2>
-            <span
-              className={`h-2 w-2 rounded-full ${CONNECTION_STATUS_COLORS_BG[connectionStatus.status]} animate-pulse`}
-              title={`Connection status: ${connectionStatus.status}`}
-            />
-          </div>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          hidden={editing && !showActions}
-          disabled={(editing && !showActions) || testingToken}
-          onClick={() => runRemoteValidation()}
-          className="cursor-pointer hover:text-primary"
-        >
-          {testingToken ? "Testing..." : "Test Connection"}
-        </Button>
-      </div>
+  const exampleHost = value.type ? value.type.toLowerCase() : "server";
+  const examplePort = DEFAULT_PORTS[value.type] ?? "8096";
 
-      {/* Type */}
-      <div className={cn("space-y-1")}>
-        <div className="flex items-center justify-between">
-          <Label>Type</Label>
-          {editing && (
-            <PopoverHelp ariaLabel="help-media-server-type">
-              <p>The type of Media Server </p>
-              <ul className="list-disc list-inside mt-1">
-                <li>Plex</li>
-                <li>Emby</li>
-                <li>Jellyfin</li>
-                <li>Silo</li>
-              </ul>
-            </PopoverHelp>
+  return (
+    <PreferenceCard
+      icon={Server}
+      logo={SERVER_TYPE_ICONS[value.type]}
+      title={title}
+      description={description}
+      invalid={Object.values(displayErrors).some(Boolean)}
+      highlighted={highlighted}
+      className={className}
+      status={
+        <>
+          {badge && (
+            <Badge variant="secondary" className="h-5 px-1.5 text-[11px]">
+              {badge}
+            </Badge>
           )}
-        </div>
+          <ConnectionStatus status={connectionStatus.status} checking={testingToken} />
+        </>
+      }
+      action={
+        <>
+          {headerActions}
+          {!(editing && !showActions) && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={testingToken}
+              onClick={() => runRemoteValidation()}
+              className="cursor-pointer"
+            >
+              {testingToken ? "Testing..." : "Test Connection"}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {/* Type */}
+      <PreferenceRow
+        label="Type"
+        htmlFor="media-server-type-trigger"
+        dirty={dirtyFields.type}
+        error={errors.type}
+        stackOnPhones
+      >
         <Select
           disabled={!editing}
           value={value.type}
@@ -444,7 +460,7 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
         >
           <SelectTrigger
             id="media-server-type-trigger"
-            className={cn("w-full", dirtyFields.type && "border-amber-500")}
+            className={cn("w-full cursor-pointer sm:w-44", dirtyFields.type && "border-amber-500")}
           >
             <SelectValue placeholder="Select type..." />
           </SelectTrigger>
@@ -461,79 +477,55 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
             <SelectScrollDownButton />
           </SelectContent>
         </Select>
-        {errors.type && <p className="text-xs text-red-500">{errors.type}</p>}
-      </div>
+      </PreferenceRow>
 
       {/* Name */}
       {showName && (
-        <div className={cn("space-y-1")}>
-          <div className="flex items-center justify-between">
-            <Label htmlFor={`media-server-name-${value.id ?? "new"}`}>Name</Label>
-            {editing && (
-              <PopoverHelp ariaLabel="help-media-server-name">
-                <p>The name shown for this media server in aura.</p>
-              </PopoverHelp>
-            )}
-          </div>
+        <PreferenceRow
+          label="Name"
+          help="The name of the media server. It can be anything you want, and is only used for display."
+          htmlFor={`media-server-name-${value.id ?? "new"}`}
+          dirty={dirtyFields.name}
+          stackOnPhones
+        >
           <Input
             id={`media-server-name-${value.id ?? "new"}`}
             disabled={!editing}
             placeholder={value.type || "Media Server"}
             value={value.name ?? ""}
             onChange={(e) => onChange("name", e.target.value)}
-            className={cn(dirtyFields.name && "border-amber-500")}
+            className={cn("w-full sm:w-64", dirtyFields.name && "border-amber-500")}
           />
-        </div>
+        </PreferenceRow>
       )}
 
       {/* If the Type is Plex, then show a Sign in with Plex button here */}
       {editing && value.type === "Plex" && plexPIN && plexID && plexConnectionsAvailable.length === 0 && (
-        <div className="flex flex-col items-center">
-          <div
-            className="flex flex-row items-center justify-center rounded-lg"
-            style={{
-              background: "#e5a00d 100%",
-              padding: "0.2rem 0.5rem",
-              margin: "1rem 0",
-              maxWidth: "320px",
-              marginLeft: "auto",
-              marginRight: "auto",
-            }}
-            onClick={() => {
-              handleOpenPlexOAuthWindow();
-            }}
+        <PreferenceBlock className="flex flex-col items-center gap-2 py-4">
+          <Button
+            type="button"
+            disabled={!editing}
+            onClick={handleOpenPlexOAuthWindow}
+            className="cursor-pointer bg-[#e5a00d] font-semibold text-black hover:bg-[#e5a00d]/90"
           >
-            <img src="/plex-logo.svg" alt="Plex" className="mr-3 w-8 h-8" />
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={!editing}
-              onClick={() => {
-                handleOpenPlexOAuthWindow();
-              }}
-              className="font-semibold text-black border-none hover:text-white transition-colors"
-            >
-              Sign in with Plex
-            </Button>
-          </div>
+            <img src="/plex-logo.svg" alt="" aria-hidden="true" className="h-5 w-5" />
+            Sign in with Plex
+          </Button>
           {!signInWithPlex && (
-            <span className="text-xs text-center text-muted-foreground">or Enter URL and Token manually</span>
+            <span className="text-center text-xs text-muted-foreground">or enter the URL and token below</span>
           )}
-        </div>
+        </PreferenceBlock>
       )}
 
       {/* URL */}
       {signInWithPlex && value.type === "Plex" && plexConnectionsAvailable.length > 0 ? (
-        <div className={cn("space-y-1")}>
-          <div className="flex items-center justify-between">
-            <Label>Server Connection</Label>
-            {editing && (
-              <PopoverHelp ariaLabel="help-media-server-connection">
-                <p>Select the Plex server connection to use.</p>
-              </PopoverHelp>
-            )}
-          </div>
-
+        <PreferenceRow
+          label="Server Connection"
+          htmlFor="media-server-connection-trigger"
+          dirty={dirtyFields.url}
+          error={errors.url}
+          stacked
+        >
           <Select
             disabled={!editing}
             value={value.url}
@@ -543,7 +535,7 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
           >
             <SelectTrigger
               id="media-server-connection-trigger"
-              className={cn("w-full", dirtyFields.url && "border-amber-500")}
+              className={cn("w-full cursor-pointer", dirtyFields.url && "border-amber-500")}
             >
               <SelectValue placeholder={displayValue} />
             </SelectTrigger>
@@ -581,38 +573,24 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
               <SelectScrollDownButton />
             </SelectContent>
           </Select>
-
-          {errors.url && <p className="text-xs text-red-500">{errors.url}</p>}
-        </div>
+        </PreferenceRow>
       ) : (
-        <div className={cn("space-y-1")}>
-          <div className="flex items-center justify-between">
-            <Label>URL</Label>
-            {editing && (
-              <PopoverHelp ariaLabel="help-media-server-url">
-                <p className="font-medium mb-1">Base server URL</p>
-                <p>Examples:</p>
-                <ul className="list-disc list-inside mb-1">
-                  <li>https://{value.type.toLowerCase()}.domain.com</li>
-                  <li>http://192.168.1.10:{DEFAULT_PORTS[value.type] ?? "8096"}</li>
-                  <li>
-                    http://{value.type.toLowerCase()}:{DEFAULT_PORTS[value.type] ?? "8096"}
-                  </li>
-                </ul>
-                {value.type === "Silo" && (
-                  <p className="mb-1">Use the main Silo server URL, not the Jellyfin compatibility URL.</p>
-                )}
-                <p>Rules:</p>
-                <ul className="list-disc list-inside">
-                  <li>Must be a valid URL</li>
-                  <li>Must include http:// or https://</li>
-                  <li>IPv4 addresses must include a port</li>
-                </ul>
-              </PopoverHelp>
-            )}
-          </div>
-
+        <PreferenceRow
+          label="URL"
+          help={
+            <>
+              Like https://{exampleHost}.example.com or http://192.168.1.10:{examplePort}. It needs http:// or https://,
+              and an IP address needs a port.
+              {value.type === "Silo" && " Use the main Silo server URL, not the Jellyfin compatibility URL."}
+            </>
+          }
+          htmlFor={`media-server-url-${value.id ?? "new"}`}
+          dirty={dirtyFields.url}
+          error={errors.url}
+          stacked
+        >
           <Input
+            id={`media-server-url-${value.id ?? "new"}`}
             disabled={!editing}
             placeholder="https://server.example.com"
             value={value.url}
@@ -620,30 +598,24 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
             onBlur={checkURLNow}
             className={cn("w-full", dirtyFields.url && "border-amber-500")}
           />
-
-          {errors.url && <p className="text-xs text-red-500">{errors.url}</p>}
-        </div>
+        </PreferenceRow>
       )}
 
       {/* Token */}
-
-      <div className={cn("space-y-1")}>
-        <div className="flex items-center justify-between">
-          <Label>Token</Label>
-          {editing && (
-            <PopoverHelp ariaLabel="help-media-server-token">
-              <p>API token used to authenticate requests to the media server.</p>
-              {value.type === "Silo" && (
-                <p className="mt-2">
-                  For Silo, create the API key from an admin account. Setting the API key's rate tier to{" "}
-                  <span className="font-medium">elevated</span> in Silo is recommended, as Silo limits how many requests
-                  an API key can make.
-                </p>
-              )}
-            </PopoverHelp>
-          )}
-        </div>
+      <PreferenceRow
+        label="Token"
+        help={
+          value.type === "Silo"
+            ? "An API key from an admin account. Setting its rate tier to elevated in Silo is recommended, as Silo limits how many requests an API key can make."
+            : undefined
+        }
+        htmlFor={`media-server-token-${value.id ?? "new"}`}
+        dirty={dirtyFields.api_token}
+        error={errors.api_token}
+        stacked
+      >
         <Input
+          id={`media-server-token-${value.id ?? "new"}`}
           disabled={!editing || (value.type === "Plex" && signInWithPlex)}
           type="text"
           placeholder="API token"
@@ -652,157 +624,108 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
           onBlur={() => runRemoteValidation()}
           className={cn("w-full", dirtyFields.api_token && "border-amber-500")}
         />
-        {errors.api_token && <p className="text-xs text-red-500">{errors.api_token}</p>}
-      </div>
+      </PreferenceRow>
 
       {/* User ID (Emby / Jellyfin) or Profile ID (Silo) */}
       {USER_ID_REQUIRED_TYPES.has(value.type) && (
-        <div className={cn("space-y-1")}>
-          <div className="flex items-center justify-between">
-            <Label>{getUserIDLabel(value.type)}</Label>
-            {editing && (
-              <PopoverHelp ariaLabel="help-media-server-user-id">
-                {value.type === "Silo" ? (
-                  <p>
-                    Profile ID is required for Silo. It is the primary profile of the API key's account, and should be
-                    set automatically after URL & Token are valid.
-                  </p>
-                ) : (
-                  <p>
-                    User ID is required for Emby/Jellyfin. It should be set automatically after URL & Token are valid.
-                  </p>
-                )}
-              </PopoverHelp>
-            )}
-          </div>
+        <PreferenceRow
+          label={getUserIDLabel(value.type)}
+          help={
+            value.type === "Silo"
+              ? "The primary profile of the API key's account. It's filled in once the URL and token work."
+              : "It's filled in once the URL and token work."
+          }
+          dirty={dirtyFields.user_id}
+          error={errors.user_id}
+          stacked
+        >
           <Input
             disabled={true}
             value={value.user_id ?? ""}
             placeholder={value.type === "Silo" ? "Silo profile id" : "Emby/Jellyfin user id"}
-            className={cn("w-full", dirtyFields.user_id && "border-amber-500")}
+            className={cn("w-full font-mono text-xs sm:text-sm", dirtyFields.user_id && "border-amber-500")}
           />
-          {errors.user_id && <p className="text-xs text-red-500">{errors.user_id}</p>}
-        </div>
+        </PreferenceRow>
       )}
 
       {/* Libraries */}
-      <div className={cn("space-y-3")}>
-        <div className="flex items-center">
-          <Label>Libraries</Label>
-          {editing && (
-            <span className="flex items-center gap-2 ml-3">
-              <Button
-                onClick={fetchServerLibraries}
-                variant="outline"
-                size="icon"
-                className="h-7 w-7"
-                title="Refresh libraries from server"
-                disabled={libraryFetchLoading}
-              >
-                {libraryFetchLoading ? (
-                  <RefreshCcw className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCcw className="h-4 w-4" />
-                )}
-              </Button>
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-2">
+      <PreferenceRow
+        label="Libraries"
+        description={editing ? "Click a library to remove it." : undefined}
+        dirty={dirtyFields.libraries}
+        error={errors.libraries}
+        stacked
+      >
+        <div className="flex flex-wrap items-center gap-2">
           {libraries.length === 0 && (
             <span className="inline-flex h-7 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">
               No libraries added
             </span>
           )}
           {libraries.map((lib, i) => (
-            <Badge
+            <button
+              type="button"
               key={i}
+              disabled={!editing}
               className={cn(
-                "cursor-pointer select-none transition duration-200 px-3 py-1 text-xs font-normal",
+                "group inline-flex h-7 items-center gap-1 rounded-full px-3 text-xs ring-1 ring-inset transition-colors",
                 editing
-                  ? "bg-secondary text-secondary-foreground hover:bg-red-500 hover:text-white"
-                  : "bg-muted text-muted-foreground",
-                dirtyFields.libraries && "border-amber-500"
+                  ? "cursor-pointer bg-secondary text-secondary-foreground ring-border hover:bg-red-500/15 hover:text-red-500 hover:ring-red-500/40"
+                  : "bg-muted text-muted-foreground ring-transparent"
               )}
-              onClick={() => {
-                if (!editing) return;
-                removeLibraryByIndex(i);
-              }}
-              title={editing ? "Remove library" : lib.title}
+              onClick={() => removeLibraryByIndex(i)}
+              title={editing ? `Remove ${lib.title}` : lib.title}
             >
               {lib.title}
-            </Badge>
+              {editing && <X className="h-3 w-3 opacity-50 group-hover:opacity-100" />}
+            </button>
           ))}
+          {editing && (
+            <Button
+              type="button"
+              onClick={fetchServerLibraries}
+              variant="outline"
+              size="sm"
+              className="h-7 cursor-pointer rounded-full px-3 text-xs"
+              title="Load every library from the media server"
+              disabled={libraryFetchLoading}
+            >
+              <RefreshCcw className={cn("h-3.5 w-3.5", libraryFetchLoading && "animate-spin")} />
+              Reload
+            </Button>
+          )}
         </div>
-        {errors.libraries && <p className="text-xs text-red-500">{errors.libraries}</p>}
-      </div>
+      </PreferenceRow>
 
       {/* Enable Sort by Episode Added Date */}
       {/* Only the main media server's items are shown on the Home page */}
       {value.type === "Plex" && isMainServer && (
-        <div
-          className={cn(
-            "flex items-center justify-between border rounded-md p-3 transition",
-            "border-muted",
-            dirtyFields.enable_sort_by_episode_added_date && "border-amber-500"
-          )}
-        >
-          <Label>Enable "Sort by Episode Added Date"</Label>
-          <div className="flex items-center gap-2">
-            <Switch
-              disabled={!editing}
-              checked={value.enable_sort_by_episode_added_date}
-              onCheckedChange={(c) => onChange("enable_sort_by_episode_added_date", c)}
-            />
-            {editing && (
-              <PopoverHelp ariaLabel="help-sort-new-episode">
-                <p className="mb-2">
-                  When enabled, the <b>New Episode Added</b> sort option will be available on the Home page.
-                </p>
-                <p className="text-muted-foreground">
-                  This option requires an extra request to your media server to fetch the latest episode dates for all
-                  shows. Disabling it can significantly speed up initial page loading for large libraries.
-                </p>
-              </PopoverHelp>
-            )}
-          </div>
-        </div>
+        <PreferenceSwitch
+          label='Enable "Sort by Episode Added Date"'
+          description="Adds the New Episode Added sort on the Home page."
+          help="Adds the New Episode Added sort on the Home page. It needs an extra request to Plex for every show, so turning it off makes large libraries load faster."
+          checked={!!value.enable_sort_by_episode_added_date}
+          onCheckedChange={(c) => onChange("enable_sort_by_episode_added_date", c)}
+          disabled={!editing}
+          dirty={dirtyFields.enable_sort_by_episode_added_date}
+        />
       )}
 
       {/* Plex Websocket Listener */}
       {/* Only the main media server listens for Plex events */}
       {value.type === "Plex" && isMainServer && (
-        <div
-          className={cn(
-            "flex items-center justify-between border rounded-md p-3 transition",
-            "border-muted",
-            dirtyFields.enable_plex_event_listener && "border-amber-500"
-          )}
-        >
-          <Label>Enable Plex Websocket Listener</Label>
-          <div className="flex items-center gap-2">
-            <Switch
-              disabled={!editing}
-              checked={value.enable_plex_event_listener}
-              onCheckedChange={(c) => onChange("enable_plex_event_listener", c)}
-            />
-            {editing && (
-              <PopoverHelp ariaLabel="help-plex-websocket-listener">
-                <p className="mb-2">
-                  When enabled, Aura will listen for Plex library refresh events and automatically reapply saved images
-                  to refreshed items.
-                </p>
-                <p className="text-muted-foreground">
-                  This feature is exclusive to Plex and requires an extra websocket connection from Aura to your Plex
-                  server. It can be safely disabled if you don't want this functionality or if you experience any
-                  issues.
-                </p>
-              </PopoverHelp>
-            )}
-          </div>
-        </div>
+        <PreferenceSwitch
+          label="Enable Plex Websocket Listener"
+          description="Apply saved images again when Plex refreshes an item."
+          help="Listen for Plex library refreshes, and apply the saved images again to refreshed items. It keeps a connection open to Plex."
+          checked={!!value.enable_plex_event_listener}
+          onCheckedChange={(c) => onChange("enable_plex_event_listener", c)}
+          disabled={!editing}
+          dirty={dirtyFields.enable_plex_event_listener}
+        />
       )}
-    </Card>
+
+      {children}
+    </PreferenceCard>
   );
 };

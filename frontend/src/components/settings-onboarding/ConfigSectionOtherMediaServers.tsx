@@ -19,6 +19,7 @@ import {
   OtherMediaServerFields,
   newMediaServer,
 } from "@/components/settings-onboarding/OtherMediaServerFields";
+import { PreferenceAddBar } from "@/components/settings-onboarding/preference-card";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
 import { Button } from "@/components/ui/button";
 
@@ -109,17 +110,13 @@ export const ConfigSectionOtherMediaServers: React.FC<ConfigSectionOtherMediaSer
   };
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="mt-8 space-y-4">
       <div>
-        <h2 className="text-xl font-semibold">Other Media Servers</h2>
+        <h2 className="text-lg font-semibold">Other Media Servers</h2>
         <p className="text-sm text-muted-foreground">
           Images are also applied to these media servers. Only the main media server saves images locally.
         </p>
       </div>
-
-      {otherServers.length === 0 && newServerKeys.length === 0 && (
-        <p className="text-sm text-muted-foreground">No other media servers yet.</p>
-      )}
 
       {otherServers.map((server) => (
         <OtherMediaServer
@@ -169,10 +166,14 @@ export const ConfigSectionOtherMediaServers: React.FC<ConfigSectionOtherMediaSer
 
       <MakeMainMediaServerDialog server={makeMain} onClose={() => setMakeMain(null)} />
 
-      <Button variant="outline" onClick={addMediaServer} className="w-full cursor-pointer">
-        <Plus className="h-4 w-4" />
-        Add Media Server
-      </Button>
+      <PreferenceAddBar
+        label={otherServers.length === 0 && newServerKeys.length === 0 ? "No other media servers yet" : "Add another"}
+      >
+        <Button variant="outline" size="sm" onClick={addMediaServer} className="cursor-pointer">
+          <Plus className="h-4 w-4" />
+          Add Media Server
+        </Button>
+      </PreferenceAddBar>
     </div>
   );
 };
@@ -278,6 +279,8 @@ const OtherMediaServer: React.FC<OtherMediaServerProps> = ({
               description="aura stops applying images to this media server. Images already applied stay on it."
               confirmText="Remove"
               variant="outline"
+              size="sm"
+              className="cursor-pointer text-destructive hover:text-red-500"
             >
               Remove
             </ConfirmDestructiveDialogActionButton>
@@ -304,7 +307,7 @@ const OtherMediaServer: React.FC<OtherMediaServerProps> = ({
             />
           )}
           {isDirty && (
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 bg-amber-500/5 px-4 py-3 sm:px-5">
               {!isNew && (
                 <Button
                   variant="ghost"

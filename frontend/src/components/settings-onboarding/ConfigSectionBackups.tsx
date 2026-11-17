@@ -10,13 +10,9 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
+import { PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
 import { NumberInput } from "@/components/shared/number-input";
-import { PopoverHelp } from "@/components/shared/popover-help";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-
-import { cn } from "@/lib/cn";
 
 import type { AppConfigBackups } from "@/types/config/config";
 
@@ -80,52 +76,50 @@ export const ConfigSectionBackups: React.FC<ConfigSectionBackupsProps> = ({
   };
 
   return (
-    <Card className={cn("gap-4 p-4 sm:p-5", errors.keep ? "border-red-500" : "border-muted")}>
-      {/* Keep Backups */}
-      <div className={cn("space-y-1 border rounded-md p-3", dirtyFields.keep && "border-amber-500")}>
-        <div className="flex items-center justify-between mb-1">
-          <Label htmlFor="backups-keep">Keep Backups</Label>
-          <PopoverHelp ariaLabel="help-backups-keep">
-            <p>Only this many backups are kept. The oldest are deleted when a new backup is made.</p>
-          </PopoverHelp>
+    <PreferenceCard
+      icon={DatabaseBackup}
+      title="Database Backups"
+      invalid={!!errors.keep}
+      action={
+        <Button variant="outline" size="sm" onClick={handleBackUpNow} disabled={backingUp} className="cursor-pointer">
+          {backingUp ? <Loader2 className="h-4 w-4 animate-spin" /> : <DatabaseBackup className="h-4 w-4" />}
+          Back Up Now
+        </Button>
+      }
+    >
+      <PreferenceRow
+        label="Keep Backups"
+        help={
+          <>
+            Only this many backups are kept, the oldest are deleted first. The Backup Database job makes them, change
+            when it runs on the{" "}
+            <Link href="/jobs" className="text-primary hover:underline">
+              Jobs
+            </Link>{" "}
+            page.
+          </>
+        }
+        htmlFor="backups-keep"
+        dirty={dirtyFields.keep}
+        error={errors.keep}
+      >
+        <div className="w-24">
+          <NumberInput
+            id="backups-keep"
+            value={value.keep}
+            onChange={(keep) => onChange("keep", keep)}
+            placeholder="7"
+            min={1}
+            max={100}
+          />
         </div>
-        <NumberInput
-          id="backups-keep"
-          value={value.keep}
-          onChange={(keep) => onChange("keep", keep)}
-          placeholder="7"
-          min={1}
-          max={100}
-        />
-        {errors.keep && <p className="text-xs text-red-500">{errors.keep}</p>}
-        <p className="text-xs text-muted-foreground">
-          aura backs up the database with the Backup Database job. Change when it runs on the{" "}
-          <Link href="/jobs" className="text-primary hover:underline">
-            Jobs
-          </Link>{" "}
-          page.
-        </p>
-      </div>
+      </PreferenceRow>
 
-      {/* Backups */}
-      <div className="space-y-3 border rounded-md p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Label>Backups</Label>
-            <PopoverHelp ariaLabel="help-backups-restore">
-              <p className="mb-2">Each backup has your settings and saved sets.</p>
-              <p className="text-muted-foreground">
-                To restore one, stop aura, replace AURA.db in your config folder with the backup file renamed to
-                AURA.db, then start aura again.
-              </p>
-            </PopoverHelp>
-          </div>
-          <Button variant="outline" size="sm" onClick={handleBackUpNow} disabled={backingUp} className="cursor-pointer">
-            {backingUp ? <Loader2 className="h-4 w-4 animate-spin" /> : <DatabaseBackup className="h-4 w-4" />}
-            Back Up Now
-          </Button>
-        </div>
-
+      <PreferenceRow
+        label="Backups"
+        help="To restore one, stop aura, replace AURA.db in your config folder with the backup renamed to AURA.db, then start aura again."
+        stacked
+      >
         {loadError ? (
           <p className="text-sm text-red-500">{loadError}</p>
         ) : !backups ? (
@@ -134,17 +128,17 @@ export const ConfigSectionBackups: React.FC<ConfigSectionBackupsProps> = ({
             Loading backups...
           </p>
         ) : (
-          <>
+          <div className="space-y-2">
             {backups.backups.length === 0 ? (
               <p className="text-sm text-muted-foreground">No backups yet.</p>
             ) : (
-              <ul className="divide-y rounded-md border">
+              <ul className="divide-y divide-border/50 rounded-lg ring-1 ring-inset ring-border/60">
                 {backups.backups.map((backup) => (
                   <li
                     key={backup.name}
                     className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2"
                   >
-                    <span className="break-all font-mono text-sm">{backup.name}</span>
+                    <span className="break-all font-mono text-xs sm:text-sm">{backup.name}</span>
                     <span className="text-xs text-muted-foreground">
                       {formatDateAndTime(backup.created_at)} · {formatDownloadSize(backup.size)}
                     </span>
@@ -153,9 +147,9 @@ export const ConfigSectionBackups: React.FC<ConfigSectionBackupsProps> = ({
               </ul>
             )}
             <p className="break-all text-xs text-muted-foreground">Saved in {backups.folder}</p>
-          </>
+          </div>
         )}
-      </div>
-    </Card>
+      </PreferenceRow>
+    </PreferenceCard>
   );
 };

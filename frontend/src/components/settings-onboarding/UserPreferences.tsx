@@ -1,21 +1,40 @@
+import { Download, Film, LayoutGrid, Library, MousePointerClick, Tv } from "lucide-react";
+
+import React from "react";
+
 import { FavoriteCreatorsCard } from "@/components/settings-onboarding/FavoriteCreators";
-import { PopoverHelp } from "@/components/shared/popover-help";
-import { useViewDensity } from "@/components/shared/view-density-context";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import { PreferenceCard, PreferenceRow, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
+import { SegmentedControl, ToggleChips } from "@/components/shared/filter-panel";
+import { type DensityStep, useViewDensity } from "@/components/shared/view-density-context";
 import { Switch } from "@/components/ui/switch";
 
-import { cn } from "@/lib/cn";
-import { useHasCollections } from "@/lib/stores/global-store-onboarding";
+import { useHasCollections, useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
-import { DOWNLOAD_DEFAULT_TYPE_OPTIONS } from "@/types/ui-options";
+import {
+  DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS,
+  DOWNLOAD_IMAGE_TYPE_OPTIONS,
+  type TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS,
+  type TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS,
+} from "@/types/ui-options";
+
+const plural = (label: string) => `${label}s`;
+
+// The image types a library's items can have, all of them when the type isn't known yet
+const imageTypesFor = (libraryType?: string) =>
+  DOWNLOAD_IMAGE_TYPE_OPTIONS.filter(
+    (option) => libraryType !== "movie" || option.value === "poster" || option.value === "backdrop"
+  );
+
+const DENSITY_OPTIONS: { value: DensityStep; label: string }[] = [
+  { value: 0, label: "Compact" },
+  { value: 1, label: "Comfortable" },
+  { value: 2, label: "Spacious" },
+];
 
 export function UserPreferencesCard() {
-  // Download Defaults from User Preferences Store
-  const downloadDefaultTypes = useUserPreferencesStore((state) => state.downloadDefaults);
-  const setDownloadDefaultTypes = useUserPreferencesStore((state) => state.setDownloadDefaults);
+  const downloadDefaults = useUserPreferencesStore((state) => state.downloadDefaults);
+  const setDownloadDefaults = useUserPreferencesStore((state) => state.setDownloadDefaults);
   const showOnlyDownloadDefaults = useUserPreferencesStore((state) => state.showOnlyDownloadDefaults);
   const setShowOnlyDownloadDefaults = useUserPreferencesStore((state) => state.setShowOnlyDownloadDefaults);
   const showDateModified = useUserPreferencesStore((state) => state.showDateModified);
@@ -31,196 +50,223 @@ export function UserPreferencesCard() {
 
   // The collection image types only apply to media server collections
   const hasCollections = useHasCollections();
-  const downloadTypeOptions = DOWNLOAD_DEFAULT_TYPE_OPTIONS.filter(
-    (option) => hasCollections || !option.value.startsWith("collection_")
-  );
 
-  // View Density
   const { densityStep, setDensityStep } = useViewDensity();
 
+  // The item and collection image types are picked apart, but saved in one list
+  const itemTypes = downloadDefaults.filter(
+    (type): type is TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS => !type.startsWith("collection_")
+  );
+  const collectionTypes = downloadDefaults.filter((type) => type.startsWith("collection_"));
+  const setItemTypes = (types: TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS[]) =>
+    setDownloadDefaults([...types, ...collectionTypes]);
+  const setCollectionTypes = (types: TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS[]) =>
+    setDownloadDefaults([...itemTypes, ...types]);
+
   return (
-    <div className="space-y-4">
-      {/* View Density Preferences */}
-      <Card className="gap-4 border-muted p-4 sm:p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-blue-500">View Density</h2>
-          <PopoverHelp ariaLabel="help-view-density">
-            <p className="mb-2">
-              Adjust the overall density of item listings across the application. This affects how many images are shown
-              in the carousels.
-            </p>
-          </PopoverHelp>
-        </div>
-        <div>
-          <span className="text-sm text-muted-foreground">
-            Choose how compact or spacious you want item listings to appear:
-          </span>
-          <ul className="list-disc list-inside text-sm text-muted-foreground mt-1 mb-2">
-            <li>
-              <b>High Density:</b> More items fit on the screen with smaller images.
-            </li>
-            <li>
-              <b>Medium Density:</b> Balanced view with moderate image sizes.
-            </li>
-            <li>
-              <b>Low Density:</b> Larger images with more spacing, fewer items visible at once.
-            </li>
-          </ul>
-          <div className="mt-2 flex items-center gap-2">
-            <span className="text-xs">View Density:</span>
-            <button
-              className={cn("px-2 py-1 rounded", densityStep === 0 && "bg-primary text-white")}
-              onClick={() => setDensityStep(0)}
-            >
-              High
-            </button>
-            <button
-              className={cn("px-2 py-1 rounded", densityStep === 1 && "bg-primary text-white")}
-              onClick={() => setDensityStep(1)}
-            >
-              Medium
-            </button>
-            <button
-              className={cn("px-2 py-1 rounded", densityStep === 2 && "bg-primary text-white")}
-              onClick={() => setDensityStep(2)}
-            >
-              Low
-            </button>
-          </div>
-        </div>
-      </Card>
+    <div className="space-y-5">
+      <PreferenceCard
+        icon={Download}
+        title="Download Defaults"
+        help="The image types ticked when you download a set. Automatic downloads and upgrades use them too."
+      >
+        <PreferenceRow label="Default Image Types" description="Used for every library without its own." stacked>
+          <ToggleChips
+            options={DOWNLOAD_IMAGE_TYPE_OPTIONS.map((option) => ({
+              value: option.value,
+              label: plural(option.label),
+            }))}
+            values={itemTypes}
+            onChange={setItemTypes}
+            minSelected={1}
+          />
+        </PreferenceRow>
 
-      {/* Download Defaults Preferences */}
-      <Card className="gap-4 border-muted p-4 sm:p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-blue-500">Download Defaults</h2>
-          <PopoverHelp ariaLabel="help-default-image-types">
-            <p className="mb-2">
-              Select which image types you want auto-checked for each download. This will let you avoid unchecking them
-              manually for each download.
-            </p>
-            <p className="text-muted-foreground">Click a badge to toggle it on or off.</p>
-          </PopoverHelp>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {downloadTypeOptions.map((opt) => (
-            <Badge
-              key={opt.value}
-              className={cn(
-                "cursor-pointer text-sm px-3 py-1 font-normal transition",
-                downloadDefaultTypes.includes(opt.value)
-                  ? "bg-primary text-primary-foreground active:scale-95 hover:brightness-120"
-                  : "bg-muted text-muted-foreground border hover:text-accent-foreground"
-              )}
-              variant={downloadDefaultTypes.includes(opt.value) ? "default" : "outline"}
-              onClick={() => {
-                if (downloadDefaultTypes.includes(opt.value)) {
-                  // Only allow removal if more than one type is selected
-                  if (downloadDefaultTypes.length > 1) {
-                    setDownloadDefaultTypes(downloadDefaultTypes.filter((t) => t !== opt.value));
-                  }
-                } else {
-                  setDownloadDefaultTypes([...downloadDefaultTypes, opt.value]);
-                }
-              }}
-              style={
-                downloadDefaultTypes.includes(opt.value) && downloadDefaultTypes.length === 1
-                  ? { opacity: 0.5, pointerEvents: "none" }
-                  : undefined
-              }
-            >
-              {opt.label}s
-            </Badge>
-          ))}
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <Label>Only Show Download Defaults</Label>
-          <div className="flex items-center gap-2">
-            <Switch
-              checked={showOnlyDownloadDefaults}
-              onCheckedChange={() => setShowOnlyDownloadDefaults(!showOnlyDownloadDefaults)}
+        {hasCollections && (
+          <PreferenceRow
+            label="Collection Images"
+            help="A collection set's own poster and backdrop, for every library."
+            stacked
+          >
+            <ToggleChips
+              options={DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.map((option) => ({
+                value: option.value,
+                label: plural(option.label),
+              }))}
+              values={collectionTypes}
+              onChange={setCollectionTypes}
             />
-            <PopoverHelp ariaLabel="help-filter-image-types">
-              <p className="mb-2">
-                If checked, only sets that contain at least one of the selected image types will be shown.
-              </p>
-              <p className="text-muted-foreground">
-                This is global setting that will be applied to all media items and creator sets. You can always change
-                this setting here or in the Filters section of the Media Item Page. Section.
-              </p>
-            </PopoverHelp>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <Label>Add to Database Only by Default</Label>
-          <div className="flex items-center gap-2">
-            <Switch checked={defaultAddToDBOnly} onCheckedChange={() => setDefaultAddToDBOnly(!defaultAddToDBOnly)} />
-            <PopoverHelp ariaLabel="help-default-add-to-db-only">
-              <p className="mb-2">
-                If checked, 'Add to Database Only' will be selected for each item when opening the download modal, so
-                the sets are saved without downloading any images.
-              </p>
-              <p className="text-muted-foreground">
-                You can still uncheck it in the download modal to download the images.
-              </p>
-            </PopoverHelp>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <Label>Auto Add New Collection Items by Default</Label>
-          <div className="flex items-center gap-2">
-            <Switch
-              checked={defaultAutoAddNewCollectionItems}
-              onCheckedChange={() => setDefaultAutoAddNewCollectionItems(!defaultAutoAddNewCollectionItems)}
-            />
-            <PopoverHelp ariaLabel="help-default-auto-add-new-collection-items">
-              <p className="mb-2">
-                If checked, 'Auto Add New Collection Items' will be selected when opening the download modal for a
-                collection set. Movies added to the collection later then get their images from the set automatically.
-              </p>
-              <p className="text-muted-foreground">You can still uncheck it in the download modal.</p>
-            </PopoverHelp>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <Label>Auto Upgrade by Default</Label>
-          <div className="flex items-center gap-2">
-            <Switch checked={defaultAutoUpgrade} onCheckedChange={() => setDefaultAutoUpgrade(!defaultAutoUpgrade)} />
-            <PopoverHelp ariaLabel="help-default-auto-upgrade">
-              <p className="mb-2">
-                If checked, 'Auto Upgrade' will be selected for each item when opening the download modal, so a higher
-                ranked favorite creator can replace the set's images later. Turn it off to keep the sets you download.
-              </p>
-              <p className="text-muted-foreground">
-                Upgrades only happen while Automatically Upgrade Sets is on. You can still change it in the download
-                modal.
-              </p>
-            </PopoverHelp>
-          </div>
-        </div>
-      </Card>
+          </PreferenceRow>
+        )}
 
-      {/* MediUX Images Preferences */}
-      <Card className="gap-4 border-muted p-4 sm:p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-blue-500">MediUX Images</h2>
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <Label>Show Date Modified</Label>
-          <div className="flex items-center gap-2">
-            <Switch checked={showDateModified} onCheckedChange={() => setShowDateModified(!showDateModified)} />
-            <PopoverHelp ariaLabel="media-item-filter-date-modified">
-              <p className="mb-2">When enabled, the "Date Modified" for each image will be shown under the image.</p>
-              <p className="text-muted-foreground">
-                This date is based on the last time the image was modified within MediUX.
-              </p>
-            </PopoverHelp>
-          </div>
-        </div>
-      </Card>
+        <PreferenceRow label="Libraries" description="Give a library its own default image types." stacked>
+          <LibraryDownloadDefaults mainItemTypes={itemTypes} />
+        </PreferenceRow>
+      </PreferenceCard>
 
-      {/* Favorite Creators */}
+      <PreferenceCard icon={MousePointerClick} title="Download Window" description="What's turned on when it opens.">
+        <PreferenceSwitch
+          label="Add to Database Only"
+          description="Save the sets without downloading any images."
+          checked={defaultAddToDBOnly}
+          onCheckedChange={setDefaultAddToDBOnly}
+        />
+        <PreferenceSwitch
+          label="Auto Upgrade"
+          description="Automatically upgrade sets to a higher ranked favorite creator."
+          help="A higher ranked favorite creator can replace the set's images later, while Automatically Upgrade Sets is on."
+          checked={defaultAutoUpgrade}
+          onCheckedChange={setDefaultAutoUpgrade}
+        />
+        {hasCollections && (
+          <PreferenceSwitch
+            label="Auto Add New Collection Items"
+            description="Movies added to a collection later get their images from the set."
+            checked={defaultAutoAddNewCollectionItems}
+            onCheckedChange={setDefaultAutoAddNewCollectionItems}
+          />
+        )}
+      </PreferenceCard>
+
+      <PreferenceCard icon={LayoutGrid} title="Display">
+        <PreferenceRow label="View Density" description="How crowded the view is." stackOnPhones>
+          <SegmentedControl
+            ariaLabel="View Density"
+            options={DENSITY_OPTIONS}
+            value={densityStep}
+            onChange={setDensityStep}
+            className="w-80 max-sm:w-full"
+          />
+        </PreferenceRow>
+        <PreferenceSwitch
+          label="Only Show Download Defaults"
+          description="Hide sets without any of the item's Download Defaults."
+          help="Hide sets without any of the item's Download Defaults. You can also change it in a page's filters."
+          checked={showOnlyDownloadDefaults}
+          onCheckedChange={setShowOnlyDownloadDefaults}
+        />
+        <PreferenceSwitch
+          label="Show Date Modified"
+          description="When each image last changed on MediUX, under the image."
+          checked={showDateModified}
+          onCheckedChange={setShowDateModified}
+        />
+      </PreferenceCard>
+
       <FavoriteCreatorsCard />
     </div>
+  );
+}
+
+// Each library of the main media server, using the main image types or its own
+function LibraryDownloadDefaults({ mainItemTypes }: { mainItemTypes: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[] }) {
+  const libraryDownloadDefaults = useUserPreferencesStore((state) => state.libraryDownloadDefaults);
+  const setLibraryDownloadDefaults = useUserPreferencesStore((state) => state.setLibraryDownloadDefaults);
+  const statusLibraries = useOnboardingStore((state) => state.status?.libraries);
+  const configLibraries = useOnboardingStore((state) => state.status?.current_setup?.media_server?.libraries);
+
+  // The libraries with their types once they're loaded, then any others in the config or with their own image types
+  const libraries = React.useMemo(() => {
+    const list: { title: string; type?: string }[] = (statusLibraries ?? []).map((library) => ({
+      title: library.title,
+      type: library.type,
+    }));
+    const extra = [
+      ...(configLibraries ?? []).map((library) => library.title),
+      ...Object.keys(libraryDownloadDefaults ?? {}),
+    ];
+    for (const title of extra) {
+      if (title && !list.some((library) => library.title === title)) list.push({ title });
+    }
+    return list.sort((a, b) => a.title.localeCompare(b.title));
+  }, [statusLibraries, configLibraries, libraryDownloadDefaults]);
+
+  if (libraries.length === 0) {
+    return <p className="text-sm text-muted-foreground">No libraries yet.</p>;
+  }
+
+  return (
+    <ul className="divide-y divide-border/50 rounded-lg ring-1 ring-inset ring-border/60">
+      {libraries.map((library) => {
+        const own = libraryDownloadDefaults?.[library.title];
+        const options = imageTypesFor(library.type);
+        const mainTypes = mainItemTypes.filter((type) => options.some((option) => option.value === type));
+        return (
+          <LibraryRow
+            key={library.title}
+            title={library.title}
+            type={library.type}
+            options={options.map((option) => ({ value: option.value, label: plural(option.label) }))}
+            own={own && own.length > 0 ? own : undefined}
+            mainSummary={
+              options
+                .filter((option) => mainTypes.includes(option.value))
+                .map((option) => plural(option.label))
+                .join(", ") || "Nothing"
+            }
+            onChange={(types) => setLibraryDownloadDefaults(library.title, types)}
+            // Start from the main image types this library can use
+            initialTypes={mainTypes.length > 0 ? mainTypes : ["poster"]}
+          />
+        );
+      })}
+    </ul>
+  );
+}
+
+function LibraryRow({
+  title,
+  type,
+  options,
+  own,
+  mainSummary,
+  initialTypes,
+  onChange,
+}: {
+  title: string;
+  type?: string;
+  options: { value: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS; label: string }[];
+  own?: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[];
+  mainSummary: string;
+  initialTypes: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[];
+  onChange: (types: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[] | null) => void;
+}) {
+  const id = React.useId();
+  const Icon = type === "movie" ? Film : type === "show" ? Tv : Library;
+
+  return (
+    <li className="space-y-3 px-3 py-3">
+      <div className="flex items-center gap-3">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted/60 text-muted-foreground">
+          <Icon className="h-3.5 w-3.5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <label htmlFor={id} className="block cursor-pointer truncate text-sm font-medium">
+            {title}
+          </label>
+          <p className="truncate text-xs text-muted-foreground">
+            {own ? "Its own image types" : `Main image types: ${mainSummary}`}
+          </p>
+        </div>
+        <span className="hidden text-xs text-muted-foreground sm:inline">Own types</span>
+        <Switch
+          id={id}
+          checked={!!own}
+          onCheckedChange={(checked) => onChange(checked ? initialTypes : null)}
+          className="cursor-pointer"
+          aria-label={`${title} has its own image types`}
+        />
+      </div>
+      {own && (
+        <div className="sm:pl-10">
+          <ToggleChips
+            options={options}
+            values={own}
+            onChange={(types) => onChange(types as TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[])}
+            minSelected={1}
+          />
+        </div>
+      )}
+    </li>
   );
 }

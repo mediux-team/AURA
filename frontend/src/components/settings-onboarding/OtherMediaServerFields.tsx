@@ -3,12 +3,9 @@
 import React from "react";
 
 import { ConfigSectionMediaServer } from "@/components/settings-onboarding/ConfigSectionMediaServer";
-import { PopoverHelp } from "@/components/shared/popover-help";
-import { Label } from "@/components/ui/label";
+import { PreferenceRow } from "@/components/settings-onboarding/preference-card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-
-import { cn } from "@/lib/cn";
 
 import type { AppConfigMediaServer, AppConfigMediaServerLibrary } from "@/types/config/config";
 
@@ -34,7 +31,7 @@ interface OtherMediaServerFieldsProps {
   isNew: boolean; // Not saved yet: empty fields don't turn the card red, and the connection isn't checked on load
   highlighted?: boolean; // Show the border as changed
   dirtyFields?: Partial<Record<keyof AppConfigMediaServer, boolean>>;
-  actions: React.ReactNode; // Buttons next to Enabled
+  actions: React.ReactNode; // Buttons next to Enabled, in the card's header
   footer?: React.ReactNode;
   onChange: <K extends keyof AppConfigMediaServer>(field: K, value: AppConfigMediaServer[K]) => void;
   errorsUpdate?: (errors: Partial<Record<keyof AppConfigMediaServer, string>>) => void;
@@ -67,79 +64,74 @@ export const OtherMediaServerFields: React.FC<OtherMediaServerFieldsProps> = ({
   };
 
   return (
-    <div className={cn("space-y-3 rounded-md border p-3", highlighted ? "border-amber-500" : "border-muted")}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Switch
-            id={`media-server-enabled-${serverKey}`}
-            checked={server.enabled ?? true}
-            onCheckedChange={(enabled) => onChange("enabled", enabled)}
-          />
-          <Label htmlFor={`media-server-enabled-${serverKey}`}>Enabled</Label>
-          <PopoverHelp ariaLabel="help-media-server-enabled">
-            <p>Turn off to stop applying images to this media server, without removing it.</p>
-          </PopoverHelp>
-        </div>
-        <div className="flex items-center gap-2">{actions}</div>
-      </div>
-
-      <ConfigSectionMediaServer
-        value={server}
-        editing={true}
-        showActions={true}
-        configAlreadyLoaded={!isNew}
-        hideEmptyFieldErrors={isNew}
-        title={server.name || server.type || "Media Server"}
-        isMainServer={false}
-        showName={true}
-        dirtyFields={dirtyFields}
-        onChange={onChange}
-        errorsUpdate={errorsUpdate}
-        onConnectionVerifiedChange={onConnectionVerifiedChange}
-      />
-
+    <ConfigSectionMediaServer
+      value={server}
+      editing={true}
+      showActions={true}
+      configAlreadyLoaded={!isNew}
+      hideEmptyFieldErrors={isNew}
+      title={server.name || server.type || "Media Server"}
+      isMainServer={false}
+      showName={true}
+      highlighted={highlighted}
+      dirtyFields={dirtyFields}
+      onChange={onChange}
+      errorsUpdate={errorsUpdate}
+      onConnectionVerifiedChange={onConnectionVerifiedChange}
+      headerActions={
+        <>
+          <label
+            htmlFor={`media-server-enabled-${serverKey}`}
+            className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"
+            title="Turn off to stop applying images to this media server, without removing it"
+          >
+            Enabled
+            <Switch
+              id={`media-server-enabled-${serverKey}`}
+              checked={server.enabled ?? true}
+              onCheckedChange={(enabled) => onChange("enabled", enabled)}
+              className="cursor-pointer"
+            />
+          </label>
+          {actions}
+        </>
+      }
+    >
       {/* Library Mapping */}
       {server.libraries.length > 0 && (
-        <div
-          className={cn(
-            "space-y-2 rounded-md border p-3",
-            dirtyFields.library_map ? "border-amber-500" : "border-muted"
-          )}
+        <PreferenceRow
+          label="Library Mapping"
+          description="The main media server library each one matches."
+          help="Which main media server library each of these libraries matches. Images applied to an item there are also applied to the same item here. Libraries with the same name match on their own."
+          dirty={dirtyFields.library_map}
+          stacked
         >
-          <div className="flex items-center justify-between">
-            <Label>Library Mapping</Label>
-            <PopoverHelp ariaLabel="help-media-server-library-mapping">
-              <p className="mb-2">Which main media server library each of these libraries matches.</p>
-              <p className="text-muted-foreground">
-                Images applied to an item in a main server library are also applied to the same item here. Libraries
-                with the same name match automatically.
-              </p>
-            </PopoverHelp>
-          </div>
-          {server.libraries.map((library) => (
-            <div key={library.title} className="flex items-center justify-between gap-3">
-              <span className="truncate text-sm">{library.title}</span>
-              <Select value={matchFor(library.title)} onValueChange={(value) => setMatch(library.title, value)}>
-                <SelectTrigger className="w-48 cursor-pointer">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {mainLibraryTitles.map((title) => (
-                    <SelectItem key={title} value={title} className="cursor-pointer">
-                      {title}
+          <ul className="divide-y divide-border/50 rounded-lg ring-1 ring-inset ring-border/60">
+            {server.libraries.map((library) => (
+              <li key={library.title} className="flex items-center justify-between gap-3 px-3 py-2">
+                <span className="min-w-0 truncate text-sm">{library.title}</span>
+                <Select value={matchFor(library.title)} onValueChange={(value) => setMatch(library.title, value)}>
+                  <SelectTrigger className="h-8 w-40 shrink-0 cursor-pointer sm:w-48">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {mainLibraryTitles.map((title) => (
+                      <SelectItem key={title} value={title} className="cursor-pointer">
+                        {title}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value={NO_MATCH} className="cursor-pointer">
+                      Don't match
                     </SelectItem>
-                  ))}
-                  <SelectItem value={NO_MATCH} className="cursor-pointer">
-                    Don't match
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          ))}
-        </div>
+                  </SelectContent>
+                </Select>
+              </li>
+            ))}
+          </ul>
+        </PreferenceRow>
       )}
 
       {footer}
-    </div>
+    </ConfigSectionMediaServer>
   );
 };

@@ -1,19 +1,18 @@
 "use client";
 
 import { ClearLogFiles } from "@/services/logs/clear";
+import { ScrollText } from "lucide-react";
 import { toast } from "sonner";
 
 import React, { useEffect, useRef } from "react";
 
 import { useRouter } from "next/navigation";
 
+import { PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
 import { NumberInput } from "@/components/shared/number-input";
-import { PopoverHelp } from "@/components/shared/popover-help";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { cn } from "@/lib/cn";
@@ -30,6 +29,13 @@ interface ConfigSectionLoggingProps {
 }
 
 const LOG_LEVEL_OPTIONS = ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"] as const;
+const LOG_LEVEL_DESCRIPTIONS: Record<(typeof LOG_LEVEL_OPTIONS)[number], string> = {
+  TRACE: "Logs everything, step by step. Only for tracking down a problem.",
+  DEBUG: "Logs details for troubleshooting.",
+  INFO: "Logs what aura does, like downloads and jobs.",
+  WARN: "Only logs problems, and things that didn't go as expected.",
+  ERROR: "Only logs failures.",
+};
 
 export const ConfigSectionLogging: React.FC<ConfigSectionLoggingProps> = ({
   value,
@@ -83,95 +89,62 @@ export const ConfigSectionLogging: React.FC<ConfigSectionLoggingProps> = ({
   }, [value.level, onChange]);
 
   return (
-    <Card className={`gap-4 p-4 sm:p-5 ${Object.values(errors).some(Boolean) ? "border-red-500" : "border-muted"}`}>
-      <h2 className="text-xl font-semibold text-blue-500">Logging</h2>
-
-      {/* Level */}
-      <div className={cn("space-y-1 border rounded-md p-3 transition")}>
-        <div className="flex items-center justify-between">
-          <Label>Level</Label>
-          {editing && (
-            <PopoverHelp ariaLabel="help-logging-level">
-              <p className="mb-2">Select verbosity of application logs.</p>
-              <ul className="space-y-2 text-xs">
-                <li>
-                  <span className="font-mono">TRACE</span> – detailed tracing information
-                </li>
-                <li>
-                  <span className="font-mono">DEBUG</span> – detailed development info
-                </li>
-                <li>
-                  <span className="font-mono">INFO</span> – high-level operational events
-                </li>
-                <li>
-                  <span className="font-mono">WARN</span> – unexpected but non-fatal issues
-                </li>
-                <li>
-                  <span className="font-mono">ERROR</span> – failures requiring attention
-                </li>
-              </ul>
-            </PopoverHelp>
-          )}
-        </div>
+    <PreferenceCard
+      icon={ScrollText}
+      title="Logging"
+      invalid={Object.values(errors).some(Boolean)}
+      action={
+        !(editing && !showActions) && (
+          <Button variant="outline" size="sm" onClick={handleViewLogs} className="cursor-pointer">
+            View Logs
+          </Button>
+        )
+      }
+    >
+      <PreferenceRow
+        label="Level"
+        help={
+          <ul className="space-y-1">
+            {LOG_LEVEL_OPTIONS.map((level) => (
+              <li key={level}>
+                <span className="font-mono font-medium">{level}</span> {LOG_LEVEL_DESCRIPTIONS[level]}
+              </li>
+            ))}
+          </ul>
+        }
+        htmlFor="logging-level-trigger"
+        dirty={dirtyFields.level}
+        error={errors.level}
+        stackOnPhones
+      >
         <Select
           disabled={!editing}
           value={value.level}
           onValueChange={(v) => onChange("level", v as AppConfigLogging["level"])}
         >
-          <SelectTrigger id="logging-level-trigger" className={cn("w-full", dirtyFields.level && "border-amber-500")}>
+          <SelectTrigger
+            id="logging-level-trigger"
+            className={cn("w-full cursor-pointer sm:w-44", dirtyFields.level && "border-amber-500")}
+          >
             <SelectValue placeholder="Select level..." />
           </SelectTrigger>
           <SelectContent>
             {LOG_LEVEL_OPTIONS.map((lvl) => (
-              <SelectItem key={lvl} value={lvl}>
+              <SelectItem key={lvl} value={lvl} className="cursor-pointer">
                 {lvl}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        {errors.level && <p className="text-xs text-red-500">{errors.level}</p>}
-      </div>
+      </PreferenceRow>
 
-      {/* File (read-only) */}
-      <div className="space-y-1 border rounded-md p-3">
-        <div className="flex items-center justify-between mb-1">
-          <Label>Log File</Label>
-          <div className="flex items-center gap-2">
-            <Button
-              hidden={editing && !showActions}
-              variant="outline"
-              onClick={handleViewLogs}
-              className="cursor-pointer hover:text-primary"
-            >
-              View
-            </Button>
-            <ConfirmDestructiveDialogActionButton
-              hidden={editing && !showActions}
-              onConfirm={handleClearOldLogs}
-              title="Clear Old Logs?"
-              description="This will permanently delete all old log files. Are you sure you want to continue?"
-              confirmText="Yes, Clear Logs"
-              cancelText="Cancel"
-              className="text-destructive border-1 shadow-none hover:text-red-500 cursor-pointer"
-            >
-              Clear Old Logs
-            </ConfirmDestructiveDialogActionButton>
-          </div>
-        </div>
-        <Input disabled value={value.file || ""} placeholder="aura.log" />
-      </div>
-
-      {/* Keep Old Logs */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className={cn("space-y-1 border rounded-md p-3", dirtyFields.keep_days && "border-amber-500")}>
-          <div className="flex items-center justify-between mb-1">
-            <Label htmlFor="logging-keep-days">Keep Old Logs (days)</Label>
-            {editing && (
-              <PopoverHelp ariaLabel="help-logging-keep-days">
-                <p>Old log files are deleted after this many days.</p>
-              </PopoverHelp>
-            )}
-          </div>
+      <PreferenceRow
+        label="Keep Old Logs (days)"
+        help="Only this many days of logs are kept, the oldest are deleted first. Old files are deleted when either limit is reached."
+        htmlFor="logging-keep-days"
+        dirty={dirtyFields.keep_days}
+      >
+        <div className="w-24">
           <NumberInput
             id="logging-keep-days"
             disabled={!editing}
@@ -182,17 +155,15 @@ export const ConfigSectionLogging: React.FC<ConfigSectionLoggingProps> = ({
             max={365}
           />
         </div>
+      </PreferenceRow>
 
-        <div className={cn("space-y-1 border rounded-md p-3", dirtyFields.keep_files && "border-amber-500")}>
-          <div className="flex items-center justify-between mb-1">
-            <Label htmlFor="logging-keep-files">Keep Old Logs (files)</Label>
-            {editing && (
-              <PopoverHelp ariaLabel="help-logging-keep-files">
-                <p className="mb-2">Only this many old log files are kept. The oldest are deleted first.</p>
-                <p className="text-xs text-muted-foreground">Old files are deleted when either limit is reached.</p>
-              </PopoverHelp>
-            )}
-          </div>
+      <PreferenceRow
+        label="Keep Old Logs (files)"
+        help="Only this many old log files are kept, the oldest are deleted first. Old files are deleted when either limit is reached."
+        htmlFor="logging-keep-files"
+        dirty={dirtyFields.keep_files}
+      >
+        <div className="w-24">
           <NumberInput
             id="logging-keep-files"
             disabled={!editing}
@@ -203,7 +174,26 @@ export const ConfigSectionLogging: React.FC<ConfigSectionLoggingProps> = ({
             max={100}
           />
         </div>
-      </div>
-    </Card>
+      </PreferenceRow>
+
+      <PreferenceRow label="Log File" stacked>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Input disabled value={value.file || ""} placeholder="aura.log" className="font-mono text-xs sm:text-sm" />
+          {!(editing && !showActions) && (
+            <ConfirmDestructiveDialogActionButton
+              onConfirm={handleClearOldLogs}
+              title="Clear Old Logs?"
+              description="This will permanently delete all old log files. Are you sure you want to continue?"
+              confirmText="Yes, Clear Logs"
+              cancelText="Cancel"
+              variant="outline"
+              className="shrink-0 cursor-pointer text-destructive hover:text-red-500"
+            >
+              Clear Old Logs
+            </ConfirmDestructiveDialogActionButton>
+          )}
+        </div>
+      </PreferenceRow>
+    </PreferenceCard>
   );
 };

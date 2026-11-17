@@ -1,20 +1,32 @@
 import { GenerateAPIKey } from "@/services/auth/api-key";
-import { AlertTriangle, Check, Copy, KeyRound, Plus, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Fingerprint,
+  KeyRound,
+  Loader2,
+  Plus,
+  Settings2,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import Link from "next/link";
 
-import { PopoverHelp } from "@/components/shared/popover-help";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import {
+  PreferenceBlock,
+  PreferenceCard,
+  PreferenceRow,
+  PreferenceSwitch,
+} from "@/components/settings-onboarding/preference-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 
 import { cn } from "@/lib/cn";
 
@@ -225,81 +237,47 @@ export const ConfigSectionAuth: React.FC<ConfigSectionAuthProps> = ({
   };
 
   return (
-    <Card className={`gap-4 p-4 sm:p-5 ${Object.values(errors).some(Boolean) ? "border-red-500" : "border-muted"}`}>
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-blue-500">Authentication</h2>
-      </div>
-
-      <div
-        className={cn(
-          "flex items-center justify-between border rounded-md p-3 transition",
-          "border-muted",
-          dirtyFields.enabled && "border-amber-500"
-        )}
-      >
-        <Label className="mr-2">Enabled</Label>
-        <div className="flex items-center gap-2">
-          <Switch disabled={!editing} checked={value.enabled} onCheckedChange={(c) => onChange("enabled", c)} />
-          {editing && (
-            <PopoverHelp ariaLabel="help-auth-enabled">
-              <p>Turn on to enforce authentication. Log in with a password, Single Sign-On, or both.</p>
-            </PopoverHelp>
-          )}
-        </div>
-      </div>
-
-      {/* Password */}
-      <div
-        className={cn(
-          "border rounded-md p-3 space-y-3 transition",
-          "border-muted",
-          dirtyFields.password_enabled && "border-amber-500"
-        )}
-      >
-        <div className="flex items-center justify-between">
-          <Label className="mr-2">Password Enabled</Label>
-          <div className="flex items-center gap-2">
-            <Switch
-              disabled={!editing}
-              checked={value.password_enabled}
-              onCheckedChange={(c) => onChange("password_enabled", c)}
-            />
-            {editing && (
-              <PopoverHelp ariaLabel="help-auth-password-enabled">
-                <p>
-                  Allow logging in with a password. Turn it off to only log in with Single Sign-On. The password field
-                  is then removed from the login page.
-                </p>
-              </PopoverHelp>
-            )}
-          </div>
-        </div>
-        {errors.password_enabled && <p className="text-xs text-red-500">{errors.password_enabled}</p>}
-
+    <div className="space-y-5">
+      <PreferenceCard icon={ShieldCheck} title="Login" invalid={!!errors.password_enabled || !!errors.password}>
+        <PreferenceSwitch
+          label="Enabled"
+          description="Turn on authentication to require a login to use aura."
+          checked={value.enabled}
+          onCheckedChange={(c) => onChange("enabled", c)}
+          disabled={!editing}
+          dirty={dirtyFields.enabled}
+        />
+        <PreferenceSwitch
+          label="Password Enabled"
+          help="Log in with a password. Turn it off to only use Single Sign-On, the password field is then removed from the login page."
+          checked={value.password_enabled}
+          onCheckedChange={(c) => onChange("password_enabled", c)}
+          disabled={!editing}
+          dirty={dirtyFields.password_enabled}
+          error={errors.password_enabled}
+        />
         {value.password_enabled && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="auth-hash">Argon2id Password Hash</Label>
-              {editing && (
-                <PopoverHelp ariaLabel="help-auth-password-hash">
-                  <p className="mb-2">
-                    Provide an Argon2id hash. If authentication is enabled this hash must match the user's password.
-                  </p>
-                  <p>
-                    You can use a site like{" "}
-                    <Link
-                      className="text-primary underline"
-                      href="https://argon2.online/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Argon2.Online
-                    </Link>{" "}
-                    to generate a hash.
-                  </p>
-                </PopoverHelp>
-              )}
-            </div>
+          <PreferenceRow
+            label="Argon2id Password Hash"
+            help={
+              <>
+                The Argon2id hash of your password. You can make one on a site like{" "}
+                <Link
+                  className="text-primary hover:underline"
+                  href="https://argon2.online/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Argon2.Online
+                </Link>
+                .
+              </>
+            }
+            htmlFor="auth-hash"
+            dirty={dirtyFields.password}
+            error={errors.password}
+            stacked
+          >
             <Input
               id="auth-hash"
               disabled={!editing}
@@ -307,86 +285,27 @@ export const ConfigSectionAuth: React.FC<ConfigSectionAuthProps> = ({
               type="text"
               value={value.password}
               onChange={(e) => onChange("password", e.target.value)}
-              className={cn("w-full mt-1", dirtyFields.password && "ring-2 ring-amber-500")}
+              className={cn("font-mono text-xs sm:text-sm", dirtyFields.password && "border-amber-500")}
             />
-            {errors.password && <p className="text-xs text-red-500">{errors.password}</p>}
-          </div>
+          </PreferenceRow>
         )}
-      </div>
+      </PreferenceCard>
 
-      {/* API Key */}
-      <div className="border rounded-md p-3 space-y-3 border-muted">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4" />
-            <Label>API Key</Label>
-            <PopoverHelp ariaLabel="help-auth-api-key">
-              <p>
-                Used for programmatic access to the API. This key is only shown once when generated, copy it
-                immediately. If you lose it, you can regenerate a new key which will invalidate the old one.
-              </p>
-              <p className="mt-2">
-                aura comes with built-in{" "}
-                <a
-                  href="/swagger/index.html"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
-                  API docs
-                </a>
-                , which you can use to test the API with your key.
-              </p>
-            </PopoverHelp>
-          </div>
-          <Button type="button" size="sm" variant="outline" disabled={generating} onClick={handleGenerateKey}>
-            {keyConfigured ? "Regenerate" : "Generate"} Key
-          </Button>
-        </div>
-
-        {!keyConfigured && !generatedKey && (
-          <p className="text-xs text-muted-foreground">No API key has been generated yet.</p>
-        )}
-
-        {generatedKey && (
-          <Alert>
-            <AlertTitle>Copy this key now - it won't be shown again</AlertTitle>
-            <AlertDescription>
-              <div className="flex items-center gap-2 mt-2">
-                <code className="flex-1 break-all rounded bg-muted px-2 py-1 text-xs">{generatedKey}</code>
-                <Button type="button" size="sm" variant="outline" onClick={handleCopyKey}>
-                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                </Button>
-              </div>
-            </AlertDescription>
-          </Alert>
-        )}
-      </div>
-
-      {/* OIDC / SSO */}
-      <div className="border rounded-md p-3 space-y-3 border-muted">
-        <div className="flex items-center justify-between">
-          <Label className="mr-2">Single Sign-On (OIDC)</Label>
-          <div className="flex items-center gap-2">
-            <Switch
-              disabled={!editing}
-              checked={oidc?.enabled ?? false}
-              onCheckedChange={(c) => updateOidc("enabled", c)}
-            />
-            {editing && (
-              <PopoverHelp ariaLabel="help-auth-oidc-enabled">
-                <p>Allow signing in via an external OIDC identity provider (e.g. Authelia, Pocket ID, Authentik).</p>
-              </PopoverHelp>
-            )}
-          </div>
-        </div>
+      <PreferenceCard
+        icon={Fingerprint}
+        title="Single Sign-On"
+        help="Log in with an OpenID Connect identity provider, like Authelia, Pocket ID or Authentik."
+      >
+        <PreferenceSwitch
+          label="Single Sign-On (OIDC)"
+          checked={oidc?.enabled ?? false}
+          onCheckedChange={(c) => updateOidc("enabled", c)}
+          disabled={!editing}
+        />
 
         {oidc?.enabled && (
-          <div className="space-y-3">
-            <div>
-              <Label htmlFor="oidc-issuer" className="mb-1 block">
-                Issuer URL
-              </Label>
+          <>
+            <PreferenceRow label="Issuer URL" htmlFor="oidc-issuer" stacked>
               <Input
                 id="oidc-issuer"
                 disabled={!editing}
@@ -394,49 +313,51 @@ export const ConfigSectionAuth: React.FC<ConfigSectionAuthProps> = ({
                 value={oidc.issuer_url || ""}
                 onChange={(e) => updateOidc("issuer_url", e.target.value)}
               />
+            </PreferenceRow>
+            <div className="grid sm:grid-cols-2 sm:divide-x sm:divide-border/50 max-sm:divide-y max-sm:divide-border/50">
+              <PreferenceRow label="Client ID" htmlFor="oidc-client-id" stacked>
+                <Input
+                  id="oidc-client-id"
+                  disabled={!editing}
+                  value={oidc.client_id || ""}
+                  onChange={(e) => updateOidc("client_id", e.target.value)}
+                />
+              </PreferenceRow>
+              <PreferenceRow label="Client Secret" htmlFor="oidc-client-secret" stacked>
+                <Input
+                  id="oidc-client-secret"
+                  disabled={!editing}
+                  type="password"
+                  value={oidc.client_secret || ""}
+                  onChange={(e) => updateOidc("client_secret", e.target.value)}
+                />
+              </PreferenceRow>
             </div>
-            <div>
-              <Label htmlFor="oidc-client-id" className="mb-1 block">
-                Client ID
-              </Label>
-              <Input
-                id="oidc-client-id"
-                disabled={!editing}
-                value={oidc.client_id || ""}
-                onChange={(e) => updateOidc("client_id", e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="oidc-client-secret" className="mb-1 block">
-                Client Secret
-              </Label>
-              <Input
-                id="oidc-client-secret"
-                disabled={!editing}
-                type="password"
-                value={oidc.client_secret || ""}
-                onChange={(e) => updateOidc("client_secret", e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="oidc-redirect" className="mb-1 block">
-                Redirect URLs
-              </Label>
+            <PreferenceRow
+              label="Redirect URLs"
+              description="One for each address you open aura at."
+              help={
+                <>
+                  One for each address you open aura at, like a domain and an IP address. aura adds{" "}
+                  <code>{OIDC_CALLBACK_PATH}</code> to the end. Register each full URL as an allowed redirect URI with
+                  your identity provider.
+                </>
+              }
+              htmlFor="oidc-redirect"
+              stacked
+            >
               <RedirectURLsInput
                 disabled={!editing}
                 value={oidc.redirect_urls}
                 onChange={(list) => updateOidc("redirect_urls", list)}
               />
-              <p className="text-xs text-muted-foreground mt-1">
-                One for each address you open aura at, like a domain and an IP address. aura adds{" "}
-                <code>{OIDC_CALLBACK_PATH}</code> to the end. Register each full URL as an allowed redirect URI with
-                your identity provider.
-              </p>
-            </div>
-            <div>
-              <Label htmlFor="oidc-allowed-emails" className="mb-1 block">
-                Allowed Emails
-              </Label>
+            </PreferenceRow>
+            <PreferenceRow
+              label="Allowed Emails"
+              help="Only these accounts can log in. Separate them with commas."
+              htmlFor="oidc-allowed-emails"
+              stacked
+            >
               <CommaListInput
                 id="oidc-allowed-emails"
                 disabled={!editing}
@@ -444,11 +365,13 @@ export const ConfigSectionAuth: React.FC<ConfigSectionAuthProps> = ({
                 value={oidc.allowed_emails}
                 onChange={(list) => updateOidc("allowed_emails", list)}
               />
-            </div>
-            <div>
-              <Label htmlFor="oidc-allowed-domains" className="mb-1 block">
-                Allowed Domains
-              </Label>
+            </PreferenceRow>
+            <PreferenceRow
+              label="Allowed Domains"
+              help="Any account with an email at these domains can log in."
+              htmlFor="oidc-allowed-domains"
+              stacked
+            >
               <CommaListInput
                 id="oidc-allowed-domains"
                 disabled={!editing}
@@ -456,103 +379,131 @@ export const ConfigSectionAuth: React.FC<ConfigSectionAuthProps> = ({
                 value={oidc.allowed_domains}
                 onChange={(list) => updateOidc("allowed_domains", list)}
               />
-            </div>
-
-            {oidcAllowlistEmpty && (
-              <Alert variant="destructive">
-                <AlertTriangle className="h-4 w-4" />
-                <AlertTitle>No email/domain restriction configured</AlertTitle>
-                <AlertDescription>
-                  Any user who can successfully authenticate with this identity provider will be granted full access to
-                  this app.
-                </AlertDescription>
-              </Alert>
-            )}
-          </div>
+              {oidcAllowlistEmpty && (
+                <Alert variant="destructive" className="mt-3">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTitle>No email/domain restriction configured</AlertTitle>
+                  <AlertDescription>
+                    Any user who can successfully authenticate with this identity provider will be granted full access
+                    to this app.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </PreferenceRow>
+          </>
         )}
-      </div>
+      </PreferenceCard>
 
-      {/* Advanced */}
-      <Accordion type="single" collapsible className="rounded-md border px-3">
-        <AccordionItem value="advanced" className="border-b-0">
-          <AccordionTrigger className="cursor-pointer py-3 text-sm font-medium hover:no-underline">
-            Advanced
-          </AccordionTrigger>
-          <AccordionContent className="space-y-4 pb-3">
-            <div>
-              <div className="mb-1 flex items-center justify-between">
-                <Label htmlFor="session-cookie-secure">Session Cookie Secure</Label>
-                {editing && (
-                  <PopoverHelp ariaLabel="help-session-cookie-secure">
-                    <p className="mb-2">
-                      Whether the login session cookie is marked Secure, so the browser only sends it over HTTPS.
-                    </p>
-                    <p className="text-muted-foreground">
-                      Keep Auto unless logging in doesn't stick (e.g. behind a reverse proxy that handles HTTPS).
-                    </p>
-                  </PopoverHelp>
-                )}
-              </div>
-              <Select
-                disabled={!editing}
-                value={value.session_cookie_secure || "auto"}
-                onValueChange={(v) => onChange("session_cookie_secure", v)}
-              >
-                <SelectTrigger id="session-cookie-secure" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SESSION_COOKIE_SECURE_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value} className="cursor-pointer">
-                      {option.label} <span className="text-muted-foreground">- {option.description}</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Only used with Auto */}
-            {(value.session_cookie_secure || "auto") === "auto" && (
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <Label htmlFor="trust-proxy-cookie-secure">Trust Reverse Proxy for HTTPS</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Treat requests as HTTPS when the reverse proxy says so (X-Forwarded-Proto). Only turn this on if
-                    aura is behind a reverse proxy that sets this header.
-                  </p>
+      <PreferenceCard
+        icon={KeyRound}
+        title="API Key"
+        help={
+          <>
+            For integrations that use the aura API. You can try it out in the{" "}
+            <a
+              href="/swagger/index.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+            >
+              API docs
+            </a>
+            .
+          </>
+        }
+        action={
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={generating}
+            onClick={handleGenerateKey}
+            className="cursor-pointer"
+          >
+            {generating && <Loader2 className="h-4 w-4 animate-spin" />}
+            {keyConfigured ? "Regenerate" : "Generate"} Key
+          </Button>
+        }
+      >
+        <PreferenceBlock>
+          {generatedKey ? (
+            <Alert>
+              <AlertTitle>Copy this key now - it won't be shown again</AlertTitle>
+              <AlertDescription>
+                <div className="mt-2 flex items-center gap-2">
+                  <code className="flex-1 break-all rounded bg-muted px-2 py-1 text-xs">{generatedKey}</code>
+                  <Button type="button" size="sm" variant="outline" onClick={handleCopyKey} className="cursor-pointer">
+                    {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  </Button>
                 </div>
-                <Switch
-                  id="trust-proxy-cookie-secure"
-                  disabled={!editing}
-                  checked={!!value.trust_proxy_for_cookie_secure}
-                  onCheckedChange={(v) => onChange("trust_proxy_for_cookie_secure", v)}
-                />
-              </div>
-            )}
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {keyConfigured
+                ? "A key has been generated. It's only shown once, so regenerate it if you lost it."
+                : "No API key has been generated yet."}
+            </p>
+          )}
+        </PreferenceBlock>
+      </PreferenceCard>
 
-            <div>
-              <div className="mb-1 flex items-center justify-between">
-                <Label htmlFor="allowed-origins">Allowed Origins</Label>
-                {editing && (
-                  <PopoverHelp ariaLabel="help-allowed-origins">
-                    <p className="mb-2">
-                      Other websites allowed to call the aura API with your login (e.g. a dashboard on another domain).
-                    </p>
-                    <p className="text-muted-foreground">Not needed when using aura normally.</p>
-                  </PopoverHelp>
-                )}
-              </div>
-              <CommaListInput
-                id="allowed-origins"
-                disabled={!editing}
-                placeholder="https://dashboard.example.com"
-                value={value.allowed_origins}
-                onChange={(list) => onChange("allowed_origins", list)}
-              />
-            </div>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
-    </Card>
+      <PreferenceCard icon={Settings2} title="Advanced" description="Most setups don't need these.">
+        <PreferenceRow
+          label="Session Cookie Secure"
+          help="Whether the login cookie is only sent over HTTPS. Keep Auto unless logging in doesn't stick, like behind a reverse proxy that handles HTTPS."
+          htmlFor="session-cookie-secure"
+          stackOnPhones
+        >
+          <Select
+            disabled={!editing}
+            value={value.session_cookie_secure || "auto"}
+            onValueChange={(v) => onChange("session_cookie_secure", v)}
+          >
+            <SelectTrigger id="session-cookie-secure" className="w-full cursor-pointer sm:w-44">
+              <SelectValue>
+                {SESSION_COOKIE_SECURE_OPTIONS.find(
+                  (option) => option.value === (value.session_cookie_secure || "auto")
+                )?.label ?? value.session_cookie_secure}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {SESSION_COOKIE_SECURE_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value} className="cursor-pointer">
+                  {option.label} <span className="text-muted-foreground">- {option.description}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </PreferenceRow>
+
+        {/* Only used with Auto */}
+        {(value.session_cookie_secure || "auto") === "auto" && (
+          <PreferenceSwitch
+            id="trust-proxy-cookie-secure"
+            label="Trust Reverse Proxy for HTTPS"
+            help="Treat requests as HTTPS when the reverse proxy says so (X-Forwarded-Proto). Only turn this on if aura is behind a reverse proxy that sets this header."
+            checked={!!value.trust_proxy_for_cookie_secure}
+            onCheckedChange={(v) => onChange("trust_proxy_for_cookie_secure", v)}
+            disabled={!editing}
+          />
+        )}
+
+        <PreferenceRow
+          label="Allowed Origins"
+          help="Other websites allowed to call the aura API with your login, like a dashboard on another domain. Not needed to use aura normally."
+          htmlFor="allowed-origins"
+          stacked
+        >
+          <CommaListInput
+            id="allowed-origins"
+            disabled={!editing}
+            placeholder="https://dashboard.example.com"
+            value={value.allowed_origins}
+            onChange={(list) => onChange("allowed_origins", list)}
+          />
+        </PreferenceRow>
+      </PreferenceCard>
+    </div>
   );
 };

@@ -1,15 +1,18 @@
 import { ValidateURL } from "@/helper/validation/validate-url";
 import { ValidateSonarrRadarrInfo } from "@/services/validation/sonarr-radarr";
-import { Plus, TestTube, Trash2 } from "lucide-react";
+import { Clapperboard, Film, Plus, Trash2, Tv } from "lucide-react";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { GetConnectionColor } from "@/components/settings-onboarding/ConfigSectionMediaServer";
-import { PopoverHelp } from "@/components/shared/popover-help";
+import {
+  ConnectionStatus,
+  PreferenceAddBar,
+  PreferenceCard,
+  PreferenceRow,
+} from "@/components/settings-onboarding/preference-card";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { cn } from "@/lib/cn";
@@ -69,6 +72,7 @@ export const ConfigSectionSonarrRadarr: React.FC<ConfigSectionSonarrRadarrProps>
   // Connections that have been checked and work, by URL and API key
   const [verifiedConnections, setVerifiedConnections] = useState<Set<string>>(() => new Set());
   const [checkingConnections, setCheckingConnections] = useState(0);
+  const [testingApps, setTestingApps] = useState<Record<number, boolean>>({});
   const [remoteTokenErrors, setRemoteTokenErrors] = useState<Record<number, string | null>>({});
 
   // ----- Validation -----
@@ -160,6 +164,7 @@ export const ConfigSectionSonarrRadarr: React.FC<ConfigSectionSonarrRadarrProps>
       }));
       const connectionKey = `${app.url}|${app.api_token}`;
       setCheckingConnections((n) => n + 1);
+      setTestingApps((s) => ({ ...s, [idx]: true }));
 
       try {
         const start = Date.now();
@@ -190,6 +195,7 @@ export const ConfigSectionSonarrRadarr: React.FC<ConfigSectionSonarrRadarrProps>
         }));
       }
       setCheckingConnections((n) => n - 1);
+      setTestingApps((s) => ({ ...s, [idx]: false }));
     },
     [apps]
   );
@@ -218,230 +224,152 @@ export const ConfigSectionSonarrRadarr: React.FC<ConfigSectionSonarrRadarrProps>
   }, [configAlreadyLoaded, runRemoteValidation]);
 
   // ----- Render -----
+  if (libraries.length === 0) {
+    return (
+      <PreferenceCard
+        icon={Clapperboard}
+        title="Sonarr & Radarr"
+        description="No media server libraries found. Set up your media server first."
+        invalid
+      />
+    );
+  }
+
   return (
-    <Card className={`gap-4 p-4 sm:p-5 ${Object.values(errors).some(Boolean) ? "border-red-500" : "border-muted"}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold text-blue-500 whitespace-nowrap">Sonarr & Radarr</h2>
-        <div className="flex items-center">
-          {editing && libraries.length > 0 && (
-            <div className="flex items-center gap-2">
-              <Select value={newAppType} onValueChange={(v) => setNewAppType(v)}>
-                <SelectTrigger className="h-8 w-36">
-                  <SelectValue placeholder="Type" />
+    <div className="space-y-4">
+      {apps.map((app, idx) => {
+        const appDirty = dirtyFields.applications?.[idx] as
+          Partial<{ type: boolean; library: boolean; url: boolean; api_token: boolean }> | undefined;
+        const appErrorEntries = Object.entries(errors).filter(([k]) => k.startsWith(`Applications.[${idx}]`));
+        const fieldError = (suffix: string) => appErrorEntries.find(([k]) => k.endsWith(suffix))?.[1];
+        const statusObj = appConnectionStatus[idx] || { status: "unknown", color: "gray-500" };
+        const defaultPort = app.type === "Sonarr" ? "8989" : "7878";
+        return (
+          <PreferenceCard
+            key={idx}
+            icon={app.type === "Sonarr" ? Tv : Film}
+            title={app.type}
+            status={<ConnectionStatus status={statusObj.status} checking={!!testingApps[idx]} />}
+            invalid={appErrorEntries.length > 0}
+            highlighted={!!appDirty && Object.values(appDirty).some(Boolean)}
+            action={
+              <>
+                {(app.url || app.api_token) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!app.url || !app.api_token || !!testingApps[idx]}
+                    onClick={() => runRemoteValidation(idx)}
+                    className="cursor-pointer"
+                  >
+                    {testingApps[idx] ? "Testing..." : "Test Connection"}
+                  </Button>
+                )}
+                {editing && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => removeApp(idx)}
+                    aria-label={`Remove ${app.type}`}
+                    title={`Remove ${app.type}`}
+                    className="h-8 w-8 cursor-pointer text-muted-foreground hover:bg-red-500/10 hover:text-red-500"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
+              </>
+            }
+          >
+            <PreferenceRow
+              label="Library"
+              htmlFor={`sr-library-${idx}`}
+              dirty={appDirty?.library}
+              error={fieldError("Library")}
+              stackOnPhones
+            >
+              <Select disabled={!editing} value={app.library || ""} onValueChange={(v) => updateApp(idx, "library", v)}>
+                <SelectTrigger
+                  id={`sr-library-${idx}`}
+                  className={cn(
+                    "w-full cursor-pointer sm:w-52",
+                    !app.library && "text-muted-foreground",
+                    appDirty?.library && "border-amber-500"
+                  )}
+                >
+                  <SelectValue placeholder="Select library" />
                 </SelectTrigger>
                 <SelectContent>
-                  {SR_TYPES.map((sr) => (
-                    <SelectItem key={sr} value={sr}>
-                      {sr}
+                  {libraries.map((lib) => (
+                    <SelectItem key={lib.title} value={lib.title} className="cursor-pointer">
+                      {lib.title}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <Button type="button" variant="outline" size="sm" onClick={addApp}>
-                <Plus className="h-4 w-4 mr-1" />
-                Add
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
+            </PreferenceRow>
 
-      {/* Applications */}
-      <div className={cn("space-y-3", "rounded-md")}>
-        {libraries.length === 0 ? (
-          <p className="text-sm text-red-500">
-            No Media Server libraries found. Please configure your Media Server first.
-          </p>
-        ) : apps.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No applications added yet.</p>
-        ) : (
-          <>
-            {apps.map((app, idx) => {
-              const appDirty = dirtyFields.applications?.[idx] as Partial<{
-                type: string;
-                library: string;
-                url: string;
-                api_token: string;
-              }>;
-              const appErrorEntries = Object.entries(errors).filter(([k]) => k.startsWith(`Applications.[${idx}]`));
-              const appErrors = appErrorEntries.map(([, msg]) => msg);
+            <PreferenceRow
+              label="URL"
+              help={`Like https://${app.type.toLowerCase()}.example.com or http://192.168.1.10:${defaultPort}. It needs http:// or https://, and an IP address needs a port.`}
+              htmlFor={`sr-url-${idx}`}
+              dirty={appDirty?.url}
+              error={fieldError(".URL")}
+              stacked
+            >
+              <Input
+                id={`sr-url-${idx}`}
+                disabled={!editing}
+                placeholder={`http://${app.type.toLowerCase()}:${defaultPort}`}
+                value={app.url || ""}
+                onChange={(e) => updateApp(idx, "url", e.target.value)}
+                className={cn(appDirty?.url && "border-amber-500")}
+              />
+            </PreferenceRow>
 
-              // Field-level helpers (key-based)
-              const hasError = (suffix: string) => appErrorEntries.some(([k]) => k.endsWith(suffix));
-              const statusObj = appConnectionStatus[idx] || {
-                status: "unknown",
-                color: "gray-500",
-              };
-              return (
-                <div
-                  key={idx}
-                  className={cn(
-                    "space-y-3 rounded-md border p-3 transition",
-                    appErrors.length
-                      ? "border-red-500"
-                      : appDirty && Object.values(appDirty).some(Boolean)
-                        ? "border-amber-500"
-                        : "border-muted"
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <h2 className={`text-xl font-semibold text-${statusObj.color}`}>{app.type}</h2>
-                      <span
-                        className={`h-2 w-2 rounded-full ${CONNECTION_STATUS_COLORS_BG[statusObj.status]} animate-pulse`}
-                        title={`Connection status: ${statusObj.status}`}
-                      />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={!app.url || !app.api_token}
-                        hidden={!app.api_token && !app.url}
-                        onClick={() => {
-                          runRemoteValidation(idx);
-                        }}
-                        aria-label="test-app-connection"
-                      >
-                        <TestTube className="h-4 w-4 mr-1" />{" "}
-                      </Button>
-                      {editing && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => removeApp(idx)}
-                          aria-label="help-apps-remove-app"
-                          className="bg-red-700"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
+            <PreferenceRow
+              label="API Key"
+              help={`Found in ${app.type} under Settings, General.`}
+              htmlFor={`sr-api-key-${idx}`}
+              dirty={appDirty?.api_token}
+              error={fieldError(".APIToken")}
+              stacked
+            >
+              <Input
+                id={`sr-api-key-${idx}`}
+                disabled={!editing}
+                placeholder="API Key"
+                value={app.api_token || ""}
+                onChange={(e) => updateApp(idx, "api_token", e.target.value)}
+                onBlur={() => {
+                  runRemoteValidation(idx);
+                }}
+                className={cn(appDirty?.api_token && "border-amber-500")}
+              />
+            </PreferenceRow>
+          </PreferenceCard>
+        );
+      })}
 
-                  {/* Library Field */}
-                  <div className={cn("space-y-1", "rounded-md")}>
-                    <div className="flex items-center justify-between">
-                      <Label>Library</Label>
-                      {editing && (
-                        <PopoverHelp ariaLabel="help-apps-sr-library">
-                          <p className="mb-2 font-medium">Library</p>
-                          <p>The Media Server library that this {app.type} instance will manage.</p>
-                        </PopoverHelp>
-                      )}
-                    </div>
-                    <Select
-                      disabled={!editing}
-                      value={app.library || ""}
-                      onValueChange={(v) => updateApp(idx, "library", v)}
-                    >
-                      <SelectTrigger
-                        className={cn(
-                          "h-8",
-                          !app.library && "text-muted-foreground",
-                          !hasError("library") && appDirty?.library && "rounded-md border border-amber-500 p-3"
-                        )}
-                      >
-                        <SelectValue placeholder={libraries.length === 0 ? "No libraries found" : "Select library"} />
-                      </SelectTrigger>
-                      {libraries.length > 0 && (
-                        <SelectContent>
-                          {libraries.map((lib) => (
-                            <SelectItem key={lib.title} value={lib.title}>
-                              {lib.title}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      )}
-                    </Select>
-                    {appErrorEntries
-                      .filter(([k]) => k.endsWith("Library"))
-                      .map(([, msg], i) => (
-                        <p key={i} className="text-xs text-red-500">
-                          {msg}
-                        </p>
-                      ))}
-                  </div>
-
-                  {/* URL Field */}
-                  <div className={cn("space-y-1", "rounded-md")}>
-                    <div className="flex items-center justify-between">
-                      <Label>URL</Label>
-                      {editing && (
-                        <PopoverHelp ariaLabel="help-apps-sr-url">
-                          <p className="font-medium mb-1">App URL</p>
-                          <p>Examples:</p>
-                          <ul className="list-disc list-inside mb-1">
-                            <li>https://{app.type.toLowerCase()}.domain.com</li>
-                            <li>
-                              http://192.168.1.10:
-                              {app.type === "Sonarr" ? "8989" : "7878"}
-                            </li>
-                            <li>
-                              http://{app.type.toLowerCase()}:{app.type === "Sonarr" ? "8989" : "7878"}
-                            </li>
-                          </ul>
-                          <p>Rules:</p>
-                          <ul className="list-disc list-inside">
-                            <li>Must be a valid URL</li>
-                            <li>Must include http:// or https://</li>
-                            <li>IPv4 addresses must include a port</li>
-                          </ul>
-                        </PopoverHelp>
-                      )}
-                    </div>
-                    <Input
-                      disabled={!editing}
-                      placeholder="http://app.domain.com"
-                      value={app.url || ""}
-                      onChange={(e) => updateApp(idx, "url", e.target.value)}
-                      className={cn(appDirty?.url && "rounded-md border border-amber-500 p-3")}
-                    />
-                    {appErrorEntries
-                      .filter(([k]) => k.endsWith("url"))
-                      .map(([, msg], i) => (
-                        <p key={i} className="text-xs text-red-500">
-                          {msg}
-                        </p>
-                      ))}
-                  </div>
-
-                  {/* API Key Field */}
-                  <div className={cn("space-y-1", "rounded-md")}>
-                    <div className="flex items-center justify-between">
-                      <Label>API Key</Label>
-                      {editing && (
-                        <PopoverHelp ariaLabel="help-apps-sr-apikey">
-                          <p className="mb-2 font-medium">API Key</p>
-                          <p>The API Key for your {app.type} instance.</p>
-                          <p>This can usually be found in the settings of your application.</p>
-                        </PopoverHelp>
-                      )}
-                    </div>
-                    <Input
-                      disabled={!editing}
-                      placeholder="API Key"
-                      value={app.api_token || ""}
-                      onChange={(e) => updateApp(idx, "api_token", e.target.value)}
-                      onBlur={() => {
-                        runRemoteValidation(idx);
-                      }}
-                      className={cn(appDirty?.api_token && "rounded-md border border-amber-500 p-3")}
-                    />
-                    {appErrorEntries
-                      .filter(([k]) => k.endsWith("api_token"))
-                      .map(([, msg], i) => (
-                        <p key={i} className="text-xs text-red-500">
-                          {msg}
-                        </p>
-                      ))}
-                  </div>
-                </div>
-              );
-            })}{" "}
-          </>
-        )}
-      </div>
-    </Card>
+      {editing && (
+        <PreferenceAddBar label={apps.length === 0 ? "No Sonarr or Radarr yet" : "Add another"}>
+          <Select value={newAppType} onValueChange={(v) => setNewAppType(v)}>
+            <SelectTrigger className="h-8 w-32 cursor-pointer" aria-label="Type to add">
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              {SR_TYPES.map((sr) => (
+                <SelectItem key={sr} value={sr} className="cursor-pointer">
+                  {sr}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button type="button" variant="outline" size="sm" onClick={addApp} className="cursor-pointer">
+            <Plus className="h-4 w-4" />
+            Add
+          </Button>
+        </PreferenceAddBar>
+      )}
+    </div>
   );
 };

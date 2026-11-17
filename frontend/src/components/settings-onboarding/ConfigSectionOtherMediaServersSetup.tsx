@@ -9,6 +9,7 @@ import {
   OtherMediaServerFields,
   newMediaServer,
 } from "@/components/settings-onboarding/OtherMediaServerFields";
+import { PreferenceAddBar } from "@/components/settings-onboarding/preference-card";
 import { Button } from "@/components/ui/button";
 
 import type { AppConfigMediaServer, AppConfigMediaServerLibrary } from "@/types/config/config";
@@ -89,12 +90,6 @@ export const ConfigSectionOtherMediaServersSetup: React.FC<ConfigSectionOtherMed
 
   return (
     <div className="space-y-4">
-      {servers.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          No other media servers yet. Add one to apply images to it as well, or skip this step.
-        </p>
-      )}
-
       {servers.map((server) => (
         <SetupMediaServer
           key={server.id}
@@ -107,10 +102,19 @@ export const ConfigSectionOtherMediaServersSetup: React.FC<ConfigSectionOtherMed
         />
       ))}
 
-      <Button variant="outline" onClick={addMediaServer} className="w-full cursor-pointer">
-        <Plus className="h-4 w-4" />
-        Add Media Server
-      </Button>
+      <PreferenceAddBar
+        label={servers.length === 0 ? "No other media servers yet" : "Add another"}
+        description={
+          servers.length === 0
+            ? "Add one to apply images to it as well, or skip this step."
+            : "Apply your images to another Plex, Emby, Jellyfin or Silo server too."
+        }
+      >
+        <Button variant="outline" size="sm" onClick={addMediaServer} className="cursor-pointer">
+          <Plus className="h-4 w-4" />
+          Add Media Server
+        </Button>
+      </PreferenceAddBar>
     </div>
   );
 };

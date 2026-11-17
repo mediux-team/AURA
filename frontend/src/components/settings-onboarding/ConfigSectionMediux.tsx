@@ -7,12 +7,10 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { GetConnectionColor } from "@/components/settings-onboarding/ConfigSectionMediaServer";
 import type { ConfigConnectionStatus } from "@/components/settings-onboarding/ConfigSectionSonarrRadarr";
-import { CONNECTION_STATUS_COLORS_BG } from "@/components/settings-onboarding/ConfigSectionSonarrRadarr";
-import { PopoverHelp } from "@/components/shared/popover-help";
+import { ConnectionStatus, PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
+import { MediuxLogoIcon } from "@/components/shared/mediux-logo-icon";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { cn } from "@/lib/cn";
@@ -33,6 +31,10 @@ interface ConfigSectionMediuxProps {
 
 const QUALITY_OPTIONS = ["optimized", "original"] as const;
 const SIMULTANEOUS_DOWNLOAD_OPTIONS = [1, 2, 3, 4, 5];
+const QUALITY_LABELS: Record<(typeof QUALITY_OPTIONS)[number], string> = {
+  optimized: "Optimized",
+  original: "Original",
+};
 
 export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
   value,
@@ -138,44 +140,35 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
   }, [configAlreadyLoaded, runRemoteValidation]);
 
   return (
-    <Card
-      className={`gap-4 p-4 sm:p-5 ${Object.values(displayErrors).some(Boolean) ? "border-red-500" : "border-muted"}`}
+    <PreferenceCard
+      icon={MediuxLogoIcon}
+      title="MediUX"
+      status={<ConnectionStatus status={connectionStatus.status} checking={runningRemoteValidation} />}
+      invalid={Object.values(displayErrors).some(Boolean)}
+      action={
+        !(editing && !showActions) && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={testingToken}
+            onClick={() => runRemoteValidation()}
+            className="cursor-pointer"
+          >
+            {testingToken ? "Testing..." : "Test Token"}
+          </Button>
+        )
+      }
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <h2 className={`text-xl font-semibold text-${connectionStatus.color}`}>MediUX</h2>
-          {runningRemoteValidation ? (
-            // Loading Spinner
-            <span className="h-2 w-2 rounded-full border-2 border-transparent border-t-primary animate-spin" />
-          ) : (
-            <span
-              className={`h-2 w-2 rounded-full ${CONNECTION_STATUS_COLORS_BG[connectionStatus.status]} animate-pulse`}
-              title={`Connection status: ${connectionStatus.status}`}
-            />
-          )}
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          hidden={editing && !showActions}
-          disabled={(editing && !showActions) || testingToken}
-          onClick={() => runRemoteValidation()}
-          className="cursor-pointer hover:text-primary"
-        >
-          {testingToken ? "Testing..." : "Test Token"}
-        </Button>
-      </div>
-      {/* Token */}
-      <div className={cn("space-y-1 border rounded-md p-3 transition")}>
-        <div className="flex items-center justify-between">
-          <Label>Token</Label>
-          {editing && (
-            <PopoverHelp ariaLabel="help-mediux-token">
-              <p>MediUX API token. Paste the personal token generated from your MediUX account.</p>
-            </PopoverHelp>
-          )}
-        </div>
+      <PreferenceRow
+        label="Token"
+        help="The personal API token from your MediUX account."
+        htmlFor="mediux-token"
+        dirty={dirtyFields.api_token}
+        error={errors.api_token}
+        stacked
+      >
         <Input
+          id="mediux-token"
           disabled={!editing}
           placeholder="MediUX API token"
           value={value.api_token}
@@ -185,33 +178,16 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
           }}
           className={cn(dirtyFields.api_token && "border-amber-500")}
         />
-        {errors.api_token && <p className="text-xs text-red-500">{errors.api_token}</p>}
-      </div>
+      </PreferenceRow>
 
-      {/* Download Quality */}
-      <div className="space-y-1 border rounded-md p-3 transition">
-        <div className="flex items-center justify-between">
-          <Label>Download Quality</Label>
-          {editing && (
-            <PopoverHelp ariaLabel="help-mediux-download-quality">
-              <p className="mb-2">Select the desired quality for fetched downloads:</p>
-              <ul className="space-y-2">
-                <li>
-                  <div className="flex items-center gap-3 rounded-md border border-muted bg-muted/50 px-3 py-2">
-                    <p className="inline-flex items-center rounded bg-background px-2 py-1 font-mono">optimized</p>
-                    <p>Balanced for size & performance.</p>
-                  </div>
-                </li>
-                <li>
-                  <div className="flex items-center gap-3 rounded-md border border-muted bg-muted/50 px-3 py-2">
-                    <p className="inline-flex items-center rounded bg-background px-2 py-1 font-mono">original</p>
-                    <p>Full source quality (largest size).</p>
-                  </div>
-                </li>
-              </ul>
-            </PopoverHelp>
-          )}
-        </div>
+      <PreferenceRow
+        label="Download Quality"
+        help="Optimized images are smaller. Original images are the full quality, and the largest."
+        htmlFor="mediux-download-quality-trigger"
+        dirty={dirtyFields.download_quality}
+        error={errors.download_quality}
+        stackOnPhones
+      >
         <Select
           disabled={!editing}
           value={value.download_quality}
@@ -219,35 +195,28 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
         >
           <SelectTrigger
             id="mediux-download-quality-trigger"
-            className={cn("w-full", dirtyFields.download_quality && "border-amber-500")}
+            className={cn("w-full cursor-pointer sm:w-44", dirtyFields.download_quality && "border-amber-500")}
           >
             <SelectValue placeholder="Select quality..." />
           </SelectTrigger>
           <SelectContent>
             {QUALITY_OPTIONS.map((q) => (
-              <SelectItem key={q} value={q}>
-                {q}
+              <SelectItem key={q} value={q} className="cursor-pointer">
+                {QUALITY_LABELS[q]}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        {errors.download_quality && <p className="text-xs text-red-500">{errors.download_quality}</p>}
-      </div>
+      </PreferenceRow>
 
-      {/* Simultaneous Downloads */}
-      <div className="space-y-1 border rounded-md p-3 transition">
-        <div className="flex items-center justify-between">
-          <Label>Simultaneous Downloads</Label>
-          {editing && (
-            <PopoverHelp ariaLabel="help-mediux-simultaneous-downloads">
-              <p>
-                How many images each download gets at once, for the Download Queue, the Download Modal, Auto Download
-                and every other download. The Download Queue also downloads this many sets at once. More is faster, as
-                MediUX can take a few seconds for each image, but puts more load on MediUX.
-              </p>
-            </PopoverHelp>
-          )}
-        </div>
+      <PreferenceRow
+        label="Simultaneous Downloads"
+        description="Images downloaded at once."
+        help="How many images each download gets at once. The Download Queue also downloads this many sets at once. More is faster, but puts more load on MediUX."
+        htmlFor="mediux-simultaneous-downloads-trigger"
+        dirty={dirtyFields.simultaneous_downloads}
+        stackOnPhones
+      >
         <Select
           disabled={!editing}
           value={String(value.simultaneous_downloads || 3)}
@@ -255,20 +224,20 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
         >
           <SelectTrigger
             id="mediux-simultaneous-downloads-trigger"
-            className={cn("w-full", dirtyFields.simultaneous_downloads && "border-amber-500")}
+            className={cn("w-full cursor-pointer sm:w-44", dirtyFields.simultaneous_downloads && "border-amber-500")}
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {/* A value set in the config file is shown too */}
             {[...new Set([...SIMULTANEOUS_DOWNLOAD_OPTIONS, value.simultaneous_downloads || 3])].map((n) => (
-              <SelectItem key={n} value={String(n)}>
+              <SelectItem key={n} value={String(n)} className="cursor-pointer">
                 {n}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-      </div>
-    </Card>
+      </PreferenceRow>
+    </PreferenceCard>
   );
 };

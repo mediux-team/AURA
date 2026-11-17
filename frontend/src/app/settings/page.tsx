@@ -7,23 +7,7 @@ import { GetAppConfigStatus } from "@/services/config/status";
 import { GetNotificationTemplateVariables } from "@/services/config/template-variables";
 import type { AppConfigSection } from "@/services/config/update-section";
 import { DownloadDebugBundle } from "@/services/logs/debug-bundle";
-import {
-  Bell,
-  Bug,
-  Clapperboard,
-  DatabaseBackup,
-  Download,
-  ImageIcon,
-  Loader2,
-  ScrollText,
-  Server,
-  ShieldCheck,
-  Tags,
-  TriangleAlert,
-  Upload,
-  UserCog,
-  Wrench,
-} from "lucide-react";
+import { Bug, DatabaseBackup, Download, FileCog, Loader2, ShieldCheck, TriangleAlert, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -45,13 +29,13 @@ import {
 import { ConfigSectionOtherMediaServers } from "@/components/settings-onboarding/ConfigSectionOtherMediaServers";
 import { ConfigSectionSonarrRadarr } from "@/components/settings-onboarding/ConfigSectionSonarrRadarr";
 import { UserPreferencesCard } from "@/components/settings-onboarding/UserPreferences";
+import { CONFIG_SECTIONS, type ConfigSectionInfo } from "@/components/settings-onboarding/config-sections";
+import { PreferenceCard, PreferenceRow, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
 import { ErrorMessage } from "@/components/shared/error-message";
 import Loader from "@/components/shared/loader";
-import { MediuxLogoIcon } from "@/components/shared/mediux-logo-icon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -60,7 +44,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -70,7 +53,6 @@ import {
   SelectSeparator,
   SelectTrigger,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 
 import { cn } from "@/lib/cn";
 import { ClearAllStores } from "@/lib/stores/clear-all-stores";
@@ -84,102 +66,22 @@ import type { AppConfig, NotificationTemplateVariablesCatalog } from "@/types/co
 import { defaultAppConfig } from "@/types/config/config-default-app";
 import type { AppStatusResponse } from "@/types/config/response-status";
 
-interface SettingsSection {
-  id: string;
-  label: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
+interface SettingsSection extends ConfigSectionInfo {
   group: string;
-  configSection?: AppConfigSection; // Config section the settings are saved to
 }
 
 const SETTINGS_SECTIONS: SettingsSection[] = [
-  {
-    id: "mediux",
-    label: "MediUX",
-    description: "Your MediUX token and the quality of downloaded images.",
-    icon: MediuxLogoIcon,
-    group: "Connections",
-    configSection: "mediux",
-  },
-  {
-    id: "media-server",
-    label: "Media Servers",
-    description: "The main media server, and any other media servers aura applies images to.",
-    icon: Server,
-    group: "Connections",
-    configSection: "media_server",
-  },
-  {
-    id: "sonarr-radarr",
-    label: "Sonarr & Radarr",
-    description: "Sonarr and Radarr instances, used for tags.",
-    icon: Clapperboard,
-    group: "Connections",
-    configSection: "sonarr_radarr",
-  },
-  {
-    id: "authentication",
-    label: "Authentication",
-    description: "Password and Single Sign-On login, and the API key for integrations.",
-    icon: ShieldCheck,
-    group: "General",
-    configSection: "auth",
-  },
-  {
-    id: "images",
-    label: "Images",
-    description: "Image caching, and saving images next to your media.",
-    icon: ImageIcon,
-    group: "General",
-    configSection: "images",
-  },
-  {
-    id: "labels-and-tags",
-    label: "Labels & Tags",
-    description: "Labels and tags added to or removed from items when images are applied.",
-    icon: Tags,
-    group: "General",
-    configSection: "labels_and_tags",
-  },
-  {
-    id: "notifications",
-    label: "Notifications",
-    description: "Where aura sends notifications, and what they say.",
-    icon: Bell,
-    group: "General",
-    configSection: "notifications",
-  },
-  {
-    id: "logging",
-    label: "Logging",
-    description: "How much aura logs, and the log files.",
-    icon: ScrollText,
-    group: "General",
-    configSection: "logging",
-  },
-  {
-    id: "user-preferences",
-    label: "User Preferences",
-    description: "Download defaults and display options. These are saved to aura, so they apply on every device.",
-    icon: UserCog,
-    group: "Personal",
-  },
-  {
-    id: "backups",
-    label: "Backups",
-    description: "Backups of the database, with your settings and saved sets.",
-    icon: DatabaseBackup,
-    group: "System",
-    configSection: "backups",
-  },
-  {
-    id: "advanced",
-    label: "Advanced",
-    description: "Debug mode and the app cache in this browser.",
-    icon: Wrench,
-    group: "System",
-  },
+  { ...CONFIG_SECTIONS.mediux, group: "Connections" },
+  { ...CONFIG_SECTIONS.mediaServer, group: "Connections" },
+  { ...CONFIG_SECTIONS.sonarrRadarr, group: "Connections" },
+  { ...CONFIG_SECTIONS.authentication, group: "General" },
+  { ...CONFIG_SECTIONS.images, group: "General" },
+  { ...CONFIG_SECTIONS.labelsAndTags, group: "General" },
+  { ...CONFIG_SECTIONS.notifications, group: "General" },
+  { ...CONFIG_SECTIONS.logging, group: "General" },
+  { ...CONFIG_SECTIONS.userPreferences, group: "Personal" },
+  { ...CONFIG_SECTIONS.backups, group: "System" },
+  { ...CONFIG_SECTIONS.advanced, group: "System" },
 ];
 
 // Config sections that are objects of settings, not the media server list
@@ -198,10 +100,22 @@ const sectionFromURL = (sectionParam: string | null): string | null => {
 
 // highlightSetting scrolls to a setting by its label and briefly highlights it.
 // Retries a few times, as the section may still be rendering.
-const highlightSetting = (container: HTMLElement | null, label: string, attempt = 0) => {
+const highlightSetting = (container: HTMLElement | null, label: string, sectionLabel: string, attempt = 0) => {
   if (!container) return;
-  const match = Array.from(container.querySelectorAll("label, h2, h3")).find(
-    (element) => element.textContent?.trim().toLowerCase() === label.trim().toLowerCase()
+  const sameText = (text: string | null | undefined) => text?.trim().toLowerCase() === label.trim().toLowerCase();
+
+  // A result for the whole section highlights all of it
+  if (sameText(sectionLabel)) {
+    if (container.childElementCount === 0) {
+      if (attempt < 10) setTimeout(() => highlightSetting(container, label, sectionLabel, attempt + 1), 150);
+      return;
+    }
+    highlightElement(container, ["rounded-xl"]);
+    return;
+  }
+
+  const match = Array.from(container.querySelectorAll("label, h2, h3")).find((element) =>
+    sameText(element.textContent)
   );
   if (!match) {
     // Open collapsed sections like Advanced and look again
@@ -210,13 +124,24 @@ const highlightSetting = (container: HTMLElement | null, label: string, attempt 
         .querySelectorAll<HTMLElement>('[data-slot="accordion-trigger"][data-state="closed"]')
         .forEach((trigger) => trigger.click());
     }
-    if (attempt < 10) setTimeout(() => highlightSetting(container, label, attempt + 1), 150);
+    if (attempt < 10) setTimeout(() => highlightSetting(container, label, sectionLabel, attempt + 1), 150);
     return;
   }
   // Highlight the setting's box, or the label if it isn't in one
-  const target = (match.closest(".border, .rounded-md") as HTMLElement | null) ?? (match as HTMLElement);
-  target.scrollIntoView({ behavior: "smooth", block: "center" });
-  const classes = ["ring-2", "ring-primary", "ring-offset-2", "ring-offset-background", "transition-shadow"];
+  highlightElement((match.closest(".border, .rounded-md") as HTMLElement | null) ?? (match as HTMLElement));
+};
+
+// highlightElement scrolls to an element and briefly rings it
+const highlightElement = (target: HTMLElement, extraClasses: string[] = []) => {
+  target.scrollIntoView({ behavior: "smooth", block: target.offsetHeight > window.innerHeight ? "start" : "center" });
+  const classes = [
+    "ring-2",
+    "ring-primary",
+    "ring-offset-2",
+    "ring-offset-background",
+    "transition-shadow",
+    ...extraClasses,
+  ];
   target.classList.add(...classes);
   setTimeout(() => target.classList.remove(...classes), 2500);
 };
@@ -322,7 +247,8 @@ function SettingsPageContent() {
   }, [sectionParam]);
   useEffect(() => {
     if (loading || !settingParam) return;
-    highlightSetting(contentRef.current, settingParam);
+    const sectionLabel = SETTINGS_SECTIONS.find((section) => section.id === sectionFromURL(sectionParam))?.label ?? "";
+    highlightSetting(contentRef.current, settingParam, sectionLabel);
   }, [loading, sectionParam, settingParam]);
 
   // User Preferences are saved by their own store
@@ -507,13 +433,18 @@ function SettingsPageContent() {
       case "media-server":
         return (
           <>
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold">Main Media Server</h2>
+              <p className="text-sm text-muted-foreground">
+                aura shows the libraries of this media server, and saves images locally for it.
+              </p>
+            </div>
             <ConfigSectionMediaServer
               value={draftConfig.media_server}
               editing={true}
               showActions={true}
               configAlreadyLoaded={true}
               title={draftConfig.media_server.name || draftConfig.media_server.type || "Media Server"}
-              badge="Main"
               showName={true}
               dirtyFields={dirtyFieldsAs(dirty.media_server)}
               onChange={(field, value) => updateConfigField("media_server", field, value)}
@@ -628,105 +559,100 @@ function SettingsPageContent() {
         return <UserPreferencesCard />;
       case "advanced":
         return (
-          <Card className="gap-4 border-muted p-4 sm:p-5">
-            <div className="flex flex-col gap-3 border rounded-md p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <Label>Export Configuration</Label>
-                <p className="text-sm text-muted-foreground">
-                  Download your configuration as a YAML file. Export the full file to back it up or move it to another
-                  install, or a redacted one to share when you need help.
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                onClick={() => setExportDialogOpen(true)}
-                disabled={exporting}
-                className="cursor-pointer shrink-0"
+          <div className="space-y-5">
+            <PreferenceCard icon={FileCog} title="Configuration">
+              <PreferenceRow
+                label="Export Configuration"
+                help="Export the full file to back it up or move it to another install, or a redacted one to share when you need help."
+                stackOnPhones
               >
-                {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                Export
-              </Button>
-            </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setExportDialogOpen(true)}
+                  disabled={exporting}
+                  className="cursor-pointer"
+                >
+                  {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  Export
+                </Button>
+              </PreferenceRow>
+              <PreferenceRow
+                label="Import Configuration"
+                help="Replace your configuration with an exported file (or a config.yaml). The connections are checked before anything is saved."
+                stackOnPhones
+              >
+                <input
+                  ref={importInputRef}
+                  type="file"
+                  accept=".yaml,.yml,application/x-yaml,text/yaml"
+                  className="hidden"
+                  onChange={handleImportFileChosen}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => importInputRef.current?.click()}
+                  className="cursor-pointer"
+                >
+                  <Upload className="h-4 w-4" />
+                  Import
+                </Button>
+              </PreferenceRow>
+            </PreferenceCard>
 
-            <div className="flex flex-col gap-3 border rounded-md p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <Label>Import Configuration</Label>
-                <p className="text-sm text-muted-foreground">
-                  Replace your configuration with an exported file (or a config.yaml). The connections are checked
-                  before anything is saved.
-                </p>
-              </div>
-              <input
-                ref={importInputRef}
-                type="file"
-                accept=".yaml,.yml,application/x-yaml,text/yaml"
-                className="hidden"
-                onChange={handleImportFileChosen}
+            <PreferenceCard icon={Bug} title="Troubleshooting">
+              <PreferenceRow
+                label="Debug Bundle"
+                description="A zip to attach when reporting a problem."
+                help="A zip with your versions, media servers, redacted configuration and recent logs, to attach when reporting a problem. Passwords, tokens, API keys, emails and addresses are replaced."
+                stackOnPhones
+              >
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDebugBundle}
+                  disabled={creatingBundle}
+                  className="cursor-pointer"
+                >
+                  {creatingBundle ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  Download
+                </Button>
+              </PreferenceRow>
+              <PreferenceSwitch
+                id="debug-mode"
+                label="Debug Mode"
+                description="Extra details for troubleshooting, in this browser."
+                checked={debugEnabled}
+                onCheckedChange={toggleDebugMode}
               />
-              <Button
-                variant="outline"
-                onClick={() => importInputRef.current?.click()}
-                className="cursor-pointer shrink-0"
+              <PreferenceRow
+                label="App Cache"
+                description="Clear what this browser stores. Your settings stay."
+                stackOnPhones
               >
-                <Upload className="h-4 w-4" />
-                Import
-              </Button>
-            </div>
-
-            <div className="flex flex-col gap-3 border rounded-md p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <Label>Debug Bundle</Label>
-                <p className="text-sm text-muted-foreground">
-                  Download a zip with your versions, media servers, redacted configuration and recent logs, to attach
-                  when reporting a problem. Passwords, tokens, API keys, emails and addresses are replaced.
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                onClick={handleDebugBundle}
-                disabled={creatingBundle}
-                className="cursor-pointer shrink-0"
-              >
-                {creatingBundle ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bug className="h-4 w-4" />}
-                Download
-              </Button>
-            </div>
-
-            <div className="flex items-center justify-between gap-4 border rounded-md p-3">
-              <div>
-                <Label htmlFor="debug-mode">Debug Mode</Label>
-                <p className="text-sm text-muted-foreground">Show extra details for troubleshooting in this browser.</p>
-              </div>
-              <Switch id="debug-mode" checked={debugEnabled} onCheckedChange={toggleDebugMode} />
-            </div>
-
-            <div className="flex items-center justify-between gap-4 border rounded-md p-3">
-              <div>
-                <Label>App Cache</Label>
-                <p className="text-sm text-muted-foreground">
-                  Clear the data this browser stores for aura. Your settings are not affected.
-                </p>
-              </div>
-              <ConfirmDestructiveDialogActionButton
-                onConfirm={async () => {
-                  localStorage.clear();
-                  await ClearAllStores();
-                  toast.success("App Cache Cleared. Reloading...", { duration: 750 });
-                  setTimeout(() => {
-                    router.replace("/settings");
-                  }, 1000);
-                }}
-                title="Clear App Cache?"
-                description="This will clear all local storage and IndexedDB data. Are you sure you want to continue?"
-                confirmText="Yes, Clear Cache"
-                cancelText="Cancel"
-                variant="ghost"
-                className="text-destructive border-1 shadow-none hover:text-red-500 cursor-pointer"
-              >
-                Clear App Cache
-              </ConfirmDestructiveDialogActionButton>
-            </div>
-          </Card>
+                <ConfirmDestructiveDialogActionButton
+                  onConfirm={async () => {
+                    localStorage.clear();
+                    await ClearAllStores();
+                    toast.success("App Cache Cleared. Reloading...", { duration: 750 });
+                    setTimeout(() => {
+                      router.replace("/settings");
+                    }, 1000);
+                  }}
+                  title="Clear App Cache?"
+                  description="This will clear all local storage and IndexedDB data. Are you sure you want to continue?"
+                  confirmText="Yes, Clear Cache"
+                  cancelText="Cancel"
+                  variant="outline"
+                  size="sm"
+                  className="cursor-pointer text-destructive hover:text-red-500"
+                >
+                  Clear App Cache
+                </ConfirmDestructiveDialogActionButton>
+              </PreferenceRow>
+            </PreferenceCard>
+          </div>
         );
       default:
         return null;

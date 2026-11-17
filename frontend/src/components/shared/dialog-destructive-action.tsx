@@ -23,6 +23,7 @@ interface ConfirmDestructiveDialogActionProps {
   confirmText?: string;
   cancelText?: string;
   variant?: "destructive" | "outline" | "default" | "ghost" | "link";
+  size?: React.ComponentProps<typeof Button>["size"];
   disabled?: boolean;
   hidden?: boolean;
   className?: string;
@@ -36,6 +37,7 @@ export function ConfirmDestructiveDialogActionButton({
   confirmText,
   cancelText,
   variant = "ghost",
+  size,
   disabled,
   hidden,
   className,
@@ -46,6 +48,7 @@ export function ConfirmDestructiveDialogActionButton({
     <>
       <Button
         variant={variant}
+        size={size}
         disabled={disabled}
         hidden={hidden}
         onClick={() => setOpen(true)}

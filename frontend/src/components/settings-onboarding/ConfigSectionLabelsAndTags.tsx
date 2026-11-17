@@ -1,14 +1,18 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Film, Plus, Tags, Trash2, Tv, X } from "lucide-react";
 
 import React, { useEffect, useRef, useState } from "react";
 
-import { PopoverHelp } from "@/components/shared/popover-help";
+import {
+  PreferenceAddBar,
+  PreferenceBlock,
+  PreferenceCard,
+  PreferenceRow,
+  PreferenceSwitch,
+} from "@/components/settings-onboarding/preference-card";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
@@ -156,296 +160,238 @@ export const ConfigSectionLabelsAndTags: React.FC<ConfigSectionLabelsAndTagsProp
     setApplications(next);
   };
 
+  const availableTypes = APPLICATION_TYPES.filter((p) => !applications.some((app) => app.application === p));
+
+  if (!mediaServerType && (!srOptions || srOptions.length === 0)) {
+    return (
+      <PreferenceCard
+        icon={Tags}
+        title="Labels & Tags"
+        description="Set up a media server, or at least one Sonarr or Radarr, to use Labels & Tags."
+        invalid
+      />
+    );
+  }
+
   return (
-    <Card className={`gap-4 p-4 sm:p-5 ${Object.values(errors).some(Boolean) ? "border-red-500" : "border-muted"}`}>
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-blue-500">Labels & Tags</h2>
-      </div>
-      <div className={cn("space-y-4", "rounded-md")}>
-        <div className="flex items-center justify-between">
-          {editing &&
-            (() => {
-              const availableTypes = APPLICATION_TYPES.filter(
-                (p) => !applications.some((app) => app.application === p)
-              );
-              return availableTypes.length > 0 ? (
-                <div className="flex items-center gap-2">
-                  <Select value={newApplicationType} onValueChange={(v) => setNewApplicationType(v)}>
-                    <SelectTrigger className="h-8 w-36">
-                      <SelectValue placeholder="Type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableTypes.map((p) => (
-                        <SelectItem key={p} value={p}>
-                          {p}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button type="button" variant="outline" size="sm" onClick={addApplication} disabled={providerExists}>
-                    <Plus className="h-4 w-4 mr-1" />
-                    Add
-                  </Button>
-                </div>
-              ) : null;
-            })()}
-        </div>
-
-        {!mediaServerType && (!srOptions || srOptions.length === 0) ? (
-          <p className="text-sm text-red-500 mb-2">
-            You need to have a Media Server configured and/or at least one Sonarr/Radarr instance before you can use
-            Labels &amp; Tags.
-          </p>
-        ) : applications.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No applications configured.</p>
-        ) : null}
-
-        {applications.map((app, idx) => {
-          const appDirty = dirtyFields.applications?.[idx] as Partial<{
-            enabled?: boolean;
-            add?: boolean;
-            remove?: boolean;
-          }>;
-          const appError = errors[`applications.[${idx}]`];
-          const addLabels = Array.isArray(app.add) ? app.add : [];
-          const removeLabels = Array.isArray(app.remove) ? app.remove : [];
-          const orLabelTag = app.application === "Plex" ? "Labels" : "Tags";
-          return (
-            <div
-              key={idx}
-              className={cn(
-                "space-y-3 rounded-md border p-3 transition",
-                appError ? "border-red-500" : appDirty ? "border-amber-500" : "border-muted"
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <p className="font-medium text-lg">{app.application}</p>
-                  <Switch disabled={!editing} checked={app.enabled} onCheckedChange={(v) => updateEnabled(idx, v)} />
-                </div>
+    <div className="space-y-4">
+      {applications.map((app, idx) => {
+        const appDirty = dirtyFields.applications?.[idx] as
+          | Partial<{ enabled?: boolean; add?: boolean; remove?: boolean; add_label_tag_for_selected_types?: boolean }>
+          | undefined;
+        const appError = errors[`Applications.[${idx}]`];
+        const addLabels = Array.isArray(app.add) ? app.add : [];
+        const removeLabels = Array.isArray(app.remove) ? app.remove : [];
+        const orLabelTag = app.application === "Plex" ? "Labels" : "Tags";
+        const noun = orLabelTag.toLowerCase();
+        // Sonarr and Radarr tags are lowercase
+        const lowercase = ["Sonarr", "Radarr"].includes(app.application);
+        return (
+          <PreferenceCard
+            key={idx}
+            icon={app.application === "Sonarr" ? Tv : app.application === "Radarr" ? Film : Tags}
+            logo={app.application === "Plex" ? "/plex-logo.svg" : undefined}
+            title={app.application}
+            invalid={!!appError}
+            highlighted={!!appDirty && Object.values(appDirty).some(Boolean)}
+            action={
+              <>
+                <label
+                  htmlFor={`labels-enabled-${idx}`}
+                  className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"
+                >
+                  Enabled
+                  <Switch
+                    id={`labels-enabled-${idx}`}
+                    disabled={!editing}
+                    checked={app.enabled}
+                    onCheckedChange={(v) => updateEnabled(idx, v)}
+                    className="cursor-pointer"
+                  />
+                </label>
                 {editing && (
                   <Button
                     variant="ghost"
                     size="icon"
                     onClick={() => removeApplication(idx)}
-                    aria-label="remove-application"
-                    //disabled={applications.length === 1}
-                    className="bg-red-700"
+                    aria-label={`Remove ${app.application}`}
+                    title={`Remove ${app.application}`}
+                    className="h-8 w-8 cursor-pointer text-muted-foreground hover:bg-red-500/10 hover:text-red-500"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 )}
-              </div>
+              </>
+            }
+          >
+            <PreferenceRow label={`Add ${orLabelTag}`} dirty={appDirty?.add} stacked>
+              <LabelListEditor
+                labels={addLabels}
+                tone="add"
+                placeholder={`Add ${noun}...`}
+                emptyText={`No ${noun} to add`}
+                editing={editing}
+                lowercase={lowercase}
+                onChange={(labels) => updateApplication(idx, "add", labels)}
+              />
+            </PreferenceRow>
 
-              {/* Add Labels/Tags */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label>Add {orLabelTag}</Label>
-                  {editing && (
-                    <PopoverHelp ariaLabel="help-labels-to-add">
-                      <p>{orLabelTag} to add to items after processing.</p>
-                    </PopoverHelp>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {addLabels.length === 0 && (
-                    <span className="inline-flex h-7 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">
-                      No {orLabelTag.toLowerCase()} to add
-                    </span>
-                  )}
-                  {addLabels.map((label, i) => (
-                    <span
-                      key={i}
-                      className={cn(
-                        "inline-flex items-center rounded-full px-3 py-1 text-xs font-normal cursor-pointer select-none transition duration-200",
-                        "bg-green-600 text-white",
-                        editing && "hover:bg-red-500 hover:text-white"
-                      )}
-                      onClick={() =>
-                        editing &&
-                        updateApplication(
-                          idx,
-                          "add",
-                          addLabels.filter((_, j) => j !== i)
-                        )
-                      }
-                      title={editing ? `Remove ${orLabelTag}` : label}
-                    >
-                      {label}
-                    </span>
-                  ))}
-                  {editing && (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const input = e.currentTarget.elements.namedItem("addLabel") as HTMLInputElement;
-                        let val = input.value.trim();
-                        if (app.application && ["Sonarr", "Radarr"].includes(app.application)) {
-                          // Lowercase tags for Sonarr/Radarr
-                          val = val.toLowerCase();
-                        }
-                        if (val && !addLabels.includes(val)) {
-                          updateApplication(idx, "add", [...addLabels, val]);
-                        }
-                        input.value = "";
-                      }}
-                      className="flex items-center gap-1"
-                    >
-                      <Input name="addLabel" placeholder={`Add ${orLabelTag}...`} className="h-7 w-40 text-xs" />
-                      <Button
-                        type="submit"
-                        variant="outline"
-                        size="icon"
-                        className="h-7 w-7"
-                        title={`Add ${orLabelTag}`}
-                      >
-                        <Plus className="h-4 w-4" />
-                      </Button>
-                    </form>
-                  )}
-                </div>
-              </div>
+            <PreferenceSwitch
+              label={`Add ${noun} for selected image types`}
+              help={
+                <>
+                  Also add one for each image type downloaded, like <span className="font-mono">aura-poster</span> and{" "}
+                  <span className="font-mono">aura-backdrop</span>, so you can see which images aura applied.
+                </>
+              }
+              checked={app.add_label_tag_for_selected_types || false}
+              onCheckedChange={(v) => updateApplication(idx, "add_label_tag_for_selected_types", v)}
+              disabled={!editing}
+              dirty={appDirty?.add_label_tag_for_selected_types}
+            />
 
-              {/* Add/Remove for Selected Types */}
-              <div className="space-y-2">
-                <Label className="mb-2">Add {orLabelTag.toLowerCase()} for selected image types</Label>
-                <div className="flex w-full items-center gap-2">
-                  <Switch
-                    disabled={!editing}
-                    checked={app.add_label_tag_for_selected_types || false}
-                    onCheckedChange={(v) => updateApplication(idx, "add_label_tag_for_selected_types", v)}
-                  />
-                  {editing && (
-                    <div className="ml-auto flex items-center">
-                      <PopoverHelp ariaLabel="help-labels-tags-selected-types">
-                        <div className="space-y-2">
-                          <p>
-                            When enabled, Aura will add/remove a separate {orLabelTag.toLowerCase()} for each selected
-                            image type.
-                          </p>
-                          <ul className="list-disc pl-5 space-y-1">
-                            <li>Helps you quickly identify which image types Aura downloaded.</li>
-                            <li>
-                              Uses the format <span className="font-medium">aura-&lt;type&gt;</span>.
-                            </li>
-                          </ul>
-                          <p className="text-muted-foreground">
-                            Example: selecting <span className="font-medium">'Poster'</span> and{" "}
-                            <span className="font-medium">'Backdrop'</span> adds the {orLabelTag.toLowerCase()}{" "}
-                            <span className="font-medium">'aura-poster'</span> and{" "}
-                            <span className="font-medium">'aura-backdrop'</span>.
-                          </p>
-                        </div>
-                      </PopoverHelp>
-                    </div>
-                  )}
-                </div>
-              </div>
+            <PreferenceRow label={`Remove ${orLabelTag}`} dirty={appDirty?.remove} stacked>
+              <LabelListEditor
+                labels={removeLabels}
+                tone="remove"
+                placeholder={`Remove ${noun}...`}
+                emptyText={`No ${noun} to remove`}
+                editing={editing}
+                lowercase={lowercase}
+                onChange={(labels) => updateApplication(idx, "remove", labels)}
+              />
+            </PreferenceRow>
 
-              {/* Remove Labels */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label>Remove {orLabelTag}</Label>
-                  {editing && (
-                    <PopoverHelp ariaLabel="help-labels-tags-remove">
-                      <p>{orLabelTag} to remove from items after processing.</p>
-                    </PopoverHelp>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {removeLabels.length === 0 && (
-                    <span className="inline-flex h-7 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">
-                      No {orLabelTag.toLowerCase()} to remove
-                    </span>
-                  )}
-                  {removeLabels.map((label, i) => (
-                    <span
-                      key={i}
-                      className={cn(
-                        "inline-flex items-center rounded-full px-3 py-1 text-xs font-normal cursor-pointer select-none transition duration-200",
-                        "bg-red-600 text-white",
-                        editing && "hover:bg-red-800 hover:text-white"
-                      )}
-                      onClick={() =>
-                        editing &&
-                        updateApplication(
-                          idx,
-                          "remove",
-                          removeLabels.filter((_, j) => j !== i)
-                        )
-                      }
-                      title={editing ? `Remove ${orLabelTag}` : label}
-                    >
-                      {label}
-                    </span>
-                  ))}
-                  {editing && (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const input = e.currentTarget.elements.namedItem("removeLabel") as HTMLInputElement;
-                        let val = input.value.trim();
-                        if (app.application && ["Sonarr", "Radarr"].includes(app.application)) {
-                          // Lowercase tags for Sonarr/Radarr
-                          val = val.toLowerCase();
-                        }
-                        if (val && !removeLabels.includes(val)) {
-                          updateApplication(idx, "remove", [...removeLabels, val]);
-                        }
-                        input.value = "";
-                      }}
-                      className="flex items-center gap-1"
-                    >
-                      <Input name="removeLabel" placeholder={`Remove ${orLabelTag}...`} className="h-7 w-40 text-xs" />
-                      <Button
-                        type="submit"
-                        variant="outline"
-                        size="icon"
-                        className="h-7 w-7"
-                        title={`Remove ${orLabelTag}`}
-                      >
-                        <Plus className="h-4 w-4" />
-                      </Button>
-                    </form>
-                  )}
-                </div>
-              </div>
+            {/* With "Overlay" in Plex's Remove list, it can be removed only when a poster is downloaded, so Kometa applies its overlays again */}
+            {app.application === "Plex" && removeLabels.includes("Overlay") && (
+              <PreferenceSwitch
+                label='Remove "Overlay" label only on poster download'
+                help="Only remove the Overlay label when aura downloads a poster, so Kometa applies its overlays to the new poster. Turn this on if Overlay is in your Remove list."
+                checked={value.remove_overlay_label_only_on_poster_download || false}
+                onCheckedChange={(v) => onChange("remove_overlay_label_only_on_poster_download", v)}
+                disabled={!editing}
+                dirty={dirtyFields.remove_overlay_label_only_on_poster_download}
+              />
+            )}
 
-              {/* If the application is Plex and you have "Overlay" in your Remove list, show a toggle to remove the "Overlay" label only on poster download, which allows Kometa to reprocess the image and apply the overlays. This is a Plex exclusive feature. */}
-              {app.application === "Plex" && removeLabels.includes("Overlay") && (
-                <div className="space-y-2">
-                  <Label className="mb-2">Remove "Overlay" label only on poster download</Label>
-                  <div className="flex w-full items-center gap-2">
-                    <Switch
-                      disabled={!editing}
-                      checked={value.remove_overlay_label_only_on_poster_download || false}
-                      onCheckedChange={(v) => onChange("remove_overlay_label_only_on_poster_download", v)}
-                    />
-                    {editing && (
-                      <div className="ml-auto flex items-center">
-                        <PopoverHelp ariaLabel="help-remove-overlay-only-on-poster-download">
-                          <div className="space-y-2">
-                            <p>
-                              When enabled, Aura will only remove the "Overlay" label from media items if it downloaded
-                              a poster image. This allows Kometa to reprocess the image and apply the overlays.
-                            </p>
-                            <p className="text-red-500 font-medium">
-                              Important: This is a Plex exclusive feature and should be set to true if you have
-                              "Overlay" in your "Remove" list for the Plex application under "Labels &amp; Tags".
-                            </p>
-                          </div>
-                        </PopoverHelp>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
+            {appError && (
+              <PreferenceBlock className="py-3">
+                <p className="text-xs text-red-500">{appError}</p>
+              </PreferenceBlock>
+            )}
+          </PreferenceCard>
+        );
+      })}
 
-              {appError && <p className="text-xs text-red-500">{appError}</p>}
-            </div>
-          );
-        })}
-      </div>
-    </Card>
+      {editing && availableTypes.length > 0 && (
+        <PreferenceAddBar label={applications.length === 0 ? "No labels or tags yet" : "Add another"}>
+          <Select value={newApplicationType} onValueChange={(v) => setNewApplicationType(v)}>
+            <SelectTrigger className="h-8 w-32 cursor-pointer" aria-label="Application to add">
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              {availableTypes.map((p) => (
+                <SelectItem key={p} value={p} className="cursor-pointer">
+                  {p}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addApplication}
+            disabled={providerExists}
+            className="cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Add
+          </Button>
+        </PreferenceAddBar>
+      )}
+    </div>
   );
 };
+
+// LabelListEditor shows the labels or tags as chips, with a field to add more
+function LabelListEditor({
+  labels,
+  tone,
+  placeholder,
+  emptyText,
+  editing,
+  lowercase,
+  onChange,
+}: {
+  labels: string[];
+  tone: "add" | "remove";
+  placeholder: string;
+  emptyText: string;
+  editing: boolean;
+  lowercase: boolean;
+  onChange: (labels: string[]) => void;
+}) {
+  const [text, setText] = useState("");
+
+  const addLabel = () => {
+    const label = lowercase ? text.trim().toLowerCase() : text.trim();
+    if (label && !labels.includes(label)) onChange([...labels, label]);
+    setText("");
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {labels.length === 0 && (
+        <span className="inline-flex h-7 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">
+          {emptyText}
+        </span>
+      )}
+      {labels.map((label) => (
+        <button
+          type="button"
+          key={label}
+          disabled={!editing}
+          onClick={() => onChange(labels.filter((l) => l !== label))}
+          title={editing ? `Remove ${label}` : label}
+          className={cn(
+            "group inline-flex h-7 items-center gap-1 rounded-full px-3 text-xs ring-1 ring-inset transition-colors",
+            tone === "add"
+              ? "bg-green-500/10 text-green-700 ring-green-500/30 dark:text-green-400"
+              : "bg-red-500/10 text-red-700 ring-red-500/30 dark:text-red-400",
+            editing && "cursor-pointer hover:bg-red-500/20 hover:text-red-600 hover:ring-red-500/50"
+          )}
+        >
+          {label}
+          {editing && <X className="h-3 w-3 opacity-50 group-hover:opacity-100" />}
+        </button>
+      ))}
+      {editing && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            addLabel();
+          }}
+          className="flex items-center gap-1"
+        >
+          <Input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={placeholder}
+            className="h-7 w-36 text-xs"
+          />
+          <Button
+            type="submit"
+            variant="outline"
+            size="icon"
+            className="h-7 w-7 cursor-pointer"
+            title={placeholder.replace("...", "")}
+            disabled={!text.trim()}
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}

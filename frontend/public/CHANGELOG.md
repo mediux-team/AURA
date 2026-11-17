@@ -11,6 +11,7 @@
 ### Updated
 
 - Moved "Waiting" count to outside first Download Queue card, so it is always visible.
+- Updated Settings page with new UI.
 
 ---
 
