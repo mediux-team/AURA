@@ -56,11 +56,11 @@ export function ViewDensitySlider({ className }: { className?: string }) {
   const { densityStep, setDensityStep } = useViewDensity();
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
-      <GalleryHorizontalEnd className="h-4 w-4 text-muted-foreground mr-2" />
-      View Density
+    <div className={cn("flex w-full min-w-0 items-center gap-2", className)}>
+      <GalleryHorizontalEnd className="h-4 w-4 shrink-0 text-muted-foreground" />
+      <span className="shrink-0 whitespace-nowrap">View Density</span>
       <Slider
-        className="w-24"
+        className="ml-1 min-w-12 flex-1"
         value={[densityStep]}
         min={0}
         max={2}
