@@ -20,10 +20,8 @@ import { ErrorMessage } from "@/components/shared/error-message";
 import { ITEM_CARD_GRID } from "@/components/shared/item-card";
 import Loader from "@/components/shared/loader";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { H2 } from "@/components/ui/typography";
 
 import { useFailedDownloadsStore } from "@/lib/stores/global-store-failed-downloads";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
@@ -42,21 +40,19 @@ import { ITEMS_PER_PAGE_OPTIONS } from "@/types/ui-options";
 
 // PerPageSelect picks how many cards each page shows
 const PerPageSelect: React.FC<{ value: number; onChange: (value: number) => void }> = ({ value, onChange }) => (
-  <div className="flex items-center gap-2">
-    <Label className="text-sm text-muted-foreground whitespace-nowrap">Per page</Label>
-    <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-      <SelectTrigger className="h-8 w-20">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {ITEMS_PER_PAGE_OPTIONS.map((option) => (
-          <SelectItem key={option} value={String(option)}>
-            {option}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  </div>
+  <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
+    <SelectTrigger size="sm" className="shrink-0 cursor-pointer" aria-label="Per page">
+      <SelectValue />
+      <span className="text-muted-foreground">per page</span>
+    </SelectTrigger>
+    <SelectContent>
+      {ITEMS_PER_PAGE_OPTIONS.map((option) => (
+        <SelectItem key={option} value={String(option)}>
+          {option}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  </Select>
 );
 
 // SourceSelect picks which source's jobs the queue shows
@@ -65,22 +61,24 @@ const SourceSelect: React.FC<{ value: string; sources: string[]; onChange: (valu
   sources,
   onChange,
 }) => (
-  <div className="flex items-center gap-2">
-    <Label className="text-sm text-muted-foreground whitespace-nowrap">Source</Label>
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="h-8 w-40">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="all">All</SelectItem>
-        {sources.map((source) => (
-          <SelectItem key={source} value={source}>
-            {sourceLabel(source)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  </div>
+  <Select value={value} onValueChange={onChange}>
+    <SelectTrigger
+      size="sm"
+      className="min-w-0 flex-1 cursor-pointer justify-start sm:w-52 sm:flex-none [&>svg]:ml-auto"
+      aria-label="Source"
+    >
+      <span className="text-muted-foreground">Source</span>
+      <SelectValue />
+    </SelectTrigger>
+    <SelectContent>
+      <SelectItem value="all">All</SelectItem>
+      {sources.map((source) => (
+        <SelectItem key={source} value={source}>
+          {sourceLabel(source)}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  </Select>
 );
 
 // withImageStatuses is the job's latest progress with every image, as an update only has the image that changed
@@ -283,6 +281,7 @@ const DownloadQueuePage: React.FC = () => {
   const jobs = queue?.jobs ?? [];
   const processingJobs = queue?.processing ?? [];
   const allTotal = queue?.all_total ?? 0;
+  const waitingTotal = Math.max(allTotal - processingJobs.length, 0);
 
   // The sources of the jobs in the queue
   const sources = Object.keys(queue?.sources ?? {}).sort((a, b) => sourceLabel(a).localeCompare(sourceLabel(b)));
@@ -303,11 +302,19 @@ const DownloadQueuePage: React.FC = () => {
   }, [historyPage, historyTotalPages]);
 
   return (
-    <div className="min-h-screen w-full px-4 pt-4 pb-4 sm:px-10 flex flex-col items-center">
-      <H2 className="text-3xl font-bold mb-4">Download Queue</H2>
+    <div className="min-h-screen w-full space-y-4 px-4 py-4 sm:px-10">
+      {/* Header */}
+      <div className="min-w-0">
+        <h1 className="text-2xl font-semibold">Download Queue</h1>
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {allTotal > 0
+            ? `${processingJobs.length.toLocaleString()} downloading · ${waitingTotal.toLocaleString()} waiting`
+            : "Sets you download wait here until their images are saved."}
+        </p>
+      </div>
 
-      <Tabs defaultValue="queue" className="w-full">
-        <TabsList className="mx-auto">
+      <Tabs defaultValue="queue" className="w-full gap-3">
+        <TabsList>
           <TabsTrigger value="queue">Queue</TabsTrigger>
           <TabsTrigger value="history">Failed</TabsTrigger>
         </TabsList>
@@ -321,7 +328,7 @@ const DownloadQueuePage: React.FC = () => {
             </div>
           ) : (
             <>
-              <div className="w-full flex flex-wrap items-center justify-end gap-2 mb-2">
+              <div className="mb-3 flex w-full items-center gap-2">
                 {allTotal > 0 && (
                   <SourceSelect
                     value={sources.includes(sourceFilter) ? sourceFilter : "all"}
@@ -343,25 +350,24 @@ const DownloadQueuePage: React.FC = () => {
                 )}
                 <ConfirmDestructiveDialogActionButton
                   variant="outline"
-                  className="text-destructive border-1 shadow-none hover:text-red-500 cursor-pointer"
+                  className="ml-auto h-8 shrink-0 cursor-pointer border-1 text-destructive shadow-none hover:text-red-500"
                   confirmText="Clear Queue"
                   title="Clear Download Queue?"
                   description="Are you sure you want to remove all items from the download queue? Items downloading now are stopped once the images already downloading finish. This action cannot be undone."
                   onConfirm={onClearQueue}
                   disabled={allTotal === 0}
                 >
-                  Clear Queue
+                  Clear<span className="hidden sm:inline"> Queue</span>
                 </ConfirmDestructiveDialogActionButton>
               </div>
 
               {processingJobs.length > 0 && (
-                <div className="grid w-full gap-3 mb-4 lg:grid-cols-2">
-                  {processingJobs.map((job, index) => (
+                <div className="grid w-full grid-cols-1 gap-3 mb-4 lg:grid-cols-2">
+                  {processingJobs.map((job) => (
                     <DownloadQueueProgressPanel
                       key={job.id}
                       progress={progress[job.id] ?? null}
                       processingTitle={job.media_item_title}
-                      waiting={index === 0 ? allTotal - processingJobs.length : 0}
                     />
                   ))}
                 </div>
@@ -409,7 +415,7 @@ const DownloadQueuePage: React.FC = () => {
             </div>
           ) : (
             <>
-              <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div className="mb-3 flex w-full flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground">
                   Successful downloads show on the{" "}
                   <Link href="/saved-sets" className="text-primary hover:underline">
@@ -429,7 +435,7 @@ const DownloadQueuePage: React.FC = () => {
                   )}
                   <ConfirmDestructiveDialogActionButton
                     variant="outline"
-                    className="text-destructive border-1 shadow-none hover:text-red-500 cursor-pointer"
+                    className="h-8 cursor-pointer border-1 text-destructive shadow-none hover:text-red-500"
                     confirmText="Clear Failed"
                     title="Clear Failed Downloads?"
                     description="Are you sure you want to remove all failed downloads from this list? This action cannot be undone."
