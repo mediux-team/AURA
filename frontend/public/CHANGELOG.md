@@ -4,6 +4,10 @@
 
 - Added check to see if user has any Collections, if not, hide the Collections page from the Navbar and the Search Bar results.
 
+### Updated
+
+- Updated Search Bar on mobile to have same changing placeholder text as desktop, cycling through keywords.
+
 ---
 
 ## [0.9.123] - 2026-11-16

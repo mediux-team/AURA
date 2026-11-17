@@ -62,7 +62,7 @@ export interface DynamicSearchProps {
   className?: string;
 }
 
-// On bigger screens an empty search bar cycles through what it finds
+// An empty search bar cycles through what it finds, on bigger screens and on Home
 const PLACEHOLDER_HINTS = ["Media Items", "Collections", "Saved Sets", "Creators"];
 const PLACEHOLDER_HINT_MS = 1500;
 const PLACEHOLDER_HINTS_QUERY = "(min-width: 768px)";
@@ -117,17 +117,23 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   // The placeholder hint shown while the search bar is empty, -1 for the plain placeholder on phones
   // A count of the changes, so each hint is a new element to animate even when the words come round again
   const [hintTick, setHintTick] = useState(-1);
-  const hintIndex = hintTick < 0 ? -1 : hintTick % PLACEHOLDER_HINTS.length;
+  // Without collections, they're not searched or hinted
+  const hasCollections = useHasCollections();
+  const hints = hasCollections ? PLACEHOLDER_HINTS : PLACEHOLDER_HINTS.filter((hint) => hint !== "Collections");
+  const hintIndex = hintTick < 0 ? -1 : hintTick % hints.length;
+  // Phones only cycle on Home, where there's room for it
+  const isHome = pathname === "/";
   const reduceMotion = useReducedMotion();
   const showHint = !searchInput && hintIndex >= 0;
   useEffect(() => {
     if (searchInput) return;
     // Each tick checks the screen size, so turning a tablet or resizing the window switches it
     const bigScreen = window.matchMedia(PLACEHOLDER_HINTS_QUERY);
-    setHintTick(bigScreen.matches ? 0 : -1);
-    const timer = setInterval(() => setHintTick((tick) => (bigScreen.matches ? tick + 1 : -1)), PLACEHOLDER_HINT_MS);
+    const cycles = () => isHome || bigScreen.matches;
+    setHintTick(cycles() ? 0 : -1);
+    const timer = setInterval(() => setHintTick((tick) => (cycles() ? tick + 1 : -1)), PLACEHOLDER_HINT_MS);
     return () => clearInterval(timer);
-  }, [searchInput]);
+  }, [searchInput, isHome]);
 
   // Search Results States
   const [searchResultMediaItems, setSearchResultMediaitems] = useState<MediaItem[]>([]);
@@ -481,7 +487,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
             {showHint && (
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-0 flex min-w-0 items-center text-sm text-muted-foreground"
+                className="pointer-events-none absolute inset-0 flex min-w-0 items-center text-base text-muted-foreground sm:text-sm"
               >
                 <span className="flex min-w-0 items-baseline gap-[0.25em]">
                   <span>Search</span>
@@ -495,7 +501,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                         exit={{ y: "-100%", opacity: 0 }}
                         transition={{ duration: reduceMotion ? 0 : 0.4, ease: "easeInOut" }}
                       >
-                        {PLACEHOLDER_HINTS[hintIndex]}
+                        {hints[hintIndex]}
                       </motion.span>
                     </AnimatePresence>
                   </span>
@@ -548,31 +554,31 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                   {filterOrder
                     .filter((filterType) => filterType !== "collectionItem" || hasCollections)
                     .map((filterType) => {
-                    const { label, Icon } = FILTER_LABELS[filterType];
-                    const active = filters[filterType];
-                    return (
-                      <button
-                        key={filterType}
-                        type="button"
-                        aria-pressed={active}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => toggleFilter(filterType)}
-                        className={cn(
-                          "inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 ring-inset transition-colors sm:h-7 sm:shrink-0",
-                          active
-                            ? "bg-primary/15 text-primary ring-primary/40"
-                            : "text-muted-foreground ring-border hover:bg-muted/60 hover:text-foreground"
-                        )}
-                      >
-                        {active ? (
-                          <Check className="h-3.5 w-3.5 shrink-0" />
-                        ) : (
-                          <Icon className="h-3.5 w-3.5 shrink-0" />
-                        )}
-                        <span className="truncate">{label}</span>
-                      </button>
-                    );
-                  })}
+                      const { label, Icon } = FILTER_LABELS[filterType];
+                      const active = filters[filterType];
+                      return (
+                        <button
+                          key={filterType}
+                          type="button"
+                          aria-pressed={active}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => toggleFilter(filterType)}
+                          className={cn(
+                            "inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 ring-inset transition-colors sm:h-7 sm:shrink-0",
+                            active
+                              ? "bg-primary/15 text-primary ring-primary/40"
+                              : "text-muted-foreground ring-border hover:bg-muted/60 hover:text-foreground"
+                          )}
+                        >
+                          {active ? (
+                            <Check className="h-3.5 w-3.5 shrink-0" />
+                          ) : (
+                            <Icon className="h-3.5 w-3.5 shrink-0" />
+                          )}
+                          <span className="truncate">{label}</span>
+                        </button>
+                      );
+                    })}
                 </div>
                 {filteringPage && (
                   <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
