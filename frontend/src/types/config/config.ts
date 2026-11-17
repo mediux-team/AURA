@@ -1,4 +1,4 @@
-import type { TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS } from "@/types/ui-options";
+import type { TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS, TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
 
 export interface AppConfig {
   auth: AppConfigAuth;
@@ -202,6 +202,7 @@ export interface AppConfigSonarrRadarrApp {
 
 export interface AppConfigUserPreferences {
   download_defaults: TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS[]; // Image types selected by default in the Download Modal
+  library_download_defaults?: Record<string, TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[]> | null; // A library's own Download Defaults, by library title
   show_only_download_defaults: boolean; // Whether to only show the default image types in the Download Modal
   show_date_modified: boolean; // Whether to show the date modified on poster sets
   default_auto_add_new_collection_items?: boolean; // Whether "Auto Add New Collection Items" is checked by default in the Download Modal

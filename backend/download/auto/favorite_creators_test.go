@@ -68,6 +68,8 @@ func TestDownloadFromFavoriteCreators(t *testing.T) {
 		AutoDownloadNewItems: true,
 		FavoriteCreators:     []string{"first", "second", "hidden"},
 		DownloadDefaults:     []string{"poster", "backdrop"},
+		// Series has its own Download Defaults
+		LibraryDownloadDefaults: map[string][]string{"Series": {"poster", "titlecard"}},
 	}
 
 	items := []models.MediaItem{
@@ -107,6 +109,9 @@ func TestDownloadFromFavoriteCreators(t *testing.T) {
 	}
 	if selected := queued[0].PosterSets[0].SelectedTypes; !selected.Poster || !selected.Backdrop || selected.Titlecard {
 		t.Errorf("selected types = %+v, want the Download Defaults", selected)
+	}
+	if selected := queued[2].PosterSets[0].SelectedTypes; !selected.Poster || selected.Backdrop || !selected.Titlecard {
+		t.Errorf("show selected types = %+v, want the Series library's Download Defaults", selected)
 	}
 
 	// Nothing happens while it's off

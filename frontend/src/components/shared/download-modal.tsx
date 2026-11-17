@@ -61,7 +61,7 @@ import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
-import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
+import { downloadDefaultsFor, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { DBPosterSetDetail, DBSavedItem, PosterSet } from "@/types/database/db-poster-set";
 import type { DownloadQueueProgress } from "@/types/database/download-queue";
@@ -488,7 +488,8 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   const [autoAddNewCollectionItems, setAutoAddNewCollectionItems] = useState(defaultAutoAddNewCollectionItems);
 
   // User Preferences
-  const { downloadDefaults } = useUserPreferencesStore();
+  const downloadDefaults = useUserPreferencesStore((state) => state.downloadDefaults);
+  const libraryDownloadDefaults = useUserPreferencesStore((state) => state.libraryDownloadDefaults);
 
   // The collection image types this set has, checked to start when they're in the Download Defaults
   const collectionImageTypes = DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.map((opt) => opt.value).filter((type) =>
@@ -586,7 +587,11 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
             ...getPossibleFutureAssetTypes(item).filter(
               (type) => !item.MediaItem?.db_saved_sets?.some((s) => s.id !== item.Set.id && s.selected_types?.[type])
             ),
-          ].filter((type) => downloadDefaults.includes(type)),
+          ].filter((type) =>
+            downloadDefaultsFor({ downloadDefaults, libraryDownloadDefaults }, item.MediaItem.library_title).includes(
+              type
+            )
+          ),
           autodownload: autoDownloadDefault,
           autoupgrade: defaultAutoUpgrade,
           addToDBOnly: defaultAddToDBOnly,

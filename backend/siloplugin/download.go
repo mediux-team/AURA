@@ -104,7 +104,7 @@ func QueueSetForDownload(ctx context.Context, token DownloadToken, autoDownload 
 			set = &found
 		}
 
-		selected := autodownload.DownloadDefaultTypes()
+		selected := autodownload.DownloadDefaultTypes(item.LibraryTitle)
 		if len(item.DBSavedSets) > 0 {
 			selected = onlyType(token.ImageType, token.SeasonNumber)
 		}

@@ -41,3 +41,40 @@ func TestValidateUserPreferencesPageViews(t *testing.T) {
 		t.Errorf("page views = %v", prefs.PageViews)
 	}
 }
+
+func TestValidateUserPreferencesLibraryDownloadDefaults(t *testing.T) {
+	ctx, ld := logging.CreateLoggingContext(context.Background(), "test")
+	ctx = logging.WithCurrentAction(ctx, ld.AddAction("test", logging.LevelInfo))
+
+	prefs := Config_UserPreferences{
+		DownloadDefaults: []string{"poster"},
+		LibraryDownloadDefaults: map[string][]string{
+			"Movies":    {"poster", "unknown", "poster", "collection_poster"},
+			"Series":    {"collection_backdrop"},
+			"4K Movies": {},
+			"":          {"poster"},
+		},
+	}
+	if !ValidateUserPreferences(ctx, &prefs) {
+		t.Fatal("the preferences should be valid")
+	}
+	// Unknown, repeated and collection types go, and libraries left without any types use the main Download Defaults
+	if len(prefs.LibraryDownloadDefaults) != 1 || !slices.Equal(prefs.LibraryDownloadDefaults["Movies"], []string{"poster"}) {
+		t.Errorf("library download defaults = %v", prefs.LibraryDownloadDefaults)
+	}
+}
+
+func TestDownloadDefaultsFor(t *testing.T) {
+	prefs := Config_UserPreferences{
+		DownloadDefaults:        []string{"poster", "backdrop", "season_poster", "collection_poster"},
+		LibraryDownloadDefaults: map[string][]string{"Movies": {"poster"}},
+	}
+	// A library with its own Download Defaults keeps the collection types from the main ones
+	if got, want := prefs.DownloadDefaultsFor("Movies"), []string{"poster", "collection_poster"}; !slices.Equal(got, want) {
+		t.Errorf("Movies = %q, want %q", got, want)
+	}
+	// Other libraries use the main Download Defaults
+	if got := prefs.DownloadDefaultsFor("Series"); !slices.Equal(got, prefs.DownloadDefaults) {
+		t.Errorf("Series = %q, want %q", got, prefs.DownloadDefaults)
+	}
+}

@@ -105,10 +105,10 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem) (result UpgradeSavedSe
 		logAction.AppendResult("lookup", "by creator")
 	}
 
-	defaults := DownloadDefaultTypes()
 	for _, item := range items {
 		result.Checked++
 
+		defaults := DownloadDefaultTypes(item.MediaItem.LibraryTitle)
 		upgrades := upgradeItemTypes(item, defaults.ForSetType(item.MediaItem.Type), setsByRank, rankOf)
 		if len(upgrades) == 0 {
 			continue

@@ -68,7 +68,7 @@ func GetCreatorSets(w http.ResponseWriter, r *http.Request) {
 		Refresh:  refresh,
 
 		Favorites:        favorites,
-		DownloadDefaults: config.Current.UserPreferences.DownloadDefaults,
+		DownloadDefaults: config.Current.UserPreferences.DownloadDefaultsFor,
 	})
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)

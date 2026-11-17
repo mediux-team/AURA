@@ -2,18 +2,25 @@ import { UpdateAppConfigSection } from "@/services/config/update-section";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { useMemo } from "react";
+
 import { log } from "@/lib/logger";
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { GlobalStore } from "@/lib/stores/stores";
 
 import type { AppConfigUserPreferences, PageView } from "@/types/config/config";
-import { DOWNLOAD_DEFAULT_TYPE_OPTIONS, type TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS } from "@/types/ui-options";
+import {
+  DOWNLOAD_DEFAULT_TYPE_OPTIONS,
+  type TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS,
+  type TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS,
+} from "@/types/ui-options";
 
 // User Preferences are saved in the aura config, so they're the same on every device.
 // They are also kept locally, so pages don't show the defaults while loading.
 
 interface UserPreferences {
   downloadDefaults: TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS[];
+  libraryDownloadDefaults: Record<string, TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[]>; // A library's own Download Defaults, by library title
   showOnlyDownloadDefaults: boolean;
   showDateModified: boolean;
   defaultAutoAddNewCollectionItems: boolean;
@@ -38,6 +45,8 @@ interface UserPreferencesStore extends UserPreferences {
   // Save the current preferences again after a failed save
   retrySave: () => void;
   setDownloadDefaults: (downloadDefaults: TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS[]) => void;
+  // A library's own Download Defaults, or null to use the main ones
+  setLibraryDownloadDefaults: (library: string, types: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[] | null) => void;
   setShowOnlyDownloadDefaults: (showOnlyDownloadDefaults: boolean) => void;
   setShowDateModified: (showDateModified: boolean) => void;
   setDefaultAutoAddNewCollectionItems: (defaultAutoAddNewCollectionItems: boolean) => void;
@@ -56,6 +65,7 @@ interface UserPreferencesStore extends UserPreferences {
 
 const defaultPreferences = (): UserPreferences => ({
   downloadDefaults: DOWNLOAD_DEFAULT_TYPE_OPTIONS.map((option) => option.value),
+  libraryDownloadDefaults: {},
   showOnlyDownloadDefaults: false,
   showDateModified: false,
   defaultAutoAddNewCollectionItems: false,
@@ -69,6 +79,7 @@ const defaultPreferences = (): UserPreferences => ({
 
 const toServerPreferences = (preferences: UserPreferences): AppConfigUserPreferences => ({
   download_defaults: preferences.downloadDefaults,
+  library_download_defaults: preferences.libraryDownloadDefaults,
   show_only_download_defaults: preferences.showOnlyDownloadDefaults,
   show_date_modified: preferences.showDateModified,
   default_auto_add_new_collection_items: preferences.defaultAutoAddNewCollectionItems,
@@ -82,6 +93,7 @@ const toServerPreferences = (preferences: UserPreferences): AppConfigUserPrefere
 
 const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPreferences => ({
   downloadDefaults: preferences.download_defaults ?? [],
+  libraryDownloadDefaults: preferences.library_download_defaults ?? {},
   showOnlyDownloadDefaults: preferences.show_only_download_defaults ?? false,
   showDateModified: preferences.show_date_modified ?? false,
   defaultAutoAddNewCollectionItems: preferences.default_auto_add_new_collection_items ?? false,
@@ -146,6 +158,15 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         set({ downloadDefaults });
         queueServerSave();
       },
+      setLibraryDownloadDefaults: (library, types) => {
+        set((state) => {
+          const libraryDownloadDefaults = { ...state.libraryDownloadDefaults };
+          if (types && types.length > 0) libraryDownloadDefaults[library] = types;
+          else delete libraryDownloadDefaults[library];
+          return { libraryDownloadDefaults };
+        });
+        queueServerSave();
+      },
       setShowOnlyDownloadDefaults: (showOnlyDownloadDefaults: boolean) => {
         set({ showOnlyDownloadDefaults });
         queueServerSave();
@@ -196,6 +217,7 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
       storage: GlobalStore,
       partialize: (state) => ({
         downloadDefaults: state.downloadDefaults,
+        libraryDownloadDefaults: state.libraryDownloadDefaults,
         showOnlyDownloadDefaults: state.showOnlyDownloadDefaults,
         showDateModified: state.showDateModified,
         defaultAutoAddNewCollectionItems: state.defaultAutoAddNewCollectionItems,
@@ -229,6 +251,7 @@ const syncFromServer = () => {
   const server = fromServerPreferences(serverPreferences);
   const local: UserPreferences = {
     downloadDefaults: store.downloadDefaults,
+    libraryDownloadDefaults: store.libraryDownloadDefaults ?? {},
     showOnlyDownloadDefaults: store.showOnlyDownloadDefaults,
     showDateModified: store.showDateModified,
     defaultAutoAddNewCollectionItems: store.defaultAutoAddNewCollectionItems,
@@ -272,3 +295,47 @@ useUserPreferencesStore.subscribe((state, previous) => {
   }
 });
 syncFromServer();
+
+// The Download Defaults for an item in the library. A library with its own uses them, with the collection types from the main ones.
+export const downloadDefaultsFor = (
+  state: Pick<UserPreferences, "downloadDefaults" | "libraryDownloadDefaults">,
+  libraryTitle?: string
+): TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS[] => {
+  const libraryDefaults = libraryTitle ? state.libraryDownloadDefaults?.[libraryTitle] : undefined;
+  if (!libraryDefaults || libraryDefaults.length === 0) return state.downloadDefaults;
+  return [...libraryDefaults, ...state.downloadDefaults.filter((type) => type.startsWith("collection_"))];
+};
+
+// useDownloadDefaults is the Download Defaults for an item in the library, and a setter that changes the library's own when it has them
+export const useDownloadDefaults = (libraryTitle?: string) => {
+  const downloadDefaults = useUserPreferencesStore((state) => state.downloadDefaults);
+  const libraryDownloadDefaults = useUserPreferencesStore((state) => state.libraryDownloadDefaults);
+  const setDownloadDefaults = useUserPreferencesStore((state) => state.setDownloadDefaults);
+  const setLibraryDownloadDefaults = useUserPreferencesStore((state) => state.setLibraryDownloadDefaults);
+
+  const libraryDefaults = libraryTitle ? libraryDownloadDefaults?.[libraryTitle] : undefined;
+  const hasOwn = !!libraryDefaults && libraryDefaults.length > 0;
+  // The same list until the preferences change, as pages use it in effects
+  const types = useMemo(
+    () => downloadDefaultsFor({ downloadDefaults, libraryDownloadDefaults }, libraryTitle),
+    [downloadDefaults, libraryDownloadDefaults, libraryTitle]
+  );
+
+  const setTypes = (next: TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS[]) => {
+    if (!hasOwn || !libraryTitle) {
+      setDownloadDefaults(next);
+      return;
+    }
+    // The library keeps its item types, at least one, and the collection types are the main ones
+    const itemTypes = next.filter((type): type is TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS => !type.startsWith("collection_"));
+    if (itemTypes.length > 0) setLibraryDownloadDefaults(libraryTitle, itemTypes);
+    const collectionTypes = next.filter((type) => type.startsWith("collection_"));
+    const mainItemTypes = downloadDefaults.filter((type) => !type.startsWith("collection_"));
+    const mainCollectionTypes = downloadDefaults.filter((type) => type.startsWith("collection_"));
+    if (JSON.stringify(collectionTypes) !== JSON.stringify(mainCollectionTypes)) {
+      setDownloadDefaults([...mainItemTypes, ...collectionTypes]);
+    }
+  };
+
+  return { types, setTypes, hasOwn };
+};

@@ -5,7 +5,7 @@ import React from "react";
 import { AssetImage } from "@/components/shared/asset-image";
 import { CarouselItem } from "@/components/ui/carousel";
 
-import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
+import { useDownloadDefaults, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
@@ -16,13 +16,15 @@ export function CarouselDisplay({
   includedItems = {},
   dimNotFound = false,
   currentTmdbId,
+  libraryTitle,
 }: {
   sets: SetRef[];
   includedItems?: { [tmdb_id: string]: IncludedItem };
   dimNotFound?: boolean;
   currentTmdbId?: string; // The item the page is for, shown first after the collection's own images
+  libraryTitle?: string; // The item's library, for its Download Defaults
 }) {
-  const downloadDefaultTypes = useUserPreferencesStore((state) => state.downloadDefaults);
+  const { types: downloadDefaultTypes } = useDownloadDefaults(libraryTitle);
   const showOnlyDownloadDefaults = useUserPreferencesStore((state) => state.showOnlyDownloadDefaults);
 
   function shouldShow(type: TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS) {

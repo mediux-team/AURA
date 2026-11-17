@@ -5,6 +5,7 @@ import (
 	"aura/config"
 	"aura/logging"
 	"aura/mediux"
+	"aura/models"
 	"aura/utils"
 	"aura/utils/httpx"
 	"context"
@@ -14,21 +15,22 @@ import (
 
 // AppConfigStatus represents the current status of the onboarding process and app config
 type AppConfigStatus struct {
-	ConfigLoaded      bool          `json:"config_loaded"`                 // Whether a config file is loaded
-	ConfigValid       bool          `json:"config_valid"`                  // Whether the loaded config is valid
-	NeedsSetup        bool          `json:"needs_setup"`                   // Whether the app needs initial setup
-	CurrentSetup      config.Config `json:"current_setup"`                 // The current (sanitized) configuration
-	MediaServerName   string        `json:"media_server_name,omitempty"`   // Friendly name of the media server
-	MediuxSiteLink    string        `json:"mediux_site_link,omitempty"`    // Current Mediux site link
-	AppFullyLoaded    bool          `json:"app_fully_loaded"`              // Whether the app is fully loaded and ready to use
-	AppVersion        string        `json:"app_version"`                   // Current version of the app
-	AppLoadingStep    string        `json:"app_loading_step"`              // Current loading step of the app
-	APIKeyConfigured  bool          `json:"api_key_configured"`            // Whether a global API key has been generated (the key itself is never exposed)
-	AuthDisabledByEnv bool          `json:"auth_disabled_by_env"`          // Whether AURA_DISABLE_AUTH has turned off authentication
-	SetupCodeRequired bool          `json:"setup_code_required,omitempty"` // Whether the setup code must be entered first
-	ConfigHasErrors   bool          `json:"config_has_errors"`             // Whether the required settings are entered, but have errors
-	ServerTimeZone    string        `json:"server_time_zone"`              // The server's IANA time zone, dates are shown in it
-	HasCollections    bool          `json:"has_collections"`               // Whether the media server has any collections, the app hides them without
+	ConfigLoaded      bool                        `json:"config_loaded"`                 // Whether a config file is loaded
+	ConfigValid       bool                        `json:"config_valid"`                  // Whether the loaded config is valid
+	NeedsSetup        bool                        `json:"needs_setup"`                   // Whether the app needs initial setup
+	CurrentSetup      config.Config               `json:"current_setup"`                 // The current (sanitized) configuration
+	MediaServerName   string                      `json:"media_server_name,omitempty"`   // Friendly name of the media server
+	MediuxSiteLink    string                      `json:"mediux_site_link,omitempty"`    // Current Mediux site link
+	AppFullyLoaded    bool                        `json:"app_fully_loaded"`              // Whether the app is fully loaded and ready to use
+	AppVersion        string                      `json:"app_version"`                   // Current version of the app
+	AppLoadingStep    string                      `json:"app_loading_step"`              // Current loading step of the app
+	APIKeyConfigured  bool                        `json:"api_key_configured"`            // Whether a global API key has been generated (the key itself is never exposed)
+	AuthDisabledByEnv bool                        `json:"auth_disabled_by_env"`          // Whether AURA_DISABLE_AUTH has turned off authentication
+	SetupCodeRequired bool                        `json:"setup_code_required,omitempty"` // Whether the setup code must be entered first
+	ConfigHasErrors   bool                        `json:"config_has_errors"`             // Whether the required settings are entered, but have errors
+	ServerTimeZone    string                      `json:"server_time_zone"`              // The server's IANA time zone, dates are shown in it
+	HasCollections    bool                        `json:"has_collections"`               // Whether the media server has any collections, the app hides them without
+	Libraries         []models.LibrarySectionBase `json:"libraries"`                     // The main media server's libraries, with whether each has movies or shows
 }
 
 type configStatusResponse struct {
@@ -74,6 +76,7 @@ func currentConfigStatus(ctx context.Context) AppConfigStatus {
 		ConfigHasErrors:   config.Loaded && !(config.Valid && config.MediuxValid && config.MediaServerValid) && config.Current.IsSetUp(),
 		ServerTimeZone:    utils.ServerTimeZone(),
 		HasCollections:    cache.CollectionsStore.HasCollections(),
+		Libraries:         cache.LibraryStore.SectionSummaries(),
 	}
 }
 

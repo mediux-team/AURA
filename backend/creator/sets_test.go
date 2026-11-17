@@ -286,10 +286,10 @@ func TestFindUpgradeAndMissingTypesFilters(t *testing.T) {
 	if got := find(Query{InDB: "upgradeAvailable", Favorites: []string{"lower", "creator"}}); len(got) != 0 {
 		t.Errorf("upgrade from a higher ranked creator = %v, want none", got)
 	}
-	if got := find(Query{InDB: "missingTypes", DownloadDefaults: []string{"poster", "backdrop"}}); !slices.Equal(got, []string{"showA"}) {
+	if got := find(Query{InDB: "missingTypes", DownloadDefaults: func(string) []string { return []string{"poster", "backdrop"} }}); !slices.Equal(got, []string{"showA"}) {
 		t.Errorf("missing types = %v, want [showA]", got)
 	}
-	if got := find(Query{InDB: "missingTypes", DownloadDefaults: []string{"poster"}}); len(got) != 0 {
+	if got := find(Query{InDB: "missingTypes", DownloadDefaults: func(string) []string { return []string{"poster"} }}); len(got) != 0 {
 		t.Errorf("missing types outside the Download Defaults = %v, want none", got)
 	}
 }

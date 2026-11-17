@@ -319,6 +319,16 @@ func SwitchMainMediaServer(config *Config, newMainID string) (libraryChanges map
 			app.Library = newLibrary
 		}
 	}
+	// Each library's own Download Defaults move to the library that matches it
+	if len(config.UserPreferences.LibraryDownloadDefaults) > 0 {
+		moved := map[string][]string{}
+		for library, types := range config.UserPreferences.LibraryDownloadDefaults {
+			if newLibrary, found := libraryChanges[library]; found && newLibrary != "" {
+				moved[newLibrary] = types
+			}
+		}
+		config.UserPreferences.LibraryDownloadDefaults = moved
+	}
 
 	config.MainMediaServer = newMainID
 	config.LoadMainMediaServer()

@@ -1,5 +1,9 @@
 ## [0.9.125] - 2026-11-17
 
+### Added
+
+- Added option to set "Download Defaults" for per library, so you can have different default image types for each.
+
 ### Fixed
 
 - Fixed issue where text was cut off on the Jobs page (on mobile).

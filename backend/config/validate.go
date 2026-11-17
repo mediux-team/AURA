@@ -613,6 +613,25 @@ func ValidateUserPreferences(ctx context.Context, UserPreferences *Config_UserPr
 	}
 	UserPreferences.DownloadDefaults = downloadDefaults
 
+	// A library's own Download Defaults only have the item image types, as collections aren't in a library
+	for library, types := range UserPreferences.LibraryDownloadDefaults {
+		libraryDefaults := []string{}
+		for _, imageType := range types {
+			if !stringSliceContains(DownloadImageTypes, imageType) || strings.HasPrefix(imageType, "collection_") {
+				logAction.AppendWarning("message", fmt.Sprintf("UserPreferences.LibraryDownloadDefaults: '%s' is not a valid image type for '%s', removing it", imageType, library))
+				continue
+			}
+			if !stringSliceContains(libraryDefaults, imageType) {
+				libraryDefaults = append(libraryDefaults, imageType)
+			}
+		}
+		if strings.TrimSpace(library) == "" || len(libraryDefaults) == 0 {
+			delete(UserPreferences.LibraryDownloadDefaults, library)
+			continue
+		}
+		UserPreferences.LibraryDownloadDefaults[library] = libraryDefaults
+	}
+
 	// Remove blank and repeated favorite creators, keeping the best rank of each
 	favoriteCreators := []string{}
 	seen := map[string]bool{}

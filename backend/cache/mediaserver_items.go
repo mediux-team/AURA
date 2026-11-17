@@ -247,6 +247,19 @@ func (c *MediaServerLibraryCache) GetAllSectionsSortedByTitle() []*models.Librar
 	return sections
 }
 
+// SectionSummaries returns the title and type of each section, sorted by title
+func (c *MediaServerLibraryCache) SectionSummaries() []models.LibrarySectionBase {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	summaries := make([]models.LibrarySectionBase, 0, len(c.sections))
+	for _, section := range c.sections {
+		summaries = append(summaries, models.LibrarySectionBase{ID: section.ID, Title: section.Title, Type: section.Type})
+	}
+	sort.Slice(summaries, func(i, j int) bool { return summaries[i].Title < summaries[j].Title })
+	return summaries
+}
+
 // ForEachMediaItem calls fn for every item, sections in title order. fn must not change the cache
 func (c *MediaServerLibraryCache) ForEachMediaItem(fn func(section models.LibrarySectionBase, item *models.MediaItem)) {
 	c.mu.RLock()

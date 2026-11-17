@@ -38,7 +38,7 @@ import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
-import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
+import { useDownloadDefaults, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
 import { useMediaPageStore } from "@/lib/stores/page-store-media";
 
@@ -106,7 +106,9 @@ const MediaItemPage = () => {
   const sortOrder = sortStates[sortType]?.sortOrder ?? "desc";
 
   // Download Defaults from User Preferences Store
-  const downloadDefaultsTypes = useUserPreferencesStore((state) => state.downloadDefaults);
+  const { types: downloadDefaultsTypes } = useDownloadDefaults(
+    mediaItem?.library_title || partialMediaItem?.library_title
+  );
   const showOnlyDownloadDefaults = useUserPreferencesStore((state) => state.showOnlyDownloadDefaults);
 
   // Loading States
@@ -821,6 +823,8 @@ const MediaItemPage = () => {
                       className="mb-0"
                     />
                     <MediaItemFilter
+                      libraryTitle={mediaItem?.library_title || partialMediaItem?.library_title}
+                      mediaItemType={mediaItem?.type || partialMediaItem?.type}
                       hiddenCount={hiddenCount}
                       showHiddenCreators={showHiddenCreators}
                       handleShowHiddenCreators={handleShowHiddenCreators}

@@ -55,7 +55,6 @@ func DownloadFromFavoriteCreators(ctx context.Context, items []models.MediaItem,
 	setsByRank := favoriteSetsByRank(ctx, logAction, favorites)
 	queued := queuedItems(ctx)
 
-	selected := selectedTypes(prefs.DownloadDefaults)
 	for _, item := range items {
 		if item.TMDB_ID == "" || len(item.DBSavedSets) > 0 || item.IgnoredInDB || queued[item.TMDB_ID+"|"+item.LibraryTitle+"|"+item.Edition] {
 			continue
@@ -71,7 +70,7 @@ func DownloadFromFavoriteCreators(ctx context.Context, items []models.MediaItem,
 			MediaItem: item,
 			PosterSets: []models.DBPosterSetDetail{{
 				PosterSet:     set.PosterSet,
-				SelectedTypes: selected,
+				SelectedTypes: selectedTypes(prefs.DownloadDefaultsFor(item.LibraryTitle)),
 				AutoDownload:  true,
 			}},
 			Source: source,
@@ -230,9 +229,9 @@ func comparePopularity(a, b int) int {
 	}
 }
 
-// DownloadDefaultTypes is the image types in the Download Defaults
-func DownloadDefaultTypes() models.SelectedTypes {
-	return selectedTypes(config.Current.UserPreferences.DownloadDefaults)
+// DownloadDefaultTypes is the image types in the Download Defaults for an item in the library
+func DownloadDefaultTypes(libraryTitle string) models.SelectedTypes {
+	return selectedTypes(config.Current.UserPreferences.DownloadDefaultsFor(libraryTitle))
 }
 
 // selectedTypes is the image types to download, from the Download Defaults

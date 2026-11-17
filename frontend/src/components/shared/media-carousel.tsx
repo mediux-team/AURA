@@ -259,6 +259,7 @@ export function MediaCarousel({
           includedItems={includedItems || {}}
           dimNotFound={dimNotFound}
           currentTmdbId={mediaItem.tmdb_id}
+          libraryTitle={mediaItem.library_title}
         />
       </CarouselContent>
     </Carousel>

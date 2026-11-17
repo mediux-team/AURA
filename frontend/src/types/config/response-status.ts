@@ -1,4 +1,5 @@
 import type { AppConfig } from "@/types/config/config";
+import type { LibrarySectionBase } from "@/types/media-and-posters/media-item-and-library";
 
 export interface AppStatusResponse {
   config_loaded: boolean;
@@ -16,4 +17,5 @@ export interface AppStatusResponse {
   config_has_errors?: boolean; // The required settings are entered, but have errors
   server_time_zone?: string; // The server's IANA time zone, dates are shown in it
   has_collections?: boolean; // Whether the media server has any collections, they're hidden without
+  libraries?: LibrarySectionBase[] | null; // The main media server's libraries, with whether each has movies or shows
 }

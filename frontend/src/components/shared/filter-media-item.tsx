@@ -13,7 +13,7 @@ import {
 } from "@/components/shared/filter-panel";
 
 import { useHasCollections } from "@/lib/stores/global-store-onboarding";
-import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
+import { useDownloadDefaults, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import { DOWNLOAD_DEFAULT_TYPE_OPTIONS } from "@/types/ui-options";
 
@@ -26,6 +26,8 @@ type MediaItemFilterProps = {
   handleShowSetsWithTitleCardsOnly: (val: boolean) => void;
   filterByLanguage: string[];
   setFilterByLanguage: (languages: string[]) => void;
+  libraryTitle?: string; // The item's library, for its Download Defaults
+  mediaItemType?: string; // "movie" or "show"
 };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -119,13 +121,18 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
     handleShowSetsWithTitleCardsOnly,
     filterByLanguage,
     setFilterByLanguage,
+    libraryTitle,
+    mediaItemType,
   } = props;
   const { filters, clearAll } = useMediaItemActiveFilters(props);
 
   // The collection image types only apply to media server collections
   const hasCollections = useHasCollections();
-  const downloadDefaultsTypes = useUserPreferencesStore((state) => state.downloadDefaults);
-  const setDownloadDefaultsTypes = useUserPreferencesStore((state) => state.setDownloadDefaults);
+  const {
+    types: downloadDefaultsTypes,
+    setTypes: setDownloadDefaultsTypes,
+    hasOwn: libraryHasOwnDefaults,
+  } = useDownloadDefaults(libraryTitle);
   const showOnlyDownloadDefaults = useUserPreferencesStore((state) => state.showOnlyDownloadDefaults);
   const setShowOnlyDownloadDefaults = useUserPreferencesStore((state) => state.setShowOnlyDownloadDefaults);
   const showDateModified = useUserPreferencesStore((state) => state.showDateModified);
@@ -197,10 +204,21 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
       </FilterSection>
 
       <FilterSection title="Download defaults" hint={<SettingsNote />}>
-        <p className="mb-2.5 text-xs text-muted-foreground">Image types ticked for each download.</p>
+        <p className="mb-2.5 text-xs text-muted-foreground">
+          {libraryHasOwnDefaults
+            ? `Image types ticked for each download in ${libraryTitle}, which has its own.`
+            : "Image types ticked for each download."}
+        </p>
         <ToggleChips
           options={DOWNLOAD_DEFAULT_TYPE_OPTIONS.filter(
-            (option) => hasCollections || !option.value.startsWith("collection_")
+            (option) =>
+              (hasCollections || !option.value.startsWith("collection_")) &&
+              // A movie only has posters and backdrops, and collection images
+              (mediaItemType !== "movie" ||
+                ["poster", "backdrop"].includes(option.value) ||
+                option.value.startsWith("collection_")) &&
+              // Collections are only for movies
+              (mediaItemType !== "show" || !option.value.startsWith("collection_"))
           ).map((option) => ({ value: option.value, label: `${option.label}s` }))}
           values={downloadDefaultsTypes}
           onChange={setDownloadDefaultsTypes}

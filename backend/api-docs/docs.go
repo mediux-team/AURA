@@ -6285,10 +6285,6 @@ const docTemplate = `{
                 "download_quality": {
                     "description": "Quality of the media to download from MediUX (Options: \"original\", \"optimized\") Defaults to \"optimized\".",
                     "type": "string"
-                },
-                "simultaneous_downloads": {
-                    "description": "How many images each download gets at once, and how many Download Queue jobs run at once. The settings page offers 1 to 5. Defaults to 3.",
-                    "type": "integer"
                 }
             }
         },
@@ -6587,6 +6583,16 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "library_download_defaults": {
+                    "description": "A library's own Download Defaults, by main media server library title. Libraries without one use DownloadDefaults.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
                 "page_views": {
                     "description": "Each page's sort and filter options, by page, so they're the same on every device.",
                     "type": "object",
@@ -6602,6 +6608,10 @@ const docTemplate = `{
                 "show_only_download_defaults": {
                     "description": "Whether to only show the default image types in the Download Modal.",
                     "type": "boolean"
+                },
+                "simultaneous_downloads": {
+                    "description": "How many images each download gets at once, and how many Download Queue jobs run at once. The settings page offers 1 to 5. Defaults to 3.",
+                    "type": "integer"
                 }
             }
         },
@@ -7924,6 +7934,30 @@ const docTemplate = `{
                 }
             }
         },
+        "models.LibrarySectionBase": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "description": "Unique identifier for the library section.",
+                    "type": "string"
+                },
+                "paths": {
+                    "description": "Paths of the library section on the media server.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "title": {
+                    "description": "Title of the library section.",
+                    "type": "string"
+                },
+                "type": {
+                    "description": "\"movie\" or \"show\"",
+                    "type": "string"
+                }
+            }
+        },
         "models.MediaItem": {
             "type": "object",
             "properties": {
@@ -8449,6 +8483,13 @@ const docTemplate = `{
                 "has_collections": {
                     "description": "Whether the media server has any collections, the app hides them without",
                     "type": "boolean"
+                },
+                "libraries": {
+                    "description": "The main media server's libraries, with whether each has movies or shows",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.LibrarySectionBase"
+                    }
                 },
                 "media_server_name": {
                     "description": "Friendly name of the media server",

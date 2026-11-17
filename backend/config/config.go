@@ -330,6 +330,7 @@ type Config_SonarrRadarrApp struct {
 
 type Config_UserPreferences struct {
 	DownloadDefaults                 []string                  `json:"download_defaults" yaml:"DownloadDefaults"`                                     // Image types selected by default in the Download Modal.
+	LibraryDownloadDefaults          map[string][]string       `json:"library_download_defaults" yaml:"LibraryDownloadDefaults,omitempty"`            // A library's own Download Defaults, by main media server library title. Libraries without one use DownloadDefaults.
 	ShowOnlyDownloadDefaults         bool                      `json:"show_only_download_defaults" yaml:"ShowOnlyDownloadDefaults"`                   // Whether to only show the default image types in the Download Modal.
 	ShowDateModified                 bool                      `json:"show_date_modified" yaml:"ShowDateModified"`                                    // Whether to show the date modified on poster sets.
 	DefaultAddToDBOnly               bool                      `json:"default_add_to_db_only" yaml:"DefaultAddToDBOnly"`                              // Whether "Add to Database Only" is checked by default in the Download Modal.

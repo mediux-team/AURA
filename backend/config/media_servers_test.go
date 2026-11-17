@@ -205,6 +205,7 @@ func TestSwitchMainMediaServer(t *testing.T) {
 	}
 	cfg.MainMediaServer = "plex"
 	cfg.SonarrRadarr.Applications = []Config_SonarrRadarrApp{{Type: "Sonarr", Library: "Series"}, {Type: "Radarr", Library: "Kids"}}
+	cfg.UserPreferences.LibraryDownloadDefaults = map[string][]string{"Movies": {"poster"}, "Kids": {"backdrop"}}
 	cfg.LoadMainMediaServer()
 
 	changes, err := SwitchMainMediaServer(&cfg, "silo")
@@ -229,6 +230,10 @@ func TestSwitchMainMediaServer(t *testing.T) {
 	// Sonarr/Radarr libraries follow, unless there is no matching library
 	if cfg.SonarrRadarr.Applications[0].Library != "Shows" || cfg.SonarrRadarr.Applications[1].Library != "Kids" {
 		t.Errorf("Sonarr/Radarr libraries = %q, %q", cfg.SonarrRadarr.Applications[0].Library, cfg.SonarrRadarr.Applications[1].Library)
+	}
+	// A library's own Download Defaults follow it, and go when there is no matching library
+	if want := map[string][]string{"Films": {"poster"}}; !reflect.DeepEqual(cfg.UserPreferences.LibraryDownloadDefaults, want) {
+		t.Errorf("library download defaults = %v, want %v", cfg.UserPreferences.LibraryDownloadDefaults, want)
 	}
 
 	for _, id := range []string{"silo", "paused", "missing"} {

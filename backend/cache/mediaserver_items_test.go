@@ -45,3 +45,17 @@ func TestRemoveItemsNotSeen(t *testing.T) {
 		t.Errorf("a library that isn't cached removed %d", removed)
 	}
 }
+
+func TestSectionSummaries(t *testing.T) {
+	store := Cache_NewLibraryCache()
+	store.UpdateSection(&models.LibrarySection{
+		LibrarySectionBase: models.LibrarySectionBase{ID: "2", Title: "Series", Type: "show", Paths: []string{"/tv"}},
+		MediaItems:         []models.MediaItem{{TMDB_ID: "1"}},
+	})
+	store.UpdateSection(&models.LibrarySection{LibrarySectionBase: models.LibrarySectionBase{ID: "1", Title: "Movies", Type: "movie"}})
+
+	summaries := store.SectionSummaries()
+	if len(summaries) != 2 || summaries[0].Title != "Movies" || summaries[1].Type != "show" || summaries[1].Paths != nil {
+		t.Errorf("summaries = %+v, want Movies then Series, without paths", summaries)
+	}
+}

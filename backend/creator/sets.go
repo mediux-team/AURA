@@ -72,8 +72,8 @@ type Query struct {
 	PerPage  int
 	Refresh  bool // Get the sets from MediUX again
 
-	Favorites        []string // The favorite creators ranked best first, for upgradeAvailable
-	DownloadDefaults []string // The image types to download, for missingTypes
+	Favorites        []string                           // The favorite creators ranked best first, for upgradeAvailable
+	DownloadDefaults func(libraryTitle string) []string // The image types to download for an item in the library, for missingTypes
 }
 
 // LibrarySummary is a library and how many of the creator's sets match it
@@ -393,7 +393,7 @@ func (f filter) missingTypes(set models.SetRef, item models.MediaItem) bool {
 		if name == "season_poster" && image.SeasonNumber != nil && *image.SeasonNumber == 0 {
 			name = "special_season_poster"
 		}
-		if _, known := downloaded[name]; known && !downloaded[name] && slices.Contains(f.query.DownloadDefaults, name) {
+		if _, known := downloaded[name]; known && !downloaded[name] && f.query.DownloadDefaults != nil && slices.Contains(f.query.DownloadDefaults(item.LibraryTitle), name) {
 			return true
 		}
 	}
