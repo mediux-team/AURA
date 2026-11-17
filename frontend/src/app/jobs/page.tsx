@@ -462,7 +462,9 @@ export default function JobsPage() {
                   <div className={cn("min-w-0 flex-1", !enabled && "opacity-60")}>
                     <div className="flex items-center gap-2">
                       <StatusDot status={status} />
-                      <h3 className="truncate font-semibold leading-tight">{job.job_name || "Unknown job"}</h3>
+                      <h3 className="min-w-0 font-semibold leading-tight break-words">
+                        {job.job_name || "Unknown job"}
+                      </h3>
                       {!enabled && (
                         <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                           Off
@@ -560,7 +562,7 @@ export default function JobsPage() {
 
                 {/* The last run, the next one, and Run Now */}
                 <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 pt-3">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+                  <div className="flex min-w-48 flex-1 flex-col gap-1 text-xs text-muted-foreground">
                     {running ? (
                       <span className="flex items-center gap-1.5 font-medium text-primary">
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -570,11 +572,11 @@ export default function JobsPage() {
                     ) : (
                       prevRunLabel && (
                         <span
-                          className="flex min-w-0 items-center gap-1.5"
+                          className="flex min-w-0 items-start gap-1.5"
                           title={formatDateAndTime(prevRun) || undefined}
                         >
-                          <History className="h-3.5 w-3.5 shrink-0" />
-                          <span className="min-w-0 truncate">
+                          <History className="mt-px h-3.5 w-3.5 shrink-0" />
+                          <span className="min-w-0">
                             Last {prevRunLabel}
                             {Number.isFinite(lastTook) && `, took ${formatRunTime(lastTook)}`}
                             {status === "failed" && <span className="text-red-400"> · Failed: {last?.error}</span>}

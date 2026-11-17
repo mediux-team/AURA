@@ -1,3 +1,11 @@
+## [0.9.125] - 2026-11-17
+
+### Fixed
+
+- Fixed issue where text was cut off on the Jobs page (on mobile).
+
+---
+
 ## [0.9.124] - 2026-11-16
 
 ### Added
