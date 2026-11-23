@@ -16,9 +16,9 @@ func testContext() context.Context {
 	return logging.WithCurrentAction(ctx, ld.AddAction("test", logging.LevelInfo))
 }
 
-func testSet(id, creator, setType string, popularity int, updated time.Time, items ...string) models.SetRef {
+func testSet(id, creator, setType string, downloads int, updated time.Time, items ...string) models.SetRef {
 	return models.SetRef{
-		PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Title: id, Type: setType, Creator: creator, PopularityGlobal: popularity, DateUpdated: updated}},
+		PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: id, Title: id, Type: setType, Creator: creator, DownloadCount: downloads, DateUpdated: updated}},
 		ItemIDs:   items,
 	}
 }
@@ -27,9 +27,9 @@ func TestDownloadFromFavoriteCreators(t *testing.T) {
 	day := func(d int) time.Time { return time.Date(2026, 1, d, 0, 0, 0, 0, time.UTC) }
 	creatorSets := map[string]models.CreatorSetsResponse{
 		"first": {MovieSets: []models.SetRef{
-			testSet("first-unranked-new", "first", "movie", 0, day(9), "1"),
-			testSet("first-rank-50", "first", "movie", 50, day(1), "1"),
-			testSet("first-rank-10", "first", "movie", 10, day(2), "1"),
+			testSet("first-new", "first", "movie", 0, day(9), "1"),
+			testSet("first-50-downloads", "first", "movie", 50, day(1), "1"),
+			testSet("first-10-downloads", "first", "movie", 10, day(2), "1"),
 		}},
 		"second": {
 			MovieSets: []models.SetRef{testSet("second-movie", "second", "movie", 1, day(1), "1", "2")},
@@ -45,14 +45,23 @@ func TestDownloadFromFavoriteCreators(t *testing.T) {
 		follow func(context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo)
 		jobs   func(context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo)
 		add    func(context.Context, models.DBSavedItem) logging.LogErrorInfo
+		images func(context.Context, string, []models.SetRef) ([]models.SetRef, logging.LogErrorInfo)
 		prefs  config.Config_UserPreferences
-	}{getCreatorSets, getFollowing, getQueueJobs, addToQueue, config.Current.UserPreferences}
+	}{getCreatorSets, getFollowing, getQueueJobs, addToQueue, getSetImages, config.Current.UserPreferences}
 	t.Cleanup(func() {
-		getCreatorSets, getFollowing, getQueueJobs, addToQueue = previous.sets, previous.follow, previous.jobs, previous.add
+		getCreatorSets, getFollowing, getQueueJobs, addToQueue, getSetImages = previous.sets, previous.follow, previous.jobs, previous.add, previous.images
 		config.Current.UserPreferences = previous.prefs
 	})
 	getCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
 		return creatorSets[username], logging.LogErrorInfo{}
+	}
+	// The creators' sets get their images when one is chosen
+	getSetImages = func(ctx context.Context, username string, sets []models.SetRef) ([]models.SetRef, logging.LogErrorInfo) {
+		loaded := []models.SetRef{}
+		for _, set := range sets {
+			loaded = append(loaded, withImages(set, set.ItemIDs[0], "poster"))
+		}
+		return loaded, logging.LogErrorInfo{}
 	}
 	getFollowing = func(ctx context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
 		return []models.MediuxCreatorInfo{{Username: "followed", Follow: true}, {Username: "hidden", Hide: true}}, logging.LogErrorInfo{}
@@ -92,7 +101,7 @@ func TestDownloadFromFavoriteCreators(t *testing.T) {
 		got = append(got, item.MediaItem.Title+": "+item.PosterSets[0].ID)
 	}
 	want := []string{
-		"Both creators: first-rank-10", // the best ranked creator, then their best ranked set
+		"Both creators: first-50-downloads", // the best ranked creator, then their most downloaded set
 		"Second only: second-movie",
 		"Show: second-show",
 		"Followed only: followed-movie", // followed creators are favorites too
@@ -103,6 +112,9 @@ func TestDownloadFromFavoriteCreators(t *testing.T) {
 	// Hidden and nobody have no set from a favorite, already queued and saved aren't checked
 	if result != (FavoriteCreatorsResult{Checked: 6, Queued: 4, NoSet: 2}) {
 		t.Errorf("result = %+v", result)
+	}
+	if len(queued[0].PosterSets[0].Images) != 1 {
+		t.Errorf("images = %+v, want the set's images", queued[0].PosterSets[0].Images)
 	}
 	if queued[0].Source != models.SourceFavoriteCreatorsNewItem {
 		t.Errorf("source = %q, want a new item from a favorite creator", queued[0].Source)
@@ -122,7 +134,7 @@ func TestDownloadFromFavoriteCreators(t *testing.T) {
 	}
 }
 
-func TestBestSetUnrankedGoLastNewestFirst(t *testing.T) {
+func TestBestSetSameDownloadsNewestFirst(t *testing.T) {
 	day := func(d int) time.Time { return time.Date(2026, 1, d, 0, 0, 0, 0, time.UTC) }
 	byItem := map[string][]models.SetRef{"1": {
 		testSet("old", "a", "movie", 0, day(1), "1"),
@@ -130,6 +142,6 @@ func TestBestSetUnrankedGoLastNewestFirst(t *testing.T) {
 	}}
 	set, _, found := bestSet(models.MediaItem{TMDB_ID: "1", Type: "movie"}, []map[string][]models.SetRef{nil, byItem}, nil)
 	if !found || set.ID != "new" {
-		t.Errorf("best set = %q, %v, want the newest of the unranked sets", set.ID, found)
+		t.Errorf("best set = %q, %v, want the newest of the sets with the same downloads", set.ID, found)
 	}
 }

@@ -548,14 +548,15 @@ func upsertImageFiles(ctx context.Context, tx *sql.Tx, ps models.DBPosterSetDeta
 	q := `
 INSERT INTO ImageFiles (
   poster_set_id, item_tmdb_id,
-  image_id, image_type, image_last_updated, image_season_number, image_episode_number
+  image_id, image_type, image_last_updated, image_season_number, image_episode_number, image_extension
 )
-VALUES (?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(poster_set_id, image_id, item_tmdb_id) DO UPDATE SET
   image_type         = excluded.image_type,
   image_last_updated = excluded.image_last_updated,
   image_season_number= excluded.image_season_number,
-  image_episode_number= excluded.image_episode_number;
+  image_episode_number= excluded.image_episode_number,
+  image_extension    = CASE WHEN excluded.image_extension != '' THEN excluded.image_extension ELSE ImageFiles.image_extension END;
 `
 	for _, im := range ps.Images {
 		// Force scope: item_tmdb_id should match the media item being saved
@@ -567,6 +568,7 @@ ON CONFLICT(poster_set_id, image_id, item_tmdb_id) DO UPDATE SET
 			im.Modified,
 			im.SeasonNumber,
 			im.EpisodeNumber,
+			im.Extension,
 		)
 		if err != nil {
 			return logging.LogErrorInfo{Message: "DB: UPSERT ImageFiles failed", Detail: map[string]any{"error": err.Error(), "set_id": ps.ID}}

@@ -231,8 +231,8 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 				FileIssues{Errors: setErrors, Warnings: setWarnings},
 				queueItem.MediaItem,
 				posterSet,
-				mediuxItemInfo.TMDB_PosterPath,
-				mediuxItemInfo.TMDB_BackdropPath,
+				mediuxItemInfo.PosterURL,
+				mediuxItemInfo.BackdropURL,
 				queueItem.Source,
 				nil,
 			)
@@ -251,8 +251,8 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 				FileIssues{Errors: setErrors, Warnings: setWarnings},
 				queueItem.MediaItem,
 				posterSet,
-				mediuxItemInfo.TMDB_PosterPath,
-				mediuxItemInfo.TMDB_BackdropPath,
+				mediuxItemInfo.PosterURL,
+				mediuxItemInfo.BackdropURL,
 				queueItem.Source,
 				nil,
 			)
@@ -334,8 +334,8 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			FileIssues{Errors: setErrors, Warnings: setWarnings},
 			queueItem.MediaItem,
 			posterSet,
-			mediuxItemInfo.TMDB_PosterPath,
-			mediuxItemInfo.TMDB_BackdropPath,
+			mediuxItemInfo.PosterURL,
+			mediuxItemInfo.BackdropURL,
 			queueItem.Source,
 			downloaded,
 		)

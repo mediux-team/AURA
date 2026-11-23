@@ -79,11 +79,11 @@ func newFakeJellyfin(t *testing.T) (*fakeJellyfin, *EJ) {
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 
-	previousConfig, previousMediux := config.Current, mediux.MediuxApiURL
-	t.Cleanup(func() { config.Current, mediux.MediuxApiURL = previousConfig, previousMediux })
+	previousConfig, previousMediux := config.Current, mediux.ImagesURL
+	t.Cleanup(func() { config.Current, mediux.ImagesURL = previousConfig, previousMediux })
 	config.Current.MainMediaServer = "main"
 	config.Current.Images.CacheImages.Enabled = false
-	mediux.MediuxApiURL = mediuxServer.URL
+	mediux.ImagesURL = mediuxServer.URL
 
 	return f, &EJ{Config: config.Config_MediaServer{ID: "other", Type: "Jellyfin", URL: server.URL, ApiToken: "jf-token"}}
 }
@@ -115,18 +115,18 @@ func TestEJDownloadApplyImage(t *testing.T) {
 
 	// The poster, season poster and titlecard are uploaded to their own items
 	for _, image := range []models.ImageFile{
-		{ID: "poster", Type: "poster"},
-		{ID: "season", Type: "season_poster", SeasonNumber: num(1)},
-		{ID: "card", Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(2)},
+		{ID: "poster", Type: "poster", Extension: "png"},
+		{ID: "season", Type: "season_poster", SeasonNumber: num(1), Extension: "png"},
+		{ID: "card", Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(2), Extension: "png"},
 	} {
 		if Err := e.DownloadApplyImageToMediaItem(testContext(), show, image); Err.Message != "" {
 			t.Fatalf("applying the %s: %s", image.Type, Err.Message)
 		}
 	}
 	for path, want := range map[string]string{
-		"/Items/200/Images/Primary": "image /assets/poster",
-		"/Items/201/Images/Primary": "image /assets/season",
-		"/Items/203/Images/Primary": "image /assets/card",
+		"/Items/200/Images/Primary": "image /assets/original/poster.png",
+		"/Items/201/Images/Primary": "image /assets/original/season.png",
+		"/Items/203/Images/Primary": "image /assets/original/card.png",
 	} {
 		if string(fake.uploads[path]) != want || fake.types[path] != "image/png" {
 			t.Errorf("%s got %q as %q, want %q as image/png", path, fake.uploads[path], fake.types[path], want)
@@ -134,7 +134,7 @@ func TestEJDownloadApplyImage(t *testing.T) {
 	}
 
 	// A new backdrop is moved to the front
-	if Err := e.DownloadApplyImageToMediaItem(testContext(), show, models.ImageFile{ID: "backdrop", Type: "backdrop"}); Err.Message != "" {
+	if Err := e.DownloadApplyImageToMediaItem(testContext(), show, models.ImageFile{ID: "backdrop", Type: "backdrop", Extension: "png"}); Err.Message != "" {
 		t.Fatalf("applying the backdrop: %s", Err.Message)
 	}
 	if !slices.Contains(fake.requests, "POST /Items/200/Images/Backdrop/1/Index?newIndex=0") {
@@ -148,7 +148,7 @@ func TestEJBackdropIndexFails(t *testing.T) {
 	movie := &models.MediaItem{Type: "movie", Title: "Movie", RatingKey: "100"}
 
 	// The error from moving the backdrop is returned, not a panic
-	Err := e.DownloadApplyImageToMediaItem(testContext(), movie, models.ImageFile{ID: "backdrop", Type: "backdrop"})
+	Err := e.DownloadApplyImageToMediaItem(testContext(), movie, models.ImageFile{ID: "backdrop", Type: "backdrop", Extension: "png"})
 	if Err.Message == "" {
 		t.Fatal("expected an error when the backdrop can't be moved")
 	}

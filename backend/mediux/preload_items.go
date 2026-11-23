@@ -4,50 +4,40 @@ import (
 	"aura/cache"
 	"aura/logging"
 	"aura/models"
-	"aura/utils/httpx"
 	"context"
-	_ "embed"
+	"strconv"
 )
 
-//go:embed gen_items_with_sets.graphql
-var queryItemsWithSets string
+// apiIndexTitle is a show or movie in the title index
+type apiIndexTitle struct {
+	ID      int  `json:"id"`
+	HasSets bool `json:"hasSets"`
+}
 
+// PreLoadMediuxItemsWithSets keeps the movies and shows that have sets on MediUX, from MediUX's title index
 func PreLoadMediuxItemsWithSets(ctx context.Context) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Preloading MediUX Items with Sets", logging.LevelTrace)
 	defer logAction.Complete()
 
-	// Send the request
-	URL := "https://api.mediux.io/lists/content_ids"
-	resp, respBody, Err := makeRequest(ctx, URL, "GET", nil, "", false)
-	if Err.Message != "" {
-		logging.LOGGER.Error().Timestamp().Msgf("Failed to make request to MediUX API for items with sets: %s", Err.Message)
-		return
-	}
-	defer resp.Body.Close()
-
-	currentMoviesCount, currentShowsCount := cache.MediuxItems.GetCountMediuxItems()
-	logAction.AppendResult("current_movies_count", currentMoviesCount)
-	logAction.AppendResult("current_shows_count", currentShowsCount)
-
-	var mediuxResp models.MediuxContentIdsResponse
-
-	// Decode the response
-	Err = httpx.DecodeResponseToJSON(ctx, respBody, &mediuxResp, "MediUX Items with Sets Response Decoding")
-	if Err.Message != "" {
-		logging.LOGGER.Error().Timestamp().Msgf("Failed to decode MediUX items with sets response: %s", Err.Message)
-		return
+	withSets := map[string][]models.MediuxContentID{}
+	for _, family := range []struct{ path, itemType string }{{"/movies", "movie"}, {"/shows", "show"}} {
+		Err := readIndex(ctx, family.path, func(titles []apiIndexTitle) {
+			for _, title := range titles {
+				if title.HasSets {
+					withSets[family.itemType] = append(withSets[family.itemType], models.MediuxContentID{ID: strconv.Itoa(title.ID)})
+				}
+			}
+		})
+		if Err.Message != "" {
+			logAction.SetErrorFromInfo(Err)
+			logging.LOGGER.Error().Timestamp().Msgf("Failed to load the MediUX %s with sets: %s", family.path, Err.Message)
+			return
+		}
 	}
 
-	moviesCount := len(mediuxResp.Movies)
-	showsCount := len(mediuxResp.Shows)
-
-	cache.MediuxItems.StoreMediuxItems(mediuxResp.Movies, mediuxResp.Shows)
-	logEvent := logging.LOGGER.Info().Timestamp()
-	if currentMoviesCount > 0 {
-		logEvent = logEvent.Int("current_movies_count", currentMoviesCount)
-	}
-	if currentShowsCount > 0 {
-		logEvent = logEvent.Int("current_shows_count", currentShowsCount)
-	}
-	logEvent.Int("new_movies_count", moviesCount).Int("new_shows_count", showsCount).Msgf("Loaded %d items with sets from MediUX API", moviesCount+showsCount)
+	cache.MediuxItems.StoreMediuxItems(withSets["movie"], withSets["show"])
+	logAction.AppendResult("movies_with_sets", len(withSets["movie"]))
+	logAction.AppendResult("shows_with_sets", len(withSets["show"]))
+	logging.LOGGER.Info().Timestamp().Int("movies_count", len(withSets["movie"])).Int("shows_count", len(withSets["show"])).
+		Msgf("Loaded %d items with sets from MediUX", len(withSets["movie"])+len(withSets["show"]))
 }

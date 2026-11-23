@@ -20,7 +20,6 @@ const (
 	KindMediaServerSync       = "media_server_sync"
 	KindSavedSetsBulk         = "saved_sets_bulk"
 	KindRefreshMetadata       = "refresh_metadata"
-	KindManualImport          = "manual_import"
 )
 
 // maxTaskErrors is how many errors a task keeps, the rest are in the log

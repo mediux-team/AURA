@@ -85,14 +85,12 @@ type BaseItemInfo struct {
 }
 
 type BaseSetInfo struct {
-	ID               string    `json:"id"`
-	SetTitle         string    `json:"set_title"`
-	BoxsetTitle      string    `json:"boxset_title,omitempty"`
-	UserCreated      SetUser   `json:"user_created"`
-	DateCreated      time.Time `json:"date_created"`
-	DateUpdated      time.Time `json:"date_updated"`
-	Popularity       int       `json:"popularity"`
-	PopularityGlobal int       `json:"popularity_global"`
+	ID          string    `json:"id"`
+	SetTitle    string    `json:"set_title"`
+	BoxsetTitle string    `json:"boxset_title,omitempty"`
+	UserCreated SetUser   `json:"user_created"`
+	DateCreated time.Time `json:"date_created"`
+	DateUpdated time.Time `json:"date_updated"`
 }
 
 type BaseShowInfo struct {
@@ -110,32 +108,29 @@ type BaseMovieInfo struct {
 // Convert MediUX BaseItemInfo to Set Response BaseItemInfo
 func convertMediuxBaseItemToResponseBaseItem(mediuxItem BaseItemInfo, itemType string) models.BaseMediuxItemInfo {
 	return models.BaseMediuxItemInfo{
-		TMDB_ID:           mediuxItem.ID,
-		Type:              itemType,
-		DateUpdated:       mediuxItem.DateUpdated,
-		Status:            mediuxItem.Status,
-		Title:             mediuxItem.Title,
-		Tagline:           mediuxItem.Tagline,
-		TvdbID:            mediuxItem.TvdbID,
-		ImdbID:            mediuxItem.ImdbID,
-		TraktID:           mediuxItem.TraktID,
-		Slug:              mediuxItem.Slug,
-		TMDB_PosterPath:   mediuxItem.PosterPath,
-		TMDB_BackdropPath: mediuxItem.BackdropPath,
+		TMDB_ID:     mediuxItem.ID,
+		Type:        itemType,
+		DateUpdated: mediuxItem.DateUpdated,
+		Status:      mediuxItem.Status,
+		Title:       mediuxItem.Title,
+		Tagline:     mediuxItem.Tagline,
+		TvdbID:      mediuxItem.TvdbID,
+		ImdbID:      mediuxItem.ImdbID,
+		TraktID:     mediuxItem.TraktID,
+		PosterURL:   tmdbImageURL(mediuxItem.PosterPath),
+		BackdropURL: tmdbImageURL(mediuxItem.BackdropPath),
 	}
 }
 
 // Convert MediUX BaseSetInfo to Set Response BaseSetInfo
 func convertMediuxBaseSetInfoToResponseBaseSetInfo(mediuxSet BaseSetInfo, setType string) models.BaseSetInfo {
 	return models.BaseSetInfo{
-		ID:               mediuxSet.ID,
-		Title:            mediuxSet.SetTitle,
-		Type:             setType,
-		Creator:          mediuxSet.UserCreated.Username,
-		DateCreated:      mediuxSet.DateCreated,
-		DateUpdated:      mediuxSet.DateUpdated,
-		Popularity:       mediuxSet.Popularity,
-		PopularityGlobal: mediuxSet.PopularityGlobal,
+		ID:          mediuxSet.ID,
+		Title:       mediuxSet.SetTitle,
+		Type:        setType,
+		Creator:     mediuxSet.UserCreated.Username,
+		DateCreated: mediuxSet.DateCreated,
+		DateUpdated: mediuxSet.DateUpdated,
 	}
 }
 
@@ -179,69 +174,10 @@ func convertMediuxImageAssetToImageFile(a *ImageAsset, imageType string) *models
 	return imageFile
 }
 
-// Convert MediUX ShowSet to Set Response ShowSet
-func convertMediuxShowImagesToImageFiles(set BaseMediuxShowSet, showTMDBID string) []models.ImageFile {
-	images := []models.ImageFile{}
-
-	// Poster(s)
-	if len(set.ShowPoster) > 0 && set.ShowPoster[0].ID != "" {
-		img := convertMediuxImageAssetToImageFile(&set.ShowPoster[0], "poster")
-		if img != nil {
-			img.ItemTMDB_ID = showTMDBID
-			images = append(images, *img)
-		}
+// tmdbImageURL is a TMDB image path's URL, the old MediUX API sends TMDB paths
+func tmdbImageURL(imagePath string) string {
+	if imagePath == "" {
+		return ""
 	}
-
-	// Backdrop(s)
-	if len(set.ShowBackdrop) > 0 && set.ShowBackdrop[0].ID != "" {
-		img := convertMediuxImageAssetToImageFile(&set.ShowBackdrop[0], "backdrop")
-		if img != nil {
-			img.ItemTMDB_ID = showTMDBID
-			images = append(images, *img)
-		}
-	}
-
-	// Season Posters
-	for _, sp := range set.SeasonPosters {
-		img := convertMediuxImageAssetToImageFile(&sp, "season_poster")
-		if img != nil {
-			img.ItemTMDB_ID = showTMDBID
-			images = append(images, *img)
-		}
-	}
-
-	// Titlecards
-	for _, tc := range set.Titlecards {
-		img := convertMediuxImageAssetToImageFile(&tc, "titlecard")
-		if img != nil {
-			img.ItemTMDB_ID = showTMDBID
-			images = append(images, *img)
-		}
-	}
-
-	return images
-}
-
-func convertMediuxMovieImagesToImageFiles(set BaseMediuxMovieSet, movieTMDBID string) []models.ImageFile {
-	images := []models.ImageFile{}
-
-	// Poster(s)
-	if len(set.MoviePoster) > 0 && set.MoviePoster[0].ID != "" {
-		img := convertMediuxImageAssetToImageFile(&set.MoviePoster[0], "poster")
-		if img != nil {
-			img.ItemTMDB_ID = movieTMDBID
-			images = append(images, *img)
-		}
-	}
-
-	// Backdrop(s)
-	if len(set.MovieBackdrop) > 0 && set.MovieBackdrop[0].ID != "" {
-		img := convertMediuxImageAssetToImageFile(&set.MovieBackdrop[0], "backdrop")
-		if img != nil {
-			img.ItemTMDB_ID = movieTMDBID
-			images = append(images, *img)
-		}
-	}
-
-	return images
+	return "https://image.tmdb.org/t/p/original" + imagePath
 }

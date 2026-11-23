@@ -69,8 +69,7 @@ export function MediaCarousel({
       creator: set.creator,
       date_created: set.date_created,
       date_updated: set.date_updated,
-      popularity: set.popularity,
-      popularity_global: set.popularity_global,
+      download_count: set.download_count,
     });
     setMediaItem(mediaItem);
     router.push(setHref);

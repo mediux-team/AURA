@@ -43,29 +43,3 @@ func TestRefreshMetadataTask(t *testing.T) {
 		t.Error("an item that isn't cached should be refused")
 	}
 }
-
-func TestApplyImagesTask(t *testing.T) {
-	previous := applyItemImage
-	t.Cleanup(func() { applyItemImage = previous })
-	applied := []string{}
-	applyItemImage = func(ctx context.Context, item *models.MediaItem, image models.ImageFile) logging.LogErrorInfo {
-		applied = append(applied, image.ID)
-		return logging.LogErrorInfo{}
-	}
-
-	item := models.MediaItem{Title: "Fight Club", RatingKey: "fc", LibraryTitle: "Movies"}
-	started, err := StartApplyImages(item, []models.ImageFile{{ID: "p", Type: "poster"}, {ID: "b", Type: "backdrop"}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	task := waitForTask(t, started.ID)
-	if len(applied) != 2 || task.Done != 2 || task.Failed != 0 || task.Error != "" {
-		t.Errorf("applied = %v, task = %+v", applied, task)
-	}
-	if _, err := StartApplyImages(item, []models.ImageFile{{ID: "p"}}); err == nil {
-		t.Error("an image without a type should be refused")
-	}
-	if _, err := StartApplyImages(models.MediaItem{}, []models.ImageFile{{ID: "p", Type: "poster"}}); err == nil {
-		t.Error("an item without a rating key should be refused")
-	}
-}

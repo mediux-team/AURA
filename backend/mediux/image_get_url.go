@@ -3,109 +3,97 @@ package mediux
 import (
 	"aura/config"
 	"aura/logging"
-	"aura/utils"
+	"aura/models"
 	"context"
 	"fmt"
 	"net/url"
-	"path"
 	"strings"
+	"sync"
 )
 
-func ConstructImageUrl(ctx context.Context, assetID, dateTimeString string, imageQuality ImageQuality) (imageURL string, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: Constructing Image URL for Asset ID '%s'", assetID), logging.LevelTrace)
+// ImageURL is where an image is on MediUX, in a quality. Original is the JPG when the Download Quality is optimized.
+func ImageURL(ctx context.Context, image models.ImageFile, imageQuality ImageQuality) (imageURL string, Err logging.LogErrorInfo) {
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: Constructing Image URL for Asset ID '%s'", image.ID), logging.LevelTrace)
 	defer logAction.Complete()
 
-	if assetID == "" {
-		logAction.SetError("Asset ID is required to construct MediUX URL",
-			"Please provide a valid Asset ID.",
-			nil)
+	if image.ID == "" {
+		logAction.SetError("Asset ID is required to construct MediUX URL", "Please provide a valid Asset ID.", nil)
 		return "", *logAction.Error
 	}
-
-	// Check quality is set to "original" or "thumb"
 	if imageQuality != ImageQualityOriginal && imageQuality != ImageQualityThumb && imageQuality != ImageQualityOptimized {
-		logAction.SetError("Invalid quality parameter",
-			"Quality must be either 'original', 'thumb', or 'optimized'.",
-			map[string]any{
-				"imageQuality": imageQuality,
-			})
+		logAction.SetError("Invalid quality parameter", "Quality must be either 'original', 'thumb', or 'optimized'.",
+			map[string]any{"imageQuality": imageQuality})
 		return "", *logAction.Error
 	}
 
-	// Format the date to YYYYMMDDHHMMSS
-	dateTime := utils.ConvertDateStringToTime(dateTimeString)
-	dateTimeFormatted := dateTime.Format("20060102150405")
+	// With the Download Quality set to optimized, Original is the JPG too
+	if imageQuality != ImageQualityThumb && config.Current.Mediux.DownloadQuality == "optimized" {
+		imageQuality = ImageQualityOptimized
+	}
 
-	qualityParam := ""
+	templates := imageTemplatesFor()
 	switch imageQuality {
 	case ImageQualityThumb:
-		qualityParam = "thumb"
+		imageURL = fillImageTemplate(templates.Size, "assets", "w300", image.ID, "")
 	case ImageQualityOptimized:
-		qualityParam = "jpg"
+		imageURL = fillImageTemplate(templates.JPG, "assets", "", image.ID, "")
 	case ImageQualityOriginal:
-		// Leave qualityParam as empty for original
+		extension, Err := assetExtension(ctx, image)
+		if Err.Message != "" {
+			logAction.SetErrorFromInfo(Err)
+			return "", *logAction.Error
+		}
+		imageURL = fillImageTemplate(templates.Original, "assets", "", image.ID, extension)
 	}
 
-	// Override qualityParam based on global config if it is set to optimized
-	if imageQuality != ImageQualityThumb && config.Current.Mediux.DownloadQuality == "optimized" {
-		qualityParam = "jpg"
-	}
-
-	var MediuxURL string
-	if strings.HasPrefix(assetID, "---") {
-		// Special handling for assets starting with "---"
-		// This is for manual imports
-		MediuxURL = MediuxPublicURL
-		assetID = strings.TrimPrefix(assetID, "---")
-		qualityParam = ""
-	} else {
-		MediuxURL = MediuxApiURL
-	}
-
-	// Construct the MediUX URL
-	u, err := url.Parse(MediuxURL)
-	if err != nil {
-		logAction.SetError("Failed to parse MediUX base URL", err.Error(), nil)
-		return "", *logAction.Error
-	}
-	u.Path = path.Join(u.Path, "assets", assetID)
-	var queryStr string
-	if qualityParam != "" {
-		queryStr = fmt.Sprintf("v=%s&key=%s", dateTimeFormatted, qualityParam)
-	} else {
-		queryStr = fmt.Sprintf("v=%s", dateTimeFormatted)
-	}
-	u.RawQuery = queryStr
-	URL := u.String()
-
-	// Append Values
-	logAction.AppendResult("url", URL)
+	logAction.AppendResult("url", imageURL)
 	logAction.AppendResult("imageQuality", imageQuality)
-
-	// Return the constructed URL
-	return URL, logging.LogErrorInfo{}
+	return imageURL, logging.LogErrorInfo{}
 }
 
-func GetImageURLFromSrc(src string) string {
-	if src == "" {
+// NotificationImageURL is an image's JPG, which every notification provider can show
+func NotificationImageURL(ctx context.Context, image models.ImageFile) string {
+	if image.ID == "" {
 		return ""
 	}
+	return fillImageTemplate(imageTemplatesFor().JPG, "assets", "", image.ID, "")
+}
 
-	var MediuxURL string
-	if strings.HasPrefix(src, "---") {
-		// Special handling for assets starting with "---"
-		// This is for manual imports
-		MediuxURL = MediuxPublicURL
-		src = strings.TrimPrefix(src, "---")
-	} else {
-		MediuxURL = MediuxApiURL
+func fillImageTemplate(template, area, size, id, extension string) string {
+	return strings.NewReplacer("{area}", area, "{size}", size, "{id}", id, "{extension}", extension).Replace(template)
+}
+
+// Each asset's file extension, so an asset is only looked up once
+var assetExtensions = struct {
+	sync.Mutex
+	byID map[string]string
+}{byID: map[string]string{}}
+
+// assetExtension is an image's file extension, from MediUX when it wasn't saved with the image
+func assetExtension(ctx context.Context, image models.ImageFile) (string, logging.LogErrorInfo) {
+	if image.Extension != "" {
+		return image.Extension, logging.LogErrorInfo{}
 	}
 
-	// Construct the MediUX URL
-	u, err := url.Parse(MediuxURL)
-	if err != nil {
-		return ""
+	assetExtensions.Lock()
+	extension, found := assetExtensions.byID[image.ID]
+	assetExtensions.Unlock()
+	if found {
+		return extension, logging.LogErrorInfo{}
 	}
-	u.Path = path.Join(u.Path, "assets", src)
-	return u.String() + "&key=thumb"
+
+	var asset struct {
+		Extension string `json:"extension"`
+	}
+	if _, Err := getAPI(ctx, "/assets/"+url.PathEscape(image.ID), &asset, nil); Err.Message != "" {
+		return "", Err
+	}
+	if asset.Extension == "" {
+		return "", logging.LogErrorInfo{Message: "MediUX didn't say the image's file type", Detail: map[string]any{"asset_id": image.ID}}
+	}
+
+	assetExtensions.Lock()
+	assetExtensions.byID[image.ID] = asset.Extension
+	assetExtensions.Unlock()
+	return asset.Extension, logging.LogErrorInfo{}
 }

@@ -87,7 +87,7 @@ func TestTaskFailureAndPanic(t *testing.T) {
 		t.Errorf("failed = %+v", got)
 	}
 
-	panicked := Start(KindManualImport, "Import", 1, func(task *Handle) { panic("boom") })
+	panicked := Start(KindRefreshMetadata, "Refresh", 1, func(task *Handle) { panic("boom") })
 	if got := waitFor(t, ch, func(task Task) bool { return task.ID == panicked.ID && !task.Running }); got.Error != "unexpected error: boom" {
 		t.Errorf("panicked = %+v", got)
 	}
@@ -99,7 +99,7 @@ func TestProgressIsThrottledButTheEndIsAlwaysSent(t *testing.T) {
 	defer Unsubscribe(ch)
 
 	done := make(chan struct{})
-	Start(KindManualImport, "Import", 1000, func(task *Handle) {
+	Start(KindRefreshMetadata, "Refresh", 1000, func(task *Handle) {
 		for i := 1; i <= 1000; i++ {
 			task.Progress(i, "")
 		}

@@ -309,6 +309,30 @@ func TestMoveSimultaneousDownloadsToUserPreferences(t *testing.T) {
 	}
 }
 
+func TestRenamePopularitySort(t *testing.T) {
+	db := openTestConfigDB(t)
+	ctx := testContext()
+
+	// A config saved when sets were sorted by popularity
+	if _, err := db.conn.Exec(`UPDATE ConfigSchemaVersion SET version = 7;`); err != nil {
+		t.Fatal(err)
+	}
+	if Err := db.SaveConfigValues(ctx, map[string]string{
+		"UserPreferences.PageViews": `{"media_item":{"sortStates":{"movie":{"sortOption":"popularity","sortOrder":"desc"},"show":{"sortOption":"date","sortOrder":"desc"}}}}`,
+	}, false); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if Err := db.CreateConfigTables(ctx); Err.Message != "" {
+		t.Fatalf("CreateConfigTables: %s", Err.Message)
+	}
+
+	values, _ := db.GetAllConfigValues(ctx)
+	want := `{"media_item":{"sortStates":{"movie":{"sortOption":"downloadCount","sortOrder":"desc"},"show":{"sortOption":"date","sortOrder":"desc"}}}}`
+	if got := values["UserPreferences.PageViews"]; got != want {
+		t.Errorf("PageViews = %s, want %s", got, want)
+	}
+}
+
 func writeConfigYAML(t *testing.T, url string) string {
 	t.Helper()
 	yamlFile := filepath.Join(config.ConfigPath, "config.yaml")

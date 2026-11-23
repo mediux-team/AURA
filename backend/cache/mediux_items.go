@@ -7,14 +7,15 @@ import (
 
 var MediuxItems *MediuxItemCache
 
+// MediuxItemCache is the movies and shows that have sets on MediUX
 type MediuxItemCache struct {
-	items map[string][]*models.MediuxContentID // Key: ItemType, Value: slice of TMDBIDs
+	items map[string]map[string]struct{} // Key: ItemType, Value: the TMDB IDs
 	mu    sync.RWMutex
 }
 
 func NewMediuxItemCache() *MediuxItemCache {
 	return &MediuxItemCache{
-		items: make(map[string][]*models.MediuxContentID),
+		items: make(map[string]map[string]struct{}),
 	}
 }
 
@@ -22,45 +23,31 @@ func init() {
 	MediuxItems = NewMediuxItemCache()
 }
 
+// StoreMediuxItems replaces the movies and shows that have sets
 func (c *MediuxItemCache) StoreMediuxItems(movies, shows []models.MediuxContentID) {
+	items := map[string]map[string]struct{}{"movie": {}, "show": {}}
+	for itemType, list := range map[string][]models.MediuxContentID{"movie": movies, "show": shows} {
+		for _, value := range list {
+			if value.ID != "" {
+				items[itemType][value.ID] = struct{}{}
+			}
+		}
+	}
+
 	c.mu.Lock()
 	defer c.mu.Unlock()
-
-	for _, value := range movies {
-		if value.ID == "" {
-			continue
-		}
-		c.items["movie"] = append(c.items["movie"], &models.MediuxContentID{
-			ID: value.ID,
-		})
-	}
-	for _, value := range shows {
-		if value.ID == "" {
-			continue
-		}
-		c.items["show"] = append(c.items["show"], &models.MediuxContentID{
-			ID: value.ID,
-		})
-	}
+	c.items = items
 }
 
 func (c *MediuxItemCache) GetCountMediuxItems() (movieCount int, showsCount int) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-
-	movieCount = len(c.items["movie"])
-	showsCount = len(c.items["show"])
-	return
+	return len(c.items["movie"]), len(c.items["show"])
 }
 
 func (c *MediuxItemCache) CheckItemExists(itemType string, tmdbID string) bool {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-
-	for _, item := range c.items[itemType] {
-		if item.ID == tmdbID {
-			return true
-		}
-	}
-	return false
+	_, found := c.items[itemType][tmdbID]
+	return found
 }

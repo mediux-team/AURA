@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// RankSets orders an item's sets: saved sets first, then favorite creator rank, then MediUX popularity, then newest
+// RankSets orders an item's sets: saved sets first, then favorite creator rank, then the most downloaded, then newest
 func RankSets(ctx context.Context, item models.MediaItem, sets []models.SetRef) []models.SetRef {
 	saved := map[string]bool{}
 	for _, set := range item.DBSavedSets {
@@ -35,7 +35,7 @@ func RankSets(ctx context.Context, item models.MediaItem, sets []models.SetRef) 
 		if byCreator := creatorRank(a.Creator) - creatorRank(b.Creator); byCreator != 0 {
 			return byCreator
 		}
-		if byRank := comparePopularity(a.PopularityGlobal, b.PopularityGlobal); byRank != 0 {
+		if byRank := compareDownloads(a.DownloadCount, b.DownloadCount); byRank != 0 {
 			return byRank
 		}
 		return b.DateUpdated.Compare(a.DateUpdated)

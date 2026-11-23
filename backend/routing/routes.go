@@ -126,7 +126,6 @@ func AddRoutes(r *chi.Mux) {
 		r.Route("/download", func(r chi.Router) {
 			// Download
 			r.Post("/image/item", routes_download.DownloadImageFileForMediaItem)
-			r.Post("/image/item/batch", routes_download.DownloadImagesForMediaItem)
 			r.Post("/image/collection", routes_download.DownloadImageFileForCollectionItem)
 			r.Post("/favorite-creators", routes_download.DownloadFromFavoriteCreators)
 			r.Post("/upgrade-sets", routes_download.UpgradeSets)

@@ -226,7 +226,7 @@ func (s *Silo) ApplyCollectionImage(ctx context.Context, collectionItem *models.
 	defer logAction.Complete()
 
 	// Silo downloads the image from MediUX
-	imageURL, Err := mediux.ConstructImageUrl(ctx, imageFile.ID, imageFile.Modified.String(), mediux.ImageQualityOriginal)
+	imageURL, Err := mediux.ImageURL(ctx, imageFile, mediux.ImageQualityOriginal)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return *logAction.Error

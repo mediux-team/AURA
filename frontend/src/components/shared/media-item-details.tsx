@@ -22,7 +22,6 @@ import { useRouter } from "next/navigation";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { ViewCurrentImagesModal } from "@/components/shared/media-item-images-modal";
-import { ManualImportModal } from "@/components/shared/media-item-manual-import-modal";
 import { MediaItemRatingModal } from "@/components/shared/media-item-rating-modal";
 import { MediaItemRatings } from "@/components/shared/media-item-ratings";
 import { RefreshMetadataModal } from "@/components/shared/media-item-refresh-modal";
@@ -93,7 +92,6 @@ export function MediaItemDetails({
   // Action Modals
   const [isRefreshMetadataModalOpen, setIsRefreshMetadataModalOpen] = useState(false);
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
-  const [isManualImportModalOpen, setIsManualImportModalOpen] = useState(false);
   const [isViewCurrentImagesModalOpen, setIsViewCurrentImagesModalOpen] = useState(false);
 
   const touchStartXRef = useRef<number | undefined>(undefined);
@@ -401,10 +399,6 @@ export function MediaItemDetails({
                     Rate {mediaItemType === "movie" ? "Movie" : "Show"}
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsManualImportModalOpen(true)}>
-                  <FileIcon className="mr-2 h-4 w-4" />
-                  Manual YAML Import
-                </DropdownMenuItem>
                 {mediaItem && mediaItem.type === "show" && mediaItem.series && (
                   <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsViewCurrentImagesModalOpen(true)}>
                     <ImageIcon className="mr-2 h-4 w-4" />
@@ -492,15 +486,6 @@ export function MediaItemDetails({
           mediaItem={mediaItem}
           isOpen={isRatingModalOpen}
           onClose={() => setIsRatingModalOpen(false)}
-        />
-      )}
-
-      {/* Manual Import Modal */}
-      {mediaItem && (
-        <ManualImportModal
-          mediaItem={mediaItem}
-          isOpen={isManualImportModalOpen}
-          onClose={() => setIsManualImportModalOpen(false)}
         />
       )}
 

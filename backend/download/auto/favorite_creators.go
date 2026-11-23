@@ -18,6 +18,7 @@ import (
 // Set in tests
 var (
 	getCreatorSets = creator.Sets
+	getSetImages   = creator.SetImages
 	getFollowing   = mediux.GetFollowedAndHiddenCreators
 	getQueueJobs   = database.GetAllDownloadQueueJobs
 	addToQueue     = downloadqueue.AddToQueue
@@ -61,8 +62,21 @@ func DownloadFromFavoriteCreators(ctx context.Context, items []models.MediaItem,
 		}
 		result.Checked++
 
-		set, _, found := bestSet(item, setsByRank, nil)
+		set, rank, found := bestSet(item, setsByRank, nil)
 		if !found {
+			result.NoSet++
+			continue
+		}
+		// The creator's sets don't have their images yet
+		if set.Images == nil {
+			loaded, Err := getSetImages(ctx, favorites[rank], []models.SetRef{set})
+			if Err.Message != "" {
+				logAction.AppendWarning(fmt.Sprintf("%s_images", item.Title), Err.Message)
+				continue
+			}
+			set = loaded[0]
+		}
+		if len(set.Images) == 0 {
 			result.NoSet++
 			continue
 		}
@@ -145,6 +159,51 @@ func favoriteSetsByRank(ctx context.Context, logAction *logging.LogAction, favor
 	return setsByRank
 }
 
+// withSetImages gives the favorite creators' sets for the items their images
+func withSetImages(ctx context.Context, logAction *logging.LogAction, favorites []string, setsByRank []map[string][]models.SetRef,
+	items []models.DBSavedItem) []map[string][]models.SetRef {
+	out := make([]map[string][]models.SetRef, len(setsByRank))
+	errs := make([]logging.LogErrorInfo, len(setsByRank))
+	forEachAtOnce(len(setsByRank), mediuxLookups, func(rank int) {
+		byItem := setsByRank[rank]
+		out[rank] = byItem
+		needed := []models.SetRef{}
+		seen := map[string]bool{}
+		for _, item := range items {
+			for _, set := range byItem[item.MediaItem.TMDB_ID] {
+				if key := set.Type + "|" + set.ID; set.Images == nil && !seen[key] {
+					seen[key] = true
+					needed = append(needed, set)
+				}
+			}
+		}
+		if len(needed) == 0 {
+			return
+		}
+		loaded, Err := getSetImages(ctx, favorites[rank], needed)
+		errs[rank] = Err
+		byKey := map[string]models.SetRef{}
+		for _, set := range loaded {
+			byKey[set.Type+"|"+set.ID] = set
+		}
+		out[rank] = map[string][]models.SetRef{}
+		for id, sets := range byItem {
+			for _, set := range sets {
+				if withImages, ok := byKey[set.Type+"|"+set.ID]; ok {
+					set = withImages
+				}
+				out[rank][id] = append(out[rank][id], set)
+			}
+		}
+	})
+	for rank, Err := range errs {
+		if Err.Message != "" {
+			logAction.AppendWarning(fmt.Sprintf("%s_images", favorites[rank]), Err.Message)
+		}
+	}
+	return out
+}
+
 // forEachAtOnce runs do for 0 to n-1, at most limit at a time
 func forEachAtOnce(n, limit int, do func(i int)) {
 	slots := make(chan struct{}, limit)
@@ -198,7 +257,7 @@ func bestSet(item models.MediaItem, setsByRank []map[string][]models.SetRef, has
 				}
 				return -1
 			}
-			if byRank := comparePopularity(a.PopularityGlobal, b.PopularityGlobal); byRank != 0 {
+			if byRank := compareDownloads(a.DownloadCount, b.DownloadCount); byRank != 0 {
 				return byRank
 			}
 			return b.DateUpdated.Compare(a.DateUpdated)
@@ -215,18 +274,9 @@ func collectionSetForItem(set models.SetRef, tmdbID string) models.SetRef {
 	return set
 }
 
-// comparePopularity puts the most popular first and the sets that aren't ranked last
-func comparePopularity(a, b int) int {
-	switch {
-	case a == b:
-		return 0
-	case a == 0:
-		return 1
-	case b == 0:
-		return -1
-	default:
-		return a - b
-	}
+// compareDownloads puts the most downloaded first
+func compareDownloads(a, b int) int {
+	return b - a
 }
 
 // DownloadDefaultTypes is the image types in the Download Defaults for an item in the library

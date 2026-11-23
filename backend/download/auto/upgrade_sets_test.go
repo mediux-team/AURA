@@ -36,12 +36,17 @@ func setupUpgradeTest(t *testing.T, creatorSets map[string]models.CreatorSetsRes
 		add    func(context.Context, models.DBSavedItem) logging.LogErrorInfo
 		saved  func(context.Context, models.DBFilter) (database.PagedSavedItems, logging.LogErrorInfo)
 		items  func(context.Context, models.MediaItem) ([]models.SetRef, logging.LogErrorInfo)
+		images func(context.Context, string, []models.SetRef) ([]models.SetRef, logging.LogErrorInfo)
 		prefs  config.Config_UserPreferences
-	}{getCreatorSets, getFollowing, getQueueJobs, addToQueue, getSavedSets, getItemSets, config.Current.UserPreferences}
+	}{getCreatorSets, getFollowing, getQueueJobs, addToQueue, getSavedSets, getItemSets, getSetImages, config.Current.UserPreferences}
 	t.Cleanup(func() {
-		getCreatorSets, getFollowing, getQueueJobs, addToQueue, getSavedSets, getItemSets = previous.sets, previous.follow, previous.jobs, previous.add, previous.saved, previous.items
+		getCreatorSets, getFollowing, getQueueJobs, addToQueue, getSavedSets, getItemSets, getSetImages = previous.sets, previous.follow, previous.jobs, previous.add, previous.saved, previous.items, previous.images
 		config.Current.UserPreferences = previous.prefs
 	})
+	// The test sets have their images
+	getSetImages = func(ctx context.Context, username string, sets []models.SetRef) ([]models.SetRef, logging.LogErrorInfo) {
+		return sets, logging.LogErrorInfo{}
+	}
 	// An item's own sets are every creator's sets that have it
 	getItemSets = func(ctx context.Context, item models.MediaItem) ([]models.SetRef, logging.LogErrorInfo) {
 		sets := []models.SetRef{}
@@ -327,5 +332,36 @@ func TestFavoriteSetsByRankKeepsTheRankOrder(t *testing.T) {
 		if sets := setsByRank[rank]["1"]; len(sets) != 1 || sets[0].Creator != username {
 			t.Errorf("rank %d = %+v, want %s's set", rank, sets, username)
 		}
+	}
+}
+
+func TestUpgradeSavedSetsLoadsTheImagesOfCreatorSets(t *testing.T) {
+	day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	// The creator's sets don't have their images yet
+	creatorSets := map[string]models.CreatorSetsResponse{"first": {ShowSets: []models.SetRef{
+		testSet("first-10", "first", "show", 0, day, "10"),
+		testSet("first-99", "first", "show", 0, day, "99"),
+	}}}
+	saved := []models.DBSavedItem{savedItem("10", "show", savedSet("old-10", "someone", "show", false, models.SelectedTypes{Poster: true}))}
+	queued := setupUpgradeTest(t, creatorSets, &saved)
+	requested := []string{}
+	getSetImages = func(ctx context.Context, username string, sets []models.SetRef) ([]models.SetRef, logging.LogErrorInfo) {
+		loaded := []models.SetRef{}
+		for _, set := range sets {
+			requested = append(requested, set.ID)
+			loaded = append(loaded, withImages(set, set.ItemIDs[0], "poster"))
+		}
+		return loaded, logging.LogErrorInfo{}
+	}
+
+	if _, Err := UpgradeSavedSets(testContext()); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	// Only the sets of the saved items
+	if !slices.Equal(requested, []string{"first-10"}) {
+		t.Errorf("requested = %v", requested)
+	}
+	if got := queuedByID(*queued); len(got["10"].PosterSets) != 1 || got["10"].PosterSets[0].ID != "first-10" || len(got["10"].PosterSets[0].Images) != 1 {
+		t.Errorf("queued = %+v", *queued)
 	}
 }

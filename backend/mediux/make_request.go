@@ -15,7 +15,6 @@ import (
 )
 
 var MediuxApiURL string = "https://images.mediux.io"
-var MediuxPublicURL string = "https://api.mediux.pro"
 
 // How long to wait before each retry, when MediUX gets too many requests
 var tooManyRequestsWaits = []time.Duration{2 * time.Second, 5 * time.Second}
@@ -32,6 +31,15 @@ func makeRequest(ctx context.Context, url string, method string, body []byte, to
 	headers := make(map[string]string)
 	headers = AddMediuxAuthHeader(url, token, isImageRequest, headers)
 
+	// The new MediUX hosts share one rate limit, and pause every request when MediUX is too busy
+	newHost := strings.HasPrefix(url, ImagesURL) || strings.HasPrefix(url, APIURL)
+	if until := pausedUntil(); newHost && !until.IsZero() {
+		return nil, nil, logging.LogErrorInfo{
+			Message: "MediUX asked aura to slow down",
+			Help:    fmt.Sprintf("aura tries MediUX again after %s", until.Format(time.Kitchen)),
+		}
+	}
+
 	// Make the HTTP request to MediUX, waiting and trying again when MediUX gets too many requests
 	for attempt := 0; ; attempt++ {
 		resp, respBody, Err = httpx.MakeHTTPRequest(ctx, url, method, headers, 60, body, "MediUX")
@@ -39,6 +47,10 @@ func makeRequest(ctx context.Context, url string, method string, body []byte, to
 			return nil, nil, Err
 		}
 		if resp.StatusCode != http.StatusTooManyRequests || attempt == len(tooManyRequestsWaits) {
+			break
+		}
+		if _, hasRetryAfter := retryAfter(resp); newHost && !hasRetryAfter {
+			pauseUntil(time.Now().Add(floodPause))
 			break
 		}
 		wait := tooManyRequestsWaits[attempt]

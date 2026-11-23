@@ -9,7 +9,6 @@ import (
 	"aura/notification"
 	"aura/utils"
 	"context"
-	"fmt"
 )
 
 func HandleTempIgnoredItems(ctx context.Context) (Err logging.LogErrorInfo) {
@@ -99,29 +98,12 @@ func sendNotification(mediaItem models.MediaItem, setCount int, mainImage models
 	message := utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.Message, vars)
 	imageURL := ""
 	if config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.IncludeImage {
-		mediuxInfo, Err := mediux.GetBaseItemInfoByTMDB_ID(mediaItem.TMDB_ID, mediaItem.Type)
-		if Err.Message != "" {
-			imageURL = fmt.Sprintf("%s/%s?v=%s&key=jpg",
-				"https://images.mediux.io/assets",
-				mainImage.ID,
-				mainImage.Modified.Format("20060102150405"),
-			)
-		} else {
-			if mediuxInfo.TMDB_PosterPath == "" && mediuxInfo.TMDB_BackdropPath == "" {
-				imageURL = fmt.Sprintf("%s/%s?v=%s&key=jpg",
-					"https://images.mediux.io/assets",
-					mainImage.ID,
-					mainImage.Modified.Format("20060102150405"),
-				)
-			} else if mediuxInfo.TMDB_PosterPath != "" {
-				imageURL = mediuxInfo.TMDB_PosterPath
-			} else if mediuxInfo.TMDB_BackdropPath != "" {
-				imageURL = mediuxInfo.TMDB_BackdropPath
+		// A new set's image is a JPG every provider can show, the item's own poster is the fallback
+		imageURL = mediux.NotificationImageURL(context.Background(), mainImage)
+		if imageURL == "" {
+			if mediuxInfo, Err := mediux.GetBaseItemInfoByTMDB_ID(mediaItem.TMDB_ID, mediaItem.Type); Err.Message == "" {
+				imageURL = mediuxInfo.PosterURL
 			}
-			if imageURL != "" {
-				imageURL = fmt.Sprintf("https://image.tmdb.org/t/p/original%s", imageURL)
-			}
-
 		}
 	}
 

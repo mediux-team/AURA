@@ -32,8 +32,7 @@ func (s *Silo) DownloadApplyImageToMediaItem(ctx context.Context, item *models.M
 	if config.Current.Images.SaveImagesLocally.Enabled && s.Config.IsMain() {
 		// Get the Image from MediUX
 		// mediux.GetImage will handle checking the temp folder and caching based on config
-		formatDate := imageFile.Modified.Format("20060102150405")
-		imageData, imageType, Err := mediux.GetImage(ctx, imageFile.ID, formatDate, mediux.ImageQualityOriginal)
+		imageData, imageType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal)
 		if Err.Message != "" {
 			return Err
 		}
@@ -54,7 +53,7 @@ func (s *Silo) DownloadApplyImageToMediaItem(ctx context.Context, item *models.M
 
 	// Construct the MediUX Image URL
 	// Silo downloads the image from MediUX itself
-	imageURL, Err := mediux.ConstructImageUrl(ctx, imageFile.ID, imageFile.Modified.String(), mediux.ImageQualityOriginal)
+	imageURL, Err := mediux.ImageURL(ctx, imageFile, mediux.ImageQualityOriginal)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return *logAction.Error

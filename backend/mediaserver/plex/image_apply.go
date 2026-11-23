@@ -26,7 +26,7 @@ func applyImageToMediaItemViaMediuxURL(ctx context.Context, msConfig config.Conf
 	Err = logging.LogErrorInfo{}
 
 	// Construct the MediUX Image URL
-	imageURL, Err := mediux.ConstructImageUrl(ctx, imageFile.ID, imageFile.Modified.String(), mediux.ImageQualityOriginal)
+	imageURL, Err := mediux.ImageURL(ctx, imageFile, mediux.ImageQualityOriginal)
 	if Err.Message != "" {
 		return Err
 	}

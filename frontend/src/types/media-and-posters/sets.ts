@@ -18,9 +18,8 @@ export interface BaseMediuxItemInfo {
   tvdb_id: string;
   imdb_id: string;
   trakt_id: string;
-  slug: string;
-  tmdb_poster_path: string;
-  tmdb_backdrop_path: string;
+  poster_url: string; // The item's own poster on MediUX
+  backdrop_url: string; // The item's own backdrop on MediUX
 }
 
 export interface BaseSetInfo {
@@ -30,8 +29,7 @@ export interface BaseSetInfo {
   creator: string;
   date_created: string;
   date_updated: string;
-  popularity: number;
-  popularity_global: number;
+  download_count: number; // How many times the set was downloaded on MediUX
 }
 
 // The set images are from, sent with collection images for the statistics
@@ -42,6 +40,7 @@ export interface ImageFile {
   type: TYPE_DOWNLOAD_DEFAULT_TYPE_OPTIONS;
   modified: string;
   file_size: number;
+  extension?: string; // File extension of the original, like jpg
   src: string;
   blurhash: string;
   language: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { comparePopularity } from "@/helper/compare-popularity";
+import { compareDownloadCount } from "@/helper/compare-download-count";
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { GetMediaItemDetails } from "@/services/mediaserver/get-media-item-details";
@@ -444,11 +444,10 @@ const MediaItemPage = () => {
         return sortOrder === "asc" ? dateA.getTime() - dateB.getTime() : dateB.getTime() - dateA.getTime();
       }
 
-      if (sortOption === "popularity") {
-        // Use the MediUX-wide rank, as movie and collection sets are ranked separately
-        const byRank = comparePopularity(a.popularity_global, b.popularity_global, sortOrder);
-        // If the ranks are equal, sort by date
-        return byRank !== 0 ? byRank : dateB.getTime() - dateA.getTime();
+      if (sortOption === "downloadCount") {
+        const byDownloads = compareDownloadCount(a.download_count, b.download_count, sortOrder);
+        // If the counts are equal, sort by date
+        return byDownloads !== 0 ? byDownloads : dateB.getTime() - dateA.getTime();
       }
 
       if (mediaItem?.type === "show" && sortOption === "numberOfSeasons") {
@@ -779,8 +778,8 @@ const MediaItemPage = () => {
                           type: "string",
                         },
                         {
-                          value: "popularity",
-                          label: "Popularity",
+                          value: "downloadCount",
+                          label: "Download Count",
                           ascIcon: <ChartBarIncreasing />,
                           descIcon: <ChartBarDecreasing />,
                           type: "number" as const,

@@ -4,137 +4,62 @@ import (
 	"aura/cache"
 	"aura/logging"
 	"aura/models"
-	"aura/utils/httpx"
 	"context"
-	_ "embed"
+	"strconv"
 )
 
-//go:embed gen_movie_collection_set_by_setid.graphql
-var queryMovieCollectionSetBySetID string
-
-type movieCollectionSetBySetID_Response struct {
-	Data   movieCollectionSetBySetID_Data `json:"data"`
-	Errors []ErrorResponse                `json:"errors,omitempty"`
-}
-
-type movieCollectionSetBySetID_Data struct {
-	Collection movieCollectionSetBySetID_CollectionSetsByID `json:"collection_sets_by_id"`
-}
-
-type movieCollectionSetBySetID_CollectionSetsByID struct {
-	BaseSetInfo
-	CollectionID movieCollectionSetBySetID_Collection `json:"collection_id"`
-}
-
-type movieCollectionSetBySetID_Collection struct {
-	Movies []movieCollectionSetBySetID_Movie `json:"movies"`
-}
-
-type movieCollectionSetBySetID_Movie struct {
-	BaseMovieInfo
-	Posters   []ImageAsset `json:"posters"`
-	Backdrops []ImageAsset `json:"backdrops"`
-}
-
+// GetMovieCollectionSetByID gets a collection set's movies and their images. With itemOnly, only the tmdbID movie's.
 func GetMovieCollectionSetByID(ctx context.Context, setID string, tmdbID string, itemLibraryTitle string, edition string, itemOnly bool) (set models.SetRef, includedItems map[string]models.IncludedItem, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Movie Collection Set By Set ID", logging.LevelInfo)
 	defer logAction.Complete()
 
-	set = models.SetRef{}
 	includedItems = map[string]models.IncludedItem{}
-	Err = logging.LogErrorInfo{}
 
-	// Send the GraphQL request
-	resp, Err := makeGraphQLRequest(ctx, MediuxGraphQLQueryBody{
-		Query:     queryMovieCollectionSetBySetID,
-		Variables: map[string]any{"collection_set_id": setID, "collection_set_id_str": setID},
-		QueryName: "getMovieCollectionSetBySetID",
-	})
+	apiCollectionSet, Err := getAPISet(ctx, "collection-set", setID)
 	if Err.Message != "" {
-		return set, includedItems, Err
+		logAction.SetErrorFromInfo(Err)
+		return set, includedItems, *logAction.Error
 	}
-
-	// Decode the response
-	var movieCollectionSetResponse movieCollectionSetBySetID_Response
-	Err = httpx.DecodeResponseToJSON(ctx, resp.Body(), &movieCollectionSetResponse, "MediUX Movie Collection Set By Set ID Response")
-	if Err.Message != "" {
-		return set, includedItems, Err
-	}
-
-	// If any errors returned from MediUX, log and return
-	if len(movieCollectionSetResponse.Errors) > 0 {
-		logAction.SetError("Errors returned from MediUX API", "Review the errors for more details",
-			map[string]any{
-				"collection_set_id": setID,
-				"set_type":          "collection",
-				"errors":            movieCollectionSetResponse.Errors,
-			})
+	if apiCollectionSet.Collection == nil {
+		logAction.SetError("MediUX returned a collection set without its collection", "MediUX may have changed its response", map[string]any{"collection_set_id": setID})
 		return set, includedItems, *logAction.Error
 	}
 
-	// 1) Populate included items with the movie info
-	if includedItems == nil {
-		includedItems = map[string]models.IncludedItem{}
-	}
-	mediuxMovies := movieCollectionSetResponse.Data.Collection.CollectionID.Movies
 	var itemIDs []string
 	images := []models.ImageFile{}
-
-	for _, movie := range mediuxMovies {
-		if itemOnly && movie.ID != tmdbID {
+	for _, movie := range apiCollectionSet.Collection.Movies {
+		movieID := strconv.Itoa(movie.ID)
+		if itemOnly && movieID != tmdbID {
 			continue
 		}
-		// If the item is already included, skip
-		if _, exists := includedItems[movie.ID]; exists {
+		if _, exists := includedItems[movieID]; exists {
 			continue
 		}
-		baseItem := convertMediuxBaseItemToResponseBaseItem(movie.BaseItemInfo, "movie")
-		baseItem.ReleaseDate = movie.ReleaseDate
-		includedItems[movie.ID] = models.IncludedItem{MediuxInfo: baseItem}
-		itemIDs = append(itemIDs, movie.ID)
+		itemIDs = append(itemIDs, movieID)
 
-		// Find the Media Item info from the cache. The primary item being browsed
-		// (matching tmdbID) resolves to the exact edition; other collection
-		// members are distinct movies, so we fall back to an arbitrary match.
+		// The movie being browsed is the exact edition, the other movies in the collection are any edition
+		includedItem := models.IncludedItem{MediuxInfo: itemInfo(movie, "movie")}
 		var mediaItem *models.MediaItem
 		var found bool
-		if movie.ID == tmdbID {
-			mediaItem, found = cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(itemLibraryTitle, movie.ID, edition)
+		if movieID == tmdbID {
+			mediaItem, found = cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(itemLibraryTitle, movieID, edition)
 		} else {
-			mediaItem, found = cache.LibraryStore.GetMediaItemFromSectionByTMDBID(itemLibraryTitle, movie.ID)
+			mediaItem, found = cache.LibraryStore.GetMediaItemFromSectionByTMDBID(itemLibraryTitle, movieID)
 		}
 		if found {
-			includedItem := includedItems[movie.ID]
 			includedItem.MediaItem = *mediaItem
-			includedItems[movie.ID] = includedItem
 		}
+		includedItems[movieID] = includedItem
 
-		// Posters
-		for _, poster := range movie.Posters {
-			img := convertMediuxImageAssetToImageFile(&poster, "poster")
-			if img != nil {
-				img.ItemTMDB_ID = movie.ID
-				images = append(images, *img)
-			}
-		}
-		// Backdrops
-		for _, backdrop := range movie.Backdrops {
-			img := convertMediuxImageAssetToImageFile(&backdrop, "backdrop")
-			if img != nil {
-				img.ItemTMDB_ID = movie.ID
-				images = append(images, *img)
-			}
-		}
+		images = append(images, movieImages(ctx, movie)...)
 	}
 
-	// 2) Build the collection set ref
-	mediuxSet := movieCollectionSetResponse.Data.Collection
-	setRef := models.SetRef{
+	set = models.SetRef{
 		PosterSet: models.PosterSet{
-			BaseSetInfo: convertMediuxBaseSetInfoToResponseBaseSetInfo(mediuxSet.BaseSetInfo, "collection"),
-			Images:      images},
+			BaseSetInfo: setInfo(apiCollectionSet, "collection", apiCollectionSet.Collection),
+			Images:      images,
+		},
 		ItemIDs: itemIDs,
 	}
-
-	return setRef, includedItems, Err
+	return set, includedItems, logging.LogErrorInfo{}
 }

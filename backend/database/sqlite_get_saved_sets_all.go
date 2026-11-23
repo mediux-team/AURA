@@ -230,7 +230,8 @@ SELECT
                   'type', im.image_type,
                   'modified', replace(im.image_last_updated, ' ', 'T'),
                   'season_number', im.image_season_number,
-                  'episode_number', im.image_episode_number
+                  'episode_number', im.image_episode_number,
+                  'extension', im.image_extension
                 )
               )
               FROM ImageFiles im

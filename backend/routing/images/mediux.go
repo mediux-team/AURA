@@ -4,6 +4,7 @@ import (
 	"aura/cache"
 	"aura/logging"
 	"aura/mediux"
+	"aura/models"
 	"aura/utils"
 	"aura/utils/httpx"
 	"fmt"
@@ -41,8 +42,6 @@ func GetMediuxImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	formatDate := utils.ConvertDateStringToTime(modifiedDate).Format("20060102150405")
-
 	var imageQuality mediux.ImageQuality
 	switch quality {
 	case "thumb":
@@ -53,7 +52,8 @@ func GetMediuxImage(w http.ResponseWriter, r *http.Request) {
 		imageQuality = mediux.ImageQualityOriginal
 	}
 
-	imageData, imageType, Err := mediux.GetImage(ctx, assetID, formatDate, imageQuality)
+	image := models.ImageFile{ID: assetID, Modified: utils.ConvertDateStringToTime(modifiedDate)}
+	imageData, imageType, Err := mediux.GetImage(ctx, image, imageQuality)
 	if Err.Message != "" {
 		httpx.SendResponse(w, ld, nil)
 		return

@@ -126,7 +126,7 @@ func TestSiloCollections(t *testing.T) {
 	}
 
 	// Silo downloads the image from MediUX
-	image := models.ImageFile{ID: "asset", Type: "collection_poster", Modified: time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)}
+	image := models.ImageFile{ID: "asset", Type: "collection_poster", Extension: "png", Modified: time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)}
 	if Err := s.ApplyCollectionImage(ctx, &collection, image); Err.Message != "" {
 		t.Fatal(Err.Message)
 	}

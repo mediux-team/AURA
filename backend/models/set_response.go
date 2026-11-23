@@ -3,30 +3,28 @@ package models
 import "time"
 
 type BaseMediuxItemInfo struct {
-	TMDB_ID           string    `json:"tmdb_id"`            // TMDB ID of the item
-	Type              string    `json:"type"`               // Item type (movie, show)
-	DateUpdated       time.Time `json:"date_updated"`       // Last update for the Movie/Show info
-	Status            string    `json:"status"`             // Status of the item (returning, ended, etc.)
-	Title             string    `json:"title"`              // Title of the item
-	Tagline           string    `json:"tagline"`            // Tagline of the item
-	ReleaseDate       string    `json:"release_date"`       // Release date of the item
-	TvdbID            string    `json:"tvdb_id"`            // TVDB ID (for shows)
-	ImdbID            string    `json:"imdb_id"`            // IMDB ID of the item
-	TraktID           string    `json:"trakt_id"`           // Trakt ID of the item
-	Slug              string    `json:"slug"`               // Slug of the item
-	TMDB_PosterPath   string    `json:"tmdb_poster_path"`   // TMDB Poster path
-	TMDB_BackdropPath string    `json:"tmdb_backdrop_path"` // TMDB Backdrop path
+	TMDB_ID     string    `json:"tmdb_id"`      // TMDB ID of the item
+	Type        string    `json:"type"`         // Item type (movie, show)
+	DateUpdated time.Time `json:"date_updated"` // Last update for the Movie/Show info
+	Status      string    `json:"status"`       // Status of the item (returning, ended, etc.)
+	Title       string    `json:"title"`        // Title of the item
+	Tagline     string    `json:"tagline"`      // Tagline of the item
+	ReleaseDate string    `json:"release_date"` // Release date of the item
+	TvdbID      string    `json:"tvdb_id"`      // TVDB ID (for shows)
+	ImdbID      string    `json:"imdb_id"`      // IMDB ID of the item
+	TraktID     string    `json:"trakt_id"`     // Trakt ID of the item
+	PosterURL   string    `json:"poster_url"`   // The item's own poster on MediUX
+	BackdropURL string    `json:"backdrop_url"` // The item's own backdrop on MediUX
 }
 
 type BaseSetInfo struct {
-	ID               string    `json:"id"`                // Set ID
-	Title            string    `json:"title"`             // Set Title
-	Type             string    `json:"type"`              // Set Type (movie, show, collection, boxset)
-	Creator          string    `json:"creator"`           // Creator of the set
-	DateCreated      time.Time `json:"date_created"`      // Creation date
-	DateUpdated      time.Time `json:"date_updated"`      // Last updated date
-	Popularity       int       `json:"popularity"`        // Popularity score of the set
-	PopularityGlobal int       `json:"popularity_global"` // Global popularity score of the set
+	ID            string    `json:"id"`             // Set ID
+	Title         string    `json:"title"`          // Set Title
+	Type          string    `json:"type"`           // Set Type (movie, show, collection, boxset)
+	Creator       string    `json:"creator"`        // Creator of the set
+	DateCreated   time.Time `json:"date_created"`   // Creation date
+	DateUpdated   time.Time `json:"date_updated"`   // Last updated date
+	DownloadCount int       `json:"download_count"` // How many times the set was downloaded on MediUX
 }
 
 type ImageFile struct {
@@ -34,6 +32,7 @@ type ImageFile struct {
 	Type          string    `json:"type"`                     // (poster, backdrop, seasonPoster, specialSeasonPoster, titlecard)
 	Modified      time.Time `json:"modified"`                 // Last modified date
 	FileSize      int64     `json:"file_size"`                // Size of the file in bytes
+	Extension     string    `json:"extension,omitempty"`      // File extension of the original, like jpg
 	Src           string    `json:"src"`                      // Source URL (ID+Date - calculated by MediUX API)
 	Blurhash      string    `json:"blurhash"`                 // Blurhash string for preview
 	Language      string    `json:"language"`                 // Language Name

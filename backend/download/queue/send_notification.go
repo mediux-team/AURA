@@ -17,8 +17,8 @@ func SendNotification(
 	fileIssues FileIssues,
 	mediaItem models.MediaItem,
 	posterSet models.DBPosterSetDetail,
-	tmdbPoster string,
-	tmdbBackdrop string,
+	itemPoster string,
+	itemBackdrop string,
 	source string,
 	downloaded []models.ImageFile,
 ) {
@@ -92,7 +92,7 @@ func SendNotification(
 	message := utils.RenderTemplate(template.Message, vars)
 	imageURL := ""
 	if template.IncludeImage {
-		imageURL = getImageURLFromPosterSet(posterSet, tmdbPoster, tmdbBackdrop)
+		imageURL = getImageURLFromPosterSet(posterSet, itemPoster, itemBackdrop)
 		// An update shows the first image it downloaded
 		if (source == models.SourceAutoDownload || source == models.SourceSonarrWebhook) && len(downloaded) > 0 {
 			imageURL = fmt.Sprintf("%s/%s?v=%s&key=jpg", "https://images.mediux.io/assets", downloaded[0].ID, downloaded[0].Modified.Format("20060102150405"))
@@ -146,37 +146,38 @@ func SendNotification(
 	}
 }
 
-func getImageURLFromPosterSet(posterSet models.DBPosterSetDetail, tmdbPoster, tmdbBackdrop string) string {
+func getImageURLFromPosterSet(posterSet models.DBPosterSetDetail, itemPoster, itemBackdrop string) string {
+	ctx := context.Background()
 	item_tmdb_id := ""
 	posterURL := ""
 	backdropURL := ""
 	seasonURL := ""
 	titlecardURL := ""
-	tmdbPosterURL := tmdbPoster
-	tmdbBackdropURL := tmdbBackdrop
+	itemPosterURL := itemPoster
+	itemBackdropURL := itemBackdrop
 
 	for _, img := range posterSet.Images {
 		switch img.Type {
 		case "poster":
-			posterURL = mediux.GetImageURLFromSrc(img.Src)
+			posterURL = mediux.NotificationImageURL(ctx, img)
 			if item_tmdb_id == "" {
 				item_tmdb_id = img.ItemTMDB_ID
 			}
 		case "backdrop":
-			backdropURL = mediux.GetImageURLFromSrc(img.Src)
+			backdropURL = mediux.NotificationImageURL(ctx, img)
 			if item_tmdb_id == "" {
 				item_tmdb_id = img.ItemTMDB_ID
 			}
 		case "seasonPoster":
 			if seasonURL == "" {
-				seasonURL = mediux.GetImageURLFromSrc(img.Src)
+				seasonURL = mediux.NotificationImageURL(ctx, img)
 				if item_tmdb_id == "" {
 					item_tmdb_id = img.ItemTMDB_ID
 				}
 			}
 		case "titlecard":
 			if titlecardURL == "" {
-				titlecardURL = mediux.GetImageURLFromSrc(img.Src)
+				titlecardURL = mediux.NotificationImageURL(ctx, img)
 				if item_tmdb_id == "" {
 					item_tmdb_id = img.ItemTMDB_ID
 				}
@@ -184,32 +185,32 @@ func getImageURLFromPosterSet(posterSet models.DBPosterSetDetail, tmdbPoster, tm
 		}
 	}
 
-	if item_tmdb_id != "" && tmdbPoster == "" && tmdbBackdrop == "" {
+	if item_tmdb_id != "" && itemPoster == "" && itemBackdrop == "" {
 		itemType := posterSet.Type
 		if posterSet.Type == "collection" {
 			itemType = "movie"
 		}
 
 		itemInfo, Err := mediux.GetBaseItemInfoByTMDB_ID(item_tmdb_id, itemType)
-		if Err.Message != "" {
-			tmdbPosterURL = itemInfo.TMDB_PosterPath
-			tmdbBackdropURL = itemInfo.TMDB_BackdropPath
+		if Err.Message == "" {
+			itemPosterURL = itemInfo.PosterURL
+			itemBackdropURL = itemInfo.BackdropURL
 		}
 	}
 
 	// Single-image fallback order:
-	// poster -> tmdb poster -> backdrop -> tmdb backdrop -> season -> titlecard
+	// poster -> item poster -> backdrop -> item backdrop -> season -> titlecard
 	if posterURL != "" {
 		return posterURL
 	}
-	if tmdbPosterURL != "" {
-		return fmt.Sprintf("https://image.tmdb.org/t/p/original%s", tmdbPosterURL)
+	if itemPosterURL != "" {
+		return itemPosterURL
 	}
 	if backdropURL != "" {
 		return backdropURL
 	}
-	if tmdbBackdropURL != "" {
-		return fmt.Sprintf("https://image.tmdb.org/t/p/original%s", tmdbBackdropURL)
+	if itemBackdropURL != "" {
+		return itemBackdropURL
 	}
 	if seasonURL != "" {
 		return seasonURL

@@ -1501,8 +1501,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
             creator: item.Set.creator,
             date_created: item.Set.date_created,
             date_updated: item.Set.date_updated,
-            popularity: item.Set.popularity,
-            popularity_global: item.Set.popularity_global,
+            download_count: item.Set.download_count,
             images: item.Set.images,
             selected_types: {
               poster: options.types?.includes("poster") || false,

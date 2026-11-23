@@ -2,7 +2,7 @@
 
 import CollectionsDownloadModal from "@/app/collection-item/collection-download-modal";
 import type { CollectionItem } from "@/app/collections/page";
-import { comparePopularity } from "@/helper/compare-popularity";
+import { compareDownloadCount } from "@/helper/compare-download-count";
 import { formatLastUpdatedDate } from "@/helper/format-date-last-updates";
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
@@ -84,7 +84,7 @@ export default function CollectionItemPage() {
 
   // Set the default sort order and option on mount
   useEffect(() => {
-    if (sortOption !== "dateUpdated" && sortOption !== "username" && sortOption !== "popularity") {
+    if (sortOption !== "dateUpdated" && sortOption !== "username" && sortOption !== "downloadCount") {
       setSortOption("dateUpdated");
       setSortOrder("desc");
     }
@@ -232,9 +232,9 @@ export default function CollectionItemPage() {
         return sortOrder === "asc" ? a.creator.localeCompare(b.creator) : b.creator.localeCompare(a.creator);
       }
 
-      if (sortOption === "popularity") {
-        const byRank = comparePopularity(a.popularity, b.popularity, sortOrder);
-        if (byRank !== 0) return byRank;
+      if (sortOption === "downloadCount") {
+        const byDownloads = compareDownloadCount(a.download_count, b.download_count, sortOrder);
+        if (byDownloads !== 0) return byDownloads;
         const dateA = new Date(a.date_updated || a.date_created || "");
         const dateB = new Date(b.date_updated || b.date_created || "");
         return dateB.getTime() - dateA.getTime();
@@ -394,8 +394,8 @@ export default function CollectionItemPage() {
                         type: "string",
                       },
                       {
-                        value: "popularity",
-                        label: "Popularity",
+                        value: "downloadCount",
+                        label: "Download Count",
                         ascIcon: <ChartBarIncreasing />,
                         descIcon: <ChartBarDecreasing />,
                         type: "number" as const,

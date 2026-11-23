@@ -25,7 +25,7 @@ var queueMu sync.Mutex
 
 // Download returns the original image for a token, then queues its set in the background when the item doesn't have it saved
 func Download(ctx context.Context, token DownloadToken, autoDownload bool) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
-	imageData, imageType, Err = getImage(ctx, token.ImageID, token.Modified.Format("20060102150405"), mediux.ImageQualityOriginal)
+	imageData, imageType, Err = getImage(ctx, models.ImageFile{ID: token.ImageID, Modified: token.Modified}, mediux.ImageQualityOriginal)
 	if Err.Message != "" {
 		return nil, "", Err
 	}

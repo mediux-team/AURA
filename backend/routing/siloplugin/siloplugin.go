@@ -36,7 +36,7 @@ type getImagesResponse struct {
 
 // GetImages godoc
 // @Summary      Get Images for the Silo Plugin
-// @Description  The MediUX images for a movie or show in aura's libraries, the best ranked set first: saved sets, then favorite creator rank, then MediUX popularity. For a refresh, a type with saved images only has those and the other types only have favorite creator images; the gallery has every image. Each image has a preview URL and a signed download path; Silo fetching the download path saves the set in aura.
+// @Description  The MediUX images for a movie or show in aura's libraries, the best ranked set first: saved sets, then favorite creator rank, then the most downloaded on MediUX. For a refresh, a type with saved images only has those and the other types only have favorite creator images; the gallery has every image. Each image has a preview URL and a signed download path; Silo fetching the download path saves the set in aura.
 // @Tags         Silo Plugin
 // @Produce      json
 // @Param        tmdb_id    query     string  true  "TMDB ID of the movie or show"

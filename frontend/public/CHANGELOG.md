@@ -4,6 +4,16 @@
 
 - Fixed issue where Remove 'Overlay' label 'Only on Poster Download' was not working properly. Now, when this option is enabled, the overlay label wiill be removed only if the set contains a poster image, and that image is being downloaded.
 
+### Updated
+
+- Use the new MediUX API endpoint for fetching sets, titles, creators, collections, boxsets and images now.
+- Saved images now keep their file extension when downloaded. This will allow aura to save as any type in the future.
+- Sets are ranked by download count now as opposed to MediUX popularity.
+
+### Removed
+
+- Removed the manual import process as that no longer works with the new MediUX API.
+
 ---
 
 ## [0.9.125] - 2026-11-17

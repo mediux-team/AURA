@@ -67,9 +67,9 @@ func setupCreator(t *testing.T) (*cache.MediaServerLibraryCache, *int) {
 	}
 
 	calls := new(int)
-	previous := getAllCreatorSets
+	previous, previousImages := getAllCreatorSets, loadSetImages
 	t.Cleanup(func() {
-		getAllCreatorSets = previous
+		getAllCreatorSets, loadSetImages = previous, previousImages
 		setsMu.Lock()
 		setsCache = map[string]savedSets{}
 		setsMu.Unlock()
@@ -77,6 +77,15 @@ func setupCreator(t *testing.T) (*cache.MediaServerLibraryCache, *int) {
 	getAllCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
 		*calls++
 		return sets, logging.LogErrorInfo{}
+	}
+	// The sets keep the images they have
+	loadSetImages = func(ctx context.Context, list []models.SetRef) ([]models.SetRef, logging.LogErrorInfo) {
+		for i := range list {
+			if list[i].Images == nil {
+				list[i].Images = []models.ImageFile{}
+			}
+		}
+		return list, logging.LogErrorInfo{}
 	}
 	return store, calls
 }
@@ -331,5 +340,40 @@ func TestFindUpdatedSinceDownloadFilter(t *testing.T) {
 	}
 	if got := setIDs(result); !slices.Equal(got, []string{"showB"}) {
 		t.Errorf("updated since download = %v, want [showB]", got)
+	}
+}
+
+func TestFindLoadsImagesForThePageOnly(t *testing.T) {
+	store, _ := setupCreator(t)
+	requested := []string{}
+	loadSetImages = func(ctx context.Context, list []models.SetRef) ([]models.SetRef, logging.LogErrorInfo) {
+		for i := range list {
+			requested = append(requested, list[i].ID)
+			list[i].Images = []models.ImageFile{{ID: list[i].ID + "-poster", Type: "poster"}}
+		}
+		return list, logging.LogErrorInfo{}
+	}
+
+	result, Err := Find(testContext(), store, Query{Username: "creator", Library: "Series", Tab: TabShowSets, PerPage: 1})
+	if Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if !slices.Equal(requested, []string{"showB"}) || len(result.Sets[0].Images) != 1 {
+		t.Errorf("requested = %v, sets = %+v, want only the page's set", requested, result.Sets)
+	}
+
+	// The images are kept with the creator's sets
+	requested = nil
+	if result, _ := Find(testContext(), store, Query{Username: "creator", Library: "Series", Tab: TabShowSets, PerPage: 1}); len(requested) != 0 || len(result.Sets[0].Images) != 1 {
+		t.Errorf("requested again = %v", requested)
+	}
+
+	// The filters on images load the sets saved in the library
+	requested = nil
+	if _, Err := Find(testContext(), store, Query{Username: "creator", Library: "Series", Tab: TabShowSets, InDB: "updatedSinceDownload"}); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if !slices.Equal(requested, []string{"showA"}) {
+		t.Errorf("requested = %v, want the saved set", requested)
 	}
 }

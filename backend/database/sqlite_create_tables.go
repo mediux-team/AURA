@@ -248,6 +248,7 @@ CREATE TABLE ImageFiles (
     image_last_updated DATETIME NOT NULL,
     image_season_number INTEGER,
     image_episode_number INTEGER,
+    image_extension TEXT NOT NULL DEFAULT '',
 
     FOREIGN KEY (poster_set_id) REFERENCES PosterSets(id)
         ON DELETE CASCADE

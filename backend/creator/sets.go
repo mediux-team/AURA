@@ -20,6 +20,7 @@ const setsMaxAge = 10 * time.Minute
 
 type savedSets struct {
 	sets      models.CreatorSetsResponse
+	images    map[string][]models.ImageFile // Key: set type|set ID, the images got for the sets since
 	fetchedAt time.Time
 }
 
@@ -29,7 +30,10 @@ var (
 )
 
 // Replaced in tests
-var getAllCreatorSets = mediux.GetAllCreatorSets
+var (
+	getAllCreatorSets = mediux.GetAllCreatorSets
+	loadSetImages     = mediux.LoadSetImages
+)
 
 // creatorSets returns the creator's sets, from MediUX if they aren't kept or are too old
 func creatorSets(ctx context.Context, username string, refresh bool) (models.CreatorSetsResponse, logging.LogErrorInfo) {
@@ -46,9 +50,62 @@ func creatorSets(ctx context.Context, username string, refresh bool) (models.Cre
 		return sets, Err
 	}
 	setsMu.Lock()
-	setsCache[key] = savedSets{sets: sets, fetchedAt: time.Now()}
+	setsCache[key] = savedSets{sets: sets, images: map[string][]models.ImageFile{}, fetchedAt: time.Now()}
 	setsMu.Unlock()
 	return sets, logging.LogErrorInfo{}
+}
+
+// SetImages gives the creator's sets their images. The images are kept with the creator's sets.
+func SetImages(ctx context.Context, username string, list []models.SetRef) ([]models.SetRef, logging.LogErrorInfo) {
+	key := strings.ToLower(username)
+	out := slices.Clone(list)
+	missing := false
+	setsMu.Lock()
+	saved := setsCache[key]
+	for i := range out {
+		if out[i].Images == nil {
+			out[i].Images = saved.images[out[i].Type+"|"+out[i].ID]
+			missing = missing || out[i].Images == nil
+		}
+	}
+	setsMu.Unlock()
+	if !missing {
+		return out, logging.LogErrorInfo{}
+	}
+
+	out, Err := loadSetImages(ctx, out)
+	setsMu.Lock()
+	// Not when the creator's sets were got again meanwhile
+	if current, ok := setsCache[key]; ok && current.fetchedAt.Equal(saved.fetchedAt) {
+		for _, set := range out {
+			if set.Images != nil {
+				current.images[set.Type+"|"+set.ID] = set.Images
+			}
+		}
+	}
+	setsMu.Unlock()
+	return out, Err
+}
+
+// imagesWhere gives the sets that need them their images
+func imagesWhere(ctx context.Context, username string, list []models.SetRef, need func(set models.SetRef) bool) ([]models.SetRef, logging.LogErrorInfo) {
+	indexes := []int{}
+	subset := []models.SetRef{}
+	for i, set := range list {
+		if set.Images == nil && need(set) {
+			indexes = append(indexes, i)
+			subset = append(subset, set)
+		}
+	}
+	if len(subset) == 0 {
+		return list, logging.LogErrorInfo{}
+	}
+	loaded, Err := SetImages(ctx, username, subset)
+	out := slices.Clone(list)
+	for j, i := range indexes {
+		out[i] = loaded[j]
+	}
+	return out, Err
 }
 
 // Tabs of the creator page
@@ -145,6 +202,15 @@ func Find(ctx context.Context, store *cache.MediaServerLibraryCache, q Query) (R
 	library := libraries[selected]
 	m := match(sets, library)
 
+	// These filters look at the images of the sets saved in the library
+	if q.InDB == "missingTypes" || q.InDB == "updatedSinceDownload" {
+		for _, list := range []*[]models.SetRef{&m.showSets, &m.movieSets} {
+			if *list, Err = imagesWhere(ctx, q.Username, *list, library.savedWith); Err.Message != "" {
+				return result, Err
+			}
+		}
+	}
+
 	f := filter{query: q, lib: library}
 	showSets := f.sets(m.showSets)
 	movieSets := f.sets(m.movieSets)
@@ -157,7 +223,9 @@ func Find(ctx context.Context, store *cache.MediaServerLibraryCache, q Query) (R
 		tabSets := map[string][]models.SetRef{TabShowSets: showSets, TabMovieSets: movieSets, TabCollectionSets: collectionSets}[q.Tab]
 		sortByTitleOrDate(tabSets, q, func(s models.SetRef) (string, time.Time) { return s.Title, setDate(s) })
 		start, end := page(&result, len(tabSets), q)
-		result.Sets = tabSets[start:end]
+		if result.Sets, Err = imagesWhere(ctx, q.Username, tabSets[start:end], func(models.SetRef) bool { return true }); Err.Message != "" {
+			return result, Err
+		}
 		for _, set := range result.Sets {
 			addIncludedItems(&result, set, sets.IncludedItems, library.itemsFor(set.Type))
 		}
@@ -189,6 +257,15 @@ func (lib library) itemsFor(setType string) map[string]models.MediaItem {
 		return lib.shows
 	}
 	return lib.movies
+}
+
+// savedWith is whether an item of the library is saved with the set
+func (lib library) savedWith(set models.SetRef) bool {
+	items := lib.itemsFor(set.Type)
+	return slices.ContainsFunc(set.ItemIDs, func(id string) bool {
+		item, ok := items[id]
+		return ok && slices.ContainsFunc(item.DBSavedSets, func(saved models.DBSavedSet) bool { return saved.ID == set.ID })
+	})
 }
 
 // libraryItems returns the movie, show and mixed libraries, with the first item of each TMDB ID

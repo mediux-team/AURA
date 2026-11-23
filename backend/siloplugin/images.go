@@ -69,10 +69,10 @@ var (
 	rankSets          = autodownload.RankSets
 	checkNewItems     = mediaserver.CheckForNewMediaItems
 	previewURL        = func(ctx context.Context, image models.ImageFile) (string, logging.LogErrorInfo) {
-		return mediux.ConstructImageUrl(ctx, image.ID, image.Modified.String(), mediux.ImageQualityThumb)
+		return mediux.ImageURL(ctx, image, mediux.ImageQualityThumb)
 	}
 	originalURL = func(ctx context.Context, image models.ImageFile) (string, logging.LogErrorInfo) {
-		return mediux.ConstructImageUrl(ctx, image.ID, image.Modified.String(), mediux.ImageQualityOriginal)
+		return mediux.ImageURL(ctx, image, mediux.ImageQualityOriginal)
 	}
 )
 

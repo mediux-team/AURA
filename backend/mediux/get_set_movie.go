@@ -4,92 +4,41 @@ import (
 	"aura/cache"
 	"aura/logging"
 	"aura/models"
-	"aura/utils/httpx"
 	"context"
-	_ "embed"
+	"strconv"
 )
-
-//go:embed gen_movie_set_by_setid.graphql
-var queryMovieSetBySetID string
-
-type movieSetBySetID_Response struct {
-	Data   movieSetBySetID_Data `json:"data"`
-	Errors []ErrorResponse      `json:"errors,omitempty"`
-}
-
-type movieSetBySetID_Data struct {
-	Set movieSetBySetID_MovieSetsByID `json:"movie_sets_by_id"`
-}
-
-type movieSetBySetID_MovieSetsByID struct {
-	BaseMediuxMovieSet
-	Movie BaseMovieInfo `json:"movie_id"`
-}
 
 func GetMovieSetByID(ctx context.Context, setID string, itemLibraryTitle string, edition string) (set models.SetRef, includedItems map[string]models.IncludedItem, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Movie Set By ID", logging.LevelInfo)
 	defer logAction.Complete()
 
-	set = models.SetRef{}
 	includedItems = map[string]models.IncludedItem{}
-	Err = logging.LogErrorInfo{}
 
-	// Send the GraphQL request
-	resp, Err := makeGraphQLRequest(ctx, MediuxGraphQLQueryBody{
-		Query:     queryMovieSetBySetID,
-		Variables: map[string]any{"set_id": setID},
-		QueryName: "getMovieSetBySetID",
-	})
+	apiMovieSet, Err := getAPISet(ctx, "movie-set", setID)
 	if Err.Message != "" {
-		return set, includedItems, Err
-	}
-
-	// Decode the response
-	var movieSetResponse movieSetBySetID_Response
-	Err = httpx.DecodeResponseToJSON(ctx, resp.Body(), &movieSetResponse, "MediUX Movie Set By Set ID Response")
-	if Err.Message != "" {
-		return set, includedItems, Err
-	}
-
-	// If any errors returned from MediUX, log and return
-	if len(movieSetResponse.Errors) > 0 {
-		logAction.SetError("Errors returned from MediUX API", "Review the errors for more details",
-			map[string]any{
-				"movie_set_id": setID,
-				"item_type":    "movie",
-				"errors":       movieSetResponse.Errors,
-			})
+		logAction.SetErrorFromInfo(Err)
 		return set, includedItems, *logAction.Error
 	}
-
-	mediuxMovieSet := movieSetResponse.Data.Set
-
-	// 1) Populate included items with the movie info
-	if includedItems == nil {
-		includedItems = map[string]models.IncludedItem{}
+	if apiMovieSet.Movie == nil {
+		logAction.SetError("MediUX returned a movie set without its movie", "MediUX may have changed its response", map[string]any{"set_id": setID})
+		return set, includedItems, *logAction.Error
 	}
-	baseItem := convertMediuxBaseItemToResponseBaseItem(mediuxMovieSet.Movie.BaseItemInfo, "movie")
-	baseItem.ReleaseDate = mediuxMovieSet.Movie.ReleaseDate
-	includedItems[mediuxMovieSet.Movie.ID] = models.IncludedItem{MediuxInfo: baseItem}
+	movie := *apiMovieSet.Movie
+	movieID := strconv.Itoa(movie.ID)
 
-	// Get the Media Item from the cache
-	mediaItem, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(itemLibraryTitle, mediuxMovieSet.Movie.ID, edition)
-	if found {
-		// Update the included item with additional info from the media item
-		includedItem := includedItems[mediuxMovieSet.Movie.ID]
+	// The movie, with its media item when it's in the library
+	includedItem := models.IncludedItem{MediuxInfo: itemInfo(movie, "movie")}
+	if mediaItem, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(itemLibraryTitle, movieID, edition); found {
 		includedItem.MediaItem = *mediaItem
-		includedItems[mediuxMovieSet.Movie.ID] = includedItem
 	}
+	includedItems[movieID] = includedItem
 
-	// 2) Build SetRef for the movie set
-	setRef := models.SetRef{
+	set = models.SetRef{
 		PosterSet: models.PosterSet{
-			BaseSetInfo: convertMediuxBaseSetInfoToResponseBaseSetInfo(mediuxMovieSet.BaseMediuxMovieSet.BaseSetInfo, "movie"),
-			Images:      convertMediuxMovieImagesToImageFiles(mediuxMovieSet.BaseMediuxMovieSet, mediuxMovieSet.Movie.ID),
+			BaseSetInfo: setInfo(apiMovieSet, "movie", &movie),
+			Images:      movieImages(ctx, movie),
 		},
-		ItemIDs: []string{mediuxMovieSet.Movie.ID},
+		ItemIDs: []string{movieID},
 	}
-
-	set = setRef
-	return set, includedItems, Err
+	return set, includedItems, logging.LogErrorInfo{}
 }

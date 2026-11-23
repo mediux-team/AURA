@@ -108,10 +108,10 @@ func TestPlexApplyImageAndRate(t *testing.T) {
 	}}}
 
 	images := []models.ImageFile{
-		{ID: "poster", Type: "poster"},
-		{ID: "backdrop", Type: "backdrop"},
-		{ID: "season", Type: "season_poster", SeasonNumber: num(1)},
-		{ID: "card", Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(2)},
+		{ID: "poster", Type: "poster", Extension: "png"},
+		{ID: "backdrop", Type: "backdrop", Extension: "png"},
+		{ID: "season", Type: "season_poster", SeasonNumber: num(1), Extension: "png"},
+		{ID: "card", Type: "titlecard", SeasonNumber: num(1), EpisodeNumber: num(2), Extension: "png"},
 	}
 	for _, image := range images {
 		if Err := p.DownloadApplyImageToMediaItem(testContext(), show, image); Err.Message != "" {
@@ -119,7 +119,7 @@ func TestPlexApplyImageAndRate(t *testing.T) {
 		}
 	}
 	// A season the show doesn't have can't be applied
-	if Err := p.DownloadApplyImageToMediaItem(testContext(), show, models.ImageFile{ID: "x", Type: "season_poster", SeasonNumber: num(9)}); Err.Message == "" {
+	if Err := p.DownloadApplyImageToMediaItem(testContext(), show, models.ImageFile{ID: "x", Type: "season_poster", SeasonNumber: num(9), Extension: "png"}); Err.Message == "" {
 		t.Error("an image for a missing season should fail")
 	}
 
@@ -143,7 +143,7 @@ func TestPlexApplyImageAndRate(t *testing.T) {
 		}
 	}
 	// The image is applied from its MediUX URL
-	if !strings.Contains(fake.changes[0], "url=https%3A%2F%2Fimages.mediux.io%2Fassets%2Fposter") {
+	if !strings.Contains(fake.changes[0], "url=https%3A%2F%2Fimg.mediux.io%2Fassets%2Foriginal%2Fposter.png") {
 		t.Errorf("the poster should be applied from MediUX, got %q", fake.changes[0])
 	}
 }

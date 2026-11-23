@@ -193,10 +193,6 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Download Media Item Image",
 		Section: "DOWNLOAD",
 	},
-	"POST:/api/download/image/item/batch": {
-		Label:   "Download Images (Background Task)",
-		Section: "DOWNLOAD",
-	},
 	"POST:/api/download/image/collection": {
 		Label:   "Download Collection Image",
 		Section: "DOWNLOAD",

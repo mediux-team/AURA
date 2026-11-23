@@ -3,6 +3,7 @@ package mediux
 import (
 	"aura/config"
 	"aura/logging"
+	"aura/models"
 	"aura/utils"
 	"context"
 	"fmt"
@@ -14,9 +15,10 @@ import (
 	"golang.org/x/text/language"
 )
 
-func GetImage(ctx context.Context, assetID string, formatDate string, imageQuality ImageQuality) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
+// GetImage gets an image from MediUX, or the cache folder
+func GetImage(ctx context.Context, image models.ImageFile, imageQuality ImageQuality) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: Getting %s Image for Asset ID '%s'",
-		cases.Title(language.English).String(string(imageQuality)), assetID), logging.LevelDebug)
+		cases.Title(language.English).String(string(imageQuality)), image.ID), logging.LevelDebug)
 	defer logAction.Complete()
 
 	imageData = nil
@@ -34,9 +36,8 @@ func GetImage(ctx context.Context, assetID string, formatDate string, imageQuali
 		folderPath = ThumbsTempImageFolder
 	}
 
-	// File Name Base (extension is determined by the actual image content type,
-	// since MediUX images may be JPEG, PNG, WEBP, or GIF)
-	fileNameBase := fmt.Sprintf("%s_%s", assetID, formatDate)
+	// An image never changes, a new one gets a new ID. The extension comes from the content type.
+	fileNameBase := image.ID
 
 	// Serve the image from the cache folder when it is there
 	if config.Current.Images.CacheImages.Enabled {
@@ -52,7 +53,7 @@ func GetImage(ctx context.Context, assetID string, formatDate string, imageQuali
 	// It may be because caching is disabled, the file doesn't exist, or reading the cached file failed
 
 	// Construct the MediUX URL
-	mediuxURL, Err := ConstructImageUrl(ctx, assetID, formatDate, imageQuality)
+	mediuxURL, Err := ImageURL(ctx, image, imageQuality)
 	if Err.Message != "" {
 		return imageData, imageType, Err
 	}
@@ -107,6 +108,7 @@ var cachedImageTypes = []struct{ extension, contentType string }{
 	{".png", "image/png"},
 	{".webp", "image/webp"},
 	{".gif", "image/gif"},
+	{".avif", "image/avif"},
 }
 
 // readCachedImage reads an image from the cache folder, whichever type it was saved as
@@ -153,14 +155,8 @@ func GetAvatarImage(ctx context.Context, avatarID string) (imageData []byte, ima
 	imageType = ""
 	Err = logging.LogErrorInfo{}
 
-	// Construct the URL for the MediUX API request
-	u, err := url.Parse(MediuxApiURL)
-	if err != nil {
-		logAction.SetError("Failed to parse base URL", "Ensure the URL is valid", map[string]any{"error": err.Error()})
-		return imageData, imageType, *logAction.Error
-	}
-	u.Path = path.Join(u.Path, "assets", avatarID)
-	URL := u.String()
+	// The avatar's 300 pixel copy, aura shows avatars small
+	URL := fillImageTemplate(imageTemplatesFor().Size, "users", "w300", url.PathEscape(avatarID), "")
 
 	// Make the HTTP Request to MediUX
 	resp, respBody, Err := makeRequest(ctx, URL, "GET", nil, "", false)

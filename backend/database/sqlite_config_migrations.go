@@ -51,6 +51,10 @@ var configMigrations = []configMigration{
 		Description: "Move Mediux.SimultaneousDownloads to UserPreferences.SimultaneousDownloads",
 		Migrate:     renameConfigKey("Mediux.SimultaneousDownloads", "UserPreferences.SimultaneousDownloads"),
 	},
+	{
+		Description: "Sort by download count instead of popularity, in the page views",
+		Migrate:     renamePopularitySort,
+	},
 }
 
 // Version 1 is the first config schema, stored without any migrations
@@ -231,6 +235,40 @@ func renameUsersToCreators(ctx context.Context, tx *sql.Tx) error {
 			for _, state := range sortStates {
 				if sort, ok := state.(map[string]any); ok && sort["sortOption"] == "user" {
 					sort["sortOption"] = "creator"
+				}
+			}
+		}
+	}
+	updated, err := json.Marshal(pageViews)
+	if err != nil {
+		return fmt.Errorf("failed to build UserPreferences.PageViews: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `
+UPDATE Config SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = 'UserPreferences.PageViews';`, string(updated)); err != nil {
+		return fmt.Errorf("failed to save UserPreferences.PageViews: %w", err)
+	}
+	return nil
+}
+
+// renamePopularitySort sorts the media item page by download count where it sorted by popularity, MediUX no longer has popularity
+func renamePopularitySort(ctx context.Context, tx *sql.Tx) error {
+	var value string
+	err := tx.QueryRowContext(ctx, `SELECT value FROM Config WHERE key = 'UserPreferences.PageViews';`).Scan(&value)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("failed to get UserPreferences.PageViews: %w", err)
+	}
+	var pageViews map[string]map[string]any
+	if err := json.Unmarshal([]byte(value), &pageViews); err != nil || pageViews == nil {
+		return nil
+	}
+	for _, view := range pageViews {
+		if sortStates, ok := view["sortStates"].(map[string]any); ok {
+			for _, state := range sortStates {
+				if sort, ok := state.(map[string]any); ok && sort["sortOption"] == "popularity" {
+					sort["sortOption"] = "downloadCount"
 				}
 			}
 		}

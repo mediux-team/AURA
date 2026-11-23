@@ -3,7 +3,6 @@ package mediaserver
 import (
 	"aura/cache"
 	"aura/logging"
-	"aura/models"
 	"aura/tasks"
 	"aura/utils"
 	"context"
@@ -27,7 +26,6 @@ type ItemTaskResult struct {
 // Replaced in tests
 var (
 	refreshMetadata = RefreshMediaItemMetadata
-	applyItemImage  = DownloadApplyImageToMediaItem
 	cachedMediaItem = cache.LibraryStore.GetMediaItemByRatingKey
 )
 
@@ -62,43 +60,6 @@ func StartRefreshMetadata(ratingKey string, targets []RefreshTarget) (tasks.Task
 			results = append(results, ItemTaskResult{Label: target.Label, Status: "completed"})
 		}
 		task.Progress(len(targets), "")
-		logAction.Complete()
-		task.Finish(results)
-	}), nil
-}
-
-// StartApplyImages downloads images and applies them to an item, without saving the set, as a background task.
-// It's what a manual import does. The task's result is an ItemTaskResult for each image.
-func StartApplyImages(item models.MediaItem, images []models.ImageFile) (tasks.Task, error) {
-	if item.RatingKey == "" || item.LibraryTitle == "" {
-		return tasks.Task{}, errors.New("the media item needs its rating key and library")
-	}
-	if len(images) == 0 {
-		return tasks.Task{}, errors.New("there are no images to apply")
-	}
-	for _, image := range images {
-		if image.ID == "" || image.Type == "" {
-			return tasks.Task{}, errors.New("each image needs its ID and type")
-		}
-	}
-	return tasks.Start(tasks.KindManualImport, fmt.Sprintf("Import %d images to %s", len(images), item.Title), len(images), func(task *tasks.Handle) {
-		ctx, ld := logging.CreateLoggingContext(context.Background(), "Manual Import")
-		logAction := ld.AddAction(fmt.Sprintf("Import Images to %s", utils.MediaItemInfo(item)), logging.LevelInfo)
-		ctx = logging.WithCurrentAction(ctx, logAction)
-		defer ld.Log()
-
-		results := make([]ItemTaskResult, 0, len(images))
-		for i, image := range images {
-			label := utils.GetFileDownloadName(item.Title, image)
-			task.Progress(i, label)
-			if Err := applyItemImage(ctx, &item, image); Err.Message != "" {
-				results = append(results, ItemTaskResult{Label: label, Status: "failed", Message: Err.Message})
-				task.AddError(fmt.Sprintf("%s: %s", label, Err.Message))
-				continue
-			}
-			results = append(results, ItemTaskResult{Label: label, Status: "completed"})
-		}
-		task.Progress(len(images), "")
 		logAction.Complete()
 		task.Finish(results)
 	}), nil

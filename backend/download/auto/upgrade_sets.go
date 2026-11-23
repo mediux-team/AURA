@@ -101,7 +101,7 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem) (result UpgradeSavedSe
 		setsByRank = itemSetsByRank(ctx, logAction, favorites, items)
 		logAction.AppendResult("lookup", "by item")
 	} else if len(items) > 0 {
-		setsByRank = favoriteSetsByRank(ctx, logAction, favorites)
+		setsByRank = withSetImages(ctx, logAction, favorites, favoriteSetsByRank(ctx, logAction, favorites), items)
 		logAction.AppendResult("lookup", "by creator")
 	}
 

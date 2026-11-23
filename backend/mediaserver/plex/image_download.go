@@ -34,8 +34,7 @@ func (p *Plex) DownloadApplyImageToMediaItem(ctx context.Context, item *models.M
 
 	// Get the Image from MediUX
 	// mediux.GetImage will handle checking the temp folder and caching based on config
-	formatDate := imageFile.Modified.Format("20060102150405")
-	imageData, imageType, Err := mediux.GetImage(ctx, imageFile.ID, formatDate, mediux.ImageQualityOriginal)
+	imageData, imageType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal)
 	if Err.Message != "" {
 		return Err
 	}

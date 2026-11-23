@@ -488,9 +488,8 @@ const ShowFullSetDetails: React.FC<{
       }
 
       const includedBackdrops = Array.from(tmdbIDs)
-        .map((tmdbId) => includedItems?.[tmdbId]?.mediux_info?.tmdb_backdrop_path)
-        .filter((p): p is string => typeof p === "string" && p.trim() !== "")
-        .map((p) => `https://image.tmdb.org/t/p/original${p}`);
+        .map((tmdbId) => includedItems?.[tmdbId]?.mediux_info?.backdrop_url)
+        .filter((url): url is string => typeof url === "string" && url.trim() !== "");
 
       if (includedBackdrops.length > 0) {
         const randomIndex = Math.floor(Math.random() * includedBackdrops.length);
