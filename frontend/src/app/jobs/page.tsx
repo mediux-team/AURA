@@ -4,7 +4,7 @@ import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { GetAppConfigStatus } from "@/services/config/status";
 import type { AppConfigSection } from "@/services/config/update-section";
-import type { JobInfo } from "@/services/jobs/get";
+import type { JobInfo, JobSchedule } from "@/services/jobs/get";
 import { GetAllJobs } from "@/services/jobs/get";
 import { RunJob } from "@/services/jobs/run";
 import cronstrue from "cronstrue";
@@ -79,7 +79,8 @@ const normalizeCron = (expr: string) =>
     .split(/\s+/)
     .map((field) => (field === "*/1" ? "*" : field))
     .join(" ");
-const presetFor = (expr: string) => SCHEDULE_PRESETS.find((preset) => preset.cron === normalizeCron(expr));
+const presetFor = (expr: string, presets: JobSchedule[] = SCHEDULE_PRESETS) =>
+  presets.find((preset) => preset.cron === normalizeCron(expr));
 
 // withJobValues fills in the schedules a job uses when its settings are left at the default
 const withJobValues = (cfg: AppConfig, jobs: JobInfo[]): AppConfig => {
@@ -252,11 +253,18 @@ export default function JobsPage() {
   const validationErrors = useMemo(() => {
     const errors: Record<string, string> = {};
     for (const [id, setting] of Object.entries(draftConfig.jobs ?? {}) as [string, AppConfigJobSetting][]) {
-      const cronErr = setting.enabled ? validateCron(setting.cron) : null;
+      const schedules = jobs.find((job) => job.id === id)?.schedules;
+      const cronErr = !setting.enabled
+        ? null
+        : schedules?.length
+          ? presetFor(setting.cron, schedules)
+            ? null
+            : "Choose one of the schedules."
+          : validateCron(setting.cron);
       if (cronErr) errors[id] = cronErr;
     }
     return { jobs: errors };
-  }, [draftConfig.jobs]);
+  }, [draftConfig.jobs, jobs]);
 
   // Saved messages name the job, e.g. "AutoDownload turned off"
   const jobSettingLabel = useCallback(
@@ -421,8 +429,11 @@ export default function JobsPage() {
             const changed = !!saved && (enabled !== (saved.enabled ?? false) || draft.cron !== saved.cron);
             const cronErr = validationErrors.jobs[job.id] ?? null;
             const schedule = !cronErr && enabled ? describeCron(draft.cron) : null;
-            const preset = presetFor(draft.cron);
-            const showCustom = customIds.has(job.id) || !preset;
+            // A job with its own schedules can only use those
+            const fixedSchedules = !!job.schedules?.length;
+            const presets = fixedSchedules ? job.schedules! : SCHEDULE_PRESETS;
+            const preset = presetFor(draft.cron, presets);
+            const showCustom = !fixedSchedules && (customIds.has(job.id) || !preset);
 
             const running = !!job.running || startingIds.has(job.id);
             const last = job.last_run;
@@ -497,7 +508,7 @@ export default function JobsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Select
                       disabled={!enabled}
-                      value={showCustom ? CUSTOM : preset!.cron}
+                      value={showCustom ? CUSTOM : (preset?.cron ?? "")}
                       onValueChange={(value) => {
                         if (value === CUSTOM) {
                           setCustomIds((previous) => new Set(previous).add(job.id));
@@ -518,14 +529,16 @@ export default function JobsPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {SCHEDULE_PRESETS.map((option) => (
+                        {presets.map((option) => (
                           <SelectItem key={option.cron} value={option.cron} className="cursor-pointer">
                             {option.label}
                           </SelectItem>
                         ))}
-                        <SelectItem value={CUSTOM} className="cursor-pointer">
-                          Custom
-                        </SelectItem>
+                        {!fixedSchedules && (
+                          <SelectItem value={CUSTOM} className="cursor-pointer">
+                            Custom
+                          </SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     {showCustom && (

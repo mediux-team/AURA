@@ -77,6 +77,7 @@ export interface AppConfigJobs {
   refresh_mediux_creators: AppConfigJobSetting; // Schedule for refreshing tracked MediUX creators
   backup_database: AppConfigJobSetting; // Schedule for backing up the database
   upgrade_saved_sets: AppConfigJobSetting; // Schedule for upgrading saved sets to higher ranked favorite creators
+  check_mediux_for_updated_sets: AppConfigJobSetting; // Schedule for checking MediUX's feed for updated saved sets
 }
 
 export interface AppConfigBackups {

@@ -17,6 +17,13 @@ export type JobInfo = {
   running?: boolean; // Whether it's running now
   running_since?: string; // When the run going now started
   last_run?: JobRun; // How the last run since aura started went
+  schedules?: JobSchedule[]; // The only schedules it can have, any cron when not set
+};
+
+// JobSchedule is a schedule a job can be set to
+export type JobSchedule = {
+  label: string;
+  cron: string;
 };
 
 // JobRun is how a job's last run went

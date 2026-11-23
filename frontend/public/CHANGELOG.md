@@ -4,6 +4,7 @@
 
 - Added new sign into MediUX option in Settings > MediUX, which allows users to sign into MediUX directly from aura. This will allow users to pull their favorite creators from MediUX (optional).
 - Added option to pull TVDB IDs from TMDB. Requires the TMDB API token to be set in Settings > TMDB.
+- Added a new job that reads MediUX's feed of updated sets and runs the AutoDownload check for the saved sets in it. It runs every hour by default, and can run every 2, 6 or 24 hours.
 
 ### Fixed
 

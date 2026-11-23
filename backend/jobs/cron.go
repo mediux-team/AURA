@@ -23,6 +23,7 @@ const (
 	JobKeyRefreshMediuxCreators           JobKey = "refresh_mediux_creators"
 	JobKeyBackupDatabase                  JobKey = "backup_database"
 	JobKeyUpgradeSavedSets                JobKey = "upgrade_saved_sets"
+	JobKeyCheckMediuxForUpdatedSets       JobKey = "check_mediux_for_updated_sets"
 )
 
 type jobDefinition struct {
@@ -32,6 +33,7 @@ type jobDefinition struct {
 	LogName     string // The name of its step in the logs
 	Setting     func() config.Config_JobSetting
 	Default     config.JobSettingDefault
+	Schedules   []config.JobSchedule // The only schedules it can have, any cron when empty
 	Start       func() error
 	RunNow      func()
 }
@@ -96,6 +98,17 @@ var jobDefinitions = []jobDefinition{
 		Default:     config.JobDefaults.AutoDownload,
 		Start:       StartAutoDownloadJob,
 		RunNow:      RunAutoDownloadJobNow,
+	},
+	{
+		Key:         JobKeyCheckMediuxForUpdatedSets,
+		Name:        "Check MediUX for Updated Sets",
+		LogName:     "Check MediUX for Updated Sets",
+		Description: "Reads MediUX's list of sets updated since the last check, and runs the AutoDownload check for the saved sets in it. AutoDownload still checks every saved set on its own schedule.",
+		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.CheckMediuxForUpdatedSets },
+		Default:     config.JobDefaults.CheckMediuxForUpdatedSets,
+		Schedules:   config.UpdatedSetsSchedules,
+		Start:       StartCheckMediuxForUpdatedSetsJob,
+		RunNow:      RunCheckMediuxForUpdatedSetsJobNow,
 	},
 	{
 		Key:         JobKeyBackupDatabase,
@@ -247,6 +260,8 @@ type JobInfo struct {
 	Running      bool    `json:"running"`                 // Whether it's running now
 	RunningSince string  `json:"running_since,omitempty"` // When the run going now started
 	LastRun      *JobRun `json:"last_run,omitempty"`      // How the last run since aura started went
+
+	Schedules []config.JobSchedule `json:"schedules,omitempty"` // The only schedules it can have, any cron when empty
 }
 
 // GetListOfJobs returns one JobInfo per known job, including jobs that are
@@ -267,6 +282,7 @@ func GetListOfJobs() []JobInfo {
 			Enabled:     enabled,
 			Spec:        cron,
 			LogName:     def.LogName,
+			Schedules:   def.Schedules,
 		}
 		info.Running, info.RunningSince, info.LastRun = runState(def.Key)
 

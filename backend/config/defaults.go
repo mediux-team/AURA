@@ -122,6 +122,7 @@ var JobDefaults = struct {
 	RefreshMediuxCreators           JobSettingDefault
 	BackupDatabase                  JobSettingDefault
 	UpgradeSavedSets                JobSettingDefault
+	CheckMediuxForUpdatedSets       JobSettingDefault
 }{
 	AutoDownload:                    JobSettingDefault{Enabled: true, Cron: "0 0 * * *"},
 	RefreshMediaItemsAndCollections: JobSettingDefault{Enabled: true, Cron: "0 4 * * *"},
@@ -131,6 +132,21 @@ var JobDefaults = struct {
 	RefreshMediuxCreators:           JobSettingDefault{Enabled: true, Cron: "0 */12 * * *"},
 	BackupDatabase:                  JobSettingDefault{Enabled: true, Cron: "0 3 * * *"},
 	UpgradeSavedSets:                JobSettingDefault{Enabled: true, Cron: "0 4 * * *"},
+	CheckMediuxForUpdatedSets:       JobSettingDefault{Enabled: true, Cron: UpdatedSetsSchedules[0].Cron},
+}
+
+// JobSchedule is a schedule a job can be set to
+type JobSchedule struct {
+	Label string `json:"label"`
+	Cron  string `json:"cron"`
+}
+
+// UpdatedSetsSchedules are the schedules Check MediUX for Updated Sets can be set to
+var UpdatedSetsSchedules = []JobSchedule{
+	{Label: "Every hour", Cron: "0 * * * *"},
+	{Label: "Every 2 hours", Cron: "0 */2 * * *"},
+	{Label: "Every 6 hours", Cron: "0 */6 * * *"},
+	{Label: "Every 24 hours", Cron: "0 0 * * *"},
 }
 
 func boolPtr(b bool) *bool { return new(b) }
@@ -168,6 +184,10 @@ func DefaultJobsConfig() Config_Jobs {
 		UpgradeSavedSets: Config_JobSetting{
 			Enabled: boolPtr(JobDefaults.UpgradeSavedSets.Enabled),
 			Cron:    JobDefaults.UpgradeSavedSets.Cron,
+		},
+		CheckMediuxForUpdatedSets: Config_JobSetting{
+			Enabled: boolPtr(JobDefaults.CheckMediuxForUpdatedSets.Enabled),
+			Cron:    JobDefaults.CheckMediuxForUpdatedSets.Cron,
 		},
 	}
 }

@@ -301,6 +301,11 @@ func ValidateJobs(ctx context.Context, Jobs *Config_Jobs) bool {
 	if !ValidateJobSetting(ctx, &Jobs.UpgradeSavedSets, JobDefaults.UpgradeSavedSets) {
 		isValid = false
 	}
+	if !ValidateJobSetting(ctx, &Jobs.CheckMediuxForUpdatedSets, JobDefaults.CheckMediuxForUpdatedSets) {
+		isValid = false
+	} else if !validateJobSchedule(ctx, &Jobs.CheckMediuxForUpdatedSets, UpdatedSetsSchedules) {
+		isValid = false
+	}
 
 	return isValid
 }
@@ -332,6 +337,27 @@ func ValidateJobSetting(ctx context.Context, job *Config_JobSetting, def JobSett
 	}
 
 	return isValid
+}
+
+// validateJobSchedule checks that an enabled job uses one of its schedules
+func validateJobSchedule(ctx context.Context, job *Config_JobSetting, schedules []JobSchedule) bool {
+	_, logAction := logging.AddSubActionToContext(ctx, "Validating Job Schedule", logging.LevelTrace)
+	defer logAction.Complete()
+
+	if job.Enabled != nil && !*job.Enabled {
+		return true
+	}
+	for _, schedule := range schedules {
+		if job.Cron == schedule.Cron {
+			return true
+		}
+	}
+	labels := make([]string, len(schedules))
+	for i, schedule := range schedules {
+		labels[i] = schedule.Label
+	}
+	logAction.SetError(fmt.Sprintf("Job.Cron: '%s' isn't one of this job's schedules", job.Cron), fmt.Sprintf("Choose %s", strings.Join(labels, ", ")), nil)
+	return false
 }
 
 func ValidateCron(cronExpression string) bool {

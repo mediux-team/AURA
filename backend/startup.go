@@ -280,10 +280,14 @@ func runWarmup() (success bool) {
 		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Backup Database cron job")
 	}
 
+	// Cronjob: Start Check MediUX for Updated Sets Job
+	err = jobs.StartCheckMediuxForUpdatedSetsJob()
+	if err != nil {
+		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Check MediUX for Updated Sets cron job")
+	}
+
 	// Cron: Start Jobs Scheduler
 	jobs.StartJobs()
-
-	// Initialize MediUX WebSocket Listener
 
 	// Initialize Media Server WebSocket Listener (if supported)
 	autodownload.StartOrRestartPlexWebSocketClient()

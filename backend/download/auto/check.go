@@ -48,12 +48,56 @@ func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
 
 	mediaserver.GetAllLibrarySectionsAndItems(ctx, true)
 
+	counts := checkSavedItems(out.Items)
+	logging.LOGGER.Info().Timestamp().Int("error_count", counts["error"]).
+		Int("warning_count", counts["warning"]).
+		Int("success_count", counts["success"]).
+		Int("skipped_count", counts["skipped"]).
+		Msg("Completed AutoDownload Check for all items")
+	return logging.LogErrorInfo{}
+}
+
+// CheckItemsWithSets checks the saved items with an auto-download set in setIDs.
+// It returns how many items were checked.
+func CheckItemsWithSets(ctx context.Context, setIDs map[string]bool) (checked int, Err logging.LogErrorInfo) {
+	ctx, getAllItemAction := logging.AddSubActionToContext(ctx, "Getting saved sets that changed on MediUX", logging.LevelInfo)
+	out, Err := database.GetAllSavedSets(ctx, models.DBFilter{ItemsPerPage: -1})
+	if Err.Message != "" {
+		getAllItemAction.Complete()
+		return 0, Err
+	}
+	getAllItemAction.Complete()
+
+	var changed []models.DBSavedItem
+	for _, item := range out.Items {
+		for _, set := range item.PosterSets {
+			if set.AutoDownload && setIDs[set.ID] {
+				changed = append(changed, item)
+				break
+			}
+		}
+	}
+	if len(changed) == 0 {
+		return 0, logging.LogErrorInfo{}
+	}
+
+	counts := checkSavedItems(changed)
+	logging.LOGGER.Info().Timestamp().Int("error_count", counts["error"]).
+		Int("warning_count", counts["warning"]).
+		Int("success_count", counts["success"]).
+		Int("skipped_count", counts["skipped"]).
+		Msg("Completed AutoDownload Check for sets that changed on MediUX")
+	return len(changed), logging.LogErrorInfo{}
+}
+
+// checkSavedItems checks the saved items, and returns how many items had each result
+func checkSavedItems(items []models.DBSavedItem) map[string]int {
 	// Silo has one item for every library it is in, and saving its sets saves them in the other libraries,
 	// so an item checked in one library isn't checked again in the others
-	toCheck := make([]models.DBSavedItem, 0, len(out.Items))
+	toCheck := make([]models.DBSavedItem, 0, len(items))
 	skippedSilo := 0
 	checkedSiloItems := map[string]bool{}
-	for _, item := range out.Items {
+	for _, item := range items {
 		if config.Current.MediaServer.Type == "Silo" && item.MediaItem.RatingKey != "" {
 			key := item.MediaItem.RatingKey + "|" + item.MediaItem.Edition
 			if checkedSiloItems[key] {
@@ -67,13 +111,7 @@ func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
 
 	counts := checkItems(toCheck)
 	counts["skipped"] += skippedSilo
-
-	logging.LOGGER.Info().Timestamp().Int("error_count", counts["error"]).
-		Int("warning_count", counts["warning"]).
-		Int("success_count", counts["success"]).
-		Int("skipped_count", counts["skipped"]).
-		Msg("Completed AutoDownload Check for all items")
-	return logging.LogErrorInfo{}
+	return counts
 }
 
 // checkItemsAtOnce is how many saved items the AutoDownload check works on at once

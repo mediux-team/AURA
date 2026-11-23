@@ -45,6 +45,7 @@ export const defaultAppConfig = (): AppConfig =>
       refresh_mediux_creators: { enabled: true, cron: "0 */12 * * *" },
       backup_database: { enabled: true, cron: "0 3 * * *" },
       upgrade_saved_sets: { enabled: true, cron: "0 4 * * *" },
+      check_mediux_for_updated_sets: { enabled: true, cron: "0 * * * *" },
     },
     backups: {
       keep: 7,
