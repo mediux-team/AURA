@@ -6,7 +6,6 @@ import (
 	"aura/jobs"
 	"aura/logging"
 	"aura/mediaserver"
-	"aura/mediux"
 	"aura/models"
 	routes_auth "aura/routing/auth"
 	sonarr_radarr "aura/sonarr-radarr"
@@ -611,18 +610,6 @@ func checkConfigDifferences_Mediux(ctx context.Context, oldMediux config.Config_
 	changed = false
 	newValid = false
 	if !reflect.DeepEqual(oldMediux, newMediux) {
-		if oldMediux.ApiToken != newMediux.ApiToken {
-			if !strings.HasPrefix(newMediux.ApiToken, "***") {
-				logAction.AppendResult("Mediux.ApiToken changed", "value redacted")
-				logging.LOGGER.Info().
-					Timestamp().
-					Msg("Mediux.ApiToken changed")
-				changed = true
-			} else {
-				newMediux.ApiToken = oldMediux.ApiToken
-			}
-		}
-
 		if oldMediux.DownloadQuality != newMediux.DownloadQuality {
 			logAction.AppendResult("Mediux.DownloadQuality changed", fmt.Sprintf("from '%v' to '%v'", oldMediux.DownloadQuality, newMediux.DownloadQuality))
 			logging.LOGGER.Info().
@@ -634,15 +621,8 @@ func checkConfigDifferences_Mediux(ctx context.Context, oldMediux config.Config_
 		}
 	}
 	newValid = config.ValidateMediux(ctx, newMediux)
-	// If the MediUX config doesn't pass validation, return early
 	if !newValid {
 		return changed, newValid
-	}
-
-	// Check to see if we can validate the MediUX token with the new config
-	mediuxTokenValid, mediuxErr := mediux.ValidateToken(ctx, newMediux.ApiToken)
-	if mediuxErr.Message != "" || !mediuxTokenValid {
-		newValid = false
 	}
 
 	// Catch any other changes not checked above

@@ -35,7 +35,6 @@ export const defaultAppConfig = (): AppConfig =>
       user_id: "",
     },
     mediux: {
-      api_token: "",
       download_quality: "",
     },
     jobs: {

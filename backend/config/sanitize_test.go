@@ -11,7 +11,6 @@ import (
 func TestSanitizeConfigMasksSecrets(t *testing.T) {
 	cfg := testConfig()
 	cfg.Auth.Password = "$argon2id$v=19$m=65536,t=1,p=4$password-hash"
-	cfg.Mediux.ApiToken = "mediux-token"
 
 	ctx, ld := logging.CreateLoggingContext(context.Background(), "test")
 	ctx = logging.WithCurrentAction(ctx, ld.AddAction("test", logging.LevelInfo))
@@ -23,7 +22,6 @@ func TestSanitizeConfigMasksSecrets(t *testing.T) {
 		"MediaServer.ApiToken":     sanitized.MediaServer.ApiToken,
 		"MediaServers[0].ApiToken": sanitized.MediaServers[0].ApiToken,
 		"MediaServers[1].ApiToken": sanitized.MediaServers[1].ApiToken,
-		"Mediux.ApiToken":          sanitized.Mediux.ApiToken,
 		"TMDB.ApiToken":            sanitized.TMDB.ApiToken,
 		"SonarrRadarr.ApiToken":    sanitized.SonarrRadarr.Applications[0].ApiToken,
 		"Webhook.Headers":          sanitized.Notifications.Providers[1].Webhook.Headers["Authorization"],

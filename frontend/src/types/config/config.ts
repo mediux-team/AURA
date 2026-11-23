@@ -66,7 +66,6 @@ export interface AppConfigMediaServerLibrary {
 }
 
 export interface AppConfigMediux {
-  api_token: string; // Authentication token for accessing MediUX services
   download_quality: string; // Preferred download quality (e.g., "original", "optimized")
 }
 

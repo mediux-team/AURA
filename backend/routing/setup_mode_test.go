@@ -31,7 +31,7 @@ func setTestConfig(t *testing.T, cfg config.Config, valid bool) {
 
 func TestSetupModeNeedsSetupCode(t *testing.T) {
 	cfg := config.DefaultConfig()
-	cfg.Mediux.ApiToken = "mediux-secret-token"
+	cfg.MediaServer.ApiToken = "plex-secret-token"
 	setTestConfig(t, cfg, false)
 	router := NewRouter()
 

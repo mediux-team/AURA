@@ -17,10 +17,9 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
   // MediUX
   {
     sectionId: "mediux",
-    label: "Token",
-    description: "Your MediUX API token",
-    keywords: ["api", "key", "mediux token"],
-    configPath: "api_token",
+    label: "Account",
+    description: "Sign in to MediUX for the creators you follow and hide",
+    keywords: ["sign in", "login", "account", "follow", "hide", "token"],
   },
   {
     sectionId: "mediux",

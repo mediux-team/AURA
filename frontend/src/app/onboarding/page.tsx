@@ -66,7 +66,6 @@ const SECTIONS: OnboardingSection[] = [
     icon: Sparkles,
     group: "Get Started",
   },
-  { ...CONFIG_SECTIONS.mediux, group: "Required" },
   {
     // Other media servers are a step of their own here
     ...CONFIG_SECTIONS.mediaServer,
@@ -74,6 +73,8 @@ const SECTIONS: OnboardingSection[] = [
     description: "The media server aura applies images to, and the libraries it manages.",
     group: "Required",
   },
+  // Signing in to MediUX is optional
+  { ...CONFIG_SECTIONS.mediux, group: "Optional" },
   { ...CONFIG_SECTIONS.otherMediaServers, group: "Optional" },
   { ...CONFIG_SECTIONS.authentication, group: "Optional" },
   { ...CONFIG_SECTIONS.images, group: "Optional" },
@@ -100,7 +101,7 @@ const SECTIONS: OnboardingSection[] = [
 const GROUPS: SectionGroup[] = ["Get Started", "Required", "Optional", "Finish"];
 
 // Sections with a connection that must be checked before moving on
-const CONNECTION_SECTIONS = ["mediux", "media-server", "other-media-servers", "sonarr-radarr"] as const;
+const CONNECTION_SECTIONS = ["media-server", "other-media-servers", "sonarr-radarr"] as const;
 type ConnectionSectionId = (typeof CONNECTION_SECTIONS)[number];
 const isConnectionSection = (sectionId: string): sectionId is ConnectionSectionId =>
   (CONNECTION_SECTIONS as readonly string[]).includes(sectionId);
@@ -110,8 +111,6 @@ type SectionState = "complete" | "incomplete" | "error";
 // Whether the required settings in a required section are filled in
 const requiredFieldsFilled = (sectionId: string, config: AppConfig): boolean => {
   switch (sectionId) {
-    case "mediux":
-      return !!config.mediux.api_token?.trim();
     case "media-server":
       return (
         !!config.media_server.type?.trim() &&
@@ -489,7 +488,6 @@ const OnboardingPage = () => {
             editing
             hideEmptyFieldErrors={!left.has("mediux")}
             showActions
-            onConnectionVerifiedChange={connectionReporters.mediux}
             configAlreadyLoaded={status?.config_loaded || false}
             dirtyFields={{}}
             onChange={(f, v) => updateSectionField("mediux", f, v)}

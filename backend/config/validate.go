@@ -256,12 +256,6 @@ func ValidateMediux(ctx context.Context, Mediux *Config_Mediux) bool {
 
 	isValid := true
 
-	// Check if MediUX.ApiToken is set
-	if Mediux.ApiToken == "" {
-		logAction.SetError("Mediux.ApiToken is not set", "MediUX ApiToken must be specified", nil)
-		isValid = false
-	}
-
 	// Check if Mediux.DownloadQuality is set
 	if Mediux.DownloadQuality == "" {
 		Mediux.DownloadQuality = "optimized"
@@ -700,8 +694,7 @@ func stringSliceContains(slice []string, item string) bool {
 func (config Config) IsSetUp() bool {
 	return config.MediaServer.Type != "" ||
 		config.MediaServer.URL != "" ||
-		config.MediaServer.ApiToken != "" ||
-		config.Mediux.ApiToken != ""
+		config.MediaServer.ApiToken != ""
 }
 
 func ValidateBackups(ctx context.Context, Backups *Config_Backups) bool {

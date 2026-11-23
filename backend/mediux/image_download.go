@@ -59,7 +59,7 @@ func GetImage(ctx context.Context, image models.ImageFile, imageQuality ImageQua
 	}
 
 	// Make the HTTP Request to MediUX
-	resp, respBody, Err := makeRequest(ctx, mediuxURL, "GET", nil, "", false)
+	resp, respBody, Err := makeRequest(ctx, mediuxURL, "GET", nil, false)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return imageData, imageType, *logAction.Error
@@ -159,7 +159,7 @@ func GetAvatarImage(ctx context.Context, avatarID string) (imageData []byte, ima
 	URL := fillImageTemplate(imageTemplatesFor().Size, "users", "w300", url.PathEscape(avatarID), "")
 
 	// Make the HTTP Request to MediUX
-	resp, respBody, Err := makeRequest(ctx, URL, "GET", nil, "", false)
+	resp, respBody, Err := makeRequest(ctx, URL, "GET", nil, false)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return imageData, imageType, *logAction.Error

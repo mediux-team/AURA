@@ -68,24 +68,33 @@ func getAPI(ctx context.Context, apiPath string, data any, meta any) (status int
 		return status, *logAction.Error
 	}
 
+	if Err := decodeAPIResponse(apiPath, body, data, meta); Err.Message != "" {
+		logAction.SetErrorFromInfo(Err)
+		return status, *logAction.Error
+	}
+	return status, logging.LogErrorInfo{}
+}
+
+// decodeAPIResponse reads a response's data into data, and its meta into meta when given
+func decodeAPIResponse(apiPath string, body []byte, data any, meta any) logging.LogErrorInfo {
 	var envelope apiEnvelope
 	if err := json.Unmarshal(body, &envelope); err != nil {
-		logAction.SetError("Failed to read the MediUX response", "MediUX may have changed its response", map[string]any{"error": err.Error(), "path": apiPath})
-		return status, *logAction.Error
+		return logging.LogErrorInfo{Message: "Failed to read the MediUX response", Help: "MediUX may have changed its response",
+			Detail: map[string]any{"error": err.Error(), "path": apiPath}}
 	}
 	if data != nil {
 		if err := json.Unmarshal(envelope.Data, data); err != nil {
-			logAction.SetError("Failed to read the MediUX response data", "MediUX may have changed its response", map[string]any{"error": err.Error(), "path": apiPath})
-			return status, *logAction.Error
+			return logging.LogErrorInfo{Message: "Failed to read the MediUX response data", Help: "MediUX may have changed its response",
+				Detail: map[string]any{"error": err.Error(), "path": apiPath}}
 		}
 	}
 	if meta != nil && len(envelope.Meta) > 0 {
 		if err := json.Unmarshal(envelope.Meta, meta); err != nil {
-			logAction.SetError("Failed to read the MediUX response meta", "MediUX may have changed its response", map[string]any{"error": err.Error(), "path": apiPath})
-			return status, *logAction.Error
+			return logging.LogErrorInfo{Message: "Failed to read the MediUX response meta", Help: "MediUX may have changed its response",
+				Detail: map[string]any{"error": err.Error(), "path": apiPath}}
 		}
 	}
-	return status, logging.LogErrorInfo{}
+	return logging.LogErrorInfo{}
 }
 
 // getAPIBody gets a path's body, from the cache when MediUX says it hasn't changed

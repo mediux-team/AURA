@@ -134,7 +134,6 @@ type Config_MediaServer struct {
 }
 
 type Config_Mediux struct {
-	ApiToken        string `json:"api_token" yaml:"ApiToken"`               // Authentication token for accessing MediUX services.
 	DownloadQuality string `json:"download_quality" yaml:"DownloadQuality"` // Quality of the media to download from MediUX (Options: "original", "optimized") Defaults to "optimized".
 }
 

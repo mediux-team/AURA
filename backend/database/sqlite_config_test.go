@@ -138,7 +138,7 @@ func TestMoveMediaServerToMediaServers(t *testing.T) {
 		"MediaServer.ApiToken":                `"12345"`,
 		"MediaServer.Libraries":               `[{"Title":"Movies"},{"Title":"4K Movies"}]`,
 		"MediaServer.EnablePlexEventListener": `true`,
-		"Mediux.ApiToken":                     `"mediux-token"`,
+		"Mediux.DownloadQuality":              `"original"`,
 	}, false); Err.Message != "" {
 		t.Fatal(Err.Message)
 	}
@@ -165,7 +165,7 @@ func TestMoveMediaServerToMediaServers(t *testing.T) {
 		len(main.Libraries) != 2 || !main.EnablePlexEventListener {
 		t.Errorf("main media server = %+v", main)
 	}
-	if cfg.Mediux.ApiToken != "mediux-token" {
+	if cfg.Mediux.DownloadQuality != "original" {
 		t.Error("other values should not change")
 	}
 }
@@ -200,7 +200,7 @@ func TestAddCollectionImagesToDownloadDefaults(t *testing.T) {
 	}
 	if Err := db.SaveConfigValues(ctx, map[string]string{
 		"UserPreferences.DownloadDefaults": `["poster","titlecard"]`,
-		"Mediux.ApiToken":                  `"mediux-token"`,
+		"Mediux.DownloadQuality":           `"original"`,
 	}, false); Err.Message != "" {
 		t.Fatal(Err.Message)
 	}
@@ -212,7 +212,7 @@ func TestAddCollectionImagesToDownloadDefaults(t *testing.T) {
 	if got := values["UserPreferences.DownloadDefaults"]; got != `["poster","titlecard","collection_poster","collection_backdrop"]` {
 		t.Errorf("DownloadDefaults = %s", got)
 	}
-	if values["Mediux.ApiToken"] != `"mediux-token"` {
+	if values["Mediux.DownloadQuality"] != `"original"` {
 		t.Error("other values should not change")
 	}
 }
@@ -303,6 +303,33 @@ func TestMoveSimultaneousDownloadsToUserPreferences(t *testing.T) {
 	}
 	if got := values["UserPreferences.SimultaneousDownloads"]; got != `5` {
 		t.Errorf("UserPreferences.SimultaneousDownloads = %s, want 5", got)
+	}
+	if values["Mediux.DownloadQuality"] != `"original"` {
+		t.Error("other values should not change")
+	}
+}
+
+func TestRemoveMediuxApiToken(t *testing.T) {
+	db := openTestConfigDB(t)
+	ctx := testContext()
+
+	// A config saved when MediUX needed a token
+	if _, err := db.conn.Exec(`UPDATE ConfigSchemaVersion SET version = 8;`); err != nil {
+		t.Fatal(err)
+	}
+	if Err := db.SaveConfigValues(ctx, map[string]string{
+		"Mediux.ApiToken":        `"mediux-token"`,
+		"Mediux.DownloadQuality": `"original"`,
+	}, false); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if Err := db.CreateConfigTables(ctx); Err.Message != "" {
+		t.Fatalf("CreateConfigTables: %s", Err.Message)
+	}
+
+	values, _ := db.GetAllConfigValues(ctx)
+	if _, found := values["Mediux.ApiToken"]; found {
+		t.Error("Mediux.ApiToken should be removed")
 	}
 	if values["Mediux.DownloadQuality"] != `"original"` {
 		t.Error("other values should not change")

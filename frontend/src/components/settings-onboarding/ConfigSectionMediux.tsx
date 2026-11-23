@@ -1,16 +1,21 @@
 "use client";
 
 import { withoutEmptyFieldErrors } from "@/helper/validation/empty-field-errors";
-import { ValidateMediuxInfo } from "@/services/validation/mediux";
+import {
+  GetMediuxAccount,
+  type MediuxAccountStatus,
+  SignOutOfMediux,
+  StartMediuxSignIn,
+} from "@/services/mediux/account";
+import { ExternalLink } from "lucide-react";
+import { toast } from "sonner";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import { GetConnectionColor } from "@/components/settings-onboarding/ConfigSectionMediaServer";
-import type { ConfigConnectionStatus } from "@/components/settings-onboarding/ConfigSectionSonarrRadarr";
 import { ConnectionStatus, PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
 import { MediuxLogoIcon } from "@/components/shared/mediux-logo-icon";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { cn } from "@/lib/cn";
@@ -35,39 +40,30 @@ const QUALITY_LABELS: Record<(typeof QUALITY_OPTIONS)[number], string> = {
   original: "Original",
 };
 
+// How often aura is asked if the code was approved
+const SIGN_IN_POLL_MS = 3000;
+
 export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
   value,
   editing,
-  showActions = false,
   hideEmptyFieldErrors = false,
   onConnectionVerifiedChange,
-  configAlreadyLoaded,
   dirtyFields = {},
   onChange,
   errorsUpdate,
 }) => {
-  const runRemoteValidationOnceRef = useRef<boolean>(false);
   const prevErrorsRef = useRef<string>("");
+  const [account, setAccount] = useState<MediuxAccountStatus | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const [runningRemoteValidation, setRunningRemoteValidation] = useState(false);
-  const [remoteTokenError, setRemoteTokenError] = useState<string | null>(null);
-  const [testingToken, setTestingToken] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState<ConfigConnectionStatus>({
-    status: "unknown",
-    color: GetConnectionColor("unknown"),
-  });
-
-  // Validation (local + remote)
+  // Validation
   const errors = React.useMemo(() => {
     const errs: Partial<Record<keyof AppConfigMediux, string>> = {};
-    if (!value.api_token.trim()) errs.api_token = "Token is required.";
     if (!value.download_quality.trim()) errs.download_quality = "Select a download quality.";
     else if (!QUALITY_OPTIONS.includes(value.download_quality as (typeof QUALITY_OPTIONS)[number]))
       errs.download_quality = "Invalid quality option.";
-    // Merge remote error (overrides local message for Token if present)
-    if (remoteTokenError) errs.api_token = remoteTokenError;
     return errs;
-  }, [value.api_token, value.download_quality, remoteTokenError]);
+  }, [value.download_quality]);
 
   // Errors that turn the card red
   const displayErrors = React.useMemo(
@@ -85,98 +81,132 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
     errorsUpdate(errors);
   }, [errors, errorsUpdate]);
 
-  // Reset remote error and connection status when token text changes
+  const loadAccount = useCallback(async () => {
+    const resp = await GetMediuxAccount();
+    if (resp.status === "success" && resp.data) setAccount(resp.data);
+    return resp.data;
+  }, []);
+
   useEffect(() => {
-    setRemoteTokenError(null);
-    setConnectionStatus({ status: "unknown", color: GetConnectionColor("unknown") });
-  }, [value.api_token]);
+    void loadAccount();
+  }, [loadAccount]);
 
-  // Report whether the token has been checked and works
+  // Signing in is optional, so the card is checked once the account is loaded
   useEffect(() => {
-    onConnectionVerifiedChange?.(connectionStatus.status === "ok" && !runningRemoteValidation, runningRemoteValidation);
-  }, [connectionStatus.status, runningRemoteValidation, onConnectionVerifiedChange]);
+    onConnectionVerifiedChange?.(account !== null, account === null);
+  }, [account, onConnectionVerifiedChange]);
 
-  const runRemoteValidation = useCallback(
-    async (showToast = true) => {
-      // Nothing to check without a token
-      if (!value.api_token.trim()) {
-        setConnectionStatus({ status: "unknown", color: GetConnectionColor("unknown") });
-        return;
-      }
-      setRunningRemoteValidation(true);
-
-      setTestingToken(true);
-      const start = Date.now();
-      const { valid, message } = await ValidateMediuxInfo(value, showToast);
-      const elapsed = Date.now() - start;
-      const minDelay = 400; // milliseconds
-
-      if (elapsed < minDelay) {
-        await new Promise((resolve) => setTimeout(resolve, minDelay - elapsed));
-      }
-
-      setTestingToken(false);
-
-      if (valid) {
-        setRemoteTokenError(null);
-        setConnectionStatus({ status: "ok", color: GetConnectionColor("ok") });
-      } else {
-        setRemoteTokenError(message || "Token invalid");
-        setConnectionStatus({ status: "error", color: GetConnectionColor("error") });
-      }
-      setRunningRemoteValidation(false);
-    },
-    [value, setRemoteTokenError, setTestingToken]
-  );
-
-  // If the config is already loaded, we can run validation
+  // Ask until the code is approved, denied or runs out
+  const pending = account?.pending;
   useEffect(() => {
-    if (runRemoteValidationOnceRef.current) return;
-    if (configAlreadyLoaded) {
-      runRemoteValidation(false);
-      runRemoteValidationOnceRef.current = true;
+    if (!pending) return;
+    const interval = setInterval(async () => {
+      const status = await loadAccount();
+      if (!status || status.pending) return;
+      if (status.connected) toast.success(`Signed in to MediUX as ${status.username}`);
+      else if (status.error) toast.error(status.error);
+    }, SIGN_IN_POLL_MS);
+    return () => clearInterval(interval);
+  }, [pending, loadAccount]);
+
+  const signIn = async () => {
+    setBusy(true);
+    const resp = await StartMediuxSignIn();
+    setBusy(false);
+    if (resp.status !== "success" || !resp.data?.pending) {
+      toast.error(resp.error?.message || "Couldn't get a sign in code from MediUX");
+      return;
     }
-  }, [configAlreadyLoaded, runRemoteValidation]);
+    setAccount(resp.data);
+    window.open(resp.data.pending.verification_uri_complete, "_blank", "noopener,noreferrer");
+  };
+
+  const signOut = async () => {
+    setBusy(true);
+    const resp = await SignOutOfMediux();
+    setBusy(false);
+    if (resp.status !== "success") {
+      toast.error(resp.error?.message || "Couldn't sign out of MediUX");
+      return;
+    }
+    if (resp.data) setAccount(resp.data);
+  };
+
+  const status = !account ? "unknown" : account.connected ? "ok" : account.needs_reconnect ? "error" : "unknown";
 
   return (
     <PreferenceCard
       icon={MediuxLogoIcon}
       title="MediUX"
-      status={<ConnectionStatus status={connectionStatus.status} checking={runningRemoteValidation} />}
-      invalid={Object.values(displayErrors).some(Boolean)}
-      action={
-        !(editing && !showActions) && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={testingToken}
-            onClick={() => runRemoteValidation()}
-            className="cursor-pointer"
-          >
-            {testingToken ? "Testing..." : "Test Token"}
-          </Button>
-        )
+      status={
+        <ConnectionStatus
+          status={status}
+          checking={account === null}
+          labels={{ ok: "Signed in", error: "Sign in again", unknown: "Not signed in" }}
+        />
       }
+      invalid={Object.values(displayErrors).some(Boolean)}
     >
       <PreferenceRow
-        label="Token"
-        help="The personal API token from your MediUX account."
-        htmlFor="mediux-token"
-        dirty={dirtyFields.api_token}
-        error={errors.api_token}
+        label="Account"
+        help="Optional. Sign in to use the creators you follow and hide on MediUX. aura doesn't need an account for anything else."
         stacked
       >
-        <Input
-          id="mediux-token"
-          disabled={!editing}
-          placeholder="MediUX API token"
-          value={value.api_token}
-          onChange={(e) => onChange("api_token", e.target.value)}
-          onBlur={() => {
-            runRemoteValidation();
-          }}
-          className={cn(dirtyFields.api_token && "border-amber-500")}
-        />
+        {pending ? (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">
+              Approve aura on MediUX with this code. It works for 10 minutes.
+            </p>
+            <span className="font-mono text-2xl font-semibold tracking-widest">{pending.user_code}</span>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm" className="cursor-pointer">
+                <a href={pending.verification_uri_complete} target="_blank" rel="noopener noreferrer">
+                  Open MediUX
+                  <ExternalLink className="ml-1 h-3.5 w-3.5" />
+                </a>
+              </Button>
+              <Button variant="outline" size="sm" disabled={busy} onClick={signOut} className="cursor-pointer">
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : account?.connected ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Avatar className="h-8 w-8">
+                <AvatarImage
+                  src={`/api/images/mediux/avatar?username=${encodeURIComponent(account.username ?? "")}`}
+                  alt=""
+                />
+                <AvatarFallback>{account.username?.slice(0, 1).toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <span className="text-sm">
+                Signed in as <span className="font-medium">{account.username}</span>
+              </span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!editing || busy}
+              onClick={signOut}
+              className="cursor-pointer"
+            >
+              Sign Out
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {account?.needs_reconnect && (
+              <p className="text-sm text-destructive">MediUX signed aura out of {account.username}. Sign in again.</p>
+            )}
+            {account?.error && <p className="text-sm text-destructive">{account.error}</p>}
+            <div>
+              <Button size="sm" disabled={!editing || busy} onClick={signIn} className="cursor-pointer">
+                {busy ? "Getting a code..." : "Sign In to MediUX"}
+              </Button>
+            </div>
+          </div>
+        )}
       </PreferenceRow>
 
       <PreferenceRow

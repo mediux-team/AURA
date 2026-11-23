@@ -55,6 +55,10 @@ var configMigrations = []configMigration{
 		Description: "Sort by download count instead of popularity, in the page views",
 		Migrate:     renamePopularitySort,
 	},
+	{
+		Description: "Remove Mediux.ApiToken, aura signs in to MediUX instead",
+		Migrate:     removeConfigKey("Mediux.ApiToken"),
+	},
 }
 
 // Version 1 is the first config schema, stored without any migrations
@@ -67,6 +71,16 @@ func renameConfigKey(oldKey, newKey string) func(ctx context.Context, tx *sql.Tx
 UPDATE OR REPLACE Config SET key = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ?;`, newKey, oldKey)
 		if err != nil {
 			return fmt.Errorf("failed to rename config key '%s' to '%s': %w", oldKey, newKey, err)
+		}
+		return nil
+	}
+}
+
+// removeConfigKey deletes a stored value that's no longer used
+func removeConfigKey(key string) func(ctx context.Context, tx *sql.Tx) error {
+	return func(ctx context.Context, tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM Config WHERE key = ?;`, key); err != nil {
+			return fmt.Errorf("failed to remove config key '%s': %w", key, err)
 		}
 		return nil
 	}

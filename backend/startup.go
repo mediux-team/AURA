@@ -136,15 +136,13 @@ func runPreFlight() (success bool) {
 		Msg("Media Server connection validated successfully")
 	config.MediaServerValid = true
 
-	// Validate MediUX Token
-	config.SetAppLoadingStep("Validating MediUX Token")
+	// MediUX needs no sign in to read sets, aura starts without it
+	config.SetAppLoadingStep("Checking MediUX")
 	mediuxErr := waitUntilReady("MediUX", "Waiting for MediUX", func() logging.LogErrorInfo {
-		_, Err := mediux.ValidateToken(ctx, config.Current.Mediux.ApiToken)
-		return Err
+		return mediux.CheckAPI(ctx)
 	})
 	if mediuxErr.Message != "" {
-		config.MediuxValid = false
-		return success
+		logging.LOGGER.Warn().Timestamp().Str("error", mediuxErr.Message).Msg("MediUX can't be reached, sets can't be loaded until it can")
 	}
 
 	if config.MediaServerValid || config.MediuxValid {
@@ -296,7 +294,6 @@ func runWarmup() (success bool) {
 	mediux.CheckSiteLinkAvailability()
 
 	// Initialize MediUX WebSocket Listener
-	//go autodownload.StartMediuxWebSocketClient()
 
 	// Initialize Media Server WebSocket Listener (if supported)
 	autodownload.StartOrRestartPlexWebSocketClient()

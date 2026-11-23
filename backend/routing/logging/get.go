@@ -393,6 +393,18 @@ var possible_actions_paths = map[string]structActionLabelSection{
 	},
 
 	// MediUX Routes
+	"GET:/api/mediux/account": {
+		Label:   "Get MediUX Account",
+		Section: "MEDIUX",
+	},
+	"POST:/api/mediux/account/sign-in": {
+		Label:   "Start MediUX Sign In",
+		Section: "MEDIUX",
+	},
+	"DELETE:/api/mediux/account": {
+		Label:   "Sign Out of MediUX",
+		Section: "MEDIUX",
+	},
 	"GET:/api/mediux/creators/follow-hide": {
 		Label:   "Get Followed and Hidden MediUX Creators",
 		Section: "MEDIUX",
@@ -437,10 +449,6 @@ var possible_actions_paths = map[string]structActionLabelSection{
 	},
 
 	// Validation Routes
-	"POST:/api/validate/mediux": {
-		Label:   "Validate Mediux Info",
-		Section: "VALIDATION",
-	},
 	"POST:/api/validate/mediaserver": {
 		Label:   "Validate Media Server Info",
 		Section: "VALIDATION",

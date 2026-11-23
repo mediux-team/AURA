@@ -14,7 +14,6 @@ func TestRedactConfigYAML(t *testing.T) {
 	cfg.Auth.APIKeyHash = "$argon2id$hash"
 	cfg.Auth.OIDC = Config_Auth_OIDC{IssuerURL: "https://id.example.com", ClientID: "aura", ClientSecret: "client-secret",
 		AllowedEmails: []string{"me@example.com"}, AllowedDomains: []string{"example.com"}}
-	cfg.Mediux.ApiToken = "mediux-token"
 	cfg.MediaServers = []Config_MediaServer{
 		{ID: "1", Type: "Plex", URL: "http://10.1.1.100:32400", ApiToken: "plex-token", UserID: "user-id"},
 		{ID: "2", Type: "Jellyfin", URL: "http://localhost:8096", ApiToken: ""},
@@ -35,7 +34,7 @@ func TestRedactConfigYAML(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, secret := range []string{"password-hash", "argon2id", "client-secret", "me@example.com", "example.com", "mediux-token", "plex-token",
+	for _, secret := range []string{"password-hash", "argon2id", "client-secret", "me@example.com", "example.com", "plex-token",
 		"user-id", "sonarr-token", "10.1.1.100", "discord.com", "gotify-token", "token=abc", "home.lan", "Bearer"} {
 		if strings.Contains(string(redactedData), secret) {
 			t.Errorf("redacted config still has %q", secret)

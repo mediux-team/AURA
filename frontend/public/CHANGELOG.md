@@ -1,5 +1,9 @@
 ## [X.X.X] - 2026-11-23
 
+### Added
+
+- Added new sign into MediUX option in Settings > MediUX, which allows users to sign into MediUX directly from aura. This will allow users to pull their favorite creators from MediUX (optional).
+
 ### Fixed
 
 - Fixed issue where Remove 'Overlay' label 'Only on Poster Download' was not working properly. Now, when this option is enabled, the overlay label wiill be removed only if the set contains a poster image, and that image is being downloaded.
@@ -13,6 +17,7 @@
 ### Removed
 
 - Removed the manual import process as that no longer works with the new MediUX API.
+- Removed the MediUX token from the config as it is no longer needed with the new MediUX API.
 
 ---
 

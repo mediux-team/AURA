@@ -417,6 +417,6 @@ type configChanges struct {
 	mediaServersChanged bool   // Whether the media servers that aren't the main one changed
 	mediaServerChecked  bool   // Whether the media server connection was checked
 	mediaServerName     string // Name of the media server, if it was checked
-	mediuxChecked       bool   // Whether the MediUX token was checked
+	mediuxChecked       bool   // Whether the MediUX settings were checked
 	changedJobs         []jobs.JobKey
 }

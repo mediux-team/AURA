@@ -1,7 +1,6 @@
 package mediux
 
 import (
-	"aura/config"
 	"aura/logging"
 	"aura/utils/httpx"
 	"context"
@@ -26,10 +25,11 @@ var mediuxRestyClient = resty.New().
 	SetHeader("User-Agent", "aura/1.0").
 	SetHeader("X-Request", "mediux-aura")
 
-func makeRequest(ctx context.Context, url string, method string, body []byte, token string, isImageRequest bool) (resp *http.Response, respBody []byte, Err logging.LogErrorInfo) {
-	// Make the HTTP Headers for this request
-	headers := make(map[string]string)
-	headers = AddMediuxAuthHeader(url, token, isImageRequest, headers)
+func makeRequest(ctx context.Context, url string, method string, body []byte, isImageRequest bool) (resp *http.Response, respBody []byte, Err logging.LogErrorInfo) {
+	headers := map[string]string{"Accept": "application/json"}
+	if isImageRequest {
+		headers["Accept"] = "image/*"
+	}
 
 	// The new MediUX hosts share one rate limit, and pause every request when MediUX is too busy
 	newHost := strings.HasPrefix(url, ImagesURL) || strings.HasPrefix(url, APIURL)
@@ -86,7 +86,6 @@ func makeGraphQLRequest(ctx context.Context, queryBody MediuxGraphQLQueryBody) (
 	defer logAction.Complete()
 
 	resp, err := mediuxRestyClient.R().
-		SetHeader("Authorization", fmt.Sprintf("Bearer %s", config.Current.Mediux.ApiToken)).
 		SetBody(queryBody).
 		Post(fmt.Sprintf("%s/graphql", MediuxApiURL))
 	if err != nil {
@@ -109,19 +108,4 @@ func makeGraphQLRequest(ctx context.Context, queryBody MediuxGraphQLQueryBody) (
 		return nil, *logAction.Error
 	}
 	return resp, logging.LogErrorInfo{}
-}
-
-func AddMediuxAuthHeader(url string, token string, isImageRequest bool, headers map[string]string) map[string]string {
-	if token == "" {
-		token = config.Current.Mediux.ApiToken
-	}
-	if strings.HasPrefix(url, MediuxApiURL) || strings.HasPrefix(url, "https://api.mediux.io/") {
-		headers["Authorization"] = fmt.Sprintf("Bearer %s", token)
-	}
-	if isImageRequest {
-		headers["Accept"] = "image/*"
-	} else {
-		headers["Accept"] = "application/json"
-	}
-	return headers
 }

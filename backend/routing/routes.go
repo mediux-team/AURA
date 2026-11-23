@@ -179,6 +179,11 @@ func AddRoutes(r *chi.Mux) {
 			r.Get("/debug-bundle", routes_logging.GetDebugBundle)
 		})
 
+		// MediUX Sign In Routes
+		r.Get("/mediux/account", routes_mediux.GetMediuxAccount)
+		r.Post("/mediux/account/sign-in", routes_mediux.StartMediuxSignIn)
+		r.Delete("/mediux/account", routes_mediux.SignOutOfMediux)
+
 		// Plex OAuth Routes
 		r.Get("/oauth/plex", routes_plex.GetPlexPinAndID)
 		r.Post("/oauth/plex", routes_plex.CheckAuthStatusWithPlex)
@@ -204,6 +209,9 @@ func AddRoutes(r *chi.Mux) {
 
 		// MediUX Routes
 		r.Route("/mediux", func(r chi.Router) {
+			r.Get("/account", routes_mediux.GetMediuxAccount)
+			r.Post("/account/sign-in", routes_mediux.StartMediuxSignIn)
+			r.Delete("/account", routes_mediux.SignOutOfMediux)
 			r.Get("/creators/follow-hide", routes_mediux.GetFollowedAndHiddenCreators)
 			r.Get("/set", routes_mediux.GetSetByID)
 			r.Get("/sets/item", routes_mediux.GetItemSets)
@@ -231,7 +239,6 @@ func AddRoutes(r *chi.Mux) {
 
 		// Validation Routes
 		r.Route("/validate", func(r chi.Router) {
-			r.Post("/mediux", routes_validation.ValidateMediuxInfo)
 			r.Post("/mediaserver", routes_validation.ValidateMediaServerInfo)
 			r.Post("/sonarr", routes_validation.ValidateSonarrRadarrInfo)
 			r.Post("/radarr", routes_validation.ValidateSonarrRadarrInfo)
@@ -269,6 +276,11 @@ func addOnboardingRoutes(r *chi.Mux) {
 			r.Post("/", routes_config.UpdateAppConfig)
 		})
 
+		// MediUX Sign In Routes
+		r.Get("/mediux/account", routes_mediux.GetMediuxAccount)
+		r.Post("/mediux/account/sign-in", routes_mediux.StartMediuxSignIn)
+		r.Delete("/mediux/account", routes_mediux.SignOutOfMediux)
+
 		// Plex OAuth Routes
 		r.Get("/oauth/plex", routes_plex.GetPlexPinAndID)
 		r.Post("/oauth/plex", routes_plex.CheckAuthStatusWithPlex)
@@ -284,7 +296,6 @@ func addOnboardingRoutes(r *chi.Mux) {
 
 		// Validation Routes
 		r.Route("/validate", func(r chi.Router) {
-			r.Post("/mediux", routes_validation.ValidateMediuxInfo)
 			r.Post("/mediaserver", routes_validation.ValidateMediaServerInfo)
 			r.Post("/sonarr", routes_validation.ValidateSonarrRadarrInfo)
 			r.Post("/radarr", routes_validation.ValidateSonarrRadarrInfo)

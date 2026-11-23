@@ -63,7 +63,6 @@ MediaServers[].LibraryMap: map[string]string
 MediaServers[].Name: string
 MediaServers[].Type: string
 MediaServers[].URL: string
-Mediux.ApiToken: string
 Mediux.DownloadQuality: string
 Notifications.Enabled: bool
 Notifications.NotificationTemplate.AppStartup.Enabled: bool

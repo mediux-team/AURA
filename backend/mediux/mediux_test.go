@@ -27,7 +27,6 @@ func useFakeMediux(t *testing.T, handler http.Handler) {
 		MediuxApiURL, config.Current = previousURL, previousConfig
 	})
 	MediuxApiURL = server.URL
-	config.Current.Mediux.ApiToken = "token"
 }
 
 // skipAPIConfig uses the default image templates, without asking MediUX
@@ -80,43 +79,11 @@ func TestImageURL(t *testing.T) {
 	}
 }
 
-func TestAddMediuxAuthHeader(t *testing.T) {
-	headers := AddMediuxAuthHeader(MediuxApiURL+"/graphql", "token", false, map[string]string{})
-	if headers["Authorization"] != "Bearer token" || headers["Accept"] != "application/json" {
-		t.Errorf("headers = %v", headers)
-	}
-	// The token is only sent to MediUX
-	headers = AddMediuxAuthHeader("https://example.com/image", "token", true, map[string]string{})
-	if headers["Authorization"] != "" || headers["Accept"] != "image/*" {
-		t.Errorf("headers for another site = %v", headers)
-	}
-}
-
-func TestValidateToken(t *testing.T) {
-	useFakeMediux(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/users/me" || r.Header.Get("Authorization") != "Bearer good" {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
-		_, _ = w.Write([]byte(`{"id":"1"}`))
-	}))
-
-	if valid, Err := ValidateToken(testContext(), "good"); !valid || Err.Message != "" {
-		t.Errorf("a good token = %v, %s", valid, Err.Message)
-	}
-	if valid, _ := ValidateToken(testContext(), "bad"); valid {
-		t.Error("a bad token should not be valid")
-	}
-	if _, Err := ValidateToken(testContext(), ""); Err.Message == "" {
-		t.Error("an empty token should fail")
-	}
-}
-
 func TestSearchTMDBIDByTVDBID(t *testing.T) {
 	useFakeMediux(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body MediuxGraphQLQueryBody
 		_ = json.NewDecoder(r.Body).Decode(&body)
-		if r.URL.Path != "/graphql" || r.Header.Get("Authorization") != "Bearer token" || body.Variables["tvdb_id"] != "81189" {
+		if r.URL.Path != "/graphql" || body.Variables["tvdb_id"] != "81189" {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}

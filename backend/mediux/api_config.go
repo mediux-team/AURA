@@ -118,3 +118,9 @@ func imageTemplatesFor() imageTemplates {
 		JPG:      strings.ReplaceAll(t.JPG, "{host}", host),
 	}
 }
+
+// CheckAPI checks that MediUX can be reached
+func CheckAPI(ctx context.Context) logging.LogErrorInfo {
+	_, Err := getAPI(ctx, "/config", nil, nil)
+	return Err
+}
