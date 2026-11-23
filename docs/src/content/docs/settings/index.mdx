@@ -15,7 +15,7 @@ Open **Settings** from the menu to change how aura works. Settings are split int
 ## How Settings Are Saved
 
 - **Most settings save automatically**, a moment after you change them. The status next to the section title shows **Saving...**, then **Saved**.
-- **Connection settings save with Test & Save.** Changing a media server, MediUX token, Sonarr or Radarr connection or notification provider doesn't save until you click **Test & Save**. aura checks that the connection works first, so a typo can't break it.
+- **Connection settings save with Test & Save.** Changing a media server, Sonarr or Radarr connection or notification provider doesn't save until you click **Test & Save**. aura checks that the connection works first, so a typo can't break it.
 - **Fix errors to save.** If a value isn't valid, the field is highlighted and the section shows **Fix the errors below to save your changes**. Nothing in that section is saved until it's fixed.
 - An amber dot next to a setting, or an amber border around a card, shows changes that aren't saved yet.
 
@@ -32,7 +32,7 @@ Your settings are stored in aura's database, so they apply to every browser and 
 <CardGrid>
   <LinkCard
     title="MediUX"
-    description="Your MediUX token and the quality of downloaded images."
+    description="Your MediUX account and the quality of downloaded images."
     href="/AURA/settings/mediux/"
   />
   <LinkCard
@@ -44,6 +44,11 @@ Your settings are stored in aura's database, so they apply to every browser and 
     title="Sonarr & Radarr"
     description="Sonarr and Radarr instances, used for tags."
     href="/AURA/settings/sonarr-radarr/"
+  />
+  <LinkCard
+    title="TMDB"
+    description="Optional. Finds TMDB IDs for items the media server only has a TVDB ID for."
+    href="/AURA/settings/tmdb/"
   />
   <LinkCard
     title="Authentication"

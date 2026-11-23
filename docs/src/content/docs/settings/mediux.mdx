@@ -1,6 +1,6 @@
 ---
 title: MediUX
-description: Connect aura to MediUX, and choose the quality of the images it downloads.
+description: Sign in to MediUX for the creators you follow and hide, and choose the quality of the images aura downloads.
 sidebar:
   order: 1
 ---
@@ -9,18 +9,21 @@ import { Aside } from "@astrojs/starlight/components";
 
 ![Settings > MediUX](../../../assets/screenshots/settings_mediux.png)
 
-aura gets all of its sets and images from [MediUX](https://mediux.io). This section connects aura to your MediUX account.
+aura gets all of its sets and images from [MediUX](https://mediux.io). MediUX's sets are public, so aura doesn't need a MediUX account to find and download them.
 
-## Token
+## Account
 
-Your personal MediUX API token. aura uses it to search MediUX, load sets and creators, and download images. It also lets aura see who you follow and hide on MediUX, so the creators you follow are listed first and the ones you hide are left out.
+Signing in is optional. It lets aura see who you follow and hide on MediUX, so the creators you follow are listed first and count as favorite creators, and the ones you hide are left out.
 
-Paste the token and click **Test & Save**. The status next to the MediUX title shows whether MediUX accepted it, and **Test Token** checks it again.
+1. Click **Sign In to MediUX**. aura shows a code and opens MediUX in a new tab.
+2. Sign in to MediUX if you aren't already, and approve aura with the code. The code works for 10 minutes.
+3. Back in aura, the card shows **Signed in** with your MediUX username.
 
-<Aside title="Getting a token">
-  Personal tokens aren't available to everyone yet. To try aura, join the [Discord](https://discord.gg/YAKzwKPwyw)
-  and go to **repo-chats > mediux-team/aura**. A pinned message there has a shared token you can use for testing.
-  Once the new MediUX site is live, you'll be able to create your own token in your MediUX account settings.
+aura only asks to see your follows and hides. **Sign Out** signs aura out of your account on MediUX too.
+
+<Aside>
+  aura stays signed in until you sign out. If MediUX signs aura out, for example after 90 days without use, the card
+  shows **Sign in again**, and aura works without your follows and hides until you do.
 </Aside>
 
 ## Download Quality
@@ -39,8 +42,9 @@ The quality of the images aura downloads and applies to your media server.
 
 ## In the Config File
 
+The MediUX sign in isn't in the config file. It's kept in aura's database.
+
 ```yaml
 Mediux:
-  ApiToken: YOUR_MEDIUX_API_TOKEN
   DownloadQuality: optimized # optimized or original
 ```

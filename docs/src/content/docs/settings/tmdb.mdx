@@ -1,0 +1,32 @@
+---
+title: TMDB
+description: An optional TMDB token, to find TMDB IDs for items that only have a TVDB ID.
+sidebar:
+  order: 4
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+![Settings > TMDB](../../../assets/screenshots/settings_tmdb.png)
+
+aura matches your movies and shows to MediUX by their TMDB ID. Most media servers have it. When an item only has a TVDB ID, aura can ask [TMDB](https://www.themoviedb.org) for its TMDB ID.
+
+## Token
+
+Optional. aura only uses the TMDB token to find an item's TMDB ID from its TVDB ID, when the media server doesn't have the TMDB ID. Without it, those items can't be matched to MediUX sets.
+
+1. Sign in to TMDB, and open **Settings > API** in your account.
+2. Copy the **API Read Access Token**. The shorter **API Key** works too.
+3. Paste it in **Settings > TMDB** and click **Test & Save**. aura checks the token with TMDB before saving it.
+
+<Aside>
+  aura keeps the TMDB IDs it finds while it runs, so each TVDB ID is only looked up once. A TVDB ID TMDB doesn't know is
+  asked again the next day.
+</Aside>
+
+## In the Config File
+
+```yaml
+TMDB:
+  ApiToken: YOUR_TMDB_TOKEN # Optional
+```
