@@ -2135,72 +2135,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/download/image/item/batch": {
-            "post": {
-                "security": [
-                    {
-                        "SessionCookie": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Download images and apply them to a media item, without saving a set, as one background task, like a manual import. Follow it with GET /api/events.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Download"
-                ],
-                "summary": "Download Images for a Media Item (Background Task)",
-                "parameters": [
-                    {
-                        "description": "The item and its images",
-                        "name": "req",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/routes_download.downloadImagesForMediaItemRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/httpx.JSONResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/routes_download.downloadImagesForMediaItemResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized (only when Auth.Enabled=true)",
-                        "schema": {
-                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/httpx.JSONResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/api/download/queue": {
             "get": {
                 "security": [
@@ -4434,6 +4368,154 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/mediux/account": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "The MediUX account aura is signed in to, and the sign in code waiting for approval. aura only needs the account for the creators you follow and hide.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Mediux"
+                ],
+                "summary": "Get the MediUX Account",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/mediux.AccountStatus"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Stops a sign in that's waiting, and signs aura out of the MediUX account.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Mediux"
+                ],
+                "summary": "Sign Out of MediUX",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/mediux.AccountStatus"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/mediux/account/sign-in": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Gets a code from MediUX to approve aura on the MediUX site. aura waits for the approval in the background, get the account to see when it's done.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Mediux"
+                ],
+                "summary": "Sign In to MediUX",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/mediux.AccountStatus"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/mediux/creators/follow-hide": {
             "get": {
                 "security": [
@@ -4951,7 +5033,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "The MediUX images for a movie or show in aura's libraries, the best ranked set first: saved sets, then favorite creator rank, then MediUX popularity. For a refresh, a type with saved images only has those and the other types only have favorite creator images; the gallery has every image. Each image has a preview URL and a signed download path; Silo fetching the download path saves the set in aura.",
+                "description": "The MediUX images for a movie or show in aura's libraries, the best ranked set first: saved sets, then favorite creator rank, then the most downloaded on MediUX. For a refresh, a type with saved images only has those and the other types only have favorite creator images; the gallery has every image. Each image has a preview URL and a signed download path; Silo fetching the download path saves the set in aura.",
                 "produces": [
                     "application/json"
                 ],
@@ -5424,72 +5506,6 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/routes_validation.ValidateMediaServerInfo_Response"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized (only when Auth.Enabled=true)",
-                        "schema": {
-                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/httpx.JSONResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/api/validate/mediux": {
-            "post": {
-                "security": [
-                    {
-                        "SessionCookie": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Validate the provided Mediux API token by attempting to connect to the Mediux site. This endpoint is used during the onboarding process to ensure that the Mediux settings entered by the user are correct and that a connection can be established. The response will indicate whether the connection was successful.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Validation"
-                ],
-                "summary": "Validate Mediux Token",
-                "parameters": [
-                    {
-                        "description": "Mediux Information to Validate",
-                        "name": "mediux_info",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/routes_validation.ValidateMediuxInfo_Request"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/httpx.JSONResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/routes_validation.ValidateMediuxInfo_Response"
                                         }
                                     }
                                 }
@@ -6116,8 +6132,8 @@ const docTemplate = `{
                         }
                     ]
                 },
-                "check_mediux_site_link": {
-                    "description": "Schedule for checking MediUX site link availability.",
+                "check_mediux_for_updated_sets": {
+                    "description": "Schedule for checking MediUX's feed for updated saved sets.",
                     "allOf": [
                         {
                             "$ref": "#/definitions/config.Config_JobSetting"
@@ -6278,10 +6294,6 @@ const docTemplate = `{
         "config.Config_Mediux": {
             "type": "object",
             "properties": {
-                "api_token": {
-                    "description": "Authentication token for accessing MediUX services.",
-                    "type": "string"
-                },
                 "download_quality": {
                     "description": "Quality of the media to download from MediUX (Options: \"original\", \"optimized\") Defaults to \"optimized\".",
                     "type": "string"
@@ -6544,7 +6556,13 @@ const docTemplate = `{
             }
         },
         "config.Config_TMDB": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+                "api_token": {
+                    "description": "Optional. Only used to find an item's TMDB ID from its TVDB ID, when the media server doesn't have it.",
+                    "type": "string"
+                }
+            }
         },
         "config.Config_UserPreferences": {
             "type": "object",
@@ -6615,6 +6633,17 @@ const docTemplate = `{
                 }
             }
         },
+        "config.JobSchedule": {
+            "type": "object",
+            "properties": {
+                "cron": {
+                    "type": "string"
+                },
+                "label": {
+                    "type": "string"
+                }
+            }
+        },
         "config.NotificationTemplateVariableCatalog": {
             "type": "object",
             "properties": {
@@ -6652,17 +6681,13 @@ const docTemplate = `{
                     "description": "Last updated date",
                     "type": "string"
                 },
+                "download_count": {
+                    "description": "How many times the set was downloaded on MediUX",
+                    "type": "integer"
+                },
                 "id": {
                     "description": "Set ID",
                     "type": "string"
-                },
-                "popularity": {
-                    "description": "Popularity score of the set",
-                    "type": "integer"
-                },
-                "popularity_global": {
-                    "description": "Global popularity score of the set",
-                    "type": "integer"
                 },
                 "set_ids": {
                     "description": "IDs of sets (show, movie, collection) in this boxset",
@@ -7091,6 +7116,13 @@ const docTemplate = `{
                 "running_since": {
                     "description": "When the run going now started",
                     "type": "string"
+                },
+                "schedules": {
+                    "description": "The only schedules it can have, any cron when empty",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/config.JobSchedule"
+                    }
                 },
                 "spec": {
                     "type": "string"
@@ -7563,9 +7595,58 @@ const docTemplate = `{
                 }
             }
         },
+        "mediux.AccountStatus": {
+            "type": "object",
+            "properties": {
+                "avatar_id": {
+                    "type": "string"
+                },
+                "connected": {
+                    "type": "boolean"
+                },
+                "connected_at": {
+                    "type": "string"
+                },
+                "error": {
+                    "description": "Why the last sign in failed",
+                    "type": "string"
+                },
+                "needs_reconnect": {
+                    "description": "MediUX stopped taking aura's sign in",
+                    "type": "boolean"
+                },
+                "pending": {
+                    "$ref": "#/definitions/mediux.PendingSignIn"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "mediux.PendingSignIn": {
+            "type": "object",
+            "properties": {
+                "expires_at": {
+                    "type": "string"
+                },
+                "user_code": {
+                    "type": "string"
+                },
+                "verification_uri": {
+                    "type": "string"
+                },
+                "verification_uri_complete": {
+                    "type": "string"
+                }
+            }
+        },
         "models.BaseMediuxItemInfo": {
             "type": "object",
             "properties": {
+                "backdrop_url": {
+                    "description": "The item's own backdrop on MediUX",
+                    "type": "string"
+                },
                 "date_updated": {
                     "description": "Last update for the Movie/Show info",
                     "type": "string"
@@ -7574,12 +7655,12 @@ const docTemplate = `{
                     "description": "IMDB ID of the item",
                     "type": "string"
                 },
-                "release_date": {
-                    "description": "Release date of the item",
+                "poster_url": {
+                    "description": "The item's own poster on MediUX",
                     "type": "string"
                 },
-                "slug": {
-                    "description": "Slug of the item",
+                "release_date": {
+                    "description": "Release date of the item",
                     "type": "string"
                 },
                 "status": {
@@ -7594,16 +7675,8 @@ const docTemplate = `{
                     "description": "Title of the item",
                     "type": "string"
                 },
-                "tmdb_backdrop_path": {
-                    "description": "TMDB Backdrop path",
-                    "type": "string"
-                },
                 "tmdb_id": {
                     "description": "TMDB ID of the item",
-                    "type": "string"
-                },
-                "tmdb_poster_path": {
-                    "description": "TMDB Poster path",
                     "type": "string"
                 },
                 "trakt_id": {
@@ -7635,17 +7708,13 @@ const docTemplate = `{
                     "description": "Last updated date",
                     "type": "string"
                 },
+                "download_count": {
+                    "description": "How many times the set was downloaded on MediUX",
+                    "type": "integer"
+                },
                 "id": {
                     "description": "Set ID",
                     "type": "string"
-                },
-                "popularity": {
-                    "description": "Popularity score of the set",
-                    "type": "integer"
-                },
-                "popularity_global": {
-                    "description": "Global popularity score of the set",
-                    "type": "integer"
                 },
                 "title": {
                     "description": "Set Title",
@@ -7711,6 +7780,10 @@ const docTemplate = `{
                     "description": "Last updated date",
                     "type": "string"
                 },
+                "download_count": {
+                    "description": "How many times the set was downloaded on MediUX",
+                    "type": "integer"
+                },
                 "id": {
                     "description": "Set ID",
                     "type": "string"
@@ -7734,14 +7807,6 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/models.QueuedImage"
                     }
-                },
-                "popularity": {
-                    "description": "Popularity score of the set",
-                    "type": "integer"
-                },
-                "popularity_global": {
-                    "description": "Global popularity score of the set",
-                    "type": "integer"
                 },
                 "selected_types": {
                     "$ref": "#/definitions/models.SelectedTypes"
@@ -7841,6 +7906,10 @@ const docTemplate = `{
                 "episode_number": {
                     "description": "Present for Titlecards",
                     "type": "integer"
+                },
+                "extension": {
+                    "description": "File extension of the original, like jpg",
+                    "type": "string"
                 },
                 "file_size": {
                     "description": "Size of the file in bytes",
@@ -8294,6 +8363,10 @@ const docTemplate = `{
                     "description": "Last updated date",
                     "type": "string"
                 },
+                "download_count": {
+                    "description": "How many times the set was downloaded on MediUX",
+                    "type": "integer"
+                },
                 "id": {
                     "description": "Set ID",
                     "type": "string"
@@ -8310,14 +8383,6 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
-                },
-                "popularity": {
-                    "description": "Popularity score of the set",
-                    "type": "integer"
-                },
-                "popularity_global": {
-                    "description": "Global popularity score of the set",
-                    "type": "integer"
                 },
                 "title": {
                     "description": "Set Title",
@@ -8496,7 +8561,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "mediux_site_link": {
-                    "description": "Current Mediux site link",
+                    "description": "The MediUX site aura links to",
                     "type": "string"
                 },
                 "needs_setup": {
@@ -9093,34 +9158,6 @@ const docTemplate = `{
                 }
             }
         },
-        "routes_download.downloadImagesForMediaItemRequest": {
-            "type": "object",
-            "properties": {
-                "images": {
-                    "description": "Applied in order",
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/models.ImageFile"
-                    }
-                },
-                "media_item": {
-                    "$ref": "#/definitions/models.MediaItem"
-                }
-            }
-        },
-        "routes_download.downloadImagesForMediaItemResponse": {
-            "type": "object",
-            "properties": {
-                "task": {
-                    "description": "Follow it with the app's events stream. Its result has each image's result.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/tasks.Task"
-                        }
-                    ]
-                }
-            }
-        },
         "routes_images.DeleteTempImages_Response": {
             "type": "object",
             "properties": {
@@ -9625,25 +9662,6 @@ const docTemplate = `{
                 "media_server": {
                     "$ref": "#/definitions/config.Config_MediaServer"
                 },
-                "message": {
-                    "type": "string"
-                },
-                "valid": {
-                    "type": "boolean"
-                }
-            }
-        },
-        "routes_validation.ValidateMediuxInfo_Request": {
-            "type": "object",
-            "properties": {
-                "mediux_info": {
-                    "$ref": "#/definitions/config.Config_Mediux"
-                }
-            }
-        },
-        "routes_validation.ValidateMediuxInfo_Response": {
-            "type": "object",
-            "properties": {
                 "message": {
                     "type": "string"
                 },

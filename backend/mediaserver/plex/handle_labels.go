@@ -10,10 +10,19 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 )
 
-func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes) (Err logging.LogErrorInfo) {
+// removedLabels is the labels to remove. With onlyOnPoster, Overlay stays unless the poster was applied, Kometa uses it to know the poster has its overlay.
+func removedLabels(remove []string, onlyOnPoster, posterApplied bool) []string {
+	if !onlyOnPoster || posterApplied {
+		return remove
+	}
+	return slices.DeleteFunc(slices.Clone(remove), func(label string) bool { return label == "Overlay" })
+}
+
+func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, posterApplied bool) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx,
 		fmt.Sprintf("Plex: Adding Labels to %s", utils.MediaItemInfo(item)),
 		logging.LevelInfo)
@@ -88,21 +97,7 @@ func (p *Plex) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, s
 		subAppAction.AppendResult("type_number", typeNumber)
 
 		// Make a comma-separated string of labels to remove
-		labelsToRemove := ""
-		if len(app.Remove) > 0 {
-			if config.Current.LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload && !selectedTypes.Poster {
-				// If the "RemoveOverlayLabelOnlyOnPosterDownload" setting is enabled and the selected types do not include Poster, filter out "Overlay" from the removal list
-				filteredLabels := []string{}
-				for _, label := range app.Remove {
-					if label != "Overlay" {
-						filteredLabels = append(filteredLabels, label)
-					}
-				}
-				labelsToRemove = strings.Join(filteredLabels, ",")
-			} else {
-				labelsToRemove = strings.Join(app.Remove, ",")
-			}
-		}
+		labelsToRemove := strings.Join(removedLabels(app.Remove, config.Current.LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload, posterApplied), ",")
 
 		// %5B = [
 		// %5D = ]

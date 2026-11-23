@@ -56,7 +56,8 @@ func ApplyLabelsAndTagsToItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	mediaserver.AddLabelToMediaItem(ctx, req.MediaItem, req.SelectedTypes)
+	// No poster is applied, so the Overlay label stays when it's only removed on a poster download
+	mediaserver.AddLabelToMediaItem(ctx, req.MediaItem, req.SelectedTypes, false)
 	Err = sonarr_radarr.HandleTags(ctx, req.MediaItem, req.SelectedTypes)
 	if Err.Message != "" {
 		httpx.SendResponse(w, ld, response)

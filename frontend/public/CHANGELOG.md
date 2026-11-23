@@ -1,3 +1,11 @@
+## [X.X.X] - 2026-11-23
+
+### Fixed
+
+- Fixed issue where Remove 'Overlay' label 'Only on Poster Download' was not working properly. Now, when this option is enabled, the overlay label wiill be removed only if the set contains a poster image, and that image is being downloaded.
+
+---
+
 ## [0.9.125] - 2026-11-17
 
 ### Added

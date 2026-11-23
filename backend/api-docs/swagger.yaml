@@ -262,10 +262,10 @@ definitions:
         allOf:
         - $ref: '#/definitions/config.Config_JobSetting'
         description: Schedule for adding the media server's newest items.
-      check_mediux_site_link:
+      check_mediux_for_updated_sets:
         allOf:
         - $ref: '#/definitions/config.Config_JobSetting'
-        description: Schedule for checking MediUX site link availability.
+        description: Schedule for checking MediUX's feed for updated saved sets.
       handle_temp_ignored_items:
         allOf:
         - $ref: '#/definitions/config.Config_JobSetting'
@@ -379,9 +379,6 @@ definitions:
     type: object
   config.Config_Mediux:
     properties:
-      api_token:
-        description: Authentication token for accessing MediUX services.
-        type: string
       download_quality:
         description: 'Quality of the media to download from MediUX (Options: "original",
           "optimized") Defaults to "optimized".'
@@ -547,6 +544,11 @@ definitions:
         type: string
     type: object
   config.Config_TMDB:
+    properties:
+      api_token:
+        description: Optional. Only used to find an item's TMDB ID from its TVDB ID,
+          when the media server doesn't have it.
+        type: string
     type: object
   config.Config_UserPreferences:
     properties:
@@ -606,6 +608,13 @@ definitions:
           Queue jobs run at once. The settings page offers 1 to 5. Defaults to 3.
         type: integer
     type: object
+  config.JobSchedule:
+    properties:
+      cron:
+        type: string
+      label:
+        type: string
+    type: object
   config.NotificationTemplateVariableCatalog:
     properties:
       default_templates:
@@ -630,15 +639,12 @@ definitions:
       date_updated:
         description: Last updated date
         type: string
+      download_count:
+        description: How many times the set was downloaded on MediUX
+        type: integer
       id:
         description: Set ID
         type: string
-      popularity:
-        description: Popularity score of the set
-        type: integer
-      popularity_global:
-        description: Global popularity score of the set
-        type: integer
       set_ids:
         additionalProperties:
           items:
@@ -920,6 +926,11 @@ definitions:
       running_since:
         description: When the run going now started
         type: string
+      schedules:
+        description: The only schedules it can have, any cron when empty
+        items:
+          $ref: '#/definitions/config.JobSchedule'
+        type: array
       spec:
         type: string
     type: object
@@ -1248,19 +1259,52 @@ definitions:
       not_found:
         type: integer
     type: object
+  mediux.AccountStatus:
+    properties:
+      avatar_id:
+        type: string
+      connected:
+        type: boolean
+      connected_at:
+        type: string
+      error:
+        description: Why the last sign in failed
+        type: string
+      needs_reconnect:
+        description: MediUX stopped taking aura's sign in
+        type: boolean
+      pending:
+        $ref: '#/definitions/mediux.PendingSignIn'
+      username:
+        type: string
+    type: object
+  mediux.PendingSignIn:
+    properties:
+      expires_at:
+        type: string
+      user_code:
+        type: string
+      verification_uri:
+        type: string
+      verification_uri_complete:
+        type: string
+    type: object
   models.BaseMediuxItemInfo:
     properties:
+      backdrop_url:
+        description: The item's own backdrop on MediUX
+        type: string
       date_updated:
         description: Last update for the Movie/Show info
         type: string
       imdb_id:
         description: IMDB ID of the item
         type: string
+      poster_url:
+        description: The item's own poster on MediUX
+        type: string
       release_date:
         description: Release date of the item
-        type: string
-      slug:
-        description: Slug of the item
         type: string
       status:
         description: Status of the item (returning, ended, etc.)
@@ -1271,14 +1315,8 @@ definitions:
       title:
         description: Title of the item
         type: string
-      tmdb_backdrop_path:
-        description: TMDB Backdrop path
-        type: string
       tmdb_id:
         description: TMDB ID of the item
-        type: string
-      tmdb_poster_path:
-        description: TMDB Poster path
         type: string
       trakt_id:
         description: Trakt ID of the item
@@ -1301,15 +1339,12 @@ definitions:
       date_updated:
         description: Last updated date
         type: string
+      download_count:
+        description: How many times the set was downloaded on MediUX
+        type: integer
       id:
         description: Set ID
         type: string
-      popularity:
-        description: Popularity score of the set
-        type: integer
-      popularity_global:
-        description: Global popularity score of the set
-        type: integer
       title:
         description: Set Title
         type: string
@@ -1354,6 +1389,9 @@ definitions:
       date_updated:
         description: Last updated date
         type: string
+      download_count:
+        description: How many times the set was downloaded on MediUX
+        type: integer
       id:
         description: Set ID
         type: string
@@ -1372,12 +1410,6 @@ definitions:
         items:
           $ref: '#/definitions/models.QueuedImage'
         type: array
-      popularity:
-        description: Popularity score of the set
-        type: integer
-      popularity_global:
-        description: Global popularity score of the set
-        type: integer
       selected_types:
         $ref: '#/definitions/models.SelectedTypes'
       title:
@@ -1447,6 +1479,9 @@ definitions:
       episode_number:
         description: Present for Titlecards
         type: integer
+      extension:
+        description: File extension of the original, like jpg
+        type: string
       file_size:
         description: Size of the file in bytes
         type: integer
@@ -1753,6 +1788,9 @@ definitions:
       date_updated:
         description: Last updated date
         type: string
+      download_count:
+        description: How many times the set was downloaded on MediUX
+        type: integer
       id:
         description: Set ID
         type: string
@@ -1765,12 +1803,6 @@ definitions:
         items:
           type: string
         type: array
-      popularity:
-        description: Popularity score of the set
-        type: integer
-      popularity_global:
-        description: Global popularity score of the set
-        type: integer
       title:
         description: Set Title
         type: string
@@ -1896,7 +1928,7 @@ definitions:
         description: Friendly name of the media server
         type: string
       mediux_site_link:
-        description: Current Mediux site link
+        description: The MediUX site aura links to
         type: string
       needs_setup:
         description: Whether the app needs initial setup
@@ -2288,24 +2320,6 @@ definitions:
           $ref: '#/definitions/autodownload.UpgradeItem'
         type: array
     type: object
-  routes_download.downloadImagesForMediaItemRequest:
-    properties:
-      images:
-        description: Applied in order
-        items:
-          $ref: '#/definitions/models.ImageFile'
-        type: array
-      media_item:
-        $ref: '#/definitions/models.MediaItem'
-    type: object
-  routes_download.downloadImagesForMediaItemResponse:
-    properties:
-      task:
-        allOf:
-        - $ref: '#/definitions/tasks.Task'
-        description: Follow it with the app's events stream. Its result has each image's
-          result.
-    type: object
   routes_images.DeleteTempImages_Response:
     properties:
       message:
@@ -2624,18 +2638,6 @@ definitions:
     properties:
       media_server:
         $ref: '#/definitions/config.Config_MediaServer'
-      message:
-        type: string
-      valid:
-        type: boolean
-    type: object
-  routes_validation.ValidateMediuxInfo_Request:
-    properties:
-      mediux_info:
-        $ref: '#/definitions/config.Config_Mediux'
-    type: object
-  routes_validation.ValidateMediuxInfo_Response:
-    properties:
       message:
         type: string
       valid:
@@ -4422,45 +4424,6 @@ paths:
       summary: Download Image
       tags:
       - Download
-  /api/download/image/item/batch:
-    post:
-      consumes:
-      - application/json
-      description: Download images and apply them to a media item, without saving
-        a set, as one background task, like a manual import. Follow it with GET /api/events.
-      parameters:
-      - description: The item and its images
-        in: body
-        name: req
-        required: true
-        schema:
-          $ref: '#/definitions/routes_download.downloadImagesForMediaItemRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/httpx.JSONResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/routes_download.downloadImagesForMediaItemResponse'
-              type: object
-        "401":
-          description: Unauthorized (only when Auth.Enabled=true)
-          schema:
-            $ref: '#/definitions/httpx.UnauthorizedResponse'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/httpx.JSONResponse'
-      security:
-      - SessionCookie: []
-      - ApiKeyAuth: []
-      summary: Download Images for a Media Item (Background Task)
-      tags:
-      - Download
   /api/download/queue:
     delete:
       consumes:
@@ -5864,6 +5827,93 @@ paths:
       summary: Apply Saved Sets to a Media Server
       tags:
       - MediaServer
+  /api/mediux/account:
+    delete:
+      description: Stops a sign in that's waiting, and signs aura out of the MediUX
+        account.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/mediux.AccountStatus'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Sign Out of MediUX
+      tags:
+      - Mediux
+    get:
+      description: The MediUX account aura is signed in to, and the sign in code waiting
+        for approval. aura only needs the account for the creators you follow and
+        hide.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/mediux.AccountStatus'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Get the MediUX Account
+      tags:
+      - Mediux
+  /api/mediux/account/sign-in:
+    post:
+      description: Gets a code from MediUX to approve aura on the MediUX site. aura
+        waits for the approval in the background, get the account to see when it's
+        done.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/mediux.AccountStatus'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Sign In to MediUX
+      tags:
+      - Mediux
   /api/mediux/creators/follow-hide:
     get:
       consumes:
@@ -6199,11 +6249,11 @@ paths:
   /api/plugin/silo/images:
     get:
       description: 'The MediUX images for a movie or show in aura''s libraries, the
-        best ranked set first: saved sets, then favorite creator rank, then MediUX
-        popularity. For a refresh, a type with saved images only has those and the
-        other types only have favorite creator images; the gallery has every image.
-        Each image has a preview URL and a signed download path; Silo fetching the
-        download path saves the set in aura.'
+        best ranked set first: saved sets, then favorite creator rank, then the most
+        downloaded on MediUX. For a refresh, a type with saved images only has those
+        and the other types only have favorite creator images; the gallery has every
+        image. Each image has a preview URL and a signed download path; Silo fetching
+        the download path saves the set in aura.'
       parameters:
       - description: TMDB ID of the movie or show
         in: query
@@ -6511,48 +6561,6 @@ paths:
       - SessionCookie: []
       - ApiKeyAuth: []
       summary: Validate Media Server Info
-      tags:
-      - Validation
-  /api/validate/mediux:
-    post:
-      consumes:
-      - application/json
-      description: Validate the provided Mediux API token by attempting to connect
-        to the Mediux site. This endpoint is used during the onboarding process to
-        ensure that the Mediux settings entered by the user are correct and that a
-        connection can be established. The response will indicate whether the connection
-        was successful.
-      parameters:
-      - description: Mediux Information to Validate
-        in: body
-        name: mediux_info
-        required: true
-        schema:
-          $ref: '#/definitions/routes_validation.ValidateMediuxInfo_Request'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/httpx.JSONResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/routes_validation.ValidateMediuxInfo_Response'
-              type: object
-        "401":
-          description: Unauthorized (only when Auth.Enabled=true)
-          schema:
-            $ref: '#/definitions/httpx.UnauthorizedResponse'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/httpx.JSONResponse'
-      security:
-      - SessionCookie: []
-      - ApiKeyAuth: []
-      summary: Validate Mediux Token
       tags:
       - Validation
   /api/validate/notifications:

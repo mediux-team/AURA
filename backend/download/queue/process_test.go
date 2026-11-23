@@ -164,3 +164,23 @@ func TestKeepChangesForFailedImages(t *testing.T) {
 		}
 	})
 }
+
+func TestAppliedItemPoster(t *testing.T) {
+	item := models.MediaItem{TMDB_ID: "10", Type: "show"}
+	tests := []struct {
+		name       string
+		downloaded []models.ImageFile
+		want       bool
+	}{
+		{"titlecards only", []models.ImageFile{{Type: "titlecard", ItemTMDB_ID: "10"}}, false},
+		{"nothing downloaded", nil, false},
+		{"backdrop and season poster", []models.ImageFile{{Type: "backdrop"}, {Type: "season_poster", ItemTMDB_ID: "10"}}, false},
+		{"the item's poster", []models.ImageFile{{Type: "titlecard"}, {Type: "poster", ItemTMDB_ID: "10"}}, true},
+		{"another movie's poster in a collection set", []models.ImageFile{{Type: "poster", ItemTMDB_ID: "11"}}, false},
+	}
+	for _, tt := range tests {
+		if got := appliedItemPoster(item, tt.downloaded); got != tt.want {
+			t.Errorf("%s: appliedItemPoster = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}

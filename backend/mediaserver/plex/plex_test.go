@@ -7,6 +7,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -224,5 +225,21 @@ func TestPlexTwoTMDBIDs(t *testing.T) {
 	item := models.MediaItem{RatingKey: "72804"}
 	if found, Err := p.GetMediaItemDetails(testContext(), &item); !found || Err.Message != "" || item.TMDB_ID != items[0].TMDB_ID {
 		t.Fatalf("GetMediaItemDetails = %v, TMDB ID %q, %s, want the same as the library listing", found, item.TMDB_ID, Err.Message)
+	}
+}
+
+func TestRemovedLabelsKeepsOverlayWithoutAPoster(t *testing.T) {
+	remove := []string{"Overlay", "4K"}
+	if got := removedLabels(remove, true, false); !slices.Equal(got, []string{"4K"}) {
+		t.Errorf("without a poster = %v, want Overlay kept", got)
+	}
+	if got := removedLabels(remove, true, true); !slices.Equal(got, remove) {
+		t.Errorf("with a poster = %v", got)
+	}
+	if got := removedLabels(remove, false, false); !slices.Equal(got, remove) {
+		t.Errorf("setting off = %v", got)
+	}
+	if !slices.Equal(remove, []string{"Overlay", "4K"}) {
+		t.Error("the setting's list should not change")
 	}
 }

@@ -43,7 +43,7 @@ func (f fakeMediaServer) RateMediaItem(ctx context.Context, item *models.MediaIt
 	return logging.LogErrorInfo{}
 }
 
-func (f fakeMediaServer) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes) logging.LogErrorInfo {
+func (f fakeMediaServer) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, posterApplied bool) logging.LogErrorInfo {
 	f.record("labels " + item.RatingKey)
 	return logging.LogErrorInfo{}
 }
@@ -157,7 +157,7 @@ func TestRatingsAndLabelsOnOtherMediaServers(t *testing.T) {
 		return msClient.RateMediaItem(ctx, otherItem, 8)
 	})
 	applyToOtherMediaServers(item, "labels", isPlex, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
-		return msClient.AddLabelToMediaItem(ctx, *otherItem, models.SelectedTypes{})
+		return msClient.AddLabelToMediaItem(ctx, *otherItem, models.SelectedTypes{}, false)
 	})
 
 	// Ratings on Plex and Silo, labels on Plex only

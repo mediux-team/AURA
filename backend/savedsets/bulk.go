@@ -168,7 +168,8 @@ func applyLabelsAndTags(ctx context.Context, item models.DBSavedItem) logging.Lo
 		types.SpecialSeasonPoster = types.SpecialSeasonPoster || set.SelectedTypes.SpecialSeasonPoster
 		types.Titlecard = types.Titlecard || set.SelectedTypes.Titlecard
 	}
-	mediaserver.AddLabelToMediaItem(ctx, item.MediaItem, types)
+	// No poster is applied, so the Overlay label stays when it's only removed on a poster download
+	mediaserver.AddLabelToMediaItem(ctx, item.MediaItem, types, false)
 	return sonarr_radarr.HandleTags(ctx, item.MediaItem, types)
 }
 

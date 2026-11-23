@@ -212,6 +212,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 
 	downloadedSets := map[string]bool{}
 	failedImages := []models.ImageFile{}
+	posterApplied := false
 	for i, posterSet := range queueItem.PosterSets {
 		if stop.Err() != nil {
 			stopped()
@@ -319,6 +320,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		}
 		database.RecordDownloadEvent(ctx, event)
 		downloadedSets[posterSet.ID] = len(downloaded) > 0
+		posterApplied = posterApplied || appliedItemPoster(queueItem.MediaItem, downloaded)
 		if wasStopped {
 			stopped()
 			return
@@ -402,9 +404,16 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			selectedTypes.Titlecard = selectedTypes.Titlecard || posterSet.SelectedTypes.Titlecard
 		}
 
-		mediaserver.AddLabelToMediaItem(ctx, queueItem.MediaItem, selectedTypes)
+		mediaserver.AddLabelToMediaItem(ctx, queueItem.MediaItem, selectedTypes, posterApplied)
 		sonarr_radarr.HandleTags(ctx, queueItem.MediaItem, selectedTypes)
 	}()
+}
+
+// appliedItemPoster is whether the item's own poster is among the downloaded images
+func appliedItemPoster(item models.MediaItem, downloaded []models.ImageFile) bool {
+	return slices.ContainsFunc(downloaded, func(image models.ImageFile) bool {
+		return image.Type == "poster" && (image.ItemTMDB_ID == "" || image.ItemTMDB_ID == item.TMDB_ID)
+	})
 }
 
 // applyCollectionImages applies a collection's own images to the media server collection, and returns the errors

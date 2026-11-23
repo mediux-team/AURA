@@ -6,7 +6,7 @@ import (
 	"context"
 )
 
-func (s *Silo) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes) (Err logging.LogErrorInfo) {
+func (s *Silo) AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTypes models.SelectedTypes, posterApplied bool) (Err logging.LogErrorInfo) {
 	// Silo does not support labels, so this function will simply return without doing anything
 	return logging.LogErrorInfo{}
 }
