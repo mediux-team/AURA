@@ -9,6 +9,7 @@ import (
 	"aura/models"
 	routes_auth "aura/routing/auth"
 	sonarr_radarr "aura/sonarr-radarr"
+	"aura/tmdb"
 	"aura/utils/httpx"
 	"context"
 	"fmt"
@@ -653,7 +654,6 @@ func checkConfigDifferences_Jobs(ctx context.Context, oldJobs config.Config_Jobs
 		{jobs.JobKeyCheckForNewMediaItems, "CheckForNewMediaItems", oldJobs.CheckForNewMediaItems, &newJobs.CheckForNewMediaItems, config.JobDefaults.CheckForNewMediaItems},
 		{jobs.JobKeyHandleTempIgnoredItems, "HandleTempIgnoredItems", oldJobs.HandleTempIgnoredItems, &newJobs.HandleTempIgnoredItems, config.JobDefaults.HandleTempIgnoredItems},
 		{jobs.JobKeyRefreshMediuxCreators, "RefreshMediuxCreators", oldJobs.RefreshMediuxCreators, &newJobs.RefreshMediuxCreators, config.JobDefaults.RefreshMediuxCreators},
-		{jobs.JobKeyCheckMediuxSiteLink, "CheckMediuxSiteLink", oldJobs.CheckMediuxSiteLink, &newJobs.CheckMediuxSiteLink, config.JobDefaults.CheckMediuxSiteLink},
 		{jobs.JobKeyBackupDatabase, "BackupDatabase", oldJobs.BackupDatabase, &newJobs.BackupDatabase, config.JobDefaults.BackupDatabase},
 		{jobs.JobKeyUpgradeSavedSets, "UpgradeSavedSets", oldJobs.UpgradeSavedSets, &newJobs.UpgradeSavedSets, config.JobDefaults.UpgradeSavedSets},
 	}
@@ -767,6 +767,14 @@ func checkConfigDifferences_TMDB(ctx context.Context, oldTMDB config.Config_TMDB
 	// Catch any other changes not checked above
 	if !changed && !reflect.DeepEqual(oldTMDB, *newTMDB) {
 		changed = true
+	}
+
+	// A new token must work, no token is fine
+	if newTMDB.ApiToken != "" && newTMDB.ApiToken != oldTMDB.ApiToken {
+		if Err := tmdb.CheckToken(ctx, newTMDB.ApiToken); Err.Message != "" {
+			logAction.SetErrorFromInfo(Err)
+			newValid = false
+		}
 	}
 	return changed, newValid
 }

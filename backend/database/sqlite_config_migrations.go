@@ -59,6 +59,17 @@ var configMigrations = []configMigration{
 		Description: "Remove Mediux.ApiToken, aura signs in to MediUX instead",
 		Migrate:     removeConfigKey("Mediux.ApiToken"),
 	},
+	{
+		Description: "Remove Jobs.CheckMediuxSiteLink, aura links to one MediUX site",
+		Migrate: func(ctx context.Context, tx *sql.Tx) error {
+			for _, key := range []string{"Jobs.CheckMediuxSiteLink.Enabled", "Jobs.CheckMediuxSiteLink.Cron", "Jobs.CheckMediuxSiteLink"} {
+				if err := removeConfigKey(key)(ctx, tx); err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	},
 }
 
 // Version 1 is the first config schema, stored without any migrations

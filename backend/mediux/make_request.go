@@ -9,21 +9,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/go-resty/resty/v2"
 )
-
-var MediuxApiURL string = "https://images.mediux.io"
 
 // How long to wait before each retry, when MediUX gets too many requests
 var tooManyRequestsWaits = []time.Duration{2 * time.Second, 5 * time.Second}
 
 const maxTooManyRequestsWait = 15 * time.Second
-
-var mediuxRestyClient = resty.New().
-	SetHeader("Content-Type", "application/json").
-	SetHeader("User-Agent", "aura/1.0").
-	SetHeader("X-Request", "mediux-aura")
 
 func makeRequest(ctx context.Context, url string, method string, body []byte, isImageRequest bool) (resp *http.Response, respBody []byte, Err logging.LogErrorInfo) {
 	headers := map[string]string{"Accept": "application/json"}
@@ -73,39 +64,4 @@ func makeRequest(ctx context.Context, url string, method string, body []byte, is
 	}
 
 	return resp, respBody, logging.LogErrorInfo{}
-}
-
-type MediuxGraphQLQueryBody struct {
-	Query     string         `json:"query"`
-	Variables map[string]any `json:"variables,omitempty"`
-	QueryName string         `json:"query_name,omitempty"`
-}
-
-func makeGraphQLRequest(ctx context.Context, queryBody MediuxGraphQLQueryBody) (resp *resty.Response, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Send GraphQL Request to MediUX", logging.LevelTrace)
-	defer logAction.Complete()
-
-	resp, err := mediuxRestyClient.R().
-		SetBody(queryBody).
-		Post(fmt.Sprintf("%s/graphql", MediuxApiURL))
-	if err != nil {
-		logAction.SetError("Failed to send GraphQL request to MediUX", "Ensure the MediUX API is reachable and the token is valid.",
-			map[string]any{
-				"error":         err.Error(),
-				"status_code":   resp.StatusCode(),
-				"response_body": resp.String(),
-				"query_name":    queryBody.QueryName,
-			})
-		return nil, *logAction.Error
-	}
-	if resp.StatusCode() != http.StatusOK {
-		logAction.SetError("MediUX GraphQL request returned non-200 status", "Check the MediUX API status or your request parameters.",
-			map[string]any{
-				"status_code":   resp.StatusCode(),
-				"response_body": resp.String(),
-				"query_name":    queryBody.QueryName,
-			})
-		return nil, *logAction.Error
-	}
-	return resp, logging.LogErrorInfo{}
 }

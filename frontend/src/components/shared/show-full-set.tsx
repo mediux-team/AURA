@@ -1,4 +1,5 @@
 import { setRefsToFormItems } from "@/helper/download-modal/set-to-form-item";
+import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { CalendarDays, User } from "lucide-react";
 
@@ -18,7 +19,6 @@ import { Switch } from "@/components/ui/switch";
 import { H1, Lead } from "@/components/ui/typography";
 
 import { log } from "@/lib/logger";
-import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { BaseSetInfo, ImageFile, IncludedItem, SetRef } from "@/types/media-and-posters/sets";
@@ -428,27 +428,9 @@ const ShowFullSetDetails: React.FC<{
 }> = ({ baseSetInfo, posterSets, includedItems }) => {
   const [backdropURL, setBackdropURL] = useState("");
 
-  const [mediuxURL, setMediuxURL] = useState<string>("");
-  const { status, hasHydrated } = useOnboardingStore();
-  const mediuxSiteLink = status?.mediux_site_link || "https://mediux.io";
-
-  useEffect(() => {
-    if (!hasHydrated) return;
-    if (!baseSetInfo.id || !baseSetInfo.type) {
-      setMediuxURL("");
-      return;
-    }
-
-    if (mediuxSiteLink.endsWith("mediux.pro")) {
-      // https://mediux.pro/[itemType]s/tmdbID
-      setMediuxURL(`${mediuxSiteLink}/sets/${baseSetInfo.id}`);
-      return;
-    } else if (mediuxSiteLink.endsWith("mediux.io")) {
-      // https://mediux.io/[itemType]/tmdbID
-      setMediuxURL(`${mediuxSiteLink}/${baseSetInfo.type}/${baseSetInfo.id}`);
-      return;
-    }
-  }, [hasHydrated, mediuxSiteLink, baseSetInfo.id, baseSetInfo.type]);
+  const mediuxSiteLink = useMediuxSiteLink();
+  const mediuxURL =
+    baseSetInfo.id && baseSetInfo.type ? mediuxSetURL(mediuxSiteLink, baseSetInfo.type, baseSetInfo.id) : "";
 
   const showDateModified = useUserPreferencesStore((state) => state.showDateModified);
   const setShowDateModified = useUserPreferencesStore((state) => state.setShowDateModified);

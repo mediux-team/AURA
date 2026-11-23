@@ -50,7 +50,6 @@ func testConfig() Config {
 	cfg.LoadMainMediaServer()
 	disabled := false
 	cfg.Jobs.AutoDownload.Enabled = &disabled
-	cfg.Jobs.CheckMediuxSiteLink.Enabled = nil
 	cfg.TMDB.ApiToken = "tmdb-token"
 	cfg.Notifications.Providers = []Config_Notification_Provider{
 		{Provider: "Discord", Enabled: true, Discord: &Config_Notification_Discord{Webhook: "https://discord.example.com/hook"}},

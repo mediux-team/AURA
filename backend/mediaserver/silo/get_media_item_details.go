@@ -5,8 +5,8 @@ import (
 	"aura/config"
 	"aura/database"
 	"aura/logging"
-	"aura/mediux"
 	"aura/models"
+	"aura/tmdb"
 	"aura/utils"
 	"aura/utils/httpx"
 	"context"
@@ -82,7 +82,7 @@ func (s *Silo) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) 
 
 	// If no TMDB ID found, get the value from MediUX using the GUID[tvdb]
 	if item.TMDB_ID == "" && siloResp.TVDB_ID != "" {
-		tmdbID, found, Err := mediux.SearchTMDBIDByTVDBID(ctx, siloResp.TVDB_ID, item.Type)
+		tmdbID, found, Err := tmdb.TMDBIDFromTVDBID(ctx, siloResp.TVDB_ID, item.Type)
 		if Err.Message != "" {
 			logAction.AppendWarning("search_tmdb_id_error", "Failed to search TMDB ID from MediUX")
 		}

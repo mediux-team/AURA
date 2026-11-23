@@ -295,9 +295,6 @@ func ValidateJobs(ctx context.Context, Jobs *Config_Jobs) bool {
 	if !ValidateJobSetting(ctx, &Jobs.RefreshMediuxCreators, JobDefaults.RefreshMediuxCreators) {
 		isValid = false
 	}
-	if !ValidateJobSetting(ctx, &Jobs.CheckMediuxSiteLink, JobDefaults.CheckMediuxSiteLink) {
-		isValid = false
-	}
 	if !ValidateJobSetting(ctx, &Jobs.BackupDatabase, JobDefaults.BackupDatabase) {
 		isValid = false
 	}

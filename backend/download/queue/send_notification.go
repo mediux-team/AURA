@@ -8,7 +8,6 @@ import (
 	"aura/notification"
 	"aura/utils"
 	"context"
-	"fmt"
 )
 
 // SendNotification sends the result of a Download Queue set, sets from other sources use their own notification.
@@ -95,7 +94,7 @@ func SendNotification(
 		imageURL = getImageURLFromPosterSet(posterSet, itemPoster, itemBackdrop)
 		// An update shows the first image it downloaded
 		if (source == models.SourceAutoDownload || source == models.SourceSonarrWebhook) && len(downloaded) > 0 {
-			imageURL = fmt.Sprintf("%s/%s?v=%s&key=jpg", "https://images.mediux.io/assets", downloaded[0].ID, downloaded[0].Modified.Format("20060102150405"))
+			imageURL = mediux.NotificationImageURL(context.Background(), downloaded[0])
 		}
 	}
 

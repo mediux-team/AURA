@@ -5,6 +5,7 @@ import { formatDownloadProgressShortText, formatDownloadProgressText } from "@/h
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { makePlural } from "@/helper/make_plural";
 import { upsertSavedSets } from "@/helper/media-item-update-saved-sets";
+import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { AddNewItemToDB } from "@/services/database/add";
 import type { DownloadResult } from "@/services/database/add";
 import { AddItemToDownloadQueue } from "@/services/downloads/queue-add";
@@ -409,6 +410,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   hideSavedDefault = false,
 }) => {
   const router = useRouter();
+  const mediuxSiteLink = useMediuxSiteLink();
   const [isMounted, setIsMounted] = useState(false);
 
   // A box set can hide the items already saved from the creator, so only what's about to download shows.
@@ -534,13 +536,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   };
 
   // Function - Handle Link Click
-  const getMediuxBaseUrl = () => {
-    if (baseSetInfo.type === "boxset") {
-      return `https://mediux.io/boxset/${baseSetInfo.id}`;
-    } else {
-      return `https://mediux.io/${baseSetInfo.type}-set/${baseSetInfo.id}`;
-    }
-  };
+  const getMediuxBaseUrl = () => mediuxSetURL(mediuxSiteLink, baseSetInfo.type, baseSetInfo.id);
 
   // Compute Asset Types based on what the form item has
   const computeAssetTypes = (item: FormItemDisplay): TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[] => {

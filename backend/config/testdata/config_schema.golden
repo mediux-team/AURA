@@ -30,8 +30,6 @@ Jobs.CheckForMediaItemChanges.Cron: string
 Jobs.CheckForMediaItemChanges.Enabled: *bool
 Jobs.CheckForNewMediaItems.Cron: string
 Jobs.CheckForNewMediaItems.Enabled: *bool
-Jobs.CheckMediuxSiteLink.Cron: string
-Jobs.CheckMediuxSiteLink.Enabled: *bool
 Jobs.HandleTempIgnoredItems.Cron: string
 Jobs.HandleTempIgnoredItems.Enabled: *bool
 Jobs.RefreshMediaItemsAndCollections.Cron: string

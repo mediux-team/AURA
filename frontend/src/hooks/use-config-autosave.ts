@@ -16,6 +16,7 @@ import type { AppConfig } from "@/types/config/config";
 // Connection settings like the media server URL and token only save with "Test & Save".
 export const CONFIG_GROUP_KEYS: Partial<Record<AppConfigSection, readonly string[]>> = {
   media_server: ["type", "url", "api_token"],
+  tmdb: ["api_token"],
   auth: ["enabled", "password_enabled", "password", "oidc"],
   sonarr_radarr: ["applications"],
   notifications: ["providers"],

@@ -5,9 +5,6 @@ import (
 	"aura/logging"
 	"aura/models"
 	"context"
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 )
@@ -15,18 +12,6 @@ import (
 func testContext() context.Context {
 	ctx, ld := logging.CreateLoggingContext(context.Background(), "test")
 	return logging.WithCurrentAction(ctx, ld.AddAction("test", logging.LevelInfo))
-}
-
-// useFakeMediux points the MediUX client at a fake server for the test
-func useFakeMediux(t *testing.T, handler http.Handler) {
-	t.Helper()
-	server := httptest.NewServer(handler)
-	previousURL, previousConfig := MediuxApiURL, config.Current
-	t.Cleanup(func() {
-		server.Close()
-		MediuxApiURL, config.Current = previousURL, previousConfig
-	})
-	MediuxApiURL = server.URL
 }
 
 // skipAPIConfig uses the default image templates, without asking MediUX
@@ -76,25 +61,5 @@ func TestImageURL(t *testing.T) {
 	}
 	if NotificationImageURL(testContext(), models.ImageFile{}) != "" {
 		t.Error("an image without an ID should have no URL")
-	}
-}
-
-func TestSearchTMDBIDByTVDBID(t *testing.T) {
-	useFakeMediux(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body MediuxGraphQLQueryBody
-		_ = json.NewDecoder(r.Body).Decode(&body)
-		if r.URL.Path != "/graphql" || body.Variables["tvdb_id"] != "81189" {
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-		_, _ = w.Write([]byte(`{"data":{"shows":[{"id":"1396","tvdb_id":"81189"}]}}`))
-	}))
-
-	tmdbID, found, Err := SearchTMDBIDByTVDBID(testContext(), "81189", "show")
-	if Err.Message != "" || !found || tmdbID != "1396" {
-		t.Errorf("SearchTMDBIDByTVDBID = %q, %v, %s", tmdbID, found, Err.Message)
-	}
-	if _, found, _ := SearchTMDBIDByTVDBID(testContext(), "81189", "episode"); found {
-		t.Error("an unknown item type should not be found")
 	}
 }

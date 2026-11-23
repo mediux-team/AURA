@@ -5,8 +5,8 @@ import (
 	"aura/config"
 	"aura/database"
 	"aura/logging"
-	"aura/mediux"
 	"aura/models"
+	"aura/tmdb"
 	"aura/utils"
 	"aura/utils/httpx"
 	"context"
@@ -91,7 +91,7 @@ func (e *EJ) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) (f
 	if item.TMDB_ID == "" {
 		for _, guid := range item.Guids {
 			if guid.Provider == "tvdb" {
-				tmdbID, found, Err := mediux.SearchTMDBIDByTVDBID(ctx, guid.ID, item.Type)
+				tmdbID, found, Err := tmdb.TMDBIDFromTVDBID(ctx, guid.ID, item.Type)
 				if Err.Message != "" {
 					logAction.AppendWarning("search_tmdb_id_error", "Failed to search TMDB ID from MediUX")
 				}

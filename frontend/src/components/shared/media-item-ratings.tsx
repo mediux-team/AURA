@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { mediuxTitleURL, useMediuxSiteLink } from "@/helper/mediux-links";
 
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 
@@ -98,30 +98,10 @@ const PROVIDER_NAMES: { [provider: string]: string } = {
 };
 
 export function MediaItemRatings({ guids, mediaItemType, title }: MediaItemRatingsProps) {
-  const [mediuxURL, setMediuxURL] = useState<string>("");
   const { status } = useOnboardingStore();
-  const mediuxSiteLink = status?.mediux_site_link || "https://mediux.io";
-
-  useEffect(() => {
-    const tmdbID = guids?.find((g) => g.provider === "tmdb")?.id;
-    if (!tmdbID) {
-      setMediuxURL("");
-      return;
-    }
-
-    if (mediuxSiteLink.endsWith("mediux.pro")) {
-      // https://mediux.pro/[itemType]s/tmdbID
-      setMediuxURL(`${mediuxSiteLink}/${mediaItemType}s/${tmdbID}`);
-      return;
-    } else if (mediuxSiteLink.endsWith("mediux.io")) {
-      // https://mediux.io/[itemType]/tmdbID
-      setMediuxURL(`${mediuxSiteLink}/${mediaItemType}/${tmdbID}`);
-      return;
-    }
-
-    // Unknown host: don't render the link
-    setMediuxURL("");
-  }, [mediuxSiteLink, guids, mediaItemType]);
+  const mediuxSiteLink = useMediuxSiteLink();
+  const tmdbID = guids?.find((g) => g.provider === "tmdb")?.id;
+  const mediuxURL = tmdbID ? mediuxTitleURL(mediuxSiteLink, mediaItemType, tmdbID) : "";
 
   const guidMap: { [provider: string]: ProviderInfo } = {};
 
@@ -162,7 +142,6 @@ export function MediaItemRatings({ guids, mediaItemType, title }: MediaItemRatin
       }
     }
   });
-  const tmdbID = guids?.find((g) => g.provider === "tmdb")?.id;
 
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

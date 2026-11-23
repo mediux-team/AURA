@@ -336,6 +336,36 @@ func TestRemoveMediuxApiToken(t *testing.T) {
 	}
 }
 
+func TestRemoveCheckMediuxSiteLinkJob(t *testing.T) {
+	db := openTestConfigDB(t)
+	ctx := testContext()
+
+	// A config saved when aura checked which MediUX site was up
+	if _, err := db.conn.Exec(`UPDATE ConfigSchemaVersion SET version = 9;`); err != nil {
+		t.Fatal(err)
+	}
+	if Err := db.SaveConfigValues(ctx, map[string]string{
+		"Jobs.CheckMediuxSiteLink.Enabled": `true`,
+		"Jobs.CheckMediuxSiteLink.Cron":    `"0 */1 * * *"`,
+		"Jobs.AutoDownload.Enabled":        `true`,
+	}, false); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if Err := db.CreateConfigTables(ctx); Err.Message != "" {
+		t.Fatalf("CreateConfigTables: %s", Err.Message)
+	}
+
+	values, _ := db.GetAllConfigValues(ctx)
+	for _, key := range []string{"Jobs.CheckMediuxSiteLink.Enabled", "Jobs.CheckMediuxSiteLink.Cron"} {
+		if _, found := values[key]; found {
+			t.Errorf("%s should be removed", key)
+		}
+	}
+	if values["Jobs.AutoDownload.Enabled"] != `true` {
+		t.Error("other values should not change")
+	}
+}
+
 func TestRenamePopularitySort(t *testing.T) {
 	db := openTestConfigDB(t)
 	ctx := testContext()

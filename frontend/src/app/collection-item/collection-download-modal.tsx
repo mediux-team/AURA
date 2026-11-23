@@ -2,6 +2,7 @@
 
 import type { CollectionItem } from "@/app/collections/page";
 import { formatDownloadSize } from "@/helper/format-download-size";
+import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { DownloadImageFileForCollectionItem } from "@/services/downloads/download-collection-image";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Download, LoaderIcon, User, X } from "lucide-react";
@@ -53,6 +54,7 @@ const downloadSchema = z.object({
 });
 
 const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ item, set }) => {
+  const mediuxSiteLink = useMediuxSiteLink();
   const [isMounted, setIsMounted] = useState(false);
 
   // Cancel Button Text
@@ -325,7 +327,7 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
                 </Link>
                 <span aria-hidden="true">·</span>
                 <Link
-                  href={`https://mediux.io/${set.type}-set/${set.id}`}
+                  href={mediuxSetURL(mediuxSiteLink, set.type, set.id)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="shrink-0 hover:text-[var(--primary-dynamic)]"

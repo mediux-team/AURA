@@ -155,7 +155,6 @@ type Config_Jobs struct {
 	CheckForNewMediaItems           Config_JobSetting `json:"check_for_new_media_items" yaml:"CheckForNewMediaItems,omitempty"`                     // Schedule for adding the media server's newest items.
 	HandleTempIgnoredItems          Config_JobSetting `json:"handle_temp_ignored_items" yaml:"HandleTempIgnoredItems,omitempty"`                    // Schedule for checking if temporarily ignored items now have sets on MediUX.
 	RefreshMediuxCreators           Config_JobSetting `json:"refresh_mediux_creators" yaml:"RefreshMediuxCreators,omitempty"`                       // Schedule for refreshing tracked MediUX creators.
-	CheckMediuxSiteLink             Config_JobSetting `json:"check_mediux_site_link" yaml:"CheckMediuxSiteLink,omitempty"`                          // Schedule for checking MediUX site link availability.
 	BackupDatabase                  Config_JobSetting `json:"backup_database" yaml:"BackupDatabase,omitempty"`                                      // Schedule for backing up the database.
 	UpgradeSavedSets                Config_JobSetting `json:"upgrade_saved_sets" yaml:"UpgradeSavedSets,omitempty"`                                 // Schedule for upgrading saved sets to higher ranked favorite creators.
 }
@@ -236,7 +235,7 @@ var ImageNameTemplateVariables = []string{
 }
 
 type Config_TMDB struct {
-	ApiToken string `json:"-" yaml:"ApiToken"` // API token for accessing TMDB (The Movie Database) services.
+	ApiToken string `json:"api_token" yaml:"ApiToken"` // Optional. Only used to find an item's TMDB ID from its TVDB ID, when the media server doesn't have it.
 }
 
 type Config_LabelsAndTags struct {

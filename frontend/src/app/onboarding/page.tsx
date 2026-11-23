@@ -37,6 +37,7 @@ import {
 } from "@/components/settings-onboarding/ConfigSectionNotifications";
 import { ConfigSectionOtherMediaServersSetup } from "@/components/settings-onboarding/ConfigSectionOtherMediaServersSetup";
 import { ConfigSectionSonarrRadarr } from "@/components/settings-onboarding/ConfigSectionSonarrRadarr";
+import { ConfigSectionTMDB } from "@/components/settings-onboarding/ConfigSectionTMDB";
 import { NEW_SERVER_PREFIX } from "@/components/settings-onboarding/OtherMediaServerFields";
 import { CONFIG_SECTIONS, type ConfigSectionInfo } from "@/components/settings-onboarding/config-sections";
 import { Button } from "@/components/ui/button";
@@ -79,6 +80,7 @@ const SECTIONS: OnboardingSection[] = [
   { ...CONFIG_SECTIONS.authentication, group: "Optional" },
   { ...CONFIG_SECTIONS.images, group: "Optional" },
   { ...CONFIG_SECTIONS.sonarrRadarr, group: "Optional" },
+  { ...CONFIG_SECTIONS.tmdb, group: "Optional" },
   { ...CONFIG_SECTIONS.labelsAndTags, group: "Optional" },
   { ...CONFIG_SECTIONS.notifications, group: "Optional" },
   { ...CONFIG_SECTIONS.logging, group: "Optional" },
@@ -552,6 +554,15 @@ const OnboardingPage = () => {
             configAlreadyLoaded={status?.config_loaded || false}
             onConnectionVerifiedChange={connectionReporters["sonarr-radarr"]}
             libraries={configState.media_server.libraries || []}
+          />
+        );
+      case "tmdb":
+        return (
+          <ConfigSectionTMDB
+            value={configState.tmdb}
+            editing
+            dirtyFields={{}}
+            onChange={(f, v) => updateSectionField("tmdb", f, v)}
           />
         );
       case "labels-and-tags":

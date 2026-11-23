@@ -1,4 +1,5 @@
 import { setRefsToFormItems } from "@/helper/download-modal/set-to-form-item";
+import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { setPageHref } from "@/helper/set-page-href";
 import { DeleteItemFromDB } from "@/services/database/delete";
 import { UpdateItemInDB } from "@/services/database/update";
@@ -395,6 +396,7 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
   refreshedSets,
   refreshedIncludedItems,
 }) => {
+  const mediuxSiteLink = useMediuxSiteLink();
   // Replace the hard-coded array with dynamically generated list.
   const renderEditTypeBadges = (editSet: (typeof editSets)[number], index: number) => {
     const images = editSet.images ?? [];
@@ -531,7 +533,7 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
                   <div className={cn("flex min-w-0 flex-col gap-1", editSet.to_delete && "opacity-50")}>
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
-                        href={`https://mediux.io/${editSet.type}-set/${editSet.id}`}
+                        href={mediuxSetURL(mediuxSiteLink, editSet.type, editSet.id)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="font-semibold hover:text-[var(--primary-dynamic)]"

@@ -3,6 +3,7 @@ import {
   Bell,
   Clapperboard,
   DatabaseBackup,
+  Film,
   ImageIcon,
   ScrollText,
   Server,
@@ -30,7 +31,7 @@ export const CONFIG_SECTIONS = {
   mediux: {
     id: "mediux",
     label: "MediUX",
-    description: "Your MediUX token and the quality of downloaded images.",
+    description: "Your MediUX account and the quality of downloaded images.",
     icon: MediuxLogoIcon,
     configSection: "mediux",
   },
@@ -54,6 +55,13 @@ export const CONFIG_SECTIONS = {
     description: "Sonarr and Radarr instances, used for tags.",
     icon: Clapperboard,
     configSection: "sonarr_radarr",
+  },
+  tmdb: {
+    id: "tmdb",
+    label: "TMDB",
+    description: "Optional. Finds TMDB IDs for items the media server only has a TVDB ID for.",
+    icon: Film,
+    configSection: "tmdb",
   },
   authentication: {
     id: "authentication",

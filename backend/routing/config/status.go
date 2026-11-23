@@ -20,7 +20,7 @@ type AppConfigStatus struct {
 	NeedsSetup        bool                        `json:"needs_setup"`                   // Whether the app needs initial setup
 	CurrentSetup      config.Config               `json:"current_setup"`                 // The current (sanitized) configuration
 	MediaServerName   string                      `json:"media_server_name,omitempty"`   // Friendly name of the media server
-	MediuxSiteLink    string                      `json:"mediux_site_link,omitempty"`    // Current Mediux site link
+	MediuxSiteLink    string                      `json:"mediux_site_link,omitempty"`    // The MediUX site aura links to
 	AppFullyLoaded    bool                        `json:"app_fully_loaded"`              // Whether the app is fully loaded and ready to use
 	AppVersion        string                      `json:"app_version"`                   // Current version of the app
 	AppLoadingStep    string                      `json:"app_loading_step"`              // Current loading step of the app
@@ -67,7 +67,7 @@ func currentConfigStatus(ctx context.Context) AppConfigStatus {
 		NeedsSetup:        !(config.Loaded && config.Valid && config.MediuxValid && config.MediaServerValid),
 		CurrentSetup:      *currentConfig.SanitizeConfig(ctx),
 		MediaServerName:   config.MediaServerName,
-		MediuxSiteLink:    mediux.MediuxSiteLink,
+		MediuxSiteLink:    mediux.SiteURL,
 		AppFullyLoaded:    config.AppFullyLoaded,
 		AppVersion:        config.AppVersion,
 		AppLoadingStep:    config.AppLoadingStep,

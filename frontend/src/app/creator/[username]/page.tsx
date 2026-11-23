@@ -1,6 +1,7 @@
 "use client";
 
 import { makePlural } from "@/helper/make_plural";
+import { mediuxCreatorURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import {
   type CreatorSetsQuery,
@@ -27,7 +28,6 @@ import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
 
 import { cn } from "@/lib/cn";
-import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useCreatorPageStore } from "@/lib/stores/page-store-creator";
@@ -189,7 +189,7 @@ export default function CreatorPage() {
     : favoriteCreators
         .filter((name) => !followedHidden.some((creator) => creator.hide && sameName(creator.username, name)))
         .findIndex((name) => sameName(name, username)) + 1;
-  const mediuxSiteLink = useOnboardingStore((state) => state.status?.mediux_site_link) || "https://mediux.io";
+  const mediuxSiteLink = useMediuxSiteLink();
 
   const includedItems: { [tmdb_id: string]: IncludedItem } = data?.included_items ?? {};
   const totals = data?.totals;
@@ -241,7 +241,7 @@ export default function CreatorPage() {
               </span>
             )}
             <a
-              href={`${mediuxSiteLink}/user/${username}`}
+              href={mediuxCreatorURL(mediuxSiteLink, username)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-medium text-foreground/80 hover:text-foreground hover:underline"

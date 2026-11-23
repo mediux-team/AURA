@@ -250,12 +250,6 @@ func runWarmup() (success bool) {
 		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Refresh MediUX Creators cron job")
 	}
 
-	// Cronjob: Check MediUX Site Link Availability
-	err = jobs.StartCheckMediuxSiteLinkJob()
-	if err != nil {
-		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Check MediUX Site Link Availability cron job")
-	}
-
 	// Cronjob: Start Check for Media Item Changes Job
 	err = jobs.StartCheckForMediaItemChangesJob()
 	if err != nil {
@@ -288,10 +282,6 @@ func runWarmup() (success bool) {
 
 	// Cron: Start Jobs Scheduler
 	jobs.StartJobs()
-
-	// Check MediUX Site Link Availability immediately on startup
-	config.SetAppLoadingStep("Checking MediUX Site Link Availability")
-	mediux.CheckSiteLinkAvailability()
 
 	// Initialize MediUX WebSocket Listener
 

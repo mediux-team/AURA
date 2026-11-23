@@ -28,6 +28,7 @@ import {
 } from "@/components/settings-onboarding/ConfigSectionNotifications";
 import { ConfigSectionOtherMediaServers } from "@/components/settings-onboarding/ConfigSectionOtherMediaServers";
 import { ConfigSectionSonarrRadarr } from "@/components/settings-onboarding/ConfigSectionSonarrRadarr";
+import { ConfigSectionTMDB } from "@/components/settings-onboarding/ConfigSectionTMDB";
 import { UserPreferencesCard } from "@/components/settings-onboarding/UserPreferences";
 import { CONFIG_SECTIONS, type ConfigSectionInfo } from "@/components/settings-onboarding/config-sections";
 import { PreferenceCard, PreferenceRow, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
@@ -74,6 +75,7 @@ const SETTINGS_SECTIONS: SettingsSection[] = [
   { ...CONFIG_SECTIONS.mediux, group: "Connections" },
   { ...CONFIG_SECTIONS.mediaServer, group: "Connections" },
   { ...CONFIG_SECTIONS.sonarrRadarr, group: "Connections" },
+  { ...CONFIG_SECTIONS.tmdb, group: "Connections" },
   { ...CONFIG_SECTIONS.authentication, group: "General" },
   { ...CONFIG_SECTIONS.images, group: "General" },
   { ...CONFIG_SECTIONS.labelsAndTags, group: "General" },
@@ -428,6 +430,15 @@ function SettingsPageContent() {
             dirtyFields={dirtyFieldsAs(dirty.mediux)}
             onChange={(field, value) => updateConfigField("mediux", field, value)}
             errorsUpdate={(errs) => updateSectionErrors("mediux", errs as Record<string, string>)}
+          />
+        );
+      case "tmdb":
+        return (
+          <ConfigSectionTMDB
+            value={draftConfig.tmdb}
+            editing={true}
+            dirtyFields={dirtyFieldsAs(dirty.tmdb)}
+            onChange={(field, value) => updateConfigField("tmdb", field, value)}
           />
         );
       case "media-server":

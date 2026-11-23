@@ -36,7 +36,7 @@ const STEP_BADGE_STYLES: Record<string, string> = {
   "Validating Media Server Connection": "bg-fuchsia-500 text-white",
   "Waiting for Media Server to Start": "bg-amber-500 text-black",
   "Retrieving Media Server Admin User": "bg-pink-500 text-white",
-  "Validating MediUX Token": "bg-rose-500 text-white",
+  "Checking MediUX": "bg-rose-500 text-white",
   "Waiting for MediUX": "bg-amber-500 text-black",
   "Warming Up Application": "bg-indigo-500 text-white",
   "Preloading MediUX Creators into Cache": "bg-teal-500 text-white",
@@ -47,7 +47,6 @@ const STEP_BADGE_STYLES: Record<string, string> = {
   "Preloading Media Server Data into Cache": "bg-orange-500 text-white",
   "Optimizing Database": "bg-red-500 text-white",
   "Starting Background Jobs": "bg-slate-600 text-white",
-  "Checking MediUX Site Link Availability": "bg-zinc-600 text-white",
   "App Fully Loaded": "bg-green-600 text-white",
 };
 
@@ -68,7 +67,7 @@ const STEP_ORDER = [
   "Validating Media Server Connection",
   "Waiting for Media Server to Start",
   "Retrieving Media Server Admin User",
-  "Validating MediUX Token",
+  "Checking MediUX",
   "Waiting for MediUX",
   "Warming Up Application",
   "Preloading MediUX Creators into Cache",
@@ -78,7 +77,6 @@ const STEP_ORDER = [
   "Preloading Media Server Data into Cache",
   "Optimizing Database",
   "Starting Background Jobs",
-  "Checking MediUX Site Link Availability",
   "App Fully Loaded",
 ];
 

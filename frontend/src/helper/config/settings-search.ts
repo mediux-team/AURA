@@ -21,6 +21,14 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
     description: "Sign in to MediUX for the creators you follow and hide",
     keywords: ["sign in", "login", "account", "follow", "hide", "token"],
   },
+  // TMDB
+  {
+    sectionId: "tmdb",
+    label: "Token",
+    description: "TMDB token, to find TMDB IDs from TVDB IDs",
+    keywords: ["tmdb", "tvdb", "api", "key", "token", "the movie database"],
+    configPath: "api_token",
+  },
   {
     sectionId: "mediux",
     label: "Download Quality",

@@ -120,7 +120,6 @@ var JobDefaults = struct {
 	CheckForNewMediaItems           JobSettingDefault
 	HandleTempIgnoredItems          JobSettingDefault
 	RefreshMediuxCreators           JobSettingDefault
-	CheckMediuxSiteLink             JobSettingDefault
 	BackupDatabase                  JobSettingDefault
 	UpgradeSavedSets                JobSettingDefault
 }{
@@ -130,7 +129,6 @@ var JobDefaults = struct {
 	CheckForNewMediaItems:           JobSettingDefault{Enabled: true, Cron: "*/10 * * * *"},
 	HandleTempIgnoredItems:          JobSettingDefault{Enabled: true, Cron: "0 */6 * * *"},
 	RefreshMediuxCreators:           JobSettingDefault{Enabled: true, Cron: "0 */12 * * *"},
-	CheckMediuxSiteLink:             JobSettingDefault{Enabled: true, Cron: "0 */1 * * *"},
 	BackupDatabase:                  JobSettingDefault{Enabled: true, Cron: "0 3 * * *"},
 	UpgradeSavedSets:                JobSettingDefault{Enabled: true, Cron: "0 4 * * *"},
 }
@@ -162,10 +160,6 @@ func DefaultJobsConfig() Config_Jobs {
 		RefreshMediuxCreators: Config_JobSetting{
 			Enabled: boolPtr(JobDefaults.RefreshMediuxCreators.Enabled),
 			Cron:    JobDefaults.RefreshMediuxCreators.Cron,
-		},
-		CheckMediuxSiteLink: Config_JobSetting{
-			Enabled: boolPtr(JobDefaults.CheckMediuxSiteLink.Enabled),
-			Cron:    JobDefaults.CheckMediuxSiteLink.Cron,
 		},
 		BackupDatabase: Config_JobSetting{
 			Enabled: boolPtr(JobDefaults.BackupDatabase.Enabled),

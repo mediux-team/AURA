@@ -21,7 +21,6 @@ const (
 	JobKeyCheckForNewMediaItems           JobKey = "check_for_new_media_items"
 	JobKeyHandleTempIgnoredItems          JobKey = "handle_temp_ignored_items"
 	JobKeyRefreshMediuxCreators           JobKey = "refresh_mediux_creators"
-	JobKeyCheckMediuxSiteLink             JobKey = "check_mediux_site_link"
 	JobKeyBackupDatabase                  JobKey = "backup_database"
 	JobKeyUpgradeSavedSets                JobKey = "upgrade_saved_sets"
 )
@@ -87,16 +86,6 @@ var jobDefinitions = []jobDefinition{
 		Default:     config.JobDefaults.RefreshMediuxCreators,
 		Start:       StartRefreshMediuxCreatorsJob,
 		RunNow:      RunRefreshMediuxCreatorsJobNow,
-	},
-	{
-		Key:         JobKeyCheckMediuxSiteLink,
-		Name:        "Check MediUX Site Link",
-		LogName:     "Check Mediux Site Link Availability",
-		Description: "Currently, MediUX has 2 sites. 1 for live and 1 for testing. This job checks the availability of the testing site, and falls back to the live site if the testing site is unavailable.",
-		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.CheckMediuxSiteLink },
-		Default:     config.JobDefaults.CheckMediuxSiteLink,
-		Start:       StartCheckMediuxSiteLinkJob,
-		RunNow:      RunCheckMediuxSiteLinkJobNow,
 	},
 	{
 		Key:         JobKeyAutoDownload,

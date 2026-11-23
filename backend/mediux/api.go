@@ -17,6 +17,7 @@ import (
 var (
 	APIURL    = "https://api-next.mediux.io" // The preview, until the new API is live
 	ImagesURL = "https://img.mediux.io"
+	SiteURL   = "https://preview.mediux.io" // The MediUX site aura links to, the preview until it's live
 )
 
 // How long to wait when MediUX is too busy and doesn't say how long
