@@ -17,11 +17,12 @@ import (
 
 // Set in tests
 var (
-	getCreatorSets = creator.Sets
-	getSetImages   = creator.SetImages
-	getFollowing   = mediux.GetFollowedAndHiddenCreators
-	getQueueJobs   = database.GetAllDownloadQueueJobs
-	addToQueue     = downloadqueue.AddToQueue
+	getCreatorSets  = creator.Sets
+	getSetImages    = creator.SetImages
+	getFollowing    = mediux.GetFollowedAndHiddenCreators
+	getQueueJobs    = database.GetAllDownloadQueueJobs
+	addToQueue      = downloadqueue.AddToQueue
+	appliedRecently = downloadqueue.AppliedRecently
 )
 
 // FavoriteCreatorsResult is what a run did

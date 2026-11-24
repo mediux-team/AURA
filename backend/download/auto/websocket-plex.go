@@ -304,15 +304,13 @@ func reApplySavedImages(item PlexRefreshedItem) {
 	logCtx, ld := logging.CreateLoggingContext(context.Background(), "Plex Event Listener")
 	logAction := ld.AddAction("Re-Apply Saved Images After Metadata Refresh", logging.LevelInfo)
 	logCtx = logging.WithCurrentAction(logCtx, logAction)
-	//defer ld.Log()
+	defer ld.Log()
+	logAction.AppendResult("item", utils.MediaItemInfo(item.MediaItem))
+	logAction.AppendResult("refreshed", refreshedPart(item))
 
-	// A job in the Download Queue for the item applies and saves its latest sets. The refresh is often from that job's
+	// A job in the Download Queue applies and saves the item's latest sets. The refresh is often from that job's
 	// own upload, before it has saved, so the saved sets would put back the images it is replacing.
-	if queuedItems(logCtx)[item.MediaItem.TMDB_ID+"|"+item.MediaItem.LibraryTitle+"|"+item.MediaItem.Edition] {
-		logAction.AppendResult("result", "skipped, the item has a job in the Download Queue")
-		logAction.Complete()
-		return
-	}
+	queued := queuedParts(logCtx, item.MediaItem)
 
 	savedItems, Err := getSavedSets(logCtx, models.DBFilter{
 		ItemTMDB_ID:      item.MediaItem.TMDB_ID,
@@ -336,6 +334,9 @@ func reApplySavedImages(item PlexRefreshedItem) {
 	}
 
 	updates := []models.DBPosterSetDetail{}
+	skippedQueued := 0
+	skippedRecent := 0
+	now := time.Now()
 	for _, savedItem := range savedItems.Items {
 		// Only the refreshed edition's saved sets
 		if savedItem.MediaItem.Edition != item.MediaItem.Edition {
@@ -351,6 +352,15 @@ func reApplySavedImages(item PlexRefreshedItem) {
 				if !models.IsKnownImageType(image.Type) || !models.ImageIsSelected(item.MediaItem, posterSet.SelectedTypes, image) || !shouldReApplyImage(item, image) {
 					continue
 				}
+				if queued[imagePart(image)] {
+					skippedQueued++
+					continue
+				}
+				// The refresh is from aura's own upload of the image
+				if appliedRecently(item.MediaItem, image.ID, now) {
+					skippedRecent++
+					continue
+				}
 				update.OnlyImages = append(update.OnlyImages, models.QueuedImage{
 					ID:          image.ID,
 					Type:        image.Type,
@@ -364,15 +374,30 @@ func reApplySavedImages(item PlexRefreshedItem) {
 		}
 	}
 
+	if skippedQueued > 0 {
+		logAction.AppendResult("skipped_waiting_in_the_queue", skippedQueued)
+	}
+	if skippedRecent > 0 {
+		logAction.AppendResult("skipped_applied_in_the_last_hour", skippedRecent)
+	}
+	if len(updates) == 0 && skippedQueued+skippedRecent > 0 {
+		logAction.AppendResult("result", "skipped, the images are waiting in the Download Queue or were applied in the last hour")
+		logAction.Complete()
+		return
+	}
 	if len(updates) == 0 {
 		logAction.AppendResult("result", "no matching images found for refreshed item")
 		logAction.Complete()
 		return
 	}
-	if Err := addToQueue(logCtx, models.DBSavedItem{MediaItem: item.MediaItem, PosterSets: updates, Source: models.SourcePlexRefresh}); Err.Message != "" {
-		logAction.SetError("Failed to add the saved images to the Download Queue", Err.Message, nil)
+	images := 0
+	for _, update := range updates {
+		images += len(update.OnlyImages)
 	}
-	logAction.AppendResult("sets_queued", len(updates))
+	// The item's other refreshes go in the same Download Queue job
+	batchPlexRefresh(item.MediaItem, updates)
+	logAction.AppendResult("result", "added the saved images to the item's Download Queue job")
+	logAction.AppendResult("images", images)
 	logAction.Complete()
 }
 
@@ -407,6 +432,55 @@ func shouldReApplyImage(item PlexRefreshedItem, image models.ImageFile) bool {
 	default:
 		return false
 	}
+}
+
+// queuedParts is the parts of the item that a job waiting in the Download Queue applies, by imagePart
+func queuedParts(ctx context.Context, item models.MediaItem) map[string]bool {
+	parts := map[string]bool{}
+	jobs, _ := getQueueJobs(ctx)
+	for _, job := range jobs {
+		if job.Status != "pending" && job.Status != "processing" {
+			continue
+		}
+		if job.TMDB_ID != item.TMDB_ID || job.LibraryTitle != item.LibraryTitle || job.Edition != item.Edition {
+			continue
+		}
+		for _, set := range job.Payload.PosterSets {
+			for _, image := range set.Images {
+				if models.ImageIsSelected(item, set.SelectedTypes, image) && set.Downloads(image) {
+					parts[imagePart(image)] = true
+				}
+			}
+		}
+	}
+	return parts
+}
+
+// imagePart is the poster, backdrop, season poster or titlecard an image is for
+func imagePart(image models.ImageFile) string {
+	season, episode := -1, -1
+	if image.SeasonNumber != nil {
+		season = *image.SeasonNumber
+	}
+	if image.EpisodeNumber != nil {
+		episode = *image.EpisodeNumber
+	}
+	return fmt.Sprintf("%s|%d|%d", image.Type, season, episode)
+}
+
+// refreshedPart is the part of the item Plex refreshed, for the log
+func refreshedPart(item PlexRefreshedItem) string {
+	switch item.ItemType {
+	case "season":
+		if season, ok := getSeasonNumberForRefreshedItem(item); ok {
+			return fmt.Sprintf("Season %02d", season)
+		}
+	case "episode":
+		if season, episode, ok := getEpisodeNumbersForRefreshedItem(item); ok {
+			return fmt.Sprintf("S%02dE%02d", season, episode)
+		}
+	}
+	return item.ItemType
 }
 
 func getSeasonNumberForRefreshedItem(item PlexRefreshedItem) (int, bool) {

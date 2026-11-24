@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -75,6 +76,8 @@ func setupUpgradeTest(t *testing.T, creatorSets map[string]models.CreatorSetsRes
 	getSavedSets = func(ctx context.Context, _ models.DBFilter) (database.PagedSavedItems, logging.LogErrorInfo) {
 		return database.PagedSavedItems{Items: *saved}, logging.LogErrorInfo{}
 	}
+	plexRefreshBatchTimers = false
+	t.Cleanup(func() { plexRefreshBatchTimers = true })
 	config.Current.UserPreferences = config.Config_UserPreferences{
 		AutoUpgradeSets:  true,
 		FavoriteCreators: []string{"first", "second"},
@@ -243,37 +246,175 @@ func TestBestSetMovieSetsBeforeCollectionSets(t *testing.T) {
 	}
 }
 
-func TestReApplySavedImagesSkipsItemsInTheQueue(t *testing.T) {
-	poster := models.SelectedTypes{Poster: true}
-	saved := []models.DBSavedItem{
-		savedItem("1", "movie", savedSet("old-1", "someone", "movie", false, poster)),
-		savedItem("5", "movie", savedSet("old-5", "someone", "movie", false, poster)),
-	}
-	for i := range saved {
-		saved[i].MediaItem.RatingKey = "key-" + saved[i].MediaItem.TMDB_ID
-		saved[i].PosterSets[0].AutoDownload = true
-		saved[i].PosterSets[0].Images = []models.ImageFile{{ID: "poster-" + saved[i].MediaItem.TMDB_ID, Type: "poster", ItemTMDB_ID: saved[i].MediaItem.TMDB_ID}}
+// reApplyNow handles a Plex refresh and queues its batch right away
+func reApplyNow(item PlexRefreshedItem) {
+	reApplySavedImages(item)
+	flushPlexRefreshBatches()
+}
+
+func TestPlexRefreshesOfAnItemGoInOneJob(t *testing.T) {
+	season, first, second := 1, 1, 2
+	saved := []models.DBSavedItem{savedItem("7", "show", savedSet("cards", "someone", "show", false, models.SelectedTypes{Titlecard: true}))}
+	saved[0].MediaItem.RatingKey = "show-7"
+	saved[0].MediaItem.Series = &models.MediaItemSeries{Seasons: []models.MediaItemSeason{{
+		RatingKey: "season-1", SeasonNumber: 1, Episodes: []models.MediaItemEpisode{
+			{RatingKey: "ep-1", SeasonNumber: 1, EpisodeNumber: 1},
+			{RatingKey: "ep-2", SeasonNumber: 1, EpisodeNumber: 2},
+		},
+	}}}
+	saved[0].PosterSets[0].AutoDownload = true
+	saved[0].PosterSets[0].Images = []models.ImageFile{
+		{ID: "card-1", Type: "titlecard", SeasonNumber: &season, EpisodeNumber: &first},
+		{ID: "card-2", Type: "titlecard", SeasonNumber: &season, EpisodeNumber: &second},
 	}
 	queued := setupUpgradeTest(t, nil, &saved)
-	getSavedSets = func(ctx context.Context, filter models.DBFilter) (database.PagedSavedItems, logging.LogErrorInfo) {
-		for _, item := range saved {
-			if item.MediaItem.TMDB_ID == filter.ItemTMDB_ID {
-				return database.PagedSavedItems{Items: []models.DBSavedItem{item}}, logging.LogErrorInfo{}
-			}
-		}
-		return database.PagedSavedItems{}, logging.LogErrorInfo{}
-	}
 
-	// Item 5 has a job in the Download Queue, its own upload makes Plex refresh it
-	reApplySavedImages(PlexRefreshedItem{MediaItem: saved[1].MediaItem, ItemType: "movie"})
+	// Plex refreshes both episodes, and the first one twice
+	for _, key := range []string{"ep-1", "ep-2", "ep-1"} {
+		reApplySavedImages(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "episode", ItemRatingKey: key})
+	}
 	if len(*queued) != 0 {
-		t.Fatalf("queued = %+v, want nothing while the item has a job", *queued)
+		t.Fatalf("queued = %+v, want nothing before the batch is queued", *queued)
+	}
+	flushPlexRefreshBatches()
+	if len(*queued) != 1 || len((*queued)[0].PosterSets) != 1 {
+		t.Fatalf("queued = %+v, want one job with one set", *queued)
+	}
+	ids := []string{}
+	for _, image := range (*queued)[0].PosterSets[0].OnlyImages {
+		ids = append(ids, image.ID)
+	}
+	if !slices.Equal(ids, []string{"card-1", "card-2"}) {
+		t.Errorf("images = %v, want each titlecard once", ids)
+	}
+}
+
+func TestPlexRefreshBatchIsQueuedAfterTheLastRefresh(t *testing.T) {
+	saved := []models.DBSavedItem{savedItem("1", "movie", savedSet("set-1", "someone", "movie", false, models.SelectedTypes{Poster: true}))}
+	saved[0].MediaItem.RatingKey = "key-1"
+	saved[0].PosterSets[0].AutoDownload = true
+	saved[0].PosterSets[0].Images = []models.ImageFile{{ID: "poster-1", Type: "poster", ItemTMDB_ID: "1"}}
+	var mu sync.Mutex
+	queued := setupUpgradeTest(t, nil, &saved)
+	addToQueue = func(ctx context.Context, item models.DBSavedItem) logging.LogErrorInfo {
+		mu.Lock()
+		defer mu.Unlock()
+		*queued = append(*queued, item)
+		return logging.LogErrorInfo{}
+	}
+	previous := plexRefreshBatchDelay
+	plexRefreshBatchTimers, plexRefreshBatchDelay = true, 20*time.Millisecond
+	t.Cleanup(func() { plexRefreshBatchDelay = previous })
+
+	reApplySavedImages(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "movie"})
+	reApplySavedImages(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "movie"})
+	time.Sleep(100 * time.Millisecond)
+	mu.Lock()
+	defer mu.Unlock()
+	if len(*queued) != 1 || len((*queued)[0].PosterSets[0].OnlyImages) != 1 {
+		t.Errorf("queued = %+v, want one job with the poster once", *queued)
+	}
+}
+
+func TestReApplySavedImagesSkipsOnlyWhatTheQueueApplies(t *testing.T) {
+	types := models.SelectedTypes{Poster: true, Backdrop: true}
+	saved := []models.DBSavedItem{savedItem("5", "movie", savedSet("old-5", "someone", "movie", false, types))}
+	saved[0].MediaItem.RatingKey = "key-5"
+	saved[0].PosterSets[0].AutoDownload = true
+	saved[0].PosterSets[0].Images = []models.ImageFile{
+		{ID: "old-poster", Type: "poster", ItemTMDB_ID: "5"},
+		{ID: "old-backdrop", Type: "backdrop", ItemTMDB_ID: "5"},
+	}
+	queued := setupUpgradeTest(t, nil, &saved)
+
+	// A waiting job applies a new poster, its own upload makes Plex refresh the item
+	waiting := savedItem("5", "movie", savedSet("new-5", "other", "movie", false, models.SelectedTypes{Poster: true}))
+	waiting.PosterSets[0].Images = []models.ImageFile{{ID: "new-poster", Type: "poster", ItemTMDB_ID: "5"}}
+	jobs := []database.DownloadQueueJob{{TMDB_ID: "5", LibraryTitle: "Movies", Status: "pending", Payload: waiting}}
+	getQueueJobs = func(ctx context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo) {
+		return jobs, logging.LogErrorInfo{}
 	}
 
-	// Item 1 has no job, so its saved poster is applied again
-	reApplySavedImages(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "movie"})
-	if len(*queued) != 1 || (*queued)[0].Source != models.SourcePlexRefresh || (*queued)[0].MediaItem.TMDB_ID != "1" {
-		t.Errorf("queued = %+v, want item 1 from the Plex refresh", *queued)
+	// The saved backdrop is applied again, the old poster isn't put back over the new one
+	reApplyNow(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "movie"})
+	if len(*queued) != 1 {
+		t.Fatalf("queued = %+v, want one job", *queued)
+	}
+	if images := (*queued)[0].PosterSets[0].OnlyImages; len(images) != 1 || images[0].ID != "old-backdrop" {
+		t.Errorf("images = %+v, want only the backdrop", images)
+	}
+
+	// A finished job doesn't count
+	jobs[0].Status = "success"
+	*queued = nil
+	reApplyNow(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "movie"})
+	if len(*queued) != 1 || len((*queued)[0].PosterSets[0].OnlyImages) != 2 {
+		t.Errorf("queued = %+v, want both saved images", *queued)
+	}
+}
+
+func TestReApplySavedImagesSkipsOnlyTheQueuedEpisodes(t *testing.T) {
+	season, first, second := 1, 1, 2
+	saved := []models.DBSavedItem{savedItem("7", "show", savedSet("cards", "someone", "show", false, models.SelectedTypes{Titlecard: true}))}
+	saved[0].MediaItem.RatingKey = "show-7"
+	saved[0].MediaItem.Series = &models.MediaItemSeries{Seasons: []models.MediaItemSeason{{
+		RatingKey: "season-1", SeasonNumber: 1, Episodes: []models.MediaItemEpisode{
+			{RatingKey: "ep-1", SeasonNumber: 1, EpisodeNumber: 1},
+			{RatingKey: "ep-2", SeasonNumber: 1, EpisodeNumber: 2},
+		},
+	}}}
+	saved[0].PosterSets[0].AutoDownload = true
+	saved[0].PosterSets[0].Images = []models.ImageFile{
+		{ID: "card-1", Type: "titlecard", SeasonNumber: &season, EpisodeNumber: &first},
+		{ID: "card-2", Type: "titlecard", SeasonNumber: &season, EpisodeNumber: &second},
+	}
+	queued := setupUpgradeTest(t, nil, &saved)
+
+	// A job waits to apply episode 1's titlecard
+	waiting := saved[0]
+	waiting.PosterSets = []models.DBPosterSetDetail{saved[0].PosterSets[0]}
+	waiting.PosterSets[0].OnlyImages = []models.QueuedImage{{ID: "card-1", Type: "titlecard"}}
+	getQueueJobs = func(ctx context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo) {
+		return []database.DownloadQueueJob{{TMDB_ID: "7", LibraryTitle: "TV Shows", Status: "processing", Payload: waiting}}, logging.LogErrorInfo{}
+	}
+
+	reApplyNow(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "episode", ItemRatingKey: "ep-1"})
+	if len(*queued) != 0 {
+		t.Fatalf("queued = %+v, want nothing for the queued episode", *queued)
+	}
+	reApplyNow(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "episode", ItemRatingKey: "ep-2"})
+	if len(*queued) != 1 || (*queued)[0].PosterSets[0].OnlyImages[0].ID != "card-2" {
+		t.Errorf("queued = %+v, want episode 2's titlecard", *queued)
+	}
+}
+
+func TestReApplySavedImagesSkipsImagesAppliedInTheLastHour(t *testing.T) {
+	saved := []models.DBSavedItem{savedItem("1", "movie", savedSet("set-1", "someone", "movie", false, models.SelectedTypes{Poster: true, Backdrop: true}))}
+	saved[0].MediaItem.RatingKey = "key-1"
+	saved[0].PosterSets[0].AutoDownload = true
+	saved[0].PosterSets[0].Images = []models.ImageFile{
+		{ID: "poster-1", Type: "poster", ItemTMDB_ID: "1"},
+		{ID: "backdrop-1", Type: "backdrop", ItemTMDB_ID: "1"},
+	}
+	queued := setupUpgradeTest(t, nil, &saved)
+	previous := appliedRecently
+	t.Cleanup(func() { appliedRecently = previous })
+
+	// aura just applied the poster, so Plex's refresh only brings back the backdrop
+	appliedRecently = func(item models.MediaItem, imageID string, now time.Time) bool { return imageID == "poster-1" }
+	reApplyNow(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "movie"})
+	if len(*queued) != 1 {
+		t.Fatalf("queued = %+v, want one job", *queued)
+	}
+	if images := (*queued)[0].PosterSets[0].OnlyImages; len(images) != 1 || images[0].ID != "backdrop-1" {
+		t.Errorf("images = %+v, want only the backdrop", images)
+	}
+
+	// Both were applied, so nothing is queued
+	appliedRecently = func(item models.MediaItem, imageID string, now time.Time) bool { return true }
+	reApplyNow(PlexRefreshedItem{MediaItem: saved[0].MediaItem, ItemType: "movie"})
+	if len(*queued) != 1 {
+		t.Errorf("queued = %+v, want nothing more", *queued)
 	}
 }
 

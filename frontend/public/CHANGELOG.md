@@ -9,12 +9,14 @@
 ### Fixed
 
 - Fixed issue where Remove 'Overlay' label 'Only on Poster Download' was not working properly. Now, when this option is enabled, the overlay label wiill be removed only if the set contains a poster image, and that image is being downloaded.
+- Fixed issue where the Plex Event Listener kept adding the same saved images to the Download Queue after a Plex refresh (#157). Images aura applied in the last hour are no longer applied again, and a refresh now only skips the images a waiting Download Queue job already applies.
 
 ### Updated
 
 - Use the new MediUX API endpoint for fetching sets, titles, creators, collections, boxsets and images now.
 - Saved images now keep their file extension when downloaded. This will allow aura to save as any type in the future.
 - Sets are ranked by download count now as opposed to MediUX popularity.
+- Plex refreshes of the same item now go into one Download Queue job, so the Simultaneous Downloads setting applies to them and they're easier to follow on the Download Queue page.
 
 ### Removed
 

@@ -319,6 +319,8 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			imageResults = append(imageResults, result)
 		}
 		database.RecordDownloadEvent(ctx, event)
+		// Plex refreshes the item after the upload, which shouldn't apply the images again
+		recordApplied(queueItem.MediaItem, downloaded, time.Now())
 		downloadedSets[posterSet.ID] = len(downloaded) > 0
 		posterApplied = posterApplied || appliedItemPoster(queueItem.MediaItem, downloaded)
 		if wasStopped {
