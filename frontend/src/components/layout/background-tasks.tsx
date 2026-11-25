@@ -12,6 +12,9 @@ import type { BackgroundTask } from "@/types/tasks";
 // The kinds of tasks with no window of their own, so their progress shows in a notification
 const PROGRESS_TOAST_KINDS: BackgroundTask["kind"][] = ["saved_sets_bulk"];
 
+// The kinds of tasks that run after each download, so only an error is notified
+const QUIET_KINDS: BackgroundTask["kind"][] = ["silo_plugin_refresh"];
+
 // The text of a task's progress, like "Redownload 12 saved sets: 4 of 12"
 const progressText = (task: BackgroundTask) =>
   task.total > 0 ? `${task.title}: ${task.done.toLocaleString()} of ${task.total.toLocaleString()}` : task.title;
@@ -44,7 +47,7 @@ export function BackgroundTasks() {
           ...options,
           description: task.errors.slice(0, 3).join("\n"),
         });
-      } else {
+      } else if (!QUIET_KINDS.includes(task.kind)) {
         toast.success(`${task.title} finished`, options);
       }
     };

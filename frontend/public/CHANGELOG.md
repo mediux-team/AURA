@@ -15,6 +15,7 @@
 - Fixed issue where "Jump to Top" button was showing up above modal windows on mobile, making it easier to accidentally click it when scrolling.
 - Fixed issue where Download Modal "Download" button was moving to next line on mobile after text changed to "Download Again".
 - Fixed issue where a Silo item showed "Media item not found" after downloading an image to it, and its poster didn't load on the Saved Sets page until a refresh on the Home page. Silo can give an item a new ID when it refreshes it, and aura now finds the item by its new ID.
+- Fixed issue where the poster on the Media Item page didn't change after a download with the Silo aura plugin on, until the page was refreshed. The poster now updates once Silo has the new image.
 
 ### Updated
 
@@ -22,6 +23,7 @@
 - Saved images now keep their file extension when downloaded. This will allow aura to save as any type in the future.
 - Sets are ranked by download count now as opposed to MediUX popularity.
 - Plex refreshes of the same item now go into one Download Queue job, so the Simultaneous Downloads setting applies to them and they're easier to follow on the Download Queue page.
+- The Media Item page now marks a set as saved, and updates its poster, when a download for the item finishes anywhere, like Silo using an image through the aura plugin.
 - Notifications have been redesigned. Each source (Download Queue, Auto Download, Favorite Creators, Silo Plugin and Sonarr) now says what happened and why, and a failure lists the images that failed and whether aura will retry them.
 - Discord notifications now use an embed with links to the set and creator
 - Test notifications now use a real example and include its image.

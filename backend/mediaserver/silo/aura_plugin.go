@@ -5,9 +5,11 @@ import (
 	"aura/database"
 	"aura/logging"
 	"aura/models"
+	"aura/tasks"
 	"aura/utils/httpx"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
@@ -171,33 +173,53 @@ func scheduleUnlockAndRefresh(s *Silo, item models.MediaItem) {
 		return
 	}
 	pendingRefreshes[item.RatingKey] = time.AfterFunc(refreshDelay, func() {
-		ctx, ld := logging.CreateLoggingContext(context.Background(), "Silo aura Plugin Refresh")
-		logAction := ld.AddAction(fmt.Sprintf("Unlock and Refresh %s", item.Title), logging.LevelInfo)
-		ctx = logging.WithCurrentAction(ctx, logAction)
-		defer ld.Log()
-
 		// The set is saved when its job finishes, so wait until then
-		if inDownloadQueue(ctx, item) {
+		if inDownloadQueue(context.Background(), item) {
 			pendingRefreshesMu.Lock()
 			if timer, ok := pendingRefreshes[item.RatingKey]; ok {
 				timer.Reset(refreshDelay)
 			}
 			pendingRefreshesMu.Unlock()
-			logAction.AppendResult("waiting", "the item is still in the Download Queue")
 			return
 		}
 		pendingRefreshesMu.Lock()
 		delete(pendingRefreshes, item.RatingKey)
 		pendingRefreshesMu.Unlock()
 
-		if Err := UnlockImages(ctx, s.Config, item.RatingKey); Err.Message != "" {
-			logAction.SetErrorFromInfo(Err)
-			return
-		}
-		if Err := s.RefreshMediaItemMetadata(ctx, &item, item.RatingKey, false); Err.Message != "" {
-			logAction.SetErrorFromInfo(Err)
-		}
+		// A task, so the app shows the new images once Silo has them
+		tasks.Start(tasks.KindSiloPluginRefresh, fmt.Sprintf("Get %s's images from the aura plugin", item.Title), 0, func(task *tasks.Handle) {
+			if Err := unlockAndRefresh(s, &item); Err.Message != "" {
+				task.Fail(errors.New(Err.Message))
+				return
+			}
+			task.Finish(PluginRefreshResult{TMDB_ID: item.TMDB_ID, LibraryTitle: item.LibraryTitle, RatingKey: item.RatingKey})
+		})
 	})
+}
+
+// PluginRefreshResult is the item a plugin refresh gave its images, with its rating key after the refresh
+type PluginRefreshResult struct {
+	TMDB_ID      string `json:"tmdb_id"`
+	LibraryTitle string `json:"library_title"`
+	RatingKey    string `json:"rating_key"`
+}
+
+// unlockAndRefresh unlocks the item's images and refreshes it, so Silo gets them from the plugin
+func unlockAndRefresh(s *Silo, item *models.MediaItem) logging.LogErrorInfo {
+	ctx, ld := logging.CreateLoggingContext(context.Background(), "Silo aura Plugin Refresh")
+	logAction := ld.AddAction(fmt.Sprintf("Unlock and Refresh %s", item.Title), logging.LevelInfo)
+	ctx = logging.WithCurrentAction(ctx, logAction)
+	defer ld.Log()
+
+	if Err := UnlockImages(ctx, s.Config, item.RatingKey); Err.Message != "" {
+		logAction.SetErrorFromInfo(Err)
+		return Err
+	}
+	if Err := s.RefreshMediaItemMetadata(ctx, item, item.RatingKey, false); Err.Message != "" {
+		logAction.SetErrorFromInfo(Err)
+		return Err
+	}
+	return logging.LogErrorInfo{}
 }
 
 // inDownloadQueue reports whether the item has a job waiting or running

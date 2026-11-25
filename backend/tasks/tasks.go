@@ -20,6 +20,7 @@ const (
 	KindMediaServerSync       = "media_server_sync"
 	KindSavedSetsBulk         = "saved_sets_bulk"
 	KindRefreshMetadata       = "refresh_metadata"
+	KindSiloPluginRefresh     = "silo_plugin_refresh"
 )
 
 // maxTaskErrors is how many errors a task keeps, the rest are in the log

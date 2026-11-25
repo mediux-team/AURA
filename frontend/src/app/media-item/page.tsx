@@ -3,10 +3,12 @@
 import { compareDownloadCount } from "@/helper/compare-download-count";
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
+import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import { GetMediaItemDetails } from "@/services/mediaserver/get-media-item-details";
 import { GetRelatedLibraryItems, homeLibraryQuery } from "@/services/mediaserver/library-items";
 import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
 import { GetItemSets } from "@/services/mediux/get-item-sets";
+import { subscribeToTasks } from "@/services/tasks";
 import {
   ArrowDown01,
   ArrowDown10,
@@ -136,6 +138,50 @@ const MediaItemPage = () => {
         )
       : []
   );
+
+  // A download from anywhere, like Silo using an image through the aura plugin, marks its set as saved here.
+  // With Silo's aura plugin, Silo gets the new images after the download, so they're loaded again once it has them.
+  const itemTMDBID = mediaItem?.tmdb_id;
+  const itemLibraryTitle = mediaItem?.library_title;
+  const itemRatingKey = mediaItem?.rating_key;
+  const itemTitle = mediaItem?.title;
+  useEffect(() => {
+    if (!itemTMDBID || !itemRatingKey || !itemTitle) return;
+    let active = true;
+    const isThisItem = (tmdbID?: string, libraryTitle?: string) =>
+      tmdbID === itemTMDBID && libraryTitle === itemLibraryTitle;
+
+    // The item again, for its saved sets
+    const reloadItem = async () => {
+      const resp = await GetMediaItemDetails(itemTitle, itemRatingKey, itemLibraryTitle ?? "", "item");
+      const item = resp.data?.media_item;
+      if (!active || resp.status === "error" || !item?.rating_key) return;
+      setMediaItem((current) => (current && isThisItem(current.tmdb_id, current.library_title) ? item : current));
+    };
+
+    const stopQueue = subscribeToDownloadQueue({
+      onJobFinished: (job) => {
+        if (!isThisItem(job.tmdb_id, job.library_title)) return;
+        setImageVersion(Date.now());
+        reloadItem();
+      },
+    });
+    const stopTasks = subscribeToTasks(
+      () => {},
+      (task) => {
+        if (task.kind !== "silo_plugin_refresh" || task.running || task.error) return;
+        const result = task.result as { tmdb_id?: string; library_title?: string } | undefined;
+        if (!isThisItem(result?.tmdb_id, result?.library_title)) return;
+        setImageVersion(Date.now());
+        reloadItem();
+      }
+    );
+    return () => {
+      active = false;
+      stopQueue();
+      stopTasks();
+    };
+  }, [itemTMDBID, itemLibraryTitle, itemRatingKey, itemTitle]);
 
   // The items before and after this one on the Home page, for the arrows in the navbar
   const { setNextMediaItem, setPreviousMediaItem } = useHomePageStore();
