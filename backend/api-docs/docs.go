@@ -3459,6 +3459,70 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create a collection on the main media server for the TMDB collection a movie is in, with the library's movies from it. When the library already has a collection with the movie, for the TMDB collection or with the same title, that one is returned and none is created. New movies from the TMDB collection are added to a collection aura created.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "MediaServer"
+                ],
+                "summary": "Create Collection",
+                "parameters": [
+                    {
+                        "description": "The movie, library and collection title",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_ms.CreateCollection_Request"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_ms.CreateCollection_Response"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
             }
         },
         "/api/mediaserver/collections/item": {
@@ -6982,6 +7046,21 @@ const docTemplate = `{
                 "LAST_STATUS_PROCESSING"
             ]
         },
+        "downloadwindow.CreateCollection": {
+            "type": "object",
+            "properties": {
+                "library_title": {
+                    "type": "string"
+                },
+                "movie_tmdb_id": {
+                    "description": "The movie the set is for",
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
         "downloadwindow.SubmitEntry": {
             "type": "object",
             "properties": {
@@ -7013,6 +7092,14 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "create_collection": {
+                    "description": "A collection to create first, the collection images are applied to it",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/downloadwindow.CreateCollection"
+                        }
+                    ]
+                },
                 "entries": {
                     "type": "array",
                     "items": {
@@ -7025,10 +7112,22 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "collection": {
-                    "description": "The collection images' job",
+                    "description": "The collection images' job, or why the collection couldn't be created",
                     "allOf": [
                         {
                             "$ref": "#/definitions/downloadwindow.SubmitResult"
+                        }
+                    ]
+                },
+                "collection_created": {
+                    "description": "Whether it was created, rather than already there",
+                    "type": "boolean"
+                },
+                "created_collection": {
+                    "description": "The collection created, or the one the library already had",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.CollectionItem"
                         }
                     ]
                 },
@@ -8275,6 +8374,44 @@ const docTemplate = `{
                 }
             }
         },
+        "models.NewCollection": {
+            "type": "object",
+            "properties": {
+                "library_title": {
+                    "type": "string"
+                },
+                "movies": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.NewCollectionMovie"
+                    }
+                },
+                "title": {
+                    "type": "string"
+                },
+                "tmdb_id": {
+                    "description": "The TMDB collection",
+                    "type": "string"
+                }
+            }
+        },
+        "models.NewCollectionMovie": {
+            "type": "object",
+            "properties": {
+                "rating_key": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "tmdb_id": {
+                    "type": "string"
+                },
+                "year": {
+                    "type": "integer"
+                }
+            }
+        },
         "models.PosterSetsResponse": {
             "type": "object",
             "properties": {
@@ -8396,6 +8533,14 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "new_collection": {
+                    "description": "For a collection set with no media server collection, the one aura can create",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.NewCollection"
+                        }
+                    ]
                 },
                 "title": {
                     "description": "Set Title",
@@ -9323,6 +9468,33 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/models.SetRef"
                     }
+                }
+            }
+        },
+        "routes_ms.CreateCollection_Request": {
+            "type": "object",
+            "properties": {
+                "library_title": {
+                    "type": "string"
+                },
+                "movie_tmdb_id": {
+                    "description": "A movie in the TMDB collection",
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "routes_ms.CreateCollection_Response": {
+            "type": "object",
+            "properties": {
+                "collection": {
+                    "$ref": "#/definitions/models.CollectionItem"
+                },
+                "created": {
+                    "description": "Whether it was created, rather than already there",
+                    "type": "boolean"
                 }
             }
         },

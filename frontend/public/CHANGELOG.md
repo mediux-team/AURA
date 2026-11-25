@@ -7,6 +7,7 @@
 - Added a new job that reads MediUX's feed of updated sets and runs the AutoDownload check for the saved sets in it. It runs every hour by default, and can run every 2, 6 or 24 hours.
 - Added primary color tinting to Download Modal to give it a more personalized feel based on the Media Item.
 - Added a count of the downloads waiting in the Download Queue to the Queue icon in the navbar, next to the failed count.
+- Added creating a collection for Plex Media Servers.
 
 ### Fixed
 
