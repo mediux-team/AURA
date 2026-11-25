@@ -37,6 +37,19 @@
 			left: 66.6667%;
 		}
 	}
+
+	/* The floating Saved status shows for a second, then fades */
+	--animate-saved-fade: saved-fade 1.3s ease-in forwards;
+	@keyframes saved-fade {
+		0%,
+		75% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			visibility: hidden;
+		}
+	}
 }
 
 :root {

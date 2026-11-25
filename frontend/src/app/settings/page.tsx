@@ -786,7 +786,6 @@ function SettingsPageContent() {
                 </div>
                 {activeConfigSection && (
                   <ConfigSaveStatus
-                    className="shrink-0"
                     state={saveState[activeConfigSection]}
                     blockedByErrors={isBlockedByErrors(activeConfigSection)}
                     onRetry={() => void retry(activeConfigSection)}
@@ -794,7 +793,6 @@ function SettingsPageContent() {
                 )}
                 {activeSection.id === "user-preferences" && (
                   <ConfigSaveStatus
-                    className="shrink-0"
                     state={{ status: preferencesSaveStatus, error: preferencesSaveError }}
                     onRetry={retryPreferencesSave}
                   />

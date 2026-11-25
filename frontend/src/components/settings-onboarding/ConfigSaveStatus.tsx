@@ -13,7 +13,7 @@ interface ConfigSaveStatusProps {
   className?: string;
 }
 
-// Shows whether a settings section is saving, saved, or failed to save. Shows nothing until a change is saved
+// Floats at the bottom of the screen while a settings section saves, then shows Saved for a second. Errors stay until fixed
 export function ConfigSaveStatus({ state, blockedByErrors, onRetry, className }: ConfigSaveStatusProps) {
   const status = state?.status ?? "idle";
 
@@ -56,9 +56,25 @@ export function ConfigSaveStatus({ state, blockedByErrors, onRetry, className }:
     return null;
   }
 
+  const saved = status === "saved" && !blockedByErrors;
   return (
-    <div className={cn("text-sm", className)} role="status" aria-live="polite">
-      {content}
+    <div
+      className={cn(
+        "pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 in-data-scroll-locked:hidden",
+        className
+      )}
+      role="status"
+      aria-live="polite"
+    >
+      <div
+        key={status}
+        className={cn(
+          "pointer-events-auto rounded-full border bg-background/95 px-4 py-2 text-sm shadow-lg backdrop-blur",
+          saved && "animate-saved-fade"
+        )}
+      >
+        {content}
+      </div>
     </div>
   );
 }

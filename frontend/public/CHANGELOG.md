@@ -25,6 +25,7 @@
 - Sets are ranked by download count now as opposed to MediUX popularity.
 - Plex refreshes of the same item now go into one Download Queue job, so the Simultaneous Downloads setting applies to them and they're easier to follow on the Download Queue page.
 - The Media Item page now marks a set as saved, and updates its poster, when a download for the item finishes anywhere, like Silo using an image through the aura plugin.
+- The save status on the Settings and Jobs pages now floats at the bottom of the screen, so it can be seen while scrolling, and shows "Saved" for a second after a change is saved.
 - Notifications have been redesigned. Each source (Download Queue, Auto Download, Favorite Creators, Silo Plugin and Sonarr) now says what happened and why, and a failure lists the images that failed and whether aura will retry them.
 - Discord notifications now use an embed with links to the set and creator
 - Test notifications now use a real example and include its image.
