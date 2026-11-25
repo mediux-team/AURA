@@ -232,15 +232,17 @@ func TestQueueSetForDownload(t *testing.T) {
 	useLibrary(t, models.LibrarySection{LibrarySectionBase: models.LibrarySectionBase{Title: "Series", Type: "show"},
 		MediaItems: []models.MediaItem{
 			{TMDB_ID: "1", Type: "show", LibraryTitle: "Series"},
-			{TMDB_ID: "2", Type: "show", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "older"}}},
-			{TMDB_ID: "3", Type: "show", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "set"}}},
+			{TMDB_ID: "2", Type: "show", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "older", SelectedTypes: models.SelectedTypes{Poster: true, Titlecard: true}}}},
+			{TMDB_ID: "3", Type: "show", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "set", SelectedTypes: models.SelectedTypes{Titlecard: true}}}},
 			{TMDB_ID: "4", Type: "show", LibraryTitle: "Series"},
 			{TMDB_ID: "5", Type: "show", LibraryTitle: "Series", IgnoredInDB: true},
+			{TMDB_ID: "6", Type: "show", LibraryTitle: "Series", DBSavedSets: []models.DBSavedSet{{ID: "set", SelectedTypes: models.SelectedTypes{Poster: true}}}},
 		}})
 	showSet := models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "set", Type: "show", Creator: "creator"},
 		Images: []models.ImageFile{{ID: "card", Type: "titlecard", SeasonNumber: number(1), EpisodeNumber: number(1)}}}}
 
 	queued := []models.DBSavedItem{}
+	jobs := []database.DownloadQueueJob{}
 	previous := struct {
 		show  func(context.Context, string, string, string) ([]models.SetRef, map[string]models.IncludedItem, logging.LogErrorInfo)
 		jobs  func(context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo)
@@ -255,26 +257,36 @@ func TestQueueSetForDownload(t *testing.T) {
 		return []models.SetRef{showSet}, nil, logging.LogErrorInfo{}
 	}
 	getQueueJobs = func(context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo) {
-		return []database.DownloadQueueJob{{TMDB_ID: "4", LibraryTitle: "Series", Status: "processing"}}, logging.LogErrorInfo{}
+		return jobs, logging.LogErrorInfo{}
 	}
 	addToQueue = func(_ context.Context, item models.DBSavedItem) logging.LogErrorInfo {
 		queued = append(queued, item)
 		return logging.LogErrorInfo{}
 	}
 	config.Current.UserPreferences = config.Config_UserPreferences{DownloadDefaults: []string{"poster", "season_poster", "titlecard"}}
+	queuedTypes := func(tmdbID string) (models.SelectedTypes, bool) {
+		for _, item := range queued {
+			if item.MediaItem.TMDB_ID == tmdbID {
+				return item.PosterSets[0].SelectedTypes, true
+			}
+		}
+		return models.SelectedTypes{}, false
+	}
 
-	token := func(tmdbID string) DownloadToken {
-		return DownloadToken{TMDB_ID: tmdbID, ItemType: "series", SetID: "set", ImageType: "titlecard", SeasonNumber: number(1), EpisodeNumber: number(1), Creator: "creator", Refresh: true}
+	token := func(tmdbID, imageType string) DownloadToken {
+		return DownloadToken{TMDB_ID: tmdbID, ItemType: "series", SetID: "set", ImageType: imageType, SeasonNumber: number(1), EpisodeNumber: number(1), Creator: "creator", Refresh: true}
 	}
 	useFavorites(t, "Creator")
-	for _, id := range []string{"1", "2", "3", "4", "5"} {
-		QueueSetForDownload(testContext(), token(id), false)
+	// Item 4 already has the set's title cards waiting in the Download Queue
+	jobs = []database.DownloadQueueJob{{TMDB_ID: "4", LibraryTitle: "Series", Status: "processing", Payload: models.DBSavedItem{
+		PosterSets: []models.DBPosterSetDetail{{PosterSet: showSet.PosterSet, SelectedTypes: models.SelectedTypes{Titlecard: true}}}}}}
+	for _, id := range []string{"1", "2", "3", "4", "5", "6"} {
+		QueueSetForDownload(testContext(), token(id, "titlecard"), QueueOptions{})
 	}
 
-	if len(queued) != 2 {
-		t.Fatalf("queued %d items, want 2 (the new item and the item with another saved set)", len(queued))
+	if len(queued) != 3 {
+		t.Fatalf("queued %d items, want 3 (the new item, the item with another saved set, and the item with the set's posters)", len(queued))
 	}
-	// Without a saved set the whole set is queued, from the Download Defaults
 	first := queued[0]
 	if first.PosterSets[0].AutoDownload {
 		t.Error("without the Auto Download setting, Auto Download should stay off")
@@ -282,31 +294,57 @@ func TestQueueSetForDownload(t *testing.T) {
 	if first.MediaItem.TMDB_ID != "1" || first.Source != models.SourceSiloPlugin || first.PosterSets[0].ID != "set" {
 		t.Errorf("first queued = %+v", first)
 	}
-	if want := (models.SelectedTypes{Poster: true, SeasonPoster: true, Titlecard: true}); first.PosterSets[0].SelectedTypes != want {
-		t.Errorf("new item types = %+v, want the Download Defaults %+v", first.PosterSets[0].SelectedTypes, want)
+	// Without Whole Set only the used image's type is saved, with or without another saved set
+	if got, _ := queuedTypes("1"); got != (models.SelectedTypes{Titlecard: true}) {
+		t.Errorf("new item types = %+v, want only title cards", got)
 	}
-	// With another saved set only the downloaded type is queued
-	if want := (models.SelectedTypes{Titlecard: true}); queued[1].MediaItem.TMDB_ID != "2" || queued[1].PosterSets[0].SelectedTypes != want {
-		t.Errorf("item with a saved set = %s %+v, want only %+v", queued[1].MediaItem.TMDB_ID, queued[1].PosterSets[0].SelectedTypes, want)
+	if got, _ := queuedTypes("2"); got != (models.SelectedTypes{Titlecard: true}) {
+		t.Errorf("item with another saved set types = %+v, want only title cards", got)
+	}
+	// A set saved with other types keeps them
+	if got, _ := queuedTypes("6"); got != (models.SelectedTypes{Poster: true, Titlecard: true}) {
+		t.Errorf("item with the set's posters types = %+v, want posters and title cards", got)
+	}
+
+	// A type waiting in the Download Queue is kept when another type is used
+	queued = nil
+	QueueSetForDownload(testContext(), token("4", "season_poster"), QueueOptions{})
+	if got, _ := queuedTypes("4"); got != (models.SelectedTypes{SeasonPoster: true, Titlecard: true}) {
+		t.Errorf("item with title cards queued types = %+v, want season posters and title cards", got)
+	}
+	jobs = nil
+
+	// With Whole Set the Download Defaults are saved with the used image's type
+	queued = nil
+	QueueSetForDownload(testContext(), token("1", "backdrop"), QueueOptions{WholeSet: true})
+	if got, _ := queuedTypes("1"); got != (models.SelectedTypes{Poster: true, Backdrop: true, SeasonPoster: true, Titlecard: true}) {
+		t.Errorf("whole set types = %+v, want the Download Defaults and the backdrop", got)
+	}
+	// Season 0 is the special season poster
+	queued = nil
+	special := token("1", "season_poster")
+	special.SeasonNumber = number(0)
+	QueueSetForDownload(testContext(), special, QueueOptions{})
+	if got, _ := queuedTypes("1"); got != (models.SelectedTypes{SpecialSeasonPoster: true}) {
+		t.Errorf("specials types = %+v, want only the special season poster", got)
 	}
 
 	// From a refresh, a set by a creator who isn't a favorite isn't queued
 	queued = nil
-	refresh := token("1")
+	refresh := token("1", "poster")
 	refresh.Creator, refresh.Refresh = "Someone Else", true
-	if QueueSetForDownload(testContext(), refresh, false) != 0 || len(queued) != 0 {
+	if QueueSetForDownload(testContext(), refresh, QueueOptions{}) != 0 || len(queued) != 0 {
 		t.Errorf("queued %d items from a refresh by someone who isn't a favorite, want 0", len(queued))
 	}
 	// From the image picker it's queued, as it was picked by hand
 	refresh.Refresh = false
-	if QueueSetForDownload(testContext(), refresh, true) != 1 {
+	if QueueSetForDownload(testContext(), refresh, QueueOptions{AutoDownload: true}) != 1 {
 		t.Error("a set picked in the image picker should be queued")
 	}
 	// The plugin's Auto Download setting turns Auto Download on for the set
 	if !queued[len(queued)-1].PosterSets[0].AutoDownload {
 		t.Error("the set should be saved with Auto Download on")
 	}
-
 }
 
 func TestOnlyType(t *testing.T) {

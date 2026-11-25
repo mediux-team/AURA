@@ -4978,7 +4978,7 @@ const docTemplate = `{
         },
         "/api/plugin/silo/download/{token}": {
             "get": {
-                "description": "For a signed download path from Get Images, adds the set to the Download Queue for items that don't have it saved, then returns the original image. With notify=1 it only queues the set, the plugin calls it that way when Silo uses an image. Public, the signed token is the auth.",
+                "description": "For a signed download path from Get Images, saves the image's type from its set through the Download Queue, then returns the original image. With wholeset=1 the Download Defaults' types are saved with it. With notify=1 it only queues the set, the plugin calls it that way when Silo uses an image. Public, the signed token is the auth.",
                 "produces": [
                     "image/jpeg"
                 ],
@@ -5004,6 +5004,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "1 to save the set with Auto Download on",
                         "name": "autodownload",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "1 to save the Download Defaults' types with the image's type",
+                        "name": "wholeset",
                         "in": "query"
                     }
                 ],

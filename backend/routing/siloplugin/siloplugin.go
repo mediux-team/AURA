@@ -79,12 +79,13 @@ func GetImages(w http.ResponseWriter, r *http.Request) {
 
 // Download godoc
 // @Summary      Download an Image for the Silo Plugin
-// @Description  For a signed download path from Get Images, adds the set to the Download Queue for items that don't have it saved, then returns the original image. With notify=1 it only queues the set, the plugin calls it that way when Silo uses an image. Public, the signed token is the auth.
+// @Description  For a signed download path from Get Images, saves the image's type from its set through the Download Queue, then returns the original image. With wholeset=1 the Download Defaults' types are saved with it. With notify=1 it only queues the set, the plugin calls it that way when Silo uses an image. Public, the signed token is the auth.
 // @Tags         Silo Plugin
 // @Produce      image/jpeg
 // @Param        token   path      string  true   "Signed download token"
 // @Param        notify        query     string  false  "1 to only queue the set, without the image"
 // @Param        autodownload  query     string  false  "1 to save the set with Auto Download on"
+// @Param        wholeset      query     string  false  "1 to save the Download Defaults' types with the image's type"
 // @Success      200  {string}  string "Image data"
 // @Failure      500  {object}  httpx.JSONResponse "Internal Server Error"
 // @Router       /api/plugin/silo/download/{token} [get]
@@ -107,19 +108,23 @@ func Download(w http.ResponseWriter, r *http.Request) {
 	logAction.AppendResult("set_id", token.SetID)
 	logAction.AppendResult("image_type", token.ImageType)
 
-	autoDownload := r.URL.Query().Get("autodownload") == "1"
-	logAction.AppendResult("auto_download", autoDownload)
+	options := siloplugin.QueueOptions{
+		AutoDownload: r.URL.Query().Get("autodownload") == "1",
+		WholeSet:     r.URL.Query().Get("wholeset") == "1",
+	}
+	logAction.AppendResult("auto_download", options.AutoDownload)
+	logAction.AppendResult("whole_set", options.WholeSet)
 
 	// The plugin tells aura that Silo used the image, Silo downloads it from MediUX
 	if r.URL.Query().Get("notify") == "1" {
-		siloplugin.QueueInBackground(token, autoDownload)
+		siloplugin.QueueInBackground(token, options)
 		logAction.AppendResult("notify", true)
 		logAction.Complete()
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 
-	imageData, imageType, Err := siloplugin.Download(ctx, token, autoDownload)
+	imageData, imageType, Err := siloplugin.Download(ctx, token, options)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		httpx.SendResponse(w, ld, nil)

@@ -23,35 +23,41 @@ var (
 // queueMu makes sure two downloads at once don't queue the same set twice
 var queueMu sync.Mutex
 
-// Download returns the original image for a token, then queues its set in the background when the item doesn't have it saved
-func Download(ctx context.Context, token DownloadToken, autoDownload bool) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
+// QueueOptions are the plugin's settings for the set of a used image
+type QueueOptions struct {
+	AutoDownload bool // The set is saved with Auto Download on
+	WholeSet     bool // The set is saved with the Download Defaults' types, otherwise only the used image's type
+}
+
+// Download returns the original image for a token, then queues its set in the background
+func Download(ctx context.Context, token DownloadToken, options QueueOptions) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
 	imageData, imageType, Err = getImage(ctx, models.ImageFile{ID: token.ImageID, Modified: token.Modified}, mediux.ImageQualityOriginal)
 	if Err.Message != "" {
 		return nil, "", Err
 	}
 
-	QueueInBackground(token, autoDownload)
+	QueueInBackground(token, options)
 	return imageData, imageType, logging.LogErrorInfo{}
 }
 
 // QueueInBackground queues the token's set without holding up the request
-func QueueInBackground(token DownloadToken, autoDownload bool) {
+func QueueInBackground(token DownloadToken, options QueueOptions) {
 	go func() {
 		defer logging.RecoverPanic("Silo Plugin Download")
 		ctx, ld := logging.CreateLoggingContext(context.Background(), "Silo Plugin Download")
 		logAction := ld.AddAction(fmt.Sprintf("Queue Set %s for %s %s", token.SetID, token.ItemType, token.TMDB_ID), logging.LevelInfo)
 		ctx = logging.WithCurrentAction(ctx, logAction)
 		defer ld.Log()
-		QueueSetForDownload(ctx, token, autoDownload)
+		QueueSetForDownload(ctx, token, options)
 	}()
 }
 
-// QueueSetForDownload adds the token's set to the Download Queue for each library item that doesn't have it saved.
-// From a refresh, only a favorite creator's set is queued.
-// An item without a saved set gets the whole set, from the Download Defaults.
-// An item with another saved set only gets the downloaded image's type, so its saved set isn't replaced.
-// With autoDownload, the set is saved with Auto Download on.
-func QueueSetForDownload(ctx context.Context, token DownloadToken, autoDownload bool) (queued int) {
+// QueueSetForDownload saves the used image's type from the token's set, through the Download Queue, for each library item.
+// With WholeSet, the Download Defaults' types are saved with it.
+// A type saved from this set takes over that type from the item's other saved sets.
+// Types the set already has saved, or already waiting in the Download Queue, are kept.
+// From a refresh, only a favorite creator's set is saved.
+func QueueSetForDownload(ctx context.Context, token DownloadToken, options QueueOptions) (queued int) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Silo Plugin: Queueing the Downloaded Set", logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -67,27 +73,33 @@ func QueueSetForDownload(ctx context.Context, token DownloadToken, autoDownload 
 		return 0
 	}
 
-	// Items already waiting in the Download Queue
-	waiting := map[string]bool{}
+	// The set's types already waiting in the Download Queue for each item.
+	// A job saves the set with only its own types, so a new job keeps the waiting ones.
+	waiting := map[string]models.SelectedTypes{}
 	jobs, _ := getQueueJobs(ctx)
 	for _, job := range jobs {
-		if job.Status == "pending" || job.Status == "processing" {
-			waiting[job.TMDB_ID+"|"+job.LibraryTitle+"|"+job.Edition] = true
+		if job.Status != "pending" && job.Status != "processing" {
+			continue
+		}
+		key := job.TMDB_ID + "|" + job.LibraryTitle + "|" + job.Edition
+		for _, set := range job.Payload.PosterSets {
+			if set.ID == token.SetID && !set.ToDelete {
+				waiting[key] = mergeSelectedTypes(waiting[key], set.SelectedTypes)
+			}
 		}
 	}
 
+	used := onlyType(token.ImageType, token.SeasonNumber)
 	var set *models.SetRef
 	for _, item := range items {
 		key := item.TMDB_ID + "|" + item.LibraryTitle + "|" + item.Edition
+		kept := mergeSelectedTypes(savedTypes(item, token.SetID), waiting[key])
 		switch {
 		case item.IgnoredInDB:
 			logAction.AppendResult(key, "ignored")
 			continue
-		case hasSavedSet(item, token.SetID):
-			logAction.AppendResult(key, "the set is already saved")
-			continue
-		case waiting[key]:
-			logAction.AppendResult(key, "already in the Download Queue")
+		case hasTypes(kept, used):
+			logAction.AppendResult(key, "the image's type is already saved or queued from the set")
 			continue
 		case !fromFavorite:
 			logAction.AppendResult(key, fmt.Sprintf("%s isn't a favorite creator", token.Creator))
@@ -104,13 +116,13 @@ func QueueSetForDownload(ctx context.Context, token DownloadToken, autoDownload 
 			set = &found
 		}
 
-		selected := autodownload.DownloadDefaultTypes(item.LibraryTitle)
-		if len(item.DBSavedSets) > 0 {
-			selected = onlyType(token.ImageType, token.SeasonNumber)
+		selected := mergeSelectedTypes(kept, used)
+		if options.WholeSet {
+			selected = mergeSelectedTypes(selected, autodownload.DownloadDefaultTypes(item.LibraryTitle))
 		}
 		Err := addToQueue(ctx, models.DBSavedItem{
 			MediaItem:  item,
-			PosterSets: []models.DBPosterSetDetail{{PosterSet: set.PosterSet, SelectedTypes: selected, AutoDownload: autoDownload}},
+			PosterSets: []models.DBPosterSetDetail{{PosterSet: set.PosterSet, SelectedTypes: selected, AutoDownload: options.AutoDownload}},
 			Source:     models.SourceSiloPlugin,
 		})
 		if Err.Message != "" {
@@ -123,18 +135,24 @@ func QueueSetForDownload(ctx context.Context, token DownloadToken, autoDownload 
 	return queued
 }
 
+// savedTypes is the types the item has saved from a set
+func savedTypes(item models.MediaItem, setID string) models.SelectedTypes {
+	for _, set := range item.DBSavedSets {
+		if set.ID == setID {
+			return set.SelectedTypes
+		}
+	}
+	return models.SelectedTypes{}
+}
+
+// hasTypes is whether have has every type in want
+func hasTypes(have, want models.SelectedTypes) bool {
+	return mergeSelectedTypes(have, want) == have
+}
+
 func isFavorite(ctx context.Context, username string) bool {
 	for _, favorite := range getFavorites(ctx) {
 		if strings.EqualFold(favorite, username) {
-			return true
-		}
-	}
-	return false
-}
-
-func hasSavedSet(item models.MediaItem, setID string) bool {
-	for _, set := range item.DBSavedSets {
-		if set.ID == setID {
 			return true
 		}
 	}
