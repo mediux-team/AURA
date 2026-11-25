@@ -348,7 +348,7 @@ function HelpIcon({ label, children }: { label: string; children: React.ReactNod
   );
 }
 
-// SettingSwitch is a setting with a switch. When compact its description opens from a help icon.
+// SettingSwitch is a setting with a switch. Its description opens from a help icon when compact, and on phones.
 function SettingSwitch({
   label,
   description,
@@ -365,37 +365,27 @@ function SettingSwitch({
   onCheckedChange: (checked: boolean) => void;
 }) {
   const id = useId();
-
-  if (compact) {
-    return (
-      <div className="flex items-center justify-between gap-4">
-        <span className="flex items-center gap-1">
-          <label
-            htmlFor={id}
-            className={cn("text-sm font-medium", disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer")}
-          >
-            {label}
-          </label>
-          <HelpIcon label={label}>{description}</HelpIcon>
-        </span>
-        <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
-      </div>
-    );
-  }
+  const labelClass = disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer";
 
   return (
-    <label
-      className={cn(
-        "flex items-center justify-between gap-4",
-        disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
-      )}
-    >
-      <span className="flex flex-col">
-        <span className="text-sm font-medium">{label}</span>
-        <span className="text-xs text-muted-foreground">{description}</span>
+    <div className="flex items-center justify-between gap-4">
+      <span className="flex min-w-0 flex-col">
+        <span className="flex items-center gap-1">
+          <label htmlFor={id} className={cn("text-sm font-medium", labelClass)}>
+            {label}
+          </label>
+          <span className={cn("flex", !compact && "sm:hidden")}>
+            <HelpIcon label={label}>{description}</HelpIcon>
+          </span>
+        </span>
+        {!compact && (
+          <label htmlFor={id} className={cn("hidden text-xs text-muted-foreground sm:block", labelClass)}>
+            {description}
+          </label>
+        )}
       </span>
-      <Switch checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
-    </label>
+      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
+    </div>
   );
 }
 
@@ -1778,8 +1768,9 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
 
       <DialogPortal>
         <DialogOverlay />
-        <DialogContent className="z-50 max-h-[85vh] w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto sm:max-w-[640px] [&>*]:min-w-0">
-          <DialogHeader className="gap-1 text-left">
+        {/* Tinted by the item's color, much darker. Mixed in oklab so the hue is the item's, not one between it and the base */}
+        <DialogContent className="z-50 max-h-[90dvh] w-[calc(100vw-1rem)] overflow-x-hidden overflow-y-auto border-[color-mix(in_oklab,var(--primary-dynamic)_20%,var(--border))] bg-[color-mix(in_oklab,var(--primary-dynamic)_9%,oklch(0.12_0.005_270))] p-4 sm:max-w-[640px] sm:p-6 [&>*]:min-w-0">
+          <DialogHeader className="gap-1 pr-6 text-left">
             <DialogTitle onClick={LOG_VALUES} className="text-lg [overflow-wrap:anywhere]">
               {baseSetInfo.title}
             </DialogTitle>
@@ -1982,11 +1973,11 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                   </div>
                 )}
 
-                <DialogFooter className="flex-row flex-wrap items-center gap-3 border-t border-border pt-4 sm:justify-between">
+                <DialogFooter className="flex-row flex-nowrap items-center gap-2 border-t border-border pt-4 sm:justify-between sm:gap-3">
                   {/* The count and size, on two lines on a phone */}
                   {selectedSizes.fileCount > 0 &&
                     formItems.some((item) => !watchSelectedOptions?.[getItemFormKey(item.MediaItem)]?.addToDBOnly) && (
-                      <span className="flex flex-col text-xs leading-snug text-muted-foreground tabular-nums sm:flex-row sm:gap-1.5 sm:text-sm">
+                      <span className="flex min-w-0 flex-col text-xs leading-snug text-muted-foreground tabular-nums sm:flex-row sm:gap-1.5 sm:text-sm">
                         <span>
                           {selectedSizes.fileCount} {selectedSizes.fileCount === 1 ? "image" : "images"}
                         </span>
@@ -1996,7 +1987,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                         <span>~{formatDownloadSize(selectedSizes.downloadSize)}</span>
                       </span>
                     )}
-                  <div className="ml-auto flex gap-2">
+                  <div className="ml-auto flex shrink-0 gap-2">
                     {/* Cancel button to close the modal */}
                     <DialogClose asChild>
                       <Button

@@ -5,6 +5,7 @@
 - Added new sign into MediUX option in Settings > MediUX, which allows users to sign into MediUX directly from aura. This will allow users to pull their favorite creators from MediUX (optional).
 - Added option to pull TVDB IDs from TMDB. Requires the TMDB API token to be set in Settings > TMDB.
 - Added a new job that reads MediUX's feed of updated sets and runs the AutoDownload check for the saved sets in it. It runs every hour by default, and can run every 2, 6 or 24 hours.
+- Added primary color tinting to Download Modal to give it a more personalized feel based on the Media Item.
 
 ### Fixed
 
@@ -12,6 +13,7 @@
 - Fixed issue where the Plex Event Listener kept adding the same saved images to the Download Queue after a Plex refresh (#157). Images aura applied in the last hour are no longer applied again, and a refresh now only skips the images a waiting Download Queue job already applies.
 - Fixed issue where the Actions dropdown menu on the Media Item page was too sensitive on mobile, causing it to open when scrolling.
 - Fixed issue where "Jump to Top" button was showing up above modal windows on mobile, making it easier to accidentally click it when scrolling.
+- Fixed issue where Download Modal "Download" button was moving to next line on mobile after text changed to "Download Again".
 
 ### Updated
 
