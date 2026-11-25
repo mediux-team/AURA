@@ -1485,6 +1485,8 @@ definitions:
       file_size:
         description: Size of the file in bytes
         type: integer
+      height:
+        type: integer
       id:
         description: Unique asset ID for the poster file
         type: string
@@ -1509,6 +1511,9 @@ definitions:
       type:
         description: (poster, backdrop, seasonPoster, specialSeasonPoster, titlecard)
         type: string
+      width:
+        description: Size of the original in pixels, 0 when unknown
+        type: integer
     type: object
   models.IncludedItem:
     properties:
@@ -2730,6 +2735,8 @@ definitions:
         type: string
       episode_number:
         type: integer
+      height:
+        type: integer
       id:
         type: string
       kind:
@@ -2738,6 +2745,9 @@ definitions:
       language:
         description: Language name from MediUX, empty for textless
         type: string
+      large_url:
+        description: The full size JPG, for larger previews
+        type: string
       modified:
         type: string
       original_url:
@@ -2745,6 +2755,7 @@ definitions:
           on a refresh
         type: string
       preview_url:
+        description: A small thumbnail
         type: string
       saved:
         description: From a saved set, with its type selected
@@ -2760,6 +2771,9 @@ definitions:
         type: string
       set_type:
         type: string
+      width:
+        description: Size of the original in pixels, left out when MediUX didn't say
+        type: integer
     type: object
   statistics.CollectionStats:
     properties:

@@ -7921,6 +7921,9 @@ const docTemplate = `{
                     "description": "Size of the file in bytes",
                     "type": "integer"
                 },
+                "height": {
+                    "type": "integer"
+                },
                 "id": {
                     "description": "Unique asset ID for the poster file",
                     "type": "string"
@@ -7952,6 +7955,10 @@ const docTemplate = `{
                 "type": {
                     "description": "(poster, backdrop, seasonPoster, specialSeasonPoster, titlecard)",
                     "type": "string"
+                },
+                "width": {
+                    "description": "Size of the original in pixels, 0 when unknown",
+                    "type": "integer"
                 }
             }
         },
@@ -9804,6 +9811,9 @@ const docTemplate = `{
                 "episode_number": {
                     "type": "integer"
                 },
+                "height": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -9815,6 +9825,10 @@ const docTemplate = `{
                     "description": "Language name from MediUX, empty for textless",
                     "type": "string"
                 },
+                "large_url": {
+                    "description": "The full size JPG, for larger previews",
+                    "type": "string"
+                },
                 "modified": {
                     "type": "string"
                 },
@@ -9823,6 +9837,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "preview_url": {
+                    "description": "A small thumbnail",
                     "type": "string"
                 },
                 "saved": {
@@ -9844,6 +9859,10 @@ const docTemplate = `{
                 },
                 "set_type": {
                     "type": "string"
+                },
+                "width": {
+                    "description": "Size of the original in pixels, left out when MediUX didn't say",
+                    "type": "integer"
                 }
             }
         },

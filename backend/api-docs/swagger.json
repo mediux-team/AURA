@@ -7914,6 +7914,9 @@
                     "description": "Size of the file in bytes",
                     "type": "integer"
                 },
+                "height": {
+                    "type": "integer"
+                },
                 "id": {
                     "description": "Unique asset ID for the poster file",
                     "type": "string"
@@ -7945,6 +7948,10 @@
                 "type": {
                     "description": "(poster, backdrop, seasonPoster, specialSeasonPoster, titlecard)",
                     "type": "string"
+                },
+                "width": {
+                    "description": "Size of the original in pixels, 0 when unknown",
+                    "type": "integer"
                 }
             }
         },
@@ -9797,6 +9804,9 @@
                 "episode_number": {
                     "type": "integer"
                 },
+                "height": {
+                    "type": "integer"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -9808,6 +9818,10 @@
                     "description": "Language name from MediUX, empty for textless",
                     "type": "string"
                 },
+                "large_url": {
+                    "description": "The full size JPG, for larger previews",
+                    "type": "string"
+                },
                 "modified": {
                     "type": "string"
                 },
@@ -9816,6 +9830,7 @@
                     "type": "string"
                 },
                 "preview_url": {
+                    "description": "A small thumbnail",
                     "type": "string"
                 },
                 "saved": {
@@ -9837,6 +9852,10 @@
                 },
                 "set_type": {
                     "type": "string"
+                },
+                "width": {
+                    "description": "Size of the original in pixels, left out when MediUX didn't say",
+                    "type": "integer"
                 }
             }
         },

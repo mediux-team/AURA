@@ -44,14 +44,17 @@ func useFavorites(t *testing.T, usernames ...string) {
 // useMovieSets serves the sets for every movie, in the order given
 func useMovieSets(t *testing.T, movieSets, collectionSets []models.SetRef) {
 	previous := struct {
-		movie, collection func(context.Context, string, string, string, *map[string]models.IncludedItem) ([]models.SetRef, logging.LogErrorInfo)
-		rank              func(context.Context, models.MediaItem, []models.SetRef) []models.SetRef
-		preview, original func(context.Context, models.ImageFile) (string, logging.LogErrorInfo)
-		check             func(context.Context) (int, logging.LogErrorInfo)
-	}{getMovieSets, getCollectionSets, rankSets, previewURL, originalURL, checkNewItems}
+		movie, collection        func(context.Context, string, string, string, *map[string]models.IncludedItem) ([]models.SetRef, logging.LogErrorInfo)
+		rank                     func(context.Context, models.MediaItem, []models.SetRef) []models.SetRef
+		preview, large, original func(context.Context, models.ImageFile) (string, logging.LogErrorInfo)
+		check                    func(context.Context) (int, logging.LogErrorInfo)
+	}{getMovieSets, getCollectionSets, rankSets, previewURL, largeURL, originalURL, checkNewItems}
 	t.Cleanup(func() {
-		getMovieSets, getCollectionSets, rankSets, previewURL, originalURL, checkNewItems = previous.movie, previous.collection, previous.rank, previous.preview, previous.original, previous.check
+		getMovieSets, getCollectionSets, rankSets, previewURL, largeURL, originalURL, checkNewItems = previous.movie, previous.collection, previous.rank, previous.preview, previous.large, previous.original, previous.check
 	})
+	largeURL = func(_ context.Context, image models.ImageFile) (string, logging.LogErrorInfo) {
+		return "https://large/" + image.ID, logging.LogErrorInfo{}
+	}
 	originalURL = func(_ context.Context, image models.ImageFile) (string, logging.LogErrorInfo) {
 		return "https://original/" + image.ID, logging.LogErrorInfo{}
 	}
@@ -135,7 +138,7 @@ func TestItemImages(t *testing.T) {
 	useMovieSets(t,
 		[]models.SetRef{
 			testSet("saved", "first",
-				models.ImageFile{ID: "saved-poster", Type: "poster", ItemTMDB_ID: "1"},
+				models.ImageFile{ID: "saved-poster", Type: "poster", ItemTMDB_ID: "1", Width: 2000, Height: 3000},
 				models.ImageFile{ID: "saved-backdrop", Type: "backdrop", ItemTMDB_ID: "1", Language: "English"}),
 			testSet("other", "second", models.ImageFile{ID: "other-poster", Type: "poster", ItemTMDB_ID: "1"}),
 		},
@@ -167,6 +170,9 @@ func TestItemImages(t *testing.T) {
 	}
 	if images[1].Language != "English" || images[0].PreviewURL != "https://preview/saved-poster" || images[0].OriginalURL != "https://original/saved-poster" {
 		t.Errorf("image fields = %+v", images[1])
+	}
+	if images[0].LargeURL != "https://large/saved-poster" || images[0].Width != 2000 || images[0].Height != 3000 {
+		t.Errorf("large URL and size = %q %dx%d, want https://large/saved-poster 2000x3000", images[0].LargeURL, images[0].Width, images[0].Height)
 	}
 
 	// The download path is a token for the image

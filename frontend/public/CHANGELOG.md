@@ -16,6 +16,7 @@
 - Fixed issue where Download Modal "Download" button was moving to next line on mobile after text changed to "Download Again".
 - Fixed issue where a Silo item showed "Media item not found" after downloading an image to it, and its poster didn't load on the Saved Sets page until a refresh on the Home page. Silo can give an item a new ID when it refreshes it, and aura now finds the item by its new ID.
 - Fixed issue where the poster on the Media Item page didn't change after a download with the Silo aura plugin on, until the page was refreshed. The poster now updates once Silo has the new image.
+- Fixed issue where Silo showed images from the aura plugin as small 300px previews in its larger views. aura now gives the plugin the full size image and each image's real size.
 
 ### Updated
 

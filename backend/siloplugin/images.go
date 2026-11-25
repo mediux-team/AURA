@@ -47,11 +47,14 @@ type Image struct {
 	SetTitle      string    `json:"set_title"`
 	SetType       string    `json:"set_type"`
 	Creator       string    `json:"creator"`
-	SetRank       int       `json:"set_rank"` // 1 is the best set for the item
-	Saved         bool      `json:"saved"`    // From a saved set, with its type selected
-	PreviewURL    string    `json:"preview_url"`
-	OriginalURL   string    `json:"original_url"`  // Public, Silo can only download artwork from public addresses on a refresh
-	DownloadPath  string    `json:"download_path"` // Signed, the plugin calls it with notify=1 when Silo uses the image
+	SetRank       int       `json:"set_rank"`         // 1 is the best set for the item
+	Saved         bool      `json:"saved"`            // From a saved set, with its type selected
+	Width         int       `json:"width,omitempty"`  // Size of the original in pixels, left out when MediUX didn't say
+	Height        int       `json:"height,omitempty"` //
+	PreviewURL    string    `json:"preview_url"`      // A small thumbnail
+	LargeURL      string    `json:"large_url"`        // The full size JPG, for larger previews
+	OriginalURL   string    `json:"original_url"`     // Public, Silo can only download artwork from public addresses on a refresh
+	DownloadPath  string    `json:"download_path"`    // Signed, the plugin calls it with notify=1 when Silo uses the image
 }
 
 // What Silo asks for images for
@@ -70,6 +73,9 @@ var (
 	checkNewItems     = mediaserver.CheckForNewMediaItems
 	previewURL        = func(ctx context.Context, image models.ImageFile) (string, logging.LogErrorInfo) {
 		return mediux.ImageURL(ctx, image, mediux.ImageQualityThumb)
+	}
+	largeURL = func(ctx context.Context, image models.ImageFile) (string, logging.LogErrorInfo) {
+		return mediux.ImageURL(ctx, image, mediux.ImageQualityOptimized)
 	}
 	originalURL = func(ctx context.Context, image models.ImageFile) (string, logging.LogErrorInfo) {
 		return mediux.ImageURL(ctx, image, mediux.ImageQualityOriginal)
@@ -215,6 +221,11 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 				logAction.AppendWarning(image.ID, Err.Message)
 				continue
 			}
+			large, Err := largeURL(ctx, image)
+			if Err.Message != "" {
+				logAction.AppendWarning(image.ID, Err.Message)
+				continue
+			}
 			original, Err := originalURL(ctx, image)
 			if Err.Message != "" {
 				logAction.AppendWarning(image.ID, Err.Message)
@@ -249,7 +260,10 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 				Creator:       set.Creator,
 				SetRank:       rank + 1,
 				Saved:         saved,
+				Width:         image.Width,
+				Height:        image.Height,
 				PreviewURL:    preview,
+				LargeURL:      large,
 				OriginalURL:   original,
 				DownloadPath:  "/api/plugin/silo/download/" + signed,
 			})

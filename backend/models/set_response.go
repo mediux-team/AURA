@@ -33,6 +33,8 @@ type ImageFile struct {
 	Modified      time.Time `json:"modified"`                 // Last modified date
 	FileSize      int64     `json:"file_size"`                // Size of the file in bytes
 	Extension     string    `json:"extension,omitempty"`      // File extension of the original, like jpg
+	Width         int       `json:"width,omitempty"`          // Size of the original in pixels, 0 when unknown
+	Height        int       `json:"height,omitempty"`         //
 	Src           string    `json:"src"`                      // Source URL (ID+Date - calculated by MediUX API)
 	Blurhash      string    `json:"blurhash"`                 // Blurhash string for preview
 	Language      string    `json:"language"`                 // Language Name

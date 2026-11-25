@@ -60,6 +60,8 @@ type apiImage struct {
 	Extension string    `json:"extension"`
 	Language  string    `json:"language"`
 	FileSize  int64     `json:"fileSize"`
+	Width     int       `json:"width"`
+	Height    int       `json:"height"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
@@ -120,6 +122,8 @@ func imageFile(ctx context.Context, image *apiImage, imageType string, tmdbID in
 		Modified:    image.UpdatedAt,
 		FileSize:    image.FileSize,
 		Extension:   image.Extension,
+		Width:       image.Width,
+		Height:      image.Height,
 		Language:    languageName(ctx, image.Language),
 		ItemTMDB_ID: strconv.Itoa(tmdbID),
 	}
