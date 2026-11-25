@@ -79,6 +79,9 @@ export function MediaItemDetails({
   currentSetsAvailable = [],
 }: MediaItemDetailsProps) {
   const [isInDBLocal, setIsInDBLocal] = useState(existsInDB);
+  // On a touch screen the Actions menu opens on a tap, not when a scroll starts on it
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsPointer = useRef("");
   const [isIgnoredLocal, setIsIgnoredLocal] = useState(ignoredInDB);
   const [ignoreModeLocal, setIgnoreModeLocal] = useState(ignoredMode);
 
@@ -379,8 +382,18 @@ export function MediaItemDetails({
               </Popover>
             )}
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+            <DropdownMenu open={actionsOpen} onOpenChange={setActionsOpen}>
+              <DropdownMenuTrigger
+                asChild
+                onPointerDown={(e) => {
+                  actionsPointer.current = e.pointerType;
+                  if (e.pointerType === "touch") e.preventDefault();
+                }}
+                onClick={() => {
+                  if (actionsPointer.current === "touch") setActionsOpen((open) => !open);
+                  actionsPointer.current = "";
+                }}
+              >
                 <Button variant="outline" className="h-10 w-full gap-2 px-4 cursor-pointer sm:ml-auto sm:w-auto">
                   Actions
                   <ChevronDown className="h-4 w-4 opacity-80" />
