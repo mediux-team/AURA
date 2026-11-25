@@ -173,3 +173,50 @@
 .scrollbar-hide::-webkit-scrollbar {
 	display: none; /* Chrome, Safari, Opera */
 }
+
+/* Toasts look like the floating save status: a small dark pill, its icon and title coloured by type */
+html [data-sonner-toaster][data-sonner-theme] {
+	--normal-bg: color-mix(in oklab, var(--background) 95%, transparent);
+	--normal-border: var(--border);
+	--normal-text: var(--foreground);
+	--border-radius: 1.25rem;
+	font-family: inherit;
+}
+html [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+	left: 0;
+	right: 0;
+	margin-inline: auto;
+	width: fit-content;
+	max-width: min(var(--width), calc(100vw - 2rem));
+	padding: 0.5rem 1rem;
+	font-size: 0.875rem;
+	box-shadow:
+		0 10px 15px -3px rgb(0 0 0 / 0.25),
+		0 4px 6px -4px rgb(0 0 0 / 0.25);
+	backdrop-filter: blur(8px);
+}
+html [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] {
+	color: var(--muted-foreground);
+}
+html [data-sonner-toaster] [data-sonner-toast][data-type="success"] :is([data-icon], [data-title]) {
+	color: var(--color-green-500);
+}
+html [data-sonner-toaster] [data-sonner-toast][data-type="error"] :is([data-icon], [data-title]) {
+	color: var(--color-red-500);
+}
+html [data-sonner-toaster] [data-sonner-toast][data-type="warning"] :is([data-icon], [data-title]) {
+	color: var(--color-amber-500);
+}
+html [data-sonner-toaster] [data-sonner-toast][data-type="info"] [data-icon] {
+	color: var(--color-sky-400);
+}
+html [data-sonner-toaster] [data-sonner-toast][data-styled="true"] :is([data-button], [data-cancel]) {
+	height: 1.75rem;
+	padding-inline: 0.75rem;
+	border-radius: 9999px;
+	font-size: 0.75rem;
+}
+html [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+	background: var(--primary);
+	color: var(--primary-foreground);
+}

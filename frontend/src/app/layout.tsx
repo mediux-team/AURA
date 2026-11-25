@@ -33,7 +33,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
         {/* Footer */}
         <AppFooter version={APP_VERSION} />
-        <Toaster richColors position="top-center" />
+        {/* Toasts float at the bottom like the save status, just above it */}
+        <Toaster theme="dark" position="bottom-center" offset={{ bottom: 72 }} mobileOffset={{ bottom: 72 }} />
         <BackgroundTasks />
         {/* Floating buttons, a page's Refresh button goes on the right of Jump to Top */}
         <FloatingButtons>
