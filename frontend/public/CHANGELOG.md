@@ -11,6 +11,7 @@
 - Fixed issue where Remove 'Overlay' label 'Only on Poster Download' was not working properly. Now, when this option is enabled, the overlay label wiill be removed only if the set contains a poster image, and that image is being downloaded.
 - Fixed issue where the Plex Event Listener kept adding the same saved images to the Download Queue after a Plex refresh (#157). Images aura applied in the last hour are no longer applied again, and a refresh now only skips the images a waiting Download Queue job already applies.
 - Fixed issue where the Actions dropdown menu on the Media Item page was too sensitive on mobile, causing it to open when scrolling.
+- Fixed issue where "Jump to Top" button was showing up above modal windows on mobile, making it easier to accidentally click it when scrolling.
 
 ### Updated
 

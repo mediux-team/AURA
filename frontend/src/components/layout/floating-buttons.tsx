@@ -50,6 +50,8 @@ export function FloatingButtons({ children }: { children: React.ReactNode }) {
       style={{ "--footer-lift": `${footerLift}px` } as React.CSSProperties}
       className={cn(
         "fixed right-3 z-100 flex items-center gap-0.5 empty:hidden",
+        // Hidden while a modal or menu is open, so it doesn't cover it
+        "in-data-scroll-locked:hidden",
         // Above the footer when it's in view, and above the iPhone home bar
         "bottom-[max(calc(1.25rem+env(safe-area-inset-bottom,0px)),var(--footer-lift))] sm:bottom-[max(3.75rem,var(--footer-lift))]",
         // One frosted pill
