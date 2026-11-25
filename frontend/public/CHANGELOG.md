@@ -9,6 +9,7 @@
 - Added a count of the downloads waiting in the Download Queue to the Queue icon in the navbar, next to the failed count.
 - Added functionality for creating a collection for Plex Media Servers.
 - Added functionality for creating a collection for Emby/Jellyfin Media Servers.
+- Added functionality for creating a collection for Silo Media Servers.
 
 ### Fixed
 
