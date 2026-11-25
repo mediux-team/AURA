@@ -44,6 +44,7 @@ import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useFailedDownloadsStore } from "@/lib/stores/global-store-failed-downloads";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useHasCollections, useOnboardingStore } from "@/lib/stores/global-store-onboarding";
+import { useQueueWaitingStore } from "@/lib/stores/global-store-queue-waiting";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
@@ -209,15 +210,38 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   // Failed downloads, kept current as Download Queue jobs finish
   const failedCount = useFailedDownloadsStore((state) => state.failedCount);
   const refreshFailedCount = useFailedDownloadsStore((state) => state.refreshFailedCount);
+  // Jobs waiting to download, counted again shortly after the queue changes so a busy queue asks once
+  const waitingCount = useQueueWaitingStore((state) => state.waitingCount);
+  const refreshWaitingCount = useQueueWaitingStore((state) => state.refreshWaitingCount);
   useEffect(() => {
     if (!appReady || !isAuthed) return;
     void refreshFailedCount();
-    return subscribeToDownloadQueue({
-      onJobFinished: () => void refreshFailedCount(),
+    void refreshWaitingCount();
+    let waitingTimer: ReturnType<typeof setTimeout> | undefined;
+    const countWaiting = () => {
+      clearTimeout(waitingTimer);
+      waitingTimer = setTimeout(() => void refreshWaitingCount(), 500);
+    };
+    const unsubscribe = subscribeToDownloadQueue({
+      onJobFinished: () => {
+        void refreshFailedCount();
+        countWaiting();
+      },
       // Jobs may have finished while the stream was closed
-      onSnapshot: () => void refreshFailedCount(),
+      onSnapshot: () => {
+        void refreshFailedCount();
+        countWaiting();
+      },
+      onJobAdded: countWaiting,
+      onJobStarted: countWaiting,
+      onJobRemoved: countWaiting,
+      onQueueCleared: countWaiting,
     });
-  }, [appReady, isAuthed, refreshFailedCount]);
+    return () => {
+      clearTimeout(waitingTimer);
+      unsubscribe();
+    };
+  }, [appReady, isAuthed, refreshFailedCount, refreshWaitingCount]);
 
   // The previous and next item on a media or collection item page
   const goToPrevious = () => {
@@ -268,7 +292,14 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   };
 
   // The main pages, shown in the bar on bigger screens and in the menu on smaller ones
-  const navLinks: { href: string; label: string; icon: LucideIcon; active: boolean; badge?: number }[] = [
+  const navLinks: {
+    href: string;
+    label: string;
+    icon: LucideIcon;
+    active: boolean;
+    badge?: number; // Failed downloads
+    waiting?: number; // Downloads waiting in the queue
+  }[] = [
     { href: "/", label: "Home", icon: House, active: isHomePage || isMediaPage },
     { href: "/saved-sets", label: "Saved Sets", icon: BookmarkIcon, active: pathName.startsWith("/saved-sets") },
     ...(hasCollections
@@ -287,6 +318,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       icon: ListOrdered,
       active: pathName.startsWith("/download-queue"),
       badge: failedCount,
+      waiting: waitingCount,
     },
     { href: "/statistics", label: "Statistics", icon: ChartColumn, active: pathName.startsWith("/statistics") },
   ];
@@ -326,7 +358,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
         {/* The main pages, with labels when there's room */}
         {appReady && isAuthed && !isLoginPage && !isOnboardingPage && (
           <div className="mr-1 hidden items-center gap-0.5 lg:flex">
-            {navLinks.map(({ href, label, icon: Icon, active, badge }) => (
+            {navLinks.map(({ href, label, icon: Icon, active, badge, waiting }) => (
               <Link
                 key={href}
                 href={href}
@@ -343,6 +375,14 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
               >
                 <Icon className="h-4 w-4" />
                 <span className="hidden xl:inline">{label}</span>
+                {!!waiting && (
+                  <span
+                    className="absolute -top-0.5 -left-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground tabular-nums"
+                    title={`${waiting} waiting`}
+                  >
+                    {waiting}
+                  </span>
+                )}
                 {!!badge && (
                   <span
                     className="absolute -top-0.5 -right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white tabular-nums"
@@ -412,7 +452,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                   {/* The main pages are in the bar on bigger screens */}
                   {navLinks
                     .filter(({ href }) => href !== "/")
-                    .map(({ href, label, icon: Icon, badge }) => (
+                    .map(({ href, label, icon: Icon, badge, waiting }) => (
                       <DropdownMenuItem
                         key={href}
                         className="cursor-pointer lg:hidden"
@@ -420,6 +460,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                       >
                         <Icon />
                         <span className="flex-1">{href === "/download-queue" ? "Download Queue" : label}</span>
+                        {!!waiting && <span className="text-xs font-medium text-primary">{waiting} waiting</span>}
                         {!!badge && <span className="text-xs font-medium text-red-400">{badge} failed</span>}
                       </DropdownMenuItem>
                     ))}
