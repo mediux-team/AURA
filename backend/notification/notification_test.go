@@ -80,28 +80,55 @@ func TestSendGotifyMessage(t *testing.T) {
 	}
 }
 
-func TestSendDiscordMessage(t *testing.T) {
+func TestSendDiscordEmbed(t *testing.T) {
 	server, _, body := recordingServer(t, http.StatusNoContent)
+	config.AppName, config.AppVersion = "aura", "1.0.0"
 
-	if Err := SendDiscordMessage(testContext(), &config.Config_Notification_Discord{Webhook: server.URL}, "Hello", "https://img", "Title"); Err.Message != "" {
-		t.Fatalf("SendDiscordMessage: %s", Err.Message)
+	msg := Message{
+		Title: "Download Queue • Set Applied", Body: "All 10 images were applied.\n\nSet: Game of Thrones (2011) Set\n- Poster: fine",
+		ImageURL: "https://img", Result: ResultSuccess, Item: "Game of Thrones (2011)", ItemURL: "https://mediux/sets/7917", Library: "4K Series",
+		Links: []Link{{Label: "MediUX", URL: "https://mediux/sets/7917"}, {Label: "willtong93", URL: "https://mediux/users/willtong93"}},
+	}
+	if Err := SendDiscordEmbed(testContext(), &config.Config_Notification_Discord{Webhook: server.URL}, msg); Err.Message != "" {
+		t.Fatalf("SendDiscordEmbed: %s", Err.Message)
 	}
 	var payload struct {
 		Embeds []struct {
-			Title       string `json:"title"`
-			Description string `json:"description"`
-			Image       struct {
-				URL string `json:"url"`
-			} `json:"image"`
+			Author      struct{ Name string } `json:"author"`
+			Title       string                `json:"title"`
+			URL         string                `json:"url"`
+			Description string                `json:"description"`
+			Color       int                   `json:"color"`
+			Thumbnail   struct{ URL string }  `json:"thumbnail"`
+			Footer      struct{ Text string } `json:"footer"`
+			Timestamp   string                `json:"timestamp"`
 		} `json:"embeds"`
 	}
 	_ = json.Unmarshal(*body, &payload)
-	if len(payload.Embeds) != 1 || payload.Embeds[0].Title != "Title" || payload.Embeds[0].Description != "Hello" || payload.Embeds[0].Image.URL != "https://img" {
-		t.Errorf("payload = %+v", payload)
+	if len(payload.Embeds) != 1 {
+		t.Fatalf("payload = %+v", payload)
+	}
+	embed := payload.Embeds[0]
+	wantBody := "All 10 images were applied.\n\n**Set:** Game of Thrones (2011) Set\n- Poster: fine\n\n[MediUX](https://mediux/sets/7917) • [willtong93](https://mediux/users/willtong93)"
+	if embed.Author.Name != msg.Title || embed.Title != msg.Item || embed.URL != msg.ItemURL || embed.Description != wantBody {
+		t.Errorf("embed = %+v", embed)
+	}
+	if embed.Color != discordColorSuccess || embed.Thumbnail.URL != "https://img" || embed.Footer.Text != "aura 1.0.0 • 4K Series" || embed.Timestamp == "" {
+		t.Errorf("embed = %+v", embed)
 	}
 
 	if Err := SendDiscordMessage(testContext(), &config.Config_Notification_Discord{}, "Hello", "", "Title"); Err.Message == "" {
 		t.Error("Discord without a webhook should fail")
+	}
+}
+
+func TestPlainBody(t *testing.T) {
+	msg := Message{Body: "All 10 images were applied.", Item: "Game of Thrones (2011)", Library: "4K Series"}
+	if got := msg.plainBody(); got != "Game of Thrones (2011) in 4K Series\n\nAll 10 images were applied." {
+		t.Errorf("plainBody = %q", got)
+	}
+	if got := (Message{Body: "Started"}).plainBody(); got != "Started" {
+		t.Errorf("plainBody without an item = %q", got)
 	}
 }
 

@@ -9,8 +9,3 @@ const (
 	LAST_STATUS_IDLE       Status = "Idle - Queue Empty"
 	LAST_STATUS_PROCESSING Status = "Processing"
 )
-
-type FileIssues struct {
-	Errors   []string
-	Warnings []string
-}

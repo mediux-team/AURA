@@ -228,13 +228,12 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			fileErrors = append(fileErrors, setErrors...)
 			recordDownloadHistoryFailure(ctx, queueItem.Source, queueItem.MediaItem, posterSet, setErrors[0])
 			SendNotification(
-				FileIssues{Errors: setErrors, Warnings: setWarnings},
+				setOutcome(ctx, queueItem.MediaItem, posterSet, nil, nil, setErrors, setWarnings),
 				queueItem.MediaItem,
 				posterSet,
 				mediuxItemInfo.PosterURL,
 				mediuxItemInfo.BackdropURL,
 				queueItem.Source,
-				nil,
 			)
 			continue
 		}
@@ -248,13 +247,12 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			fileWarnings = append(fileWarnings, setWarnings...)
 			recordDownloadHistoryFailure(ctx, queueItem.Source, queueItem.MediaItem, posterSet, setWarnings[0])
 			SendNotification(
-				FileIssues{Errors: setErrors, Warnings: setWarnings},
+				setOutcome(ctx, queueItem.MediaItem, posterSet, nil, nil, setErrors, setWarnings),
 				queueItem.MediaItem,
 				posterSet,
 				mediuxItemInfo.PosterURL,
 				mediuxItemInfo.BackdropURL,
 				queueItem.Source,
-				nil,
 			)
 			continue
 		}
@@ -297,6 +295,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		event := models.NewDownloadEvent(queueItem.MediaItem, posterSet.PosterSet, queueItem.Source, downloadKind(queueItem.Source))
 		wasStopped := false
 		downloaded := []models.ImageFile{}
+		setFailed := []models.ImageFile{}
 		for _, r := range results {
 			if r.Stopped {
 				wasStopped = true
@@ -312,6 +311,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 				setErrors = append(setErrors, fmt.Sprintf("%s: %s", utils.GetFileDownloadName(queueItem.MediaItem.Title, r.Image), r.Err.Message))
 				result.FailureReason = r.Err.Message
 				failedImages = append(failedImages, r.Image)
+				setFailed = append(setFailed, r.Image)
 			} else {
 				downloaded = append(downloaded, r.Image)
 			}
@@ -331,18 +331,17 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		// Only the images that downloaded are saved, so the ones that failed are tried again
 		queueItem.PosterSets[i].Images = imagesToSave(posterSet.Images, results, before.images[posterSet.ID])
 
-		// Per-set notification (success/warning/error)
+		recordDownloadHistory(ctx, queueItem.Source, queueItem.MediaItem, posterSet, imageResults, len(setWarnings))
+
+		// Per-set notification (success/warning/error), after the history says whether the failures are retried
 		SendNotification(
-			FileIssues{Errors: setErrors, Warnings: setWarnings},
+			setOutcome(ctx, queueItem.MediaItem, posterSet, downloaded, setFailed, setErrors, setWarnings),
 			queueItem.MediaItem,
 			posterSet,
 			mediuxItemInfo.PosterURL,
 			mediuxItemInfo.BackdropURL,
 			queueItem.Source,
-			downloaded,
 		)
-
-		recordDownloadHistory(ctx, queueItem.Source, queueItem.MediaItem, posterSet, imageResults, len(setWarnings))
 
 		fileErrors = append(fileErrors, setErrors...)
 		fileWarnings = append(fileWarnings, setWarnings...)
@@ -409,6 +408,15 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		mediaserver.AddLabelToMediaItem(ctx, queueItem.MediaItem, selectedTypes, posterApplied)
 		sonarr_radarr.HandleTags(ctx, queueItem.MediaItem, selectedTypes)
 	}()
+}
+
+// setOutcome is what the job did with a set, for its notification
+func setOutcome(ctx context.Context, item models.MediaItem, set models.DBPosterSetDetail, applied, failed []models.ImageFile, errors, warnings []string) utils.DownloadOutcome {
+	outcome := utils.DownloadOutcome{Applied: applied, Failed: failed, Errors: errors, Warnings: warnings}
+	if len(errors) > 0 {
+		outcome.Retrying = database.DownloadRetryScheduled(ctx, item.TMDB_ID, item.LibraryTitle, item.Edition, set.ID)
+	}
+	return outcome
 }
 
 // appliedItemPoster is whether the item's own poster is among the downloaded images

@@ -45,3 +45,22 @@ func TestDefaultNotificationTemplatesUseAllowedVariables(t *testing.T) {
 		}
 	}
 }
+
+func TestUpgradeOldDefaultTemplates(t *testing.T) {
+	old, current := oldDefaultTemplatesV0(), DefaultNotificationTemplates()
+	templates := old
+	templates.Autodownload = oldDefaultTemplatesV1Draft().Autodownload
+	templates.DownloadQueue.Enabled = false
+	templates.SiloPlugin.Title = "My own title"
+
+	upgradeOldDefaultTemplates(&templates)
+	if templates.DownloadQueue.Title != current.DownloadQueue.Title || templates.DownloadQueue.Message != current.DownloadQueue.Message || templates.DownloadQueue.Enabled {
+		t.Errorf("DownloadQueue = %+v, want the new text and still off", templates.DownloadQueue)
+	}
+	if templates.SiloPlugin.Title != "My own title" || templates.SiloPlugin.Message != old.SiloPlugin.Message {
+		t.Errorf("SiloPlugin = %+v, a changed template should stay as it is", templates.SiloPlugin)
+	}
+	if templates.AppStartup != current.AppStartup || templates.Autodownload != current.Autodownload {
+		t.Errorf("AppStartup = %+v, Autodownload = %+v, want the new ones", templates.AppStartup, templates.Autodownload)
+	}
+}

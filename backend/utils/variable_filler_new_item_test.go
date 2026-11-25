@@ -7,12 +7,13 @@ import (
 )
 
 func TestTemplateVarsNewItemAutoDownload(t *testing.T) {
-	item := models.MediaItem{Title: "Animals"}
+	item := models.MediaItem{Title: "Animals", LibraryTitle: "Movies"}
 	set := models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "123", Creator: "willtong93"}}}
+	applied := DownloadOutcome{Applied: []models.ImageFile{{ID: "p", Type: "poster"}}}
 
-	vars := TemplateVars_NewItemAutoDownload(item, set, nil, nil, true)
-	want := `A new media item was detected and aura found a set by one of your favorite creators "willtong93". This set was automatically downloaded with no issues.`
-	if vars["ReasonTitle"] != "Success" || !strings.HasSuffix(vars["Reason"], want[len("A new media item was detected and aura"):]) || !strings.HasPrefix(vars["Reason"], "A new media item was detected") {
+	vars := TemplateVars_NewItemAutoDownload(item, set, applied, true)
+	want := "Animals is new in Movies, and willtong93 is one of your favorite creators, so aura applied their set."
+	if vars["ReasonTitle"] != "Set Applied" || vars["Reason"] != want {
 		t.Errorf("reason = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 	if vars["SetID"] != "123" || vars["SetCreator"] != "willtong93" || vars["MediaItemTitle"] != "Animals" {
@@ -20,8 +21,9 @@ func TestTemplateVarsNewItemAutoDownload(t *testing.T) {
 	}
 
 	// Run for All Items, with warnings
-	vars = TemplateVars_NewItemAutoDownload(item, set, nil, []string{"Poster: not found"}, false)
-	if vars["ReasonTitle"] != "Warning" || !strings.HasPrefix(vars["Reason"], "This item had no saved set") || !strings.Contains(vars["Reason"], "Poster: not found") {
+	applied.Warnings = []string{"Poster: not found"}
+	vars = TemplateVars_NewItemAutoDownload(item, set, applied, false)
+	if vars["ReasonTitle"] != "Set Applied With Warnings" || !strings.HasPrefix(vars["Reason"], "Animals had no saved set") || !strings.HasSuffix(vars["Reason"], "Warnings:\n- Poster: not found") {
 		t.Errorf("reason = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 }

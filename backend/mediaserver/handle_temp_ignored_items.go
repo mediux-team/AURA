@@ -94,15 +94,23 @@ func sendNotification(mediaItem models.MediaItem, setCount int, mainImage models
 	}
 
 	vars := utils.TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem, setCount)
-	title := utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.Title, vars)
-	message := utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.Message, vars)
-	imageURL := ""
+	page := mediux.TitlePageURL(mediaItem.Type, mediaItem.TMDB_ID)
+	msg := notification.Message{
+		Title:   utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.Title, vars),
+		Body:    utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.Message, vars),
+		Item:    notification.ItemName(mediaItem.Title, mediaItem.Year),
+		ItemURL: page,
+		Library: mediaItem.LibraryTitle,
+	}
+	if page != "" {
+		msg.Links = []notification.Link{{Label: "MediUX", URL: page}}
+	}
 	if config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.IncludeImage {
 		// A new set's image is a JPG every provider can show, the item's own poster is the fallback
-		imageURL = mediux.NotificationImageURL(context.Background(), mainImage)
-		if imageURL == "" {
+		msg.ImageURL = mediux.NotificationImageURL(context.Background(), mainImage)
+		if msg.ImageURL == "" {
 			if mediuxInfo, Err := mediux.GetBaseItemInfoByTMDB_ID(mediaItem.TMDB_ID, mediaItem.Type); Err.Message == "" {
-				imageURL = mediuxInfo.PosterURL
+				msg.ImageURL = mediuxInfo.PosterURL
 			}
 		}
 	}
@@ -112,46 +120,7 @@ func sendNotification(mediaItem models.MediaItem, setCount int, mainImage models
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer ld.Log()
 	defer logAction.Complete()
-
-	// Send a notification to all configured providers
-	for _, provider := range config.Current.Notifications.Providers {
-		if provider.Enabled {
-			switch provider.Provider {
-			case "Discord":
-				notification.SendDiscordMessage(
-					ctx,
-					provider.Discord,
-					message,
-					imageURL,
-					title,
-				)
-			case "Pushover":
-				notification.SendPushoverMessage(
-					ctx,
-					provider.Pushover,
-					message,
-					imageURL,
-					title,
-				)
-			case "Gotify":
-				notification.SendGotifyMessage(
-					ctx,
-					provider.Gotify,
-					message,
-					imageURL,
-					title,
-				)
-			case "Webhook":
-				notification.SendWebhookMessage(
-					ctx,
-					provider.Webhook,
-					message,
-					imageURL,
-					title,
-				)
-			}
-		}
-	}
+	notification.SendToAll(ctx, msg)
 }
 
 func getMainImage(images []models.ImageFile) models.ImageFile {

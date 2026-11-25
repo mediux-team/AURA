@@ -1,0 +1,231 @@
+package utils
+
+import (
+	"aura/config"
+	"aura/models"
+	"fmt"
+	"slices"
+	"strings"
+)
+
+// DownloadOutcome is what a Download Queue job did with one set
+type DownloadOutcome struct {
+	Applied  []models.ImageFile // The images that were applied
+	Failed   []models.ImageFile // The images that failed
+	Errors   []string           // Why each image failed, or why the set couldn't be downloaded
+	Warnings []string
+	Retrying bool // aura tries the failed images again automatically
+}
+
+// Results of a download, for the notification's color
+const (
+	ResultSuccess = "success"
+	ResultWarning = "warning"
+	ResultError   = "error"
+)
+
+// Result is success, warning or error
+func (o DownloadOutcome) Result() string {
+	switch {
+	case len(o.Errors) > 0:
+		return ResultError
+	case len(o.Warnings) > 0:
+		return ResultWarning
+	default:
+		return ResultSuccess
+	}
+}
+
+// OnlyImage is the job's image when it had just one
+func (o DownloadOutcome) OnlyImage() (models.ImageFile, bool) {
+	switch {
+	case len(o.Applied) == 1 && len(o.Failed) == 0:
+		return o.Applied[0], true
+	case len(o.Applied) == 0 && len(o.Failed) == 1:
+		return o.Failed[0], true
+	}
+	return models.ImageFile{}, false
+}
+
+func (o DownloadOutcome) failedCount() int {
+	return max(len(o.Failed), len(o.Errors))
+}
+
+// failedTitle is how many of the noun failed, such as "3 of 9 Images Failed"
+func (o DownloadOutcome) failedTitle(noun string) string {
+	failed := o.failedCount()
+	total := max(len(o.Applied)+len(o.Failed), failed)
+	switch {
+	case total <= 1:
+		return noun + " Failed"
+	case failed == total:
+		return fmt.Sprintf("All %d %ss Failed", total, noun)
+	default:
+		return fmt.Sprintf("%d of %d %ss Failed", failed, total, noun)
+	}
+}
+
+// failedReason lists the failures and warnings, and whether aura tries them again
+func (o DownloadOutcome) failedReason() string {
+	parts := []string{"Failed:\n" + bulletList(o.Errors)}
+	if len(o.Warnings) > 0 {
+		parts = append(parts, "Warnings:\n"+bulletList(o.Warnings))
+	}
+	them := "them"
+	if o.failedCount() == 1 {
+		them = "it"
+	}
+	if o.Retrying {
+		parts = append(parts, fmt.Sprintf("%s will try %s again automatically.", config.AppName, them))
+	} else {
+		parts = append(parts, fmt.Sprintf("Retry %s from the Failed tab on the Download Queue page.", them))
+	}
+	return strings.Join(parts, "\n\n")
+}
+
+// withWarnings adds the warnings to a reason
+func (o DownloadOutcome) withWarnings(reason string) string {
+	if len(o.Warnings) == 0 {
+		return reason
+	}
+	return reason + "\n\nWarnings:\n" + bulletList(o.Warnings)
+}
+
+func bulletList(lines []string) string {
+	return "- " + strings.Join(lines, "\n- ")
+}
+
+func countText(n int, one, many string) string {
+	if n == 1 {
+		return fmt.Sprintf("%d %s", n, one)
+	}
+	return fmt.Sprintf("%d %s", n, many)
+}
+
+func imageNames(mediaItem models.MediaItem, images []models.ImageFile) []string {
+	names := []string{}
+	for _, image := range images {
+		names = append(names, GetFileDownloadName(mediaItem.Title, image))
+	}
+	return names
+}
+
+func downloadVars(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, reasonTitle, reason string) map[string]string {
+	return MergeTemplateVars(
+		BaseTemplateVars(),
+		map[string]string{
+			"MediaItemTitle":        mediaItem.Title,
+			"MediaItemYear":         fmt.Sprintf("%d", mediaItem.Year),
+			"MediaItemTMDBID":       mediaItem.TMDB_ID,
+			"MediaItemLibraryTitle": mediaItem.LibraryTitle,
+			"MediaItemRatingKey":    mediaItem.RatingKey,
+			"MediaItemType":         mediaItem.Type,
+			"SetID":                 setItem.ID,
+			"SetTitle":              setItem.Title,
+			"SetType":               setItem.Type,
+			"SetCreator":            setItem.Creator,
+			"ReasonTitle":           reasonTitle,
+			"Reason":                reason,
+		},
+	)
+}
+
+// setVars is the variables of a set applied from the Download Queue, success is the reason when nothing went wrong
+func setVars(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome, applied, success string) map[string]string {
+	switch o.Result() {
+	case ResultError:
+		return downloadVars(mediaItem, setItem, o.failedTitle("Image"), o.failedReason())
+	case ResultWarning:
+		return downloadVars(mediaItem, setItem, applied+" With Warnings", o.withWarnings(success))
+	default:
+		return downloadVars(mediaItem, setItem, applied, success)
+	}
+}
+
+// TemplateVars_DownloadQueue is the variables of a set from the Download window, Add to Queue, Upgrades, Retry or Redownload
+func TemplateVars_DownloadQueue(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
+	success := "The image was applied."
+	if len(o.Applied) != 1 {
+		success = fmt.Sprintf("All %d images were applied.", len(o.Applied))
+	}
+	return setVars(mediaItem, setItem, o, "Set Applied", success)
+}
+
+// TemplateVars_NewItemAutoDownload is the variables of a set applied from a favorite creator
+func TemplateVars_NewItemAutoDownload(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome, newItem bool) map[string]string {
+	why := fmt.Sprintf("%s had no saved set", mediaItem.Title)
+	if newItem {
+		why = fmt.Sprintf("%s is new in %s", mediaItem.Title, mediaItem.LibraryTitle)
+	}
+	success := fmt.Sprintf("%s, and %s is one of your favorite creators, so %s applied their set.", why, setItem.Creator, config.AppName)
+	return setVars(mediaItem, setItem, o, "Set Applied", success)
+}
+
+// TemplateVars_SiloPlugin is the variables of a set Silo used from the aura Silo plugin
+func TemplateVars_SiloPlugin(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
+	success := fmt.Sprintf("Silo used an image from this set through the %s plugin, so %s saved the set and downloaded its images.", config.AppName, config.AppName)
+	return setVars(mediaItem, setItem, o, "Set Saved", success)
+}
+
+// TemplateVars_AutodownloadSet is the variables of the images Auto Download applied after a saved set changed
+func TemplateVars_AutodownloadSet(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
+	applied := []string{}
+	for _, image := range o.Applied {
+		line := GetFileDownloadName(mediaItem.Title, image)
+		if queued, _ := setItem.QueuedImage(image); queued.ReasonTitle != "" {
+			line += " (" + queued.ReasonTitle + ")"
+		}
+		applied = append(applied, line)
+	}
+
+	var vars map[string]string
+	if o.Result() == ResultError {
+		reason := o.failedReason()
+		if len(applied) > 0 {
+			reason = "Applied:\n" + bulletList(applied) + "\n\n" + reason
+		}
+		vars = downloadVars(mediaItem, setItem, o.failedTitle("Update"), reason)
+	} else {
+		vars = downloadVars(mediaItem, setItem, "Updated", o.withWarnings("New images:\n"+bulletList(applied)))
+	}
+	names := imageNames(mediaItem, slices.Concat(o.Applied, o.Failed))
+	types := []string{}
+	for _, image := range slices.Concat(o.Applied, o.Failed) {
+		if !slices.Contains(types, image.Type) {
+			types = append(types, image.Type)
+		}
+	}
+	vars["ImageName"] = strings.Join(names, ", ")
+	vars["ImageType"] = strings.Join(types, ", ")
+	return vars
+}
+
+// TemplateVars_SonarrSet is the variables of the titlecards applied again after Sonarr downloaded or upgraded episodes
+func TemplateVars_SonarrSet(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
+	vars := TemplateVars_AutodownloadSet(mediaItem, setItem, o)
+	reasons := []string{}
+	for _, image := range slices.Concat(o.Applied, o.Failed) {
+		if queued, _ := setItem.QueuedImage(image); queued.Reason != "" && !slices.Contains(reasons, queued.Reason) {
+			reasons = append(reasons, queued.Reason)
+		}
+	}
+	reason := strings.Join(reasons, "\n")
+	title := "Titlecard Applied Again"
+	if len(o.Applied) > 1 {
+		title = "Titlecards Applied Again"
+	}
+	vars["Result"] = "Success"
+	switch o.Result() {
+	case ResultError:
+		vars["Result"] = "Error: " + strings.Join(o.Errors, "\n")
+		vars["ReasonTitle"] = o.failedTitle("Titlecard")
+		vars["Reason"] = o.failedReason()
+	case ResultWarning:
+		vars["ReasonTitle"] = title + " With Warnings"
+		vars["Reason"] = o.withWarnings(reason)
+	default:
+		vars["ReasonTitle"] = title
+		vars["Reason"] = reason
+	}
+	return vars
+}

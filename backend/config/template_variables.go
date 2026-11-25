@@ -93,6 +93,7 @@ func AllowedTemplateVariables(templateType string) []string {
 			MediaItemVariables,
 			[]string{
 				"{{SetCount}}",
+				"{{SetCountText}}",
 			},
 		)
 	case TemplateTypeCheckForMediaItemChangesJob:

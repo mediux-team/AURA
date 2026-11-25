@@ -155,6 +155,19 @@ const downloadHistoryMatches = `(? = '' OR media_item_title LIKE ? ESCAPE '\' OR
 	OR set_title LIKE ? ESCAPE '\' OR set_creator LIKE ? ESCAPE '\')`
 
 // GetDownloadHistory gets a page of the failed downloads, newest first. search shows only the entries matching it.
+// DownloadRetryScheduled is whether the set's failed download is tried again automatically
+func (s *SQliteDB) DownloadRetryScheduled(ctx context.Context, tmdbID, libraryTitle, edition, setID string) bool {
+	if s == nil || s.conn == nil {
+		return false
+	}
+	var scheduled int
+	err := s.conn.QueryRowContext(ctx, `
+SELECT COUNT(*) FROM DownloadHistory
+WHERE tmdb_id = ? AND library_title = ? AND edition = ? AND set_id = ? AND next_retry_at IS NOT NULL;
+`, tmdbID, libraryTitle, edition, setID).Scan(&scheduled)
+	return err == nil && scheduled > 0
+}
+
 func (s *SQliteDB) GetDownloadHistory(ctx context.Context, search string, limit, offset int) (entries []DownloadHistoryEntry, total int, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Download History", logging.LevelDebug)
 	defer logAction.Complete()

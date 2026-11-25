@@ -3,10 +3,12 @@ package routes_validation
 import (
 	"aura/config"
 	"aura/logging"
+	"aura/mediux"
 	"aura/models"
 	"aura/notification"
 	"aura/utils"
 	"aura/utils/httpx"
+	"context"
 	"fmt"
 	"net/http"
 )
@@ -15,6 +17,7 @@ type SendTestNotification_Request struct {
 	Provider     config.Config_Notification_Provider `json:"provider"`
 	TemplateType string                              `json:"template_type"`
 	Template     config.Config_CustomNotification    `json:"template"`
+	Outcome      string                              `json:"outcome,omitempty"` // error sends the template's failed example, otherwise the successful one
 }
 
 type SendTestNotification_Response struct {
@@ -63,174 +66,12 @@ func SendTestNotification(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sampleMediaItem := models.MediaItem{
-		Title:        "Game of Thrones",
-		Year:         2011,
-		TMDB_ID:      "1399",
-		LibraryTitle: "Series",
-		RatingKey:    "1234",
-		Type:         "show",
-	}
-
-	sampleSet := models.DBPosterSetDetail{
-		PosterSet: models.PosterSet{
-			BaseSetInfo: models.BaseSetInfo{
-				ID:      "7917",
-				Title:   "Game of Thrones (2011) Set",
-				Type:    "show",
-				Creator: "willtong93",
-			},
-		},
-	}
-
-	var vars map[string]string
-	var title, message, imageURL string
-	switch req.TemplateType {
-	case config.TemplateTypeAppStartup:
-		vars = utils.TemplateVars_AppStartup(config.AppName, config.AppVersion, config.AppPort)
-		title = utils.RenderTemplate(req.Template.Title, vars)
-		message = utils.RenderTemplate(req.Template.Message, vars)
-		imageURL = ""
-
-	case config.TemplateTypeTestNotification:
-		vars = utils.TemplateVars_TestNotification()
-		title = utils.RenderTemplate(req.Template.Title, vars)
-		message = utils.RenderTemplate(req.Template.Message, vars)
-		imageURL = ""
-	case config.TemplateTypeAutodownload:
-		vars = utils.MergeTemplateVars(
-			utils.BaseTemplateVars(),
-			map[string]string{
-				"MediaItemTitle":        sampleMediaItem.Title,
-				"MediaItemYear":         fmt.Sprintf("%d", sampleMediaItem.Year),
-				"MediaItemTMDBID":       sampleMediaItem.TMDB_ID,
-				"MediaItemLibraryTitle": sampleMediaItem.LibraryTitle,
-				"MediaItemRatingKey":    sampleMediaItem.RatingKey,
-				"MediaItemType":         sampleMediaItem.Type,
-				"SetID":                 sampleSet.ID,
-				"SetTitle":              sampleSet.Title,
-				"SetType":               sampleSet.Type,
-				"SetCreator":            sampleSet.Creator,
-				"ImageName":             "S01E01 Titlecard",
-				"ImageType":             "titlecard",
-				"ReasonTitle":           "Episode Changed",
-				"Reason":                "Season 01 Episode 01 changed since last download\nChange detected in episode info:\nPath changed:\n-old: /path/to/old/file.mkv\n-new: /path/to/new/file.mkv",
-			},
-		)
-		title = utils.RenderTemplate(req.Template.Title, vars)
-		message = utils.RenderTemplate(req.Template.Message, vars)
-		imageURL = ""
-	case config.TemplateTypeDownloadQueue:
-		vars = utils.MergeTemplateVars(
-			utils.BaseTemplateVars(),
-			map[string]string{
-				"MediaItemTitle":        sampleMediaItem.Title,
-				"MediaItemYear":         fmt.Sprintf("%d", sampleMediaItem.Year),
-				"MediaItemTMDBID":       sampleMediaItem.TMDB_ID,
-				"MediaItemLibraryTitle": sampleMediaItem.LibraryTitle,
-				"MediaItemRatingKey":    sampleMediaItem.RatingKey,
-				"MediaItemType":         sampleMediaItem.Type,
-				"SetID":                 sampleSet.ID,
-				"SetTitle":              sampleSet.Title,
-				"SetType":               sampleSet.Type,
-				"SetCreator":            sampleSet.Creator,
-				"ReasonTitle":           "Success",
-				"Reason":                "Download completed successfully with no issues detected.",
-			},
-		)
-		title = utils.RenderTemplate(req.Template.Title, vars)
-		message = utils.RenderTemplate(req.Template.Message, vars)
-		imageURL = ""
-	case config.TemplateTypeNewItemAutoDownload:
-		vars = utils.MergeTemplateVars(
-			utils.BaseTemplateVars(),
-			map[string]string{
-				"MediaItemTitle":        sampleMediaItem.Title,
-				"MediaItemYear":         fmt.Sprintf("%d", sampleMediaItem.Year),
-				"MediaItemTMDBID":       sampleMediaItem.TMDB_ID,
-				"MediaItemLibraryTitle": sampleMediaItem.LibraryTitle,
-				"MediaItemRatingKey":    sampleMediaItem.RatingKey,
-				"MediaItemType":         sampleMediaItem.Type,
-				"SetID":                 sampleSet.ID,
-				"SetTitle":              sampleSet.Title,
-				"SetType":               sampleSet.Type,
-				"SetCreator":            sampleSet.Creator,
-				"ReasonTitle":           "Success",
-				"Reason":                fmt.Sprintf("A new media item was detected and %s found a set by one of your favorite creators \"%s\". This set was automatically downloaded with no issues.", config.AppName, sampleSet.Creator),
-			},
-		)
-		title = utils.RenderTemplate(req.Template.Title, vars)
-		message = utils.RenderTemplate(req.Template.Message, vars)
-		imageURL = ""
-	case config.TemplateTypeSiloPlugin:
-		vars = utils.TemplateVars_SiloPlugin(sampleMediaItem, sampleSet, nil, nil)
-		title = utils.RenderTemplate(req.Template.Title, vars)
-		message = utils.RenderTemplate(req.Template.Message, vars)
-		imageURL = ""
-	case config.TemplateTypeNewSetsAvailableForIgnoredItems:
-		vars = utils.MergeTemplateVars(
-			utils.BaseTemplateVars(),
-			map[string]string{
-				"MediaItemTitle":        sampleMediaItem.Title,
-				"MediaItemYear":         fmt.Sprintf("%d", sampleMediaItem.Year),
-				"MediaItemTMDBID":       sampleMediaItem.TMDB_ID,
-				"MediaItemLibraryTitle": sampleMediaItem.LibraryTitle,
-				"MediaItemRatingKey":    sampleMediaItem.RatingKey,
-				"MediaItemType":         sampleMediaItem.Type,
-				"SetCount":              "3",
-			},
-		)
-		title = utils.RenderTemplate(req.Template.Title, vars)
-		message = utils.RenderTemplate(req.Template.Message, vars)
-		imageURL = ""
-	case config.TemplateTypeCheckForMediaItemChangesJob:
-		vars = utils.MergeTemplateVars(
-			utils.BaseTemplateVars(),
-			map[string]string{
-				"MediaItemTitle":        sampleMediaItem.Title,
-				"MediaItemYear":         fmt.Sprintf("%d", sampleMediaItem.Year),
-				"MediaItemTMDBID":       sampleMediaItem.TMDB_ID,
-				"MediaItemLibraryTitle": sampleMediaItem.LibraryTitle,
-				"MediaItemRatingKey":    sampleMediaItem.RatingKey,
-				"MediaItemType":         sampleMediaItem.Type,
-				"Reason":                "This item was not in any Saved Sets and does not have a status of Ignored.",
-				"Action":                "This item will be removed from the database since it is not in the media server cache and does not have any Saved Sets or Ignored status",
-				"MoreInfo":              "This may indicate that the media item was removed from the media server or there is an issue with the media server cache. Please verify if this media item still exists in the media server. If it does exist and you want to keep it in the database, please add it to a Saved Set or set it to be ignored temporarily.",
-			},
-		)
-		title = utils.RenderTemplate(req.Template.Title, vars)
-		message = utils.RenderTemplate(req.Template.Message, vars)
-		imageURL = ""
-	case config.TemplateTypeSonarrNotification:
-		vars = utils.MergeTemplateVars(
-			utils.BaseTemplateVars(),
-			map[string]string{
-				"MediaItemTitle":        sampleMediaItem.Title,
-				"MediaItemYear":         fmt.Sprintf("%d", sampleMediaItem.Year),
-				"MediaItemTMDBID":       sampleMediaItem.TMDB_ID,
-				"MediaItemLibraryTitle": sampleMediaItem.LibraryTitle,
-				"MediaItemRatingKey":    sampleMediaItem.RatingKey,
-				"MediaItemType":         sampleMediaItem.Type,
-				"SetID":                 sampleSet.ID,
-				"SetTitle":              sampleSet.Title,
-				"SetType":               sampleSet.Type,
-				"SetCreator":            sampleSet.Creator,
-				"ImageName":             "S01E01 Titlecard",
-				"ImageType":             "titlecard",
-				"ReasonTitle":           "New Download",
-				"Reason":                "A new episode was downloaded via Sonarr for this media item.",
-				"Result":                "Success",
-			},
-		)
-		title = utils.RenderTemplate(req.Template.Title, vars)
-		message = utils.RenderTemplate(req.Template.Message, vars)
-		imageURL = ""
-	default:
+	msg, ok := sampleNotification(ctx, req.TemplateType, req.Template, req.Outcome == "error")
+	if !ok {
 		logAction.SetError("Unsupported template type", fmt.Sprintf("The template type '%s' is not supported", req.TemplateType), nil)
 		httpx.SendResponse(w, ld, response)
 		return
 	}
-
 	if !req.Template.Enabled {
 		response.Message = fmt.Sprintf("Test notification template '%s' is not enabled, skipping sending test notification", req.TemplateType)
 		httpx.SendResponse(w, ld, response)
@@ -249,11 +90,6 @@ func SendTestNotification(w http.ResponseWriter, r *http.Request) {
 			}
 			nProvider.Discord.Webhook = unmasked
 		}
-		Err := notification.SendDiscordMessage(ctx, nProvider.Discord, message, imageURL, title)
-		if Err.Message != "" {
-			httpx.SendResponse(w, ld, response)
-			return
-		}
 	case "Pushover":
 		userKey := nProvider.Pushover.UserKey
 		apiToken := nProvider.Pushover.ApiToken
@@ -270,11 +106,6 @@ func SendTestNotification(w http.ResponseWriter, r *http.Request) {
 		}
 		nProvider.Pushover.UserKey = userKey
 		nProvider.Pushover.ApiToken = apiToken
-		Err := notification.SendPushoverMessage(ctx, nProvider.Pushover, message, imageURL, title)
-		if Err.Message != "" {
-			httpx.SendResponse(w, ld, response)
-			return
-		}
 	case "Gotify":
 		url := nProvider.Gotify.URL
 		apiToken := nProvider.Gotify.ApiToken
@@ -291,19 +122,13 @@ func SendTestNotification(w http.ResponseWriter, r *http.Request) {
 		}
 		nProvider.Gotify.URL = url
 		nProvider.Gotify.ApiToken = apiToken
-		Err := notification.SendGotifyMessage(ctx, nProvider.Gotify, message, imageURL, title)
-		if Err.Message != "" {
-			httpx.SendResponse(w, ld, response)
-			return
-		}
 	case "Webhook":
-		Err := notification.SendWebhookMessage(ctx, nProvider.Webhook, message, imageURL, title)
-		if Err.Message != "" {
-			httpx.SendResponse(w, ld, response)
-			return
-		}
 	default:
 		logAction.SetError("Unsupported notification provider", fmt.Sprintf("The notification provider '%s' is not supported for test messages", nProvider.Provider), nil)
+		httpx.SendResponse(w, ld, response)
+		return
+	}
+	if Err := notification.SendTo(ctx, nProvider, msg); Err.Message != "" {
 		httpx.SendResponse(w, ld, response)
 		return
 	}
@@ -381,4 +206,111 @@ func getUnmaskedGotifyField(field, currentValue string) string {
 		}
 	}
 	return ""
+}
+
+// Game of Thrones artwork from willtong93's set, for the examples
+const (
+	samplePosterID       = "288a6eda-9680-4762-a3b1-32c026f42c43"
+	sampleSeasonPosterID = "9ea4fc9e-6677-4d5c-9530-a11a2df63233"
+	sampleTitlecardID    = "87841aed-8f48-43fc-b409-9936b97a915e"
+)
+
+// sampleNotification renders a template with Game of Thrones by willtong93 in 4K Series
+func sampleNotification(ctx context.Context, templateType string, template config.Config_CustomNotification, failed bool) (msg notification.Message, ok bool) {
+	item := models.MediaItem{Title: "Game of Thrones", Year: 2011, TMDB_ID: "1399", LibraryTitle: "4K Series", RatingKey: "1234", Type: "show"}
+	set := models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{
+		ID: "7917", Title: "Game of Thrones (2011) Set", Type: "show", Creator: "willtong93",
+	}}}
+	season := func(n int) models.ImageFile {
+		return models.ImageFile{ID: fmt.Sprintf("season-%d", n), Type: "season_poster", SeasonNumber: &n}
+	}
+	failure := func(image models.ImageFile) string {
+		return utils.GetFileDownloadName(item.Title, image) + ": Plex Server returned a 502 status code"
+	}
+
+	// The whole set, three of its season posters fail in the failed example
+	setImages := []models.ImageFile{{ID: "poster", Type: "poster"}, {ID: "backdrop", Type: "backdrop"}}
+	for n := 1; n <= 8; n++ {
+		setImages = append(setImages, season(n))
+	}
+	outcome := utils.DownloadOutcome{Applied: setImages}
+	if failed {
+		outcome = utils.DownloadOutcome{Applied: setImages[:7], Failed: setImages[7:], Retrying: true}
+		for _, image := range outcome.Failed {
+			outcome.Errors = append(outcome.Errors, failure(image))
+		}
+	}
+
+	// A set's notification links to the set and its creator, the others to the show
+	setMessage := notification.Message{
+		Item:    notification.ItemName(item.Title, item.Year),
+		ItemURL: mediux.SetPageURL(set.Type, set.ID),
+		Library: item.LibraryTitle,
+		Links: []notification.Link{
+			{Label: "MediUX", URL: mediux.SetPageURL(set.Type, set.ID)},
+			{Label: set.Creator, URL: mediux.CreatorPageURL(set.Creator)},
+		},
+	}
+	titleMessage := notification.Message{
+		Item:    notification.ItemName(item.Title, item.Year),
+		ItemURL: mediux.TitlePageURL(item.Type, item.TMDB_ID),
+		Library: item.LibraryTitle,
+	}
+	imageID := samplePosterID
+
+	var vars map[string]string
+	switch templateType {
+	case config.TemplateTypeAppStartup:
+		vars, imageID = utils.TemplateVars_AppStartup(config.AppName, config.AppVersion, config.AppPort), ""
+	case config.TemplateTypeTestNotification:
+		vars, imageID = utils.TemplateVars_TestNotification(), ""
+	case config.TemplateTypeDownloadQueue:
+		vars, msg = utils.TemplateVars_DownloadQueue(item, set, outcome), setMessage
+		vars["Source"] = models.SourceLabel(models.SourceDownloadWindow)
+		msg.Result = outcome.Result()
+	case config.TemplateTypeNewItemAutoDownload:
+		vars, msg = utils.TemplateVars_NewItemAutoDownload(item, set, outcome, true), setMessage
+		msg.Result = outcome.Result()
+	case config.TemplateTypeSiloPlugin:
+		vars, msg = utils.TemplateVars_SiloPlugin(item, set, outcome), setMessage
+		msg.Result = outcome.Result()
+	case config.TemplateTypeAutodownload:
+		// willtong93 added season 2's poster, the failed example also changed the poster and the season poster fails
+		poster, second := models.ImageFile{ID: "poster", Type: "poster"}, season(2)
+		set.OnlyImages = []models.QueuedImage{{ID: second.ID, Type: second.Type, ReasonTitle: "New Image in Set"}}
+		update := utils.DownloadOutcome{Applied: []models.ImageFile{second}}
+		imageID = sampleSeasonPosterID
+		if failed {
+			set.OnlyImages = append(set.OnlyImages, models.QueuedImage{ID: poster.ID, Type: poster.Type, ReasonTitle: "Image Updated"})
+			update, imageID = utils.DownloadOutcome{Applied: []models.ImageFile{poster}, Failed: []models.ImageFile{second}, Errors: []string{failure(second)}, Retrying: true}, samplePosterID
+		}
+		vars, msg = utils.TemplateVars_AutodownloadSet(item, set, update), setMessage
+		msg.Result = update.Result()
+	case config.TemplateTypeSonarrNotification:
+		seasonNumber, episodeNumber := 1, 1
+		titlecard := models.ImageFile{ID: "titlecard", Type: "titlecard", SeasonNumber: &seasonNumber, EpisodeNumber: &episodeNumber}
+		set.OnlyImages = []models.QueuedImage{{ID: titlecard.ID, Type: titlecard.Type, ReasonTitle: "Upgrade", Reason: "Sonarr upgraded the episode file, so aura applied its titlecard again."}}
+		episode := utils.DownloadOutcome{Applied: []models.ImageFile{titlecard}}
+		if failed {
+			episode = utils.DownloadOutcome{Failed: []models.ImageFile{titlecard}, Errors: []string{failure(titlecard)}, Retrying: true}
+		}
+		vars, msg, imageID = utils.TemplateVars_SonarrSet(item, set, episode), setMessage, sampleTitlecardID
+		msg.Result = episode.Result()
+	case config.TemplateTypeNewSetsAvailableForIgnoredItems:
+		vars, msg = utils.TemplateVars_NewSetsAvailableForIgnoredItems(item, 4), titleMessage
+		msg.Links = []notification.Link{{Label: "MediUX", URL: titleMessage.ItemURL}}
+	case config.TemplateTypeCheckForMediaItemChangesJob:
+		vars, msg, imageID = utils.TemplateVars_CheckForMediaItemChangesJob(item,
+			"It wasn't found on the media server, but it has saved sets.",
+			"It has saved sets, so aura is keeping it for now.",
+			"Check that it still exists. If it was removed, delete its saved sets."), titleMessage, ""
+	default:
+		return msg, false
+	}
+	msg.Title = utils.RenderTemplate(template.Title, vars)
+	msg.Body = utils.RenderTemplate(template.Message, vars)
+	if template.IncludeImage && imageID != "" {
+		msg.ImageURL = mediux.NotificationImageURL(ctx, models.ImageFile{ID: imageID})
+	}
+	return msg, true
 }

@@ -1,0 +1,144 @@
+package config
+
+// oldDefaultTemplatesV0 is the built-in templates before v1.0.0
+func oldDefaultTemplatesV0() Config_NotificationTemplate {
+	return Config_NotificationTemplate{
+		AppStartup: Config_CustomNotification{
+			Enabled: true,
+			Title:   "{{AppName}} | Start Up",
+			Message: "{{AppName}} backend server API has started{{NewLine}}Version: v{{AppVersion}}{{NewLine}}Server Name: {{MediaServerName}}{{NewLine}}Port: {{AppPort}}{{NewLine}}{{Timestamp}}",
+		},
+		TestNotification: Config_CustomNotification{
+			Enabled: true,
+			Title:   "Test Notification",
+			Message: "This is a test notification from {{AppName}}. If you received this, your notification settings are correctly configured!",
+		},
+		Autodownload: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Auto Download | {{ReasonTitle}}",
+			Message:      "{{MediaItemTitle}} ({{MediaItemLibraryTitle}}){{NewLine}}{{ImageName}}{{NewLine}}Set ID: {{SetID}}{{NewLine}}{{NewLine}}Reason:{{NewLine}}{{Reason}}",
+			IncludeImage: true,
+		},
+		DownloadQueue: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Download Queue | {{ReasonTitle}}",
+			Message:      "{{MediaItemTitle}} ({{MediaItemLibraryTitle}}){{NewLine}}Set ID: {{SetID}}{{NewLine}}From: {{Source}}{{NewLine}}{{NewLine}}{{Reason}}",
+			IncludeImage: true,
+		},
+		NewItemAutoDownload: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Download Queue | {{ReasonTitle}}",
+			Message:      "{{MediaItemTitle}}{{NewLine}}Set ID: {{SetID}}{{NewLine}}{{NewLine}}{{Reason}}",
+			IncludeImage: true,
+		},
+		NewSetsAvailableForIgnoredItems: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "New Sets Available for Ignored Item",
+			Message:      "A new set has been detected for the previously ignored item {{MediaItemTitle}} ({{MediaItemLibraryTitle}}). It is now part of {{SetCount}} set(s) in MediUX, and will no longer be ignored in {{AppName}}.",
+			IncludeImage: true,
+		},
+		CheckForMediaItemChangesJob: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Check For Media Item Changes Job",
+			Message:      "The media item '{{MediaItemTitle}}' (TMDB ID: {{MediaItemTMDBID}}) in library '{{MediaItemLibraryTitle}}' could not be found in the media server cache.{{NewLine}}Reason:{{NewLine}}{{Reason}}{{NewLine}}{{NewLine}}{{Action}}{{NewLine}}{{MoreInfo}}",
+			IncludeImage: false,
+		},
+		SonarrNotification: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Sonarr | {{ReasonTitle}}",
+			Message:      "{{MediaItemTitle}}{{NewLine}}{{ImageName}}{{NewLine}}Set ID: {{SetID}}{{NewLine}}Reason:{{NewLine}}{{Reason}}{{NewLine}}{{Result}}",
+			IncludeImage: true,
+		},
+		SiloPlugin: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Silo Plugin | {{ReasonTitle}}",
+			Message:      "{{MediaItemTitle}} ({{MediaItemLibraryTitle}}){{NewLine}}Set ID: {{SetID}}{{NewLine}}{{NewLine}}{{Reason}}",
+			IncludeImage: true,
+		},
+	}
+}
+
+// oldDefaultTemplatesV1Draft is the first v1.0.0 templates, which were in development builds
+func oldDefaultTemplatesV1Draft() Config_NotificationTemplate {
+	return Config_NotificationTemplate{
+		AppStartup: Config_CustomNotification{
+			Enabled: true,
+			Title:   "{{AppName}} | Started",
+			Message: "The {{AppName}} server has started.{{NewLine}}Version: v{{AppVersion}}{{NewLine}}Media server: {{MediaServerName}}{{NewLine}}Port: {{AppPort}}{{NewLine}}{{Timestamp}}",
+		},
+		TestNotification: Config_CustomNotification{
+			Enabled: true,
+			Title:   "{{AppName}} | Test Notification",
+			Message: "Notifications from {{AppName}} are working. Downloads, updates and alerts will show up here.",
+		},
+		Autodownload: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "{{MediaItemTitle}} ({{MediaItemYear}}) | {{ReasonTitle}}",
+			Message:      "{{SetCreator}} updated {{SetTitle}} on MediUX.{{NewLine}}{{NewLine}}{{Reason}}{{NewLine}}{{NewLine}}Library: {{MediaItemLibraryTitle}}",
+			IncludeImage: true,
+		},
+		DownloadQueue: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Download Queue | {{ReasonTitle}}",
+			Message:      "{{MediaItemTitle}} ({{MediaItemYear}}) in {{MediaItemLibraryTitle}}{{NewLine}}Set: {{SetTitle}} by {{SetCreator}}{{NewLine}}From: {{Source}}{{NewLine}}{{NewLine}}{{Reason}}",
+			IncludeImage: true,
+		},
+		NewItemAutoDownload: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Favorite Creators | {{ReasonTitle}}",
+			Message:      "{{MediaItemTitle}} ({{MediaItemYear}}) in {{MediaItemLibraryTitle}}{{NewLine}}Set: {{SetTitle}} by {{SetCreator}}{{NewLine}}{{NewLine}}{{Reason}}",
+			IncludeImage: true,
+		},
+		NewSetsAvailableForIgnoredItems: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Ignored Item | New Sets Available",
+			Message:      "{{MediaItemTitle}} ({{MediaItemYear}}) in {{MediaItemLibraryTitle}}{{NewLine}}{{NewLine}}{{MediaItemTitle}} now has {{SetCountText}} on MediUX, so {{AppName}} is no longer ignoring it.",
+			IncludeImage: true,
+		},
+		CheckForMediaItemChangesJob: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Media Item Missing | {{MediaItemTitle}} ({{MediaItemYear}})",
+			Message:      "{{MediaItemTitle}} ({{MediaItemYear}}) in {{MediaItemLibraryTitle}} wasn't found on the media server.{{NewLine}}{{NewLine}}{{Action}}{{NewLine}}{{NewLine}}{{MoreInfo}}",
+			IncludeImage: false,
+		},
+		SonarrNotification: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Sonarr | {{ReasonTitle}}",
+			Message:      "{{MediaItemTitle}} ({{MediaItemYear}}) in {{MediaItemLibraryTitle}}{{NewLine}}{{ImageName}}{{NewLine}}Set: {{SetTitle}} by {{SetCreator}}{{NewLine}}{{NewLine}}{{Reason}}",
+			IncludeImage: true,
+		},
+		SiloPlugin: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Silo Plugin | {{ReasonTitle}}",
+			Message:      "{{MediaItemTitle}} ({{MediaItemYear}}) in {{MediaItemLibraryTitle}}{{NewLine}}Set: {{SetTitle}} by {{SetCreator}}{{NewLine}}{{NewLine}}{{Reason}}",
+			IncludeImage: true,
+		},
+	}
+}
+
+// oldDefaultNotificationTemplates is every earlier version of the built-in templates
+func oldDefaultNotificationTemplates() []Config_NotificationTemplate {
+	return []Config_NotificationTemplate{oldDefaultTemplatesV0(), oldDefaultTemplatesV1Draft()}
+}
+
+// upgradeOldDefaultTemplates gives the templates still on an old built-in title and message the new ones
+func upgradeOldDefaultTemplates(templates *Config_NotificationTemplate) {
+	current := DefaultNotificationTemplates()
+	for _, old := range oldDefaultNotificationTemplates() {
+		for _, t := range []struct{ template, old, current *Config_CustomNotification }{
+			{&templates.AppStartup, &old.AppStartup, &current.AppStartup},
+			{&templates.TestNotification, &old.TestNotification, &current.TestNotification},
+			{&templates.Autodownload, &old.Autodownload, &current.Autodownload},
+			{&templates.DownloadQueue, &old.DownloadQueue, &current.DownloadQueue},
+			{&templates.NewItemAutoDownload, &old.NewItemAutoDownload, &current.NewItemAutoDownload},
+			{&templates.NewSetsAvailableForIgnoredItems, &old.NewSetsAvailableForIgnoredItems, &current.NewSetsAvailableForIgnoredItems},
+			{&templates.CheckForMediaItemChangesJob, &old.CheckForMediaItemChangesJob, &current.CheckForMediaItemChangesJob},
+			{&templates.SonarrNotification, &old.SonarrNotification, &current.SonarrNotification},
+			{&templates.SiloPlugin, &old.SiloPlugin, &current.SiloPlugin},
+		} {
+			if t.template.Title == t.old.Title && t.template.Message == t.old.Message {
+				t.template.Title, t.template.Message = t.current.Title, t.current.Message
+			}
+		}
+	}
+}

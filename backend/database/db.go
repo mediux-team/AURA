@@ -173,6 +173,9 @@ type DB interface {
 	// Insert a Download History entry, or update the one for the same item and set
 	InsertDownloadHistoryEntry(ctx context.Context, entry DownloadHistoryEntry) (Err logging.LogErrorInfo)
 
+	// Whether a set's failed download is tried again automatically
+	DownloadRetryScheduled(ctx context.Context, tmdbID, libraryTitle, edition, setID string) bool
+
 	// Record a set downloaded, updated or applied again, for the statistics
 	InsertDownloadEvent(ctx context.Context, event models.DownloadEvent) (Err logging.LogErrorInfo)
 
@@ -662,6 +665,13 @@ func InsertDownloadHistoryEntry(ctx context.Context, entry DownloadHistoryEntry)
 		return logging.Error_DBClientNotInitialized()
 	}
 	return Client.InsertDownloadHistoryEntry(ctx, entry)
+}
+
+func DownloadRetryScheduled(ctx context.Context, tmdbID, libraryTitle, edition, setID string) bool {
+	if Client == nil {
+		return false
+	}
+	return Client.DownloadRetryScheduled(ctx, tmdbID, libraryTitle, edition, setID)
 }
 
 func InsertDownloadEvent(ctx context.Context, event models.DownloadEvent) (Err logging.LogErrorInfo) {

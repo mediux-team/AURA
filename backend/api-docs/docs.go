@@ -9635,6 +9635,10 @@ const docTemplate = `{
         "routes_validation.SendTestNotification_Request": {
             "type": "object",
             "properties": {
+                "outcome": {
+                    "description": "error sends the template's failed example, otherwise the successful one",
+                    "type": "string"
+                },
                 "provider": {
                     "$ref": "#/definitions/config.Config_Notification_Provider"
                 },

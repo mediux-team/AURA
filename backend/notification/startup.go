@@ -33,23 +33,8 @@ func SendAppStartNotification(app_port int, app_name string, app_version string)
 	}
 
 	vars := utils.TemplateVars_AppStartup(app_name, app_version, app_port)
-	title := utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.AppStartup.Title, vars)
-	startMessage := utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.AppStartup.Message, vars)
-	imageURL := ""
-
-	for _, provider := range config.Current.Notifications.Providers {
-		if provider.Enabled {
-			switch provider.Provider {
-			case "Discord":
-				SendDiscordMessage(ctx, provider.Discord, startMessage, imageURL, title)
-			case "Pushover":
-				SendPushoverMessage(ctx, provider.Pushover, startMessage, imageURL, title)
-			case "Gotify":
-				SendGotifyMessage(ctx, provider.Gotify, startMessage, imageURL, title)
-			case "Webhook":
-				SendWebhookMessage(ctx, provider.Webhook, startMessage, imageURL, title)
-			}
-		}
-	}
-
+	SendToAll(ctx, Message{
+		Title: utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.AppStartup.Title, vars),
+		Body:  utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.AppStartup.Message, vars),
+	})
 }

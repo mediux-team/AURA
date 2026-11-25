@@ -5,6 +5,7 @@ import (
 	"aura/config"
 	"aura/database"
 	"aura/logging"
+	"aura/mediux"
 	"aura/models"
 	"aura/notification"
 	"aura/utils"
@@ -70,15 +71,15 @@ func CheckForMediaItemChanges(ctx context.Context) (Err logging.LogErrorInfo) {
 			if dbItem.HasSavedSet {
 				// If the item is not found in the cache AND it has Saved Sets
 				logging.LOGGER.Warn().Timestamp().Str("tmdb_id", dbItem.TMDB_ID).Str("library_title", dbItem.LibraryTitle).Msg("MediaItem not found in cache but has Saved Sets")
-				reason = "This item was not in the cache but has Saved Sets."
-				action = "This item will be kept in the database for now due to the existing Saved Sets"
-				moreInfo = "This may indicate that the Media Item was removed or there is an issue with the media server. Please double check if this item exists. If it doesn't remove it from the Saved Sets."
+				reason = "It wasn't found on the media server, but it has saved sets."
+				action = "It has saved sets, so aura is keeping it for now."
+				moreInfo = "Check that it still exists. If it was removed, delete its saved sets."
 			} else if dbItem.IsIgnored {
 				// If the item is not found in the cache AND it is Temp Ignored, we can just remove it from the DB
 				logging.LOGGER.Warn().Timestamp().Str("tmdb_id", dbItem.TMDB_ID).Str("library_title", dbItem.LibraryTitle).Msg("MediaItem not found in cache but is Temp Ignored - removing from database")
-				reason = "This item was not in the cache but is set to be ignored temporarily."
-				action = "This item will be removed from the database since it is set to be ignored temporarily"
-				moreInfo = "This may indicate that the Media Item was removed or there is an issue with the media server. Please double check if this item exists. If it does exist and you want to keep it as ignored temporarily, please ignore it again."
+				reason = "It wasn't found on the media server, and it was ignored until new sets come out."
+				action = "It was ignored until new sets come out, so aura removed it from the database."
+				moreInfo = "Check that it still exists. If it does and you still want it ignored, ignore it again."
 				database.DeleteMediaItemAndIgnoredStatus(ctx, dbItem.TMDB_ID, dbItem.LibraryTitle, dbItem.Edition)
 			}
 			logging.LOGGER.Trace().Timestamp().Str("tmdb_id", dbItem.TMDB_ID).Str("library_title", dbItem.LibraryTitle).Str("title", dbItem.Title).Msg("Checking Media Item for changes")
@@ -127,53 +128,18 @@ func sendNotFoundNotification(mediaItem models.MediaItem, reason string, action 
 	}
 
 	vars := utils.TemplateVars_CheckForMediaItemChangesJob(mediaItem, reason, action, moreInfo)
-	title := utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.CheckForMediaItemChangesJob.Title, vars)
-	message := utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.CheckForMediaItemChangesJob.Message, vars)
-	imageURL := ""
+	msg := notification.Message{
+		Title:   utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.CheckForMediaItemChangesJob.Title, vars),
+		Body:    utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.CheckForMediaItemChangesJob.Message, vars),
+		Item:    notification.ItemName(mediaItem.Title, mediaItem.Year),
+		ItemURL: mediux.TitlePageURL(mediaItem.Type, mediaItem.TMDB_ID),
+		Library: mediaItem.LibraryTitle,
+	}
 
 	ctx, ld := logging.CreateLoggingContext(context.Background(), "Notification - Send Not Found Alert")
 	logAction := ld.AddAction("Sending Not Found Notification", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer ld.Log()
 	defer logAction.Complete()
-
-	// Send a notification to all configured providers
-	for _, provider := range config.Current.Notifications.Providers {
-		if provider.Enabled {
-			switch provider.Provider {
-			case "Discord":
-				notification.SendDiscordMessage(
-					ctx,
-					provider.Discord,
-					message,
-					imageURL,
-					title,
-				)
-			case "Pushover":
-				notification.SendPushoverMessage(
-					ctx,
-					provider.Pushover,
-					message,
-					imageURL,
-					title,
-				)
-			case "Gotify":
-				notification.SendGotifyMessage(
-					ctx,
-					provider.Gotify,
-					message,
-					imageURL,
-					title,
-				)
-			case "Webhook":
-				notification.SendWebhookMessage(
-					ctx,
-					provider.Webhook,
-					message,
-					imageURL,
-					title,
-				)
-			}
-		}
-	}
+	notification.SendToAll(ctx, msg)
 }

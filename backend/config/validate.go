@@ -404,6 +404,7 @@ func ValidateNotifications(ctx context.Context, Notifications *Config_Notificati
 
 	isValid := true
 	defaults := DefaultNotificationTemplates()
+	upgradeOldDefaultTemplates(&Notifications.NotificationTemplate)
 
 	// If the notifications are not enabled, skip validation
 	if !Notifications.Enabled || len(Notifications.Providers) == 0 {

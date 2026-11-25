@@ -286,10 +286,10 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 	}
 
 	reasonTitle := "New Download"
-	reason := "A new episode was downloaded via Sonarr for this media item."
+	reason := "Sonarr downloaded the episode, so aura applied its titlecard."
 	if payload.IsUpgrade {
 		reasonTitle = "Upgrade"
-		reason = "An existing episode was upgraded via Sonarr for this media item."
+		reason = "Sonarr upgraded the episode file, so aura applied its titlecard again."
 	}
 
 	updates := []models.DBPosterSetDetail{}

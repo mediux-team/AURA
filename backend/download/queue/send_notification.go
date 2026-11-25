@@ -10,16 +10,14 @@ import (
 	"context"
 )
 
-// SendNotification sends the result of a Download Queue set, sets from other sources use their own notification.
-// downloaded is the set's images that downloaded.
+// SendNotification sends the result of a Download Queue set, sets from other sources use their own notification
 func SendNotification(
-	fileIssues FileIssues,
+	outcome utils.DownloadOutcome,
 	mediaItem models.MediaItem,
 	posterSet models.DBPosterSetDetail,
 	itemPoster string,
 	itemBackdrop string,
 	source string,
-	downloaded []models.ImageFile,
 ) {
 	// If notifications are disabled, skip
 	if !config.Current.Notifications.Enabled {
@@ -55,6 +53,10 @@ func SendNotification(
 		return
 	}
 
+	// The set's page and creator, before the empty parts get placeholders
+	msg := downloadMessage(mediaItem, posterSet)
+	msg.Result = outcome.Result()
+
 	if posterSet.ID == "" {
 		posterSet.ID = "Unknown Set ID"
 	}
@@ -74,27 +76,30 @@ func SendNotification(
 		mediaItem.Type = "Unknown Type"
 	}
 
-	vars := utils.TemplateVars_DownloadQueue(mediaItem, posterSet, fileIssues.Errors, fileIssues.Warnings)
+	var vars map[string]string
 	switch {
 	case fromFavoriteCreator:
-		vars = utils.TemplateVars_NewItemAutoDownload(mediaItem, posterSet, fileIssues.Errors, fileIssues.Warnings, source == models.SourceFavoriteCreatorsNewItem)
+		vars = utils.TemplateVars_NewItemAutoDownload(mediaItem, posterSet, outcome, source == models.SourceFavoriteCreatorsNewItem)
 	case source == models.SourceSiloPlugin:
-		vars = utils.TemplateVars_SiloPlugin(mediaItem, posterSet, fileIssues.Errors, fileIssues.Warnings)
+		vars = utils.TemplateVars_SiloPlugin(mediaItem, posterSet, outcome)
 	case source == models.SourceAutoDownload:
-		vars = utils.TemplateVars_AutodownloadSet(mediaItem, posterSet, downloaded, fileIssues.Errors, fileIssues.Warnings)
+		vars = utils.TemplateVars_AutodownloadSet(mediaItem, posterSet, outcome)
 	case source == models.SourceSonarrWebhook:
-		vars = utils.TemplateVars_SonarrSet(mediaItem, posterSet, downloaded, fileIssues.Errors, fileIssues.Warnings)
+		vars = utils.TemplateVars_SonarrSet(mediaItem, posterSet, outcome)
+	default:
+		vars = utils.TemplateVars_DownloadQueue(mediaItem, posterSet, outcome)
 	}
 	// What added the set, for the Download Queue notification
 	vars["Source"] = models.SourceLabel(source)
-	title := utils.RenderTemplate(template.Title, vars)
-	message := utils.RenderTemplate(template.Message, vars)
-	imageURL := ""
+	msg.Title = utils.RenderTemplate(template.Title, vars)
+	msg.Body = utils.RenderTemplate(template.Message, vars)
 	if template.IncludeImage {
-		imageURL = getImageURLFromPosterSet(posterSet, itemPoster, itemBackdrop)
-		// An update shows the first image it downloaded
-		if (source == models.SourceAutoDownload || source == models.SourceSonarrWebhook) && len(downloaded) > 0 {
-			imageURL = mediux.NotificationImageURL(context.Background(), downloaded[0])
+		// One image shows that image, more show the item's
+		if image, ok := outcome.OnlyImage(); ok {
+			msg.ImageURL = mediux.NotificationImageURL(context.Background(), image)
+		}
+		if msg.ImageURL == "" {
+			msg.ImageURL = getImageURLFromPosterSet(posterSet, itemPoster, itemBackdrop)
 		}
 	}
 
@@ -103,46 +108,23 @@ func SendNotification(
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer ld.Log()
 	defer logAction.Complete()
+	notification.SendToAll(ctx, msg)
+}
 
-	// Send a notification to all configured providers
-	for _, provider := range config.Current.Notifications.Providers {
-		if provider.Enabled {
-			switch provider.Provider {
-			case "Discord":
-				notification.SendDiscordMessage(
-					ctx,
-					provider.Discord,
-					message,
-					imageURL,
-					title,
-				)
-			case "Pushover":
-				notification.SendPushoverMessage(
-					ctx,
-					provider.Pushover,
-					message,
-					imageURL,
-					title,
-				)
-			case "Gotify":
-				notification.SendGotifyMessage(
-					ctx,
-					provider.Gotify,
-					message,
-					imageURL,
-					title,
-				)
-			case "Webhook":
-				notification.SendWebhookMessage(
-					ctx,
-					provider.Webhook,
-					message,
-					imageURL,
-					title,
-				)
-			}
-		}
+// downloadMessage is a set's notification without its text: the item, its set on MediUX and the creator
+func downloadMessage(mediaItem models.MediaItem, posterSet models.DBPosterSetDetail) notification.Message {
+	msg := notification.Message{
+		Item:    notification.ItemName(mediaItem.Title, mediaItem.Year),
+		ItemURL: mediux.SetPageURL(posterSet.Type, posterSet.ID),
+		Library: mediaItem.LibraryTitle,
 	}
+	if msg.ItemURL != "" {
+		msg.Links = append(msg.Links, notification.Link{Label: "MediUX", URL: msg.ItemURL})
+	}
+	if posterSet.Creator != "" {
+		msg.Links = append(msg.Links, notification.Link{Label: posterSet.Creator, URL: mediux.CreatorPageURL(posterSet.Creator)})
+	}
+	return msg
 }
 
 func getImageURLFromPosterSet(posterSet models.DBPosterSetDetail, itemPoster, itemBackdrop string) string {
