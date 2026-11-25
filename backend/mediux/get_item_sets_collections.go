@@ -80,6 +80,21 @@ func GetMovieItemCollectionSets(ctx context.Context, tmdbID string, itemLibraryT
 		logAction.AppendResult("server_collection", match.Title)
 	}
 
+	// Without one, the collection aura can create, with the library's movies from it
+	var newCollection *models.NewCollection
+	if serverCollection == nil {
+		movies := []models.NewCollectionMovie{}
+		for _, movieID := range collectionMovieIDs {
+			item := (*setItems)[movieID].MediaItem
+			if item.RatingKey != "" && item.LibraryTitle == itemLibraryTitle {
+				movies = append(movies, models.NewCollectionMovie{TMDB_ID: movieID, RatingKey: item.RatingKey, Title: item.Title, Year: item.Year})
+			}
+		}
+		if len(movies) > 0 {
+			newCollection = &models.NewCollection{TMDB_ID: collectionID, LibraryTitle: itemLibraryTitle, Movies: movies}
+		}
+	}
+
 	// Only the sets with images for the movie
 	for _, body := range bodies {
 		if body.Collection == nil {
@@ -111,8 +126,44 @@ func GetMovieItemCollectionSets(ctx context.Context, tmdbID string, itemLibraryT
 		if serverCollection != nil && len(ownImages) > 0 {
 			setRef.Collection = serverCollection
 		}
+		if newCollection != nil && len(ownImages) > 0 {
+			created := *newCollection
+			created.Title = body.Collection.Title
+			setRef.NewCollection = &created
+		}
 		sets = append(sets, setRef)
 	}
 	logAction.AppendResult("collections_returned", len(sets))
 	return sets, logging.LogErrorInfo{}
+}
+
+// MovieCollection is the TMDB collection a movie is in, and the collection's movies. The ID is empty when it's in none.
+func MovieCollection(ctx context.Context, movieTMDBID string) (collectionID string, movieIDs []string, Err logging.LogErrorInfo) {
+	info, Err := getTitleInfo(ctx, "movies", movieTMDBID)
+	if Err.Message != "" || info.Collection == nil {
+		return "", nil, Err
+	}
+	for _, movie := range info.Collection.Movies {
+		movieIDs = append(movieIDs, strconv.Itoa(movie.ID))
+	}
+	return strconv.Itoa(info.Collection.ID), movieIDs, logging.LogErrorInfo{}
+}
+
+// CollectionMovieIDs are the TMDB IDs of a TMDB collection's movies
+func CollectionMovieIDs(ctx context.Context, collectionTMDBID string) (movieIDs []string, Err logging.LogErrorInfo) {
+	if _, err := strconv.Atoi(collectionTMDBID); err != nil {
+		return nil, logging.LogErrorInfo{Message: "'" + collectionTMDBID + "' isn't a TMDB ID"}
+	}
+	var collection struct {
+		Movies []struct {
+			ID int `json:"id"`
+		} `json:"movies"`
+	}
+	if _, Err = getAPI(ctx, "/collections/"+collectionTMDBID, &collection, nil); Err.Message != "" {
+		return nil, Err
+	}
+	for _, movie := range collection.Movies {
+		movieIDs = append(movieIDs, strconv.Itoa(movie.ID))
+	}
+	return movieIDs, logging.LogErrorInfo{}
 }

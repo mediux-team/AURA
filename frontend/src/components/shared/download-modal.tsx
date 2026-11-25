@@ -67,7 +67,13 @@ import { downloadDefaultsFor, useUserPreferencesStore } from "@/lib/stores/globa
 import type { DBPosterSetDetail, DBSavedItem, PosterSet } from "@/types/database/db-poster-set";
 import type { DownloadQueueProgress } from "@/types/database/download-queue";
 import type { MediaItem, SelectedTypes } from "@/types/media-and-posters/media-item-and-library";
-import type { BaseSetInfo, CollectionItemImageFile, ImageFile, SetSummary } from "@/types/media-and-posters/sets";
+import type {
+  BaseSetInfo,
+  CollectionItemImageFile,
+  ImageFile,
+  NewCollection,
+  SetSummary,
+} from "@/types/media-and-posters/sets";
 import {
   DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS,
   DOWNLOAD_IMAGE_TYPE_OPTIONS,
@@ -252,7 +258,7 @@ export interface DownloadModalProps {
   // Libraries that share the same media server item (e.g. Silo), so the images apply to all of them
   sharedLibraryTitles?: string[];
   // A collection set's own poster and backdrop, and the media server collection they apply to
-  collectionImages?: { collection: CollectionItem; images: CollectionItemImageFile[] };
+  collectionImages?: { collection: CollectionItem; images: CollectionItemImageFile[]; newCollection?: NewCollection };
   // What opens the download window, the download icon when it isn't set
   trigger?: React.ReactNode;
   // A box set's window opens with the items already saved from the creator hidden
@@ -1145,7 +1151,15 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   };
 
   // The collection's own poster and backdrop, applied to the media server collection and not saved
-  const renderCollectionImages = (collection: CollectionItem) => {
+  const renderCollectionImages = (collection: CollectionItem, newCollection?: NewCollection) => {
+    const newCollectionHelp = newCollection
+      ? `Your media server doesn't have this collection. aura creates it with ${newCollection.movies.length} ${makePlural(
+          newCollection.movies.length,
+          "movie"
+        )} (${newCollection.movies.map((movie) => movie.title).join(", ")}) when you download a collection image, and adds the collection's new movies to it as they arrive.`
+      : "";
+    const collectionImagesHelp =
+      "Applied to the collection on your media server when the Download Queue gets to them. Collection images aren't saved, so Auto Download doesn't update them.";
     const tasks = progress.items[COLLECTION_PROGRESS_KEY]?.tasks ?? [];
     const statusOf = (type: TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS) =>
       tasks.find(
@@ -1171,8 +1185,25 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           >
             <div className="flex flex-col">
               <span className="font-semibold [overflow-wrap:anywhere]">{collection.title}</span>
-              <span className="text-[13px] text-muted-foreground">Collection</span>
+              <span className="flex items-center gap-1 text-[13px] text-muted-foreground">
+                {newCollection ? `New collection in ${newCollection.library_title}` : "Collection"}
+                {/* The full explanation opens from an icon */}
+                <span className="flex">
+                  <HelpIcon label={collection.title}>
+                    <span className="flex flex-col gap-2">
+                      {newCollectionHelp}
+                      {collectionImagesHelp}
+                    </span>
+                  </HelpIcon>
+                </span>
+              </span>
             </div>
+            {newCollection && (
+              <p className="text-xs text-muted-foreground">
+                Created with {newCollection.movies.length} {makePlural(newCollection.movies.length, "movie")} when you
+                download a collection image.
+              </p>
+            )}
             <div className="flex flex-col gap-2">
               <span className={sectionLabelClass}>Collection images</span>
               <div className="flex flex-wrap gap-2">
@@ -1198,10 +1229,6 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                 })}
               </div>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Applied to the collection on your media server when the Download Queue gets to them. Collection images
-              aren't saved, so Auto Download doesn't update them.
-            </p>
           </section>
         )}
       />
@@ -1689,6 +1716,15 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         ),
         auto_add_new_collection_items: autoAddNewCollectionItems,
         collection_images: collectionTask?.payload.dbItem,
+        // A collection the media server doesn't have is created first, for the collection images
+        create_collection:
+          collectionTask && collectionImages?.newCollection
+            ? {
+                movie_tmdb_id: collectionImages.newCollection.movies[0].tmdb_id,
+                library_title: collectionImages.newCollection.library_title,
+                title: collectionImages.newCollection.title,
+              }
+            : undefined,
       });
 
       // What happened to an entry: a job to follow, saved, or an error
@@ -1821,7 +1857,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                 {/* The collection's own poster and backdrop */}
                 {collectionImages &&
                   collectionImageTypes.length > 0 &&
-                  renderCollectionImages(collectionImages.collection)}
+                  renderCollectionImages(collectionImages.collection, collectionImages.newCollection)}
 
                 {/* Form Items */}
                 {formItems.map(renderFormItem)}

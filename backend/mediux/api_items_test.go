@@ -1,6 +1,7 @@
 package mediux
 
 import (
+	"aura/cache"
 	"aura/models"
 	"testing"
 )
@@ -82,6 +83,57 @@ func TestGetMovieItemCollectionSets(t *testing.T) {
 	}
 	if setItems["11"].MediuxInfo.ReleaseDate != "2003-07-08" || setItems["10"].MediuxInfo.Status != "Released" {
 		t.Errorf("set items = %+v", setItems)
+	}
+	if sets[0].NewCollection != nil {
+		t.Errorf("new collection = %+v, want none without the movies in the library", sets[0].NewCollection)
+	}
+}
+
+func TestGetMovieItemCollectionSetsNewCollection(t *testing.T) {
+	fakeAPI(t, map[string]string{
+		"/config":               testConfig,
+		"/movies/10":            testCollectionMovie,
+		"/collections/500/sets": `{"data":[{"id":7,"title":"Set #7","creator":{"id":"a","username":"maker"}}]}`,
+		"/collection-set/7": `{"data":{"kind":"collectionSet","id":7,"title":"Set #7","creator":{"id":"a","username":"maker"},
+"collection":{"id":500,"title":"The Collection","poster":{"id":"cp","extension":"jpg"},
+"movies":[{"id":10,"title":"First","year":2001,"poster":{"id":"p10","extension":"jpg"}}]}}}`,
+		"/collections/500": `{"data":{"kind":"collection","id":500,"title":"The Collection","movies":[{"id":10,"title":"First"},{"id":11,"title":"Second"}]}}`,
+	})
+	section := &models.LibrarySection{MediaItems: []models.MediaItem{
+		{TMDB_ID: "10", Title: "First", Year: 2001, LibraryTitle: "Movies", RatingKey: "r10"},
+		{TMDB_ID: "11", Title: "Second", Year: 2003, LibraryTitle: "Movies", RatingKey: "r11"},
+	}}
+	section.Title = "Movies"
+	cache.LibraryStore.UpdateSection(section)
+	t.Cleanup(cache.LibraryStore.ClearAllSections)
+	t.Cleanup(cache.CollectionsStore.ClearAllCollections)
+
+	// Without a media server collection, the set offers to create one with the library's movies
+	setItems := map[string]models.IncludedItem{}
+	sets, Err := GetMovieItemCollectionSets(testContext(), "10", "Movies", "", &setItems)
+	if Err.Message != "" || len(sets) != 1 {
+		t.Fatalf("sets = %+v, %q", sets, Err.Message)
+	}
+	created := sets[0].NewCollection
+	if created == nil || created.TMDB_ID != "500" || created.Title != "The Collection" || created.LibraryTitle != "Movies" ||
+		len(created.Movies) != 2 || created.Movies[1].RatingKey != "r11" || sets[0].Collection != nil {
+		t.Fatalf("new collection = %+v", created)
+	}
+
+	if id, movies, Err := MovieCollection(testContext(), "10"); Err.Message != "" || id != "500" || len(movies) != 2 || movies[1] != "11" {
+		t.Errorf("movie collection = %q %v %q", id, movies, Err.Message)
+	}
+
+	if movies, Err := CollectionMovieIDs(testContext(), "500"); Err.Message != "" || len(movies) != 2 || movies[0] != "10" {
+		t.Errorf("collection movies = %v %q", movies, Err.Message)
+	}
+
+	// With one, the set uses it and offers none
+	cache.CollectionsStore.SetAllCollections([]models.CollectionItem{{RatingKey: "c1", Title: "Mine", LibraryTitle: "Movies",
+		MediaItems: []models.MediaItem{{TMDB_ID: "10"}}}})
+	sets, _ = GetMovieItemCollectionSets(testContext(), "10", "Movies", "", &setItems)
+	if len(sets) != 1 || sets[0].NewCollection != nil || sets[0].Collection == nil || sets[0].Collection.RatingKey != "c1" {
+		t.Errorf("with a collection = %+v %+v", sets[0].Collection, sets[0].NewCollection)
 	}
 }
 

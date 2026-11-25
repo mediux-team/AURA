@@ -55,6 +55,15 @@ export interface SetRef extends Omit<BaseSetInfo, "type"> {
   images: ImageFile[];
   item_ids: string[];
   collection?: CollectionItem; // For a collection set on a movie's page, the media server collection its collection images apply to
+  new_collection?: NewCollection; // For a collection set with no media server collection, the one aura can create
+}
+
+// A media server collection aura can create for a TMDB collection, with the library's movies from it
+export interface NewCollection {
+  tmdb_id: string; // The TMDB collection
+  title: string;
+  library_title: string;
+  movies: { tmdb_id: string; rating_key: string; title: string; year: number }[];
 }
 
 export interface CollectionItemSetRef extends Omit<BaseSetInfo, "images"> {

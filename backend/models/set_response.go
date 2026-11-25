@@ -47,8 +47,25 @@ type ImageFile struct {
 
 type SetRef struct {
 	PosterSet
-	ItemIDs    []string        `json:"item_ids"`             // IDs of items in the set
-	Collection *CollectionItem `json:"collection,omitempty"` // For a collection set on a movie's page, the media server collection its collection images apply to
+	ItemIDs       []string        `json:"item_ids"`                 // IDs of items in the set
+	Collection    *CollectionItem `json:"collection,omitempty"`     // For a collection set on a movie's page, the media server collection its collection images apply to
+	NewCollection *NewCollection  `json:"new_collection,omitempty"` // For a collection set with no media server collection, the one aura can create
+}
+
+// NewCollection is a media server collection aura can create for a TMDB collection, with the library's movies from it
+type NewCollection struct {
+	TMDB_ID      string               `json:"tmdb_id"` // The TMDB collection
+	Title        string               `json:"title"`
+	LibraryTitle string               `json:"library_title"`
+	Movies       []NewCollectionMovie `json:"movies"`
+}
+
+// NewCollectionMovie is a movie a new collection would have
+type NewCollectionMovie struct {
+	TMDB_ID   string `json:"tmdb_id"`
+	RatingKey string `json:"rating_key"`
+	Title     string `json:"title"`
+	Year      int    `json:"year"`
 }
 
 type BoxsetRef struct {

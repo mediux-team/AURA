@@ -233,9 +233,25 @@ export function MediaCarousel({
             sharedLibraryTitles={sharedLibraryTitles}
             onDownloadComplete={onMediaItemChange}
             collectionImages={
-              set.collection && collectionImages.length > 0
-                ? { collection: set.collection, images: collectionImages }
-                : undefined
+              collectionImages.length === 0
+                ? undefined
+                : set.collection
+                  ? { collection: set.collection, images: collectionImages }
+                  : set.new_collection
+                    ? {
+                        // The collection aura creates on download, it has no key yet
+                        collection: {
+                          rating_key: "",
+                          index: "",
+                          title: set.new_collection.title,
+                          child_count: set.new_collection.movies.length,
+                          media_items: [],
+                          library_title: set.new_collection.library_title,
+                        },
+                        images: collectionImages,
+                        newCollection: set.new_collection,
+                      }
+                    : undefined
             }
             trigger={
               <Button

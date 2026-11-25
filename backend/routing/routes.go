@@ -198,6 +198,7 @@ func AddRoutes(r *chi.Mux) {
 			r.Get("/library/refresh/stream", routes_ms.StreamLibraryProgress)
 			r.Get("/item", routes_ms.GetMediaItemDetails)
 			r.Get("/collections", routes_ms.GetMovieCollections)
+			r.Post("/collections", routes_ms.CreateCollection)
 			r.Get("/collections/item", routes_ms.GetAllCollectionChildrenItems)
 			r.Patch("/rate", routes_ms.RateMediaItem)
 			r.Post("/refresh", routes_ms.RefreshMediaItemMetadata)

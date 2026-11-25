@@ -53,6 +53,14 @@ A collection set on a movie's page can also have the collection's own poster and
 - They aren't saved, so Auto Download doesn't update them.
 - On a movie's page, the collection's images come first in the set, then the movie the page is for, then the rest of the collection, newest first.
 
+### Creating a Collection
+
+If your main media server doesn't have the collection yet, the row says **New collection in** and the library, and lists the collection's movies you have there. When you download a collection image, aura creates the collection on your main media server with those movies, then applies the image to it.
+
+- aura checks again first. If the library already has a collection with the movie, for the same TMDB collection, or with the same name, that one is used and no collection is created.
+- When a new movie from the collection is added to the library later, aura adds it to the collection it created. Collections you made yourself aren't changed.
+- Collections are only created on the main media server: Plex, Emby, Jellyfin or Silo.
+
 ## Downloading
 
 Click **Download**. Each item goes to the [Download Queue](/AURA/how-to-use/download-queue/), before the downloads aura starts by itself. The window shows their progress, and any that fail. When an item is done, its set appears in [Saved Sets](/AURA/how-to-use/saved-sets/).

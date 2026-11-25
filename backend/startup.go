@@ -177,8 +177,10 @@ func runWarmup() (success bool) {
 		logging.LOGGER.Info().Timestamp().Msgf("%d database migrations performed", migrationsCompleted)
 	}
 
-	// New items get a set from a favorite creator, if that is turned on
+	// New movies are added to the collections aura created for them,
+	// and new items get a set from a favorite creator, if that is turned on
 	mediaserver.OnNewItems = func(ctx context.Context, items []models.MediaItem) {
+		mediaserver.AddNewMoviesToCreatedCollections(ctx, items)
 		_, _ = autodownload.DownloadFromFavoriteCreators(ctx, items, models.SourceFavoriteCreatorsNewItem)
 	}
 

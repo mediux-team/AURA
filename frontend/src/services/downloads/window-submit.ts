@@ -1,3 +1,4 @@
+import type { CollectionItem } from "@/app/collections/page";
 import { markOpenMediaItemSetSaved } from "@/helper/update-open-media-item";
 import apiClient from "@/services/api-client";
 import { ReturnErrorMessage } from "@/services/api-error-return";
@@ -17,6 +18,7 @@ export interface DownloadWindowSubmit_Request {
   entries: DownloadWindowEntry[];
   auto_add_new_collection_items: boolean;
   collection_images?: DBSavedItem; // A collection's own images, applied to its media server collection
+  create_collection?: { movie_tmdb_id: string; library_title: string; title: string }; // A collection to create first
 }
 
 // What happened to an entry
@@ -28,7 +30,9 @@ export interface DownloadWindowResult {
 
 export interface DownloadWindowSubmit_Response {
   results: DownloadWindowResult[]; // In the same order as the entries
-  collection?: DownloadWindowResult; // The collection images' job
+  collection?: DownloadWindowResult; // The collection images' job, or why the collection couldn't be created
+  created_collection?: CollectionItem; // The collection created, or the one the library already had
+  collection_created?: boolean; // Whether it was created, rather than already there
 }
 
 // Adds every item chosen in the download window to the Download Queue, or saves it without downloading, in one request.

@@ -741,6 +741,15 @@ const MediaItemPage = () => {
             ignoredInDB={ignoredInDB}
             ignoredMode={ignoredMode}
             currentSetsAvailable={posterSets?.map((set) => set.id) || []}
+            newCollection={posterSets?.find((set) => set.new_collection)?.new_collection}
+            onCollectionCreated={(collection) =>
+              // The collection sets now apply their images to it
+              setPosterSets(
+                (prev) =>
+                  prev?.map((set) => (set.new_collection ? { ...set, collection, new_collection: undefined } : set)) ??
+                  prev
+              )
+            }
           />
 
           {/* Loading and Error States */}

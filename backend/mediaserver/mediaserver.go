@@ -69,6 +69,12 @@ type MediaServerInterface interface {
 
 	// Apply a collection image to a specific Collection Item
 	ApplyCollectionImage(ctx context.Context, collectionItem *models.CollectionItem, imageFile models.ImageFile) (Err logging.LogErrorInfo)
+
+	// Create a collection in a movie library with the movies, tmdbID is the TMDB collection it's for
+	CreateMovieCollection(ctx context.Context, library models.LibrarySection, title string, tmdbID string, items []models.MediaItem) (collection models.CollectionItem, Err logging.LogErrorInfo)
+
+	// Add movies to a collection
+	AddToMovieCollection(ctx context.Context, collection models.CollectionItem, items []models.MediaItem) (Err logging.LogErrorInfo)
 }
 
 func resolveMediaServerConfig(ms *config.Config_MediaServer) *config.Config_MediaServer {
@@ -271,6 +277,24 @@ func DownloadApplyImageToMainMediaServer(ctx context.Context, item *models.Media
 }
 
 // ApplyCollectionImage applies a collection image on the main media server, once a download slot is free
+// CreateMovieCollection creates a collection on the main media server, tmdbID is the TMDB collection it's for
+func CreateMovieCollection(ctx context.Context, library models.LibrarySection, title string, tmdbID string, items []models.MediaItem) (models.CollectionItem, logging.LogErrorInfo) {
+	msClient, Err := NewMediaServerClient(&config.Current.MediaServer)
+	if Err.Message != "" {
+		return models.CollectionItem{}, Err
+	}
+	return msClient.CreateMovieCollection(ctx, library, title, tmdbID, items)
+}
+
+// AddToMovieCollection adds movies to a collection on the main media server
+func AddToMovieCollection(ctx context.Context, collection models.CollectionItem, items []models.MediaItem) logging.LogErrorInfo {
+	msClient, Err := NewMediaServerClient(&config.Current.MediaServer)
+	if Err.Message != "" {
+		return Err
+	}
+	return msClient.AddToMovieCollection(ctx, collection, items)
+}
+
 func ApplyCollectionImage(ctx context.Context, collectionItem *models.CollectionItem, imageFile models.ImageFile) (Err logging.LogErrorInfo) {
 	return withDownloadSlot(ctx, func() logging.LogErrorInfo {
 		msClient, Err := NewMediaServerClient(&config.Current.MediaServer)

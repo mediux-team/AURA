@@ -30,6 +30,7 @@ func (s *SQliteDB) CreateTables(ctx context.Context) (Err logging.LogErrorInfo) 
 		v15_CreateStatisticsTables,
 		v16_AddSiloItemCountColumns,
 		v22_CreateMediuxConnectionTable,
+		v23_CreateCreatedCollectionsTable,
 	}
 
 	for _, step := range steps {

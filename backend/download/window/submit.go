@@ -3,6 +3,7 @@ package downloadwindow
 import (
 	downloadqueue "aura/download/queue"
 	"aura/logging"
+	"aura/mediaserver"
 	"aura/models"
 	"context"
 	"fmt"
@@ -19,6 +20,14 @@ type SubmitRequest struct {
 	Entries                   []SubmitEntry       `json:"entries"`
 	AutoAddNewCollectionItems bool                `json:"auto_add_new_collection_items"`
 	CollectionImages          *models.DBSavedItem `json:"collection_images,omitempty"` // A collection's own images, applied to its media server collection
+	CreateCollection          *CreateCollection   `json:"create_collection,omitempty"` // A collection to create first, the collection images are applied to it
+}
+
+// CreateCollection is a media server collection to create for the TMDB collection a movie is in
+type CreateCollection struct {
+	MovieTMDBID  string `json:"movie_tmdb_id"` // The movie the set is for
+	LibraryTitle string `json:"library_title"`
+	Title        string `json:"title"`
 }
 
 // SubmitResult is what happened to an entry
@@ -30,12 +39,17 @@ type SubmitResult struct {
 
 // SubmitResponse is what happened to each entry, in the same order
 type SubmitResponse struct {
-	Results    []SubmitResult `json:"results"`
-	Collection *SubmitResult  `json:"collection,omitempty"` // The collection images' job
+	Results           []SubmitResult         `json:"results"`
+	Collection        *SubmitResult          `json:"collection,omitempty"`         // The collection images' job, or why the collection couldn't be created
+	CreatedCollection *models.CollectionItem `json:"created_collection,omitempty"` // The collection created, or the one the library already had
+	CollectionCreated bool                   `json:"collection_created,omitempty"` // Whether it was created, rather than already there
 }
 
 // Replaced in tests
-var addToQueue = downloadqueue.AddToQueueJob
+var (
+	addToQueue       = downloadqueue.AddToQueueJob
+	createCollection = mediaserver.CreateCollectionForMovie
+)
 
 // Submit adds the window's items to the Download Queue, or saves them without downloading.
 // The queue jobs get each item's latest details when they run, so the window doesn't need to.
@@ -58,8 +72,29 @@ func Submit(ctx context.Context, req SubmitRequest) SubmitResponse {
 			saved++
 		}
 	}
-	if req.CollectionImages != nil {
-		item := *req.CollectionImages
+	collectionImages := req.CollectionImages
+	if req.CreateCollection != nil {
+		create := req.CreateCollection
+		collection, created, Err := createCollection(ctx, create.MovieTMDBID, create.LibraryTitle, create.Title)
+		if Err.Message != "" {
+			// The collection images have no collection to go to
+			response.Collection = &SubmitResult{Error: errorText(Err)}
+			collectionImages = nil
+			logAction.AppendWarning("create_collection_error", Err.Message)
+		} else {
+			collection.MediaItems = nil
+			response.CreatedCollection, response.CollectionCreated = &collection, created
+			if collectionImages != nil && collectionImages.CollectionImages != nil {
+				item := *collectionImages
+				images := *item.CollectionImages
+				images.Collection = collection
+				item.CollectionImages = &images
+				collectionImages = &item
+			}
+		}
+	}
+	if collectionImages != nil {
+		item := *collectionImages
 		item.Source = models.SourceDownloadWindow
 		result := queueItem(ctx, item)
 		response.Collection = &result

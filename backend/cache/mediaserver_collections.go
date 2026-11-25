@@ -219,6 +219,18 @@ func (msc *MediaServerCollectionsCache) SetCollectionMembers(ratingKey string, i
 	}
 }
 
+// RemoveCollection removes a collection, like one deleted on the media server
+func (msc *MediaServerCollectionsCache) RemoveCollection(ratingKey string) {
+	msc.mu.Lock()
+	defer msc.mu.Unlock()
+	for libraryTitle, lib := range msc.collections {
+		delete(lib, ratingKey)
+		if len(lib) == 0 {
+			delete(msc.collections, libraryTitle)
+		}
+	}
+}
+
 // Retain removes the collections whose rating keys aren't in keep
 func (msc *MediaServerCollectionsCache) Retain(keep map[string]bool) {
 	msc.mu.Lock()

@@ -74,3 +74,44 @@ func TestSubmitQueuesAndSavesEachEntry(t *testing.T) {
 		t.Errorf("collection = %+v", response.Collection)
 	}
 }
+
+func TestSubmitCreatesTheCollectionFirst(t *testing.T) {
+	previousQueue, previousCreate := addToQueue, createCollection
+	t.Cleanup(func() { addToQueue, createCollection = previousQueue, previousCreate })
+	queued := []models.DBSavedItem{}
+	addToQueue = func(ctx context.Context, item models.DBSavedItem) (int64, logging.LogErrorInfo) {
+		queued = append(queued, item)
+		return int64(len(queued)), logging.LogErrorInfo{}
+	}
+	var asked []string
+	createCollection = func(ctx context.Context, movieTMDBID, libraryTitle, title string) (models.CollectionItem, bool, logging.LogErrorInfo) {
+		asked = []string{movieTMDBID, libraryTitle, title}
+		if movieTMDBID == "404" {
+			return models.CollectionItem{}, false, logging.LogErrorInfo{Message: "The movie isn't in a TMDB collection"}
+		}
+		return models.CollectionItem{RatingKey: "new", Title: title, LibraryTitle: libraryTitle, MediaItems: []models.MediaItem{{TMDB_ID: "10"}}}, true, logging.LogErrorInfo{}
+	}
+	images := func() *models.DBSavedItem {
+		return &models.DBSavedItem{CollectionImages: &models.QueuedCollectionImages{Images: []models.ImageFile{{ID: "cp", Type: "collection_poster"}}}}
+	}
+
+	// The collection images go to the new collection
+	response := Submit(context.Background(), SubmitRequest{CollectionImages: images(),
+		CreateCollection: &CreateCollection{MovieTMDBID: "10", LibraryTitle: "Movies", Title: "The Collection"}})
+	if len(asked) != 3 || asked[0] != "10" || asked[2] != "The Collection" {
+		t.Errorf("asked to create %v", asked)
+	}
+	if !response.CollectionCreated || response.CreatedCollection == nil || response.CreatedCollection.RatingKey != "new" || response.CreatedCollection.MediaItems != nil {
+		t.Errorf("created = %v %+v", response.CollectionCreated, response.CreatedCollection)
+	}
+	if response.Collection == nil || response.Collection.JobID != 1 || queued[0].CollectionImages.Collection.RatingKey != "new" {
+		t.Fatalf("collection job = %+v, %+v", response.Collection, queued)
+	}
+
+	// Without a collection, the images aren't queued and the error is returned
+	response = Submit(context.Background(), SubmitRequest{CollectionImages: images(),
+		CreateCollection: &CreateCollection{MovieTMDBID: "404", LibraryTitle: "Movies", Title: "None"}})
+	if response.Collection == nil || response.Collection.Error == "" || len(queued) != 1 || response.CreatedCollection != nil {
+		t.Errorf("failed create = %+v, queued %d", response.Collection, len(queued))
+	}
+}

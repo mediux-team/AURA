@@ -1,6 +1,8 @@
 "use client";
 
+import type { CollectionItem } from "@/app/collections/page";
 import { IgnoreItemInDB, StopIgnoringItemInDB } from "@/services/database/ignore";
+import { CreateCollection } from "@/services/mediaserver/create-collection";
 import {
   Check,
   ChevronDown,
@@ -8,6 +10,7 @@ import {
   EyeClosedIcon,
   EyeOffIcon,
   FileIcon,
+  FolderPlus,
   ImageIcon,
   RefreshCcw,
   Star,
@@ -27,6 +30,15 @@ import { MediaItemRatings } from "@/components/shared/media-item-ratings";
 import { RefreshMetadataModal } from "@/components/shared/media-item-refresh-modal";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -41,6 +53,7 @@ import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
+import type { NewCollection } from "@/types/media-and-posters/sets";
 
 // formatRuntime is a duration in milliseconds like 2h 43m
 const formatRuntime = (ms: number) => {
@@ -65,6 +78,8 @@ type MediaItemDetailsProps = {
   ignoredInDB?: boolean;
   ignoredMode?: string;
   currentSetsAvailable?: string[];
+  newCollection?: NewCollection; // The collection a collection set can create, when the media server doesn't have it
+  onCollectionCreated?: (collection: CollectionItem) => void;
 };
 
 export function MediaItemDetails({
@@ -77,6 +92,8 @@ export function MediaItemDetails({
   ignoredInDB,
   ignoredMode,
   currentSetsAvailable = [],
+  newCollection,
+  onCollectionCreated,
 }: MediaItemDetailsProps) {
   const [isInDBLocal, setIsInDBLocal] = useState(existsInDB);
   // On a touch screen the Actions menu opens on a tap, not when a scroll starts on it
@@ -96,6 +113,8 @@ export function MediaItemDetails({
   const [isRefreshMetadataModalOpen, setIsRefreshMetadataModalOpen] = useState(false);
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
   const [isViewCurrentImagesModalOpen, setIsViewCurrentImagesModalOpen] = useState(false);
+  const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
+  const [creatingCollection, setCreatingCollection] = useState(false);
 
   const touchStartXRef = useRef<number | undefined>(undefined);
   const mouseStartXRef = useRef<number | undefined>(undefined);
@@ -120,6 +139,29 @@ export function MediaItemDetails({
     setIsIgnoredLocal(ignoredInDB || false);
     setIgnoreModeLocal(ignoredMode || "");
   }, [existsInDB, ignoredInDB, ignoredMode]);
+
+  // Creates the movie's collection on the main media server, or uses the one it has
+  const handleCreateCollection = async () => {
+    if (!newCollection || !tmdbID) return;
+    setCreatingCollection(true);
+    const resp = await CreateCollection({
+      movie_tmdb_id: tmdbID,
+      library_title: newCollection.library_title,
+      title: newCollection.title,
+    });
+    setCreatingCollection(false);
+    if (resp.status === "error" || !resp.data) {
+      toast.error(`Couldn't create "${newCollection.title}"`, { description: resp.error?.message });
+      return;
+    }
+    setIsCreateCollectionOpen(false);
+    toast.success(
+      resp.data.created
+        ? `Created "${resp.data.collection.title}"`
+        : `"${resp.data.collection.title}" is already on your media server`
+    );
+    onCollectionCreated?.(resp.data.collection);
+  };
 
   const updateIgnoredInDB = (next: boolean) => {
     setIsIgnoredLocal(next); // local optimistic
@@ -412,6 +454,12 @@ export function MediaItemDetails({
                     Rate {mediaItemType === "movie" ? "Movie" : "Show"}
                   </DropdownMenuItem>
                 )}
+                {newCollection && mediaItemType === "movie" && (
+                  <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsCreateCollectionOpen(true)}>
+                    <FolderPlus className="mr-2 h-4 w-4" />
+                    Create Collection
+                  </DropdownMenuItem>
+                )}
                 {mediaItem && mediaItem.type === "show" && mediaItem.series && (
                   <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsViewCurrentImagesModalOpen(true)}>
                     <ImageIcon className="mr-2 h-4 w-4" />
@@ -500,6 +548,46 @@ export function MediaItemDetails({
           isOpen={isRatingModalOpen}
           onClose={() => setIsRatingModalOpen(false)}
         />
+      )}
+
+      {/* Create Collection */}
+      {newCollection && (
+        <Dialog
+          open={isCreateCollectionOpen}
+          onOpenChange={(open) => !creatingCollection && setIsCreateCollectionOpen(open)}
+        >
+          <DialogContent className="sm:max-w-[520px]">
+            <DialogHeader>
+              <DialogTitle>Create &quot;{newCollection.title}&quot;?</DialogTitle>
+              <DialogDescription>
+                aura creates this collection on your media server in {newCollection.library_title}, with the
+                collection&apos;s movies you have there. New movies from the collection are added to it as they arrive.
+              </DialogDescription>
+            </DialogHeader>
+            <ul className="list-disc space-y-0.5 pl-5 text-sm">
+              {newCollection.movies.map((movie) => (
+                <li key={movie.tmdb_id}>
+                  {movie.title}
+                  {movie.year ? ` (${movie.year})` : ""}
+                </li>
+              ))}
+            </ul>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="outline" className="cursor-pointer" disabled={creatingCollection}>
+                  Cancel
+                </Button>
+              </DialogClose>
+              <Button
+                className="cursor-pointer"
+                onClick={() => void handleCreateCollection()}
+                disabled={creatingCollection}
+              >
+                {creatingCollection ? "Creating..." : "Create Collection"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* View Current Images Modal */}
