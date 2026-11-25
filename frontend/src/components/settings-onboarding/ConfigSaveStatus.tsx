@@ -44,7 +44,7 @@ export function ConfigSaveStatus({ state, blockedByErrors, onRetry, className }:
         Fix the errors below to save your changes
       </span>
     );
-  } else if (status === "saved") {
+  } else if (status === "saved" && !state?.toasted) {
     content = (
       <span className="flex items-center gap-1.5 text-green-500">
         <CheckCircle2 className="h-4 w-4" />

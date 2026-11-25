@@ -83,6 +83,7 @@ export type ConfigSaveStatus = "idle" | "saving" | "saved" | "error";
 export interface ConfigSectionSaveState {
   status: ConfigSaveStatus;
   error?: string;
+  toasted?: boolean; // A toast says it was saved, so the save status doesn't say it again
 }
 
 interface UseConfigAutosaveOptions {
@@ -186,7 +187,8 @@ export function useConfigAutosave({
         // Keep the rest of the app in sync
         useOnboardingStore.getState().setStatus(status);
 
-        setSectionState(section, { status: "saved" });
+        // Automatic saves and undos say so in a toast, connection changes in the save status
+        setSectionState(section, { status: "saved", toasted: !includeGroup });
 
         // Offer to undo automatic saves, but not connection changes
         if (!includeGroup && !options?.silent) {
