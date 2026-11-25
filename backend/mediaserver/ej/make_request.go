@@ -17,12 +17,11 @@ func makeRequest(ctx context.Context, msConfig config.Config_MediaServer, url st
 	// Make the HTTP Headers for this request
 	headers := make(map[string]string)
 
-	if (strings.HasSuffix(url, "Primary") || strings.HasSuffix(url, "Backdrop")) && method == "POST" {
-		if len(contentType) > 0 && contentType[0] != "" {
-			headers["Content-Type"] = contentType[0]
-		} else {
-			headers["Content-Type"] = "image/jpeg"
-		}
+	switch {
+	case len(contentType) > 0 && contentType[0] != "":
+		headers["Content-Type"] = contentType[0]
+	case (strings.HasSuffix(url, "Primary") || strings.HasSuffix(url, "Backdrop")) && method == "POST":
+		headers["Content-Type"] = "image/jpeg"
 	}
 	headers = AddEJAuthHeaders(msConfig, headers)
 
