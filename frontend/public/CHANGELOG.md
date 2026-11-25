@@ -14,6 +14,7 @@
 - Fixed issue where the Actions dropdown menu on the Media Item page was too sensitive on mobile, causing it to open when scrolling.
 - Fixed issue where "Jump to Top" button was showing up above modal windows on mobile, making it easier to accidentally click it when scrolling.
 - Fixed issue where Download Modal "Download" button was moving to next line on mobile after text changed to "Download Again".
+- Fixed issue where a Silo item showed "Media item not found" after downloading an image to it, and its poster didn't load on the Saved Sets page until a refresh on the Home page. Silo can give an item a new ID when it refreshes it, and aura now finds the item by its new ID.
 
 ### Updated
 

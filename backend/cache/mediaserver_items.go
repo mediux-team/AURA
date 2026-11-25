@@ -13,6 +13,7 @@ var LibraryStore *MediaServerLibraryCache
 
 type MediaServerLibraryCache struct {
 	sections       map[string]*models.LibrarySection // Key: Library Title
+	renamedKeys    map[string]string                 // An item's old rating key: its new one, as Silo can change them
 	mu             sync.RWMutex
 	LastFullUpdate int64
 }
@@ -21,6 +22,7 @@ type MediaServerLibraryCache struct {
 func Cache_NewLibraryCache() *MediaServerLibraryCache {
 	return &MediaServerLibraryCache{
 		sections:       make(map[string]*models.LibrarySection),
+		renamedKeys:    make(map[string]string),
 		LastFullUpdate: 0,
 	}
 }
@@ -99,6 +101,7 @@ func (c *MediaServerLibraryCache) UpdateSection(section *models.LibrarySection) 
 		for _, newItem := range section.MediaItems {
 			if existingItem, found := existingItems[mediaItemCacheKey(&newItem)]; found {
 				// Update existing item
+				c.recordRenamedKey(existingItem.RatingKey, newItem.RatingKey)
 				*existingItem = newItem
 			} else {
 				// Collect new item for appending
@@ -115,6 +118,31 @@ func (c *MediaServerLibraryCache) UpdateSection(section *models.LibrarySection) 
 	}
 }
 
+// recordRenamedKey keeps an item's old rating key, so a page that still has it finds the item
+func (c *MediaServerLibraryCache) recordRenamedKey(oldKey, newKey string) {
+	if oldKey == "" || newKey == "" || oldKey == newKey {
+		return
+	}
+	if c.renamedKeys == nil {
+		c.renamedKeys = make(map[string]string)
+	}
+	for key, renamed := range c.renamedKeys {
+		if renamed == oldKey {
+			c.renamedKeys[key] = newKey
+		}
+	}
+	delete(c.renamedKeys, newKey)
+	c.renamedKeys[oldKey] = newKey
+}
+
+// currentKey is the rating key an item has now, for a key it had before
+func (c *MediaServerLibraryCache) currentKey(ratingKey string) string {
+	if renamed, found := c.renamedKeys[ratingKey]; found {
+		return renamed
+	}
+	return ratingKey
+}
+
 // UpdateMediaItem updates a specific media item in a section
 func (c *MediaServerLibraryCache) UpdateMediaItem(sectionTitle string, item *models.MediaItem) {
 	c.mu.Lock()
@@ -126,6 +154,7 @@ func (c *MediaServerLibraryCache) UpdateMediaItem(sectionTitle string, item *mod
 		for i := range section.MediaItems {
 			if section.MediaItems[i].TMDB_ID == item.TMDB_ID && section.MediaItems[i].Edition == item.Edition {
 				// Update existing item
+				c.recordRenamedKey(section.MediaItems[i].RatingKey, item.RatingKey)
 				section.MediaItems[i] = *item
 				return
 			}
@@ -360,6 +389,7 @@ func (c *MediaServerLibraryCache) GetMediaItemsByTMDBID(tmdbID string) []models.
 func (c *MediaServerLibraryCache) GetMediaItemByRatingKey(ratingKey string) (*models.MediaItem, bool) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
+	ratingKey = c.currentKey(ratingKey)
 
 	for _, section := range c.sections {
 		for _, item := range section.MediaItems {
@@ -377,6 +407,7 @@ func (c *MediaServerLibraryCache) GetMediaItemByRatingKey(ratingKey string) (*mo
 func (c *MediaServerLibraryCache) GetMediaItemsByRatingKey(ratingKey string) []models.MediaItem {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
+	ratingKey = c.currentKey(ratingKey)
 
 	items := []models.MediaItem{}
 	for _, section := range c.sections {
@@ -394,6 +425,7 @@ func (c *MediaServerLibraryCache) GetMediaItemsByRatingKey(ratingKey string) []m
 func (c *MediaServerLibraryCache) GetMediaItemFromSectionByRatingKey(sectionTitle, ratingKey string) (*models.MediaItem, bool) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
+	ratingKey = c.currentKey(ratingKey)
 
 	section, exists := c.sections[sectionTitle]
 	if !exists {

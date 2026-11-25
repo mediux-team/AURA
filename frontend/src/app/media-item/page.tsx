@@ -188,7 +188,8 @@ const MediaItemPage = () => {
     fetchedRatingKey.current = partialMediaItem.rating_key;
 
     const currentItem = partialMediaItem;
-    const isCurrentItem = () => fetchedRatingKey.current === currentItem.rating_key;
+    let currentKey = currentItem.rating_key;
+    const isCurrentItem = () => fetchedRatingKey.current === currentKey;
 
     // Reset the page for the new media item
     setMediaItem(currentItem);
@@ -320,6 +321,13 @@ const MediaItemPage = () => {
           return;
         }
         setMediaItem(mediaItemResponse);
+
+        // Silo can change an item's key, so a reload asks for the new one
+        if (mediaItemResponse.rating_key !== currentKey) {
+          currentKey = mediaItemResponse.rating_key;
+          fetchedRatingKey.current = currentKey;
+          useMediaStore.getState().setMediaItem({ ...currentItem, rating_key: currentKey });
+        }
 
         // Without a TMDB ID before, the poster sets and related items are fetched now
         if (!currentItem.tmdb_id) {

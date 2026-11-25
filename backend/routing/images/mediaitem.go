@@ -47,9 +47,6 @@ func GetMediaItemImage(w http.ResponseWriter, r *http.Request) {
 		httpx.SendResponse(w, ld, nil)
 		return
 	}
-	if imageRatingKey == "" {
-		imageRatingKey = ratingKey
-	}
 	actionGetQueryParams.Complete()
 
 	// Get the matching media item from the cache
@@ -61,6 +58,11 @@ func GetMediaItemImage(w http.ResponseWriter, r *http.Request) {
 			})
 		httpx.SendResponse(w, ld, nil)
 		return
+	}
+
+	// The item's own image uses its current key, as Silo can change it
+	if imageRatingKey == "" || imageRatingKey == ratingKey {
+		imageRatingKey = item.RatingKey
 	}
 
 	// If the image does not exist, then get it from the media server

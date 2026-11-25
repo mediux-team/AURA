@@ -25,6 +25,7 @@ func (s *Silo) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) 
 
 	found = false
 	Err = logging.LogErrorInfo{}
+	oldRatingKey := item.RatingKey
 
 	// Get the Media Item details from Silo
 	siloResp, Err := getCatalogItemDetail(ctx, s.Config, item.RatingKey, "")
@@ -177,6 +178,12 @@ func (s *Silo) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) 
 		if updateErr.Message != "" {
 			logAction.AppendWarning("update_on_server_error", updateErr.Message)
 		}
+		// Silo changed the Content ID, so the saved sets use the new one
+		if item.RatingKey != oldRatingKey {
+			if updateErr := database.UpdateMediaItem(ctx, *item); updateErr.Message != "" {
+				logAction.AppendWarning("update_rating_key_error", updateErr.Message)
+			}
+		}
 	}
 
 	// Mark as found
@@ -220,6 +227,13 @@ func findContentIDByTMDBID(ctx context.Context, msConfig config.Config_MediaServ
 		"Silo: Searching for %s by TMDB ID", utils.MediaItemInfo(*item),
 	), logging.LevelDebug)
 	defer logAction.Complete()
+
+	// Silo's content IDs are the type, a provider and its ID, so try those before searching
+	for _, candidate := range contentIDCandidates(item) {
+		if _, Err := getCatalogItemDetail(ctx, msConfig, candidate, ""); Err.Message == "" {
+			return candidate, logging.LogErrorInfo{}
+		}
+	}
 
 	// Construct the URL for the Silo server API request
 	u, err := apiURL(msConfig.URL, "catalog")
@@ -276,6 +290,31 @@ func findContentIDByTMDBID(ctx context.Context, msConfig config.Config_MediaServ
 			"library_title": item.LibraryTitle,
 		})
 	return "", *logAction.Error
+}
+
+// contentIDCandidates is the item's possible content IDs on Silo, such as movie-tmdb-949 or series-tvdb-81189
+func contentIDCandidates(item *models.MediaItem) []string {
+	siloType := map[string]string{"movie": "movie", "show": "series"}[item.Type]
+	if siloType == "" {
+		return nil
+	}
+	ids := map[string]string{"tmdb": item.TMDB_ID}
+	for _, guid := range item.Guids {
+		if guid.ID != "" && ids[guid.Provider] == "" {
+			ids[guid.Provider] = guid.ID
+		}
+	}
+	var candidates []string
+	for _, provider := range []string{"tmdb", "tvdb", "imdb"} {
+		if ids[provider] == "" {
+			continue
+		}
+		candidate := siloType + "-" + provider + "-" + ids[provider]
+		if candidate != item.RatingKey {
+			candidates = append(candidates, candidate)
+		}
+	}
+	return candidates
 }
 
 func getGUIDsAndRatingsFromResponse(siloResp SiloCatalogItemDetailResponse) (guids []models.MediaItemGuid) {

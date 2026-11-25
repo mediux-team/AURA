@@ -23,6 +23,15 @@ func (s *Silo) GetMediaItemImage(ctx context.Context, item *models.MediaItem, im
 	Err = logging.LogErrorInfo{}
 
 	respBody, Err := GetImageFromSilo(ctx, s.Config, imageRatingKey, imageType)
+	// Silo may have changed the item's content ID, so try its other IDs
+	if Err.Message != "" && isNotFoundError(Err) && imageRatingKey == item.RatingKey {
+		for _, candidate := range contentIDCandidates(item) {
+			if candidateData, candidateErr := GetImageFromSilo(ctx, s.Config, candidate, imageType); candidateErr.Message == "" {
+				logAction.AppendResult("content_id_changed", map[string]any{"old": imageRatingKey, "new": candidate})
+				return candidateData, logging.LogErrorInfo{}
+			}
+		}
+	}
 	if Err.Message != "" {
 		return imageData, Err
 	}
