@@ -40,6 +40,8 @@
 - Discord notifications now use an embed with links to the set and creator
 - Test notifications now use a real example and include its image.
 - Default templates you haven't changed are updated automatically.
+- Updated frontend dependencies to latest versions for better security and performance.
+- Updated backend dependencies to latest versions for better security and performance.
 
 ### Removed
 
