@@ -127,6 +127,9 @@ func TestGetMovieItemCollectionSetsNewCollection(t *testing.T) {
 	if movies, Err := CollectionMovieIDs(testContext(), "500"); Err.Message != "" || len(movies) != 2 || movies[0] != "10" {
 		t.Errorf("collection movies = %v %q", movies, Err.Message)
 	}
+	if title, movies, Err := CollectionInfo(testContext(), "500"); Err.Message != "" || title != "The Collection" || len(movies) != 2 {
+		t.Errorf("collection info = %q %v %q", title, movies, Err.Message)
+	}
 
 	// With one, the set uses it and offers none
 	cache.CollectionsStore.SetAllCollections([]models.CollectionItem{{RatingKey: "c1", Title: "Mine", LibraryTitle: "Movies",

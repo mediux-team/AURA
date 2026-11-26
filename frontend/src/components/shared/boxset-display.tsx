@@ -139,6 +139,7 @@ export const RenderShowAndCollectionDisplay = ({
         dimNotFound={true}
         card={card}
         tile={tile}
+        showAddCollection
       />
     </div>
   );

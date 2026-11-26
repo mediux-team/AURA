@@ -1,12 +1,16 @@
+import type { CollectionItem } from "@/app/collections/page";
 import { setRefsToFormItems, sortFormItems } from "@/helper/download-modal/set-to-form-item";
 import { formatLastUpdatedDate } from "@/helper/format-date-last-updates";
 import { setPageHref } from "@/helper/set-page-href";
-import { Check, Download, User } from "lucide-react";
+import { Check, Download, FolderPlus, User } from "lucide-react";
+
+import { useState } from "react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { CarouselDisplay } from "@/components/shared/carousel-display";
+import { CreateCollectionDialog } from "@/components/shared/create-collection-dialog";
 import DownloadModal, { type FormItemDisplay } from "@/components/shared/download-modal";
 import { SetFileCounts } from "@/components/shared/set-file-counts";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -32,13 +36,14 @@ type MediaCarouselProps = {
   otherLibraryMediaItems?: MediaItem[];
   card?: boolean; // Shown as a card, with a border when it's the saved set
   tile?: boolean; // A card in a grid, its images above its details. A full width card on a phone.
+  showAddCollection?: boolean; // Shows Add Collection next to Download when the main media server doesn't have the set's collection
 };
 
 // isMovieSet reports whether a set is one movie's
 export const isMovieSet = (set: SetRef) => set.type === "movie";
 
 export function MediaCarousel({
-  set,
+  set: givenSet,
   includedItems,
   mediaItem,
   onMediaItemChange,
@@ -46,8 +51,15 @@ export function MediaCarousel({
   otherLibraryMediaItems,
   card = false,
   tile = false,
+  showAddCollection = false,
 }: MediaCarouselProps) {
   const router = useRouter();
+
+  // The collection a download created, the set's collection images apply to it now
+  const [createdCollection, setCreatedCollection] = useState<CollectionItem>();
+  const set = createdCollection ? { ...givenSet, collection: createdCollection, new_collection: undefined } : givenSet;
+  const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
+  const addCollection = showAddCollection && set.new_collection && set.new_collection.movies.length > 0;
 
   const { setPosterSets, setIncludedItems, setSetBaseInfo } = usePosterSetsStore();
   const { setMediaItem } = useMediaStore();
@@ -232,6 +244,7 @@ export function MediaCarousel({
             formItems={downloadModalFormItems}
             sharedLibraryTitles={sharedLibraryTitles}
             onDownloadComplete={onMediaItemChange}
+            onCollectionCreated={setCreatedCollection}
             collectionImages={
               collectionImages.length === 0
                 ? undefined
@@ -265,6 +278,27 @@ export function MediaCarousel({
               </Button>
             }
           />
+
+          {/* Creates the collection without downloading any images */}
+          {addCollection && set.new_collection && (
+            <>
+              <Button
+                variant="secondary"
+                className={cn("h-9 flex-1 gap-2 sm:flex-none cursor-pointer", tileCard && "sm:flex-1")}
+                onClick={() => setIsCreateCollectionOpen(true)}
+              >
+                <FolderPlus className="h-4 w-4" />
+                Add Collection
+              </Button>
+              <CreateCollectionDialog
+                newCollection={set.new_collection}
+                movieTMDBID={set.new_collection.movies[0].tmdb_id}
+                open={isCreateCollectionOpen}
+                onOpenChange={setIsCreateCollectionOpen}
+                onCollectionCreated={setCreatedCollection}
+              />
+            </>
+          )}
         </div>
       </div>
 

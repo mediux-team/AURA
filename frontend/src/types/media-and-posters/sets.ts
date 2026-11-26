@@ -54,7 +54,8 @@ export interface SetRef extends Omit<BaseSetInfo, "type"> {
   type: TYPE_DB_SET_TYPE_OPTIONS;
   images: ImageFile[];
   item_ids: string[];
-  collection?: CollectionItem; // For a collection set on a movie's page, the media server collection its collection images apply to
+  collection_id?: string; // For a collection set, its TMDB collection
+  collection?: CollectionItem; // For a collection set, the media server collection its collection images apply to
   new_collection?: NewCollection; // For a collection set with no media server collection, the one aura can create
 }
 

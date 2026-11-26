@@ -114,6 +114,9 @@ func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models
 		if setType == "collection" {
 			// Only the movies' IDs, their titles come with the set's images
 			set.ItemIDs = []string{}
+			if entity.ID != 0 {
+				set.CollectionID = strconv.Itoa(entity.ID)
+			}
 			for _, id := range summary.MovieIDs {
 				set.ItemIDs = append(set.ItemIDs, strconv.Itoa(id))
 				addIncludedItem(&creatorSets, models.BaseMediuxItemInfo{TMDB_ID: strconv.Itoa(id), Type: "movie"})
@@ -228,7 +231,7 @@ func loadSetBodies(ctx context.Context, sets []models.SetRef) ([]models.SetRef, 
 	return loaded, bodies, logging.LogErrorInfo{}
 }
 
-// fillSetContent gives a set its images from its body, and its movies for a collection set. A set that's gone has no images.
+// fillSetContent gives a set its images from its body, and its movies and own images for a collection set. A set that's gone has no images.
 // With creatorSets, the set's items are added to its included items.
 func fillSetContent(ctx context.Context, creatorSets *models.CreatorSetsResponse, set *models.SetRef, body apiSet) {
 	switch {
@@ -249,6 +252,11 @@ func fillSetContent(ctx context.Context, creatorSets *models.CreatorSetsResponse
 			if creatorSets != nil {
 				addIncludedItem(creatorSets, itemInfo(movie, "movie"))
 			}
+		}
+		// The collection's own poster and backdrop
+		set.Images = append(set.Images, collectionImages(ctx, *body.Collection)...)
+		if body.Collection.ID != 0 {
+			set.CollectionID = strconv.Itoa(body.Collection.ID)
 		}
 	default:
 		set.Images = []models.ImageFile{}

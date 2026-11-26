@@ -2,7 +2,6 @@
 
 import type { CollectionItem } from "@/app/collections/page";
 import { IgnoreItemInDB, StopIgnoringItemInDB } from "@/services/database/ignore";
-import { CreateCollection } from "@/services/mediaserver/create-collection";
 import {
   Check,
   ChevronDown,
@@ -24,20 +23,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { AssetImage } from "@/components/shared/asset-image";
+import { CreateCollectionDialog } from "@/components/shared/create-collection-dialog";
 import { ViewCurrentImagesModal } from "@/components/shared/media-item-images-modal";
 import { MediaItemRatingModal } from "@/components/shared/media-item-rating-modal";
 import { MediaItemRatings } from "@/components/shared/media-item-ratings";
 import { RefreshMetadataModal } from "@/components/shared/media-item-refresh-modal";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -114,7 +105,6 @@ export function MediaItemDetails({
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
   const [isViewCurrentImagesModalOpen, setIsViewCurrentImagesModalOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
-  const [creatingCollection, setCreatingCollection] = useState(false);
 
   const touchStartXRef = useRef<number | undefined>(undefined);
   const mouseStartXRef = useRef<number | undefined>(undefined);
@@ -139,29 +129,6 @@ export function MediaItemDetails({
     setIsIgnoredLocal(ignoredInDB || false);
     setIgnoreModeLocal(ignoredMode || "");
   }, [existsInDB, ignoredInDB, ignoredMode]);
-
-  // Creates the movie's collection on the main media server, or uses the one it has
-  const handleCreateCollection = async () => {
-    if (!newCollection || !tmdbID) return;
-    setCreatingCollection(true);
-    const resp = await CreateCollection({
-      movie_tmdb_id: tmdbID,
-      library_title: newCollection.library_title,
-      title: newCollection.title,
-    });
-    setCreatingCollection(false);
-    if (resp.status === "error" || !resp.data) {
-      toast.error(`Couldn't create "${newCollection.title}"`, { description: resp.error?.message });
-      return;
-    }
-    setIsCreateCollectionOpen(false);
-    toast.success(
-      resp.data.created
-        ? `Created "${resp.data.collection.title}"`
-        : `"${resp.data.collection.title}" is already on your media server`
-    );
-    onCollectionCreated?.(resp.data.collection);
-  };
 
   const updateIgnoredInDB = (next: boolean) => {
     setIsIgnoredLocal(next); // local optimistic
@@ -551,43 +518,14 @@ export function MediaItemDetails({
       )}
 
       {/* Create Collection */}
-      {newCollection && (
-        <Dialog
+      {newCollection && tmdbID && (
+        <CreateCollectionDialog
+          newCollection={newCollection}
+          movieTMDBID={tmdbID}
           open={isCreateCollectionOpen}
-          onOpenChange={(open) => !creatingCollection && setIsCreateCollectionOpen(open)}
-        >
-          <DialogContent className="sm:max-w-[520px]">
-            <DialogHeader>
-              <DialogTitle>Create &quot;{newCollection.title}&quot;?</DialogTitle>
-              <DialogDescription>
-                aura creates this collection on your media server in {newCollection.library_title}, with the
-                collection&apos;s movies you have there. New movies from the collection are added to it as they arrive.
-              </DialogDescription>
-            </DialogHeader>
-            <ul className="list-disc space-y-0.5 pl-5 text-sm">
-              {newCollection.movies.map((movie) => (
-                <li key={movie.tmdb_id}>
-                  {movie.title}
-                  {movie.year ? ` (${movie.year})` : ""}
-                </li>
-              ))}
-            </ul>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline" className="cursor-pointer" disabled={creatingCollection}>
-                  Cancel
-                </Button>
-              </DialogClose>
-              <Button
-                className="cursor-pointer"
-                onClick={() => void handleCreateCollection()}
-                disabled={creatingCollection}
-              >
-                {creatingCollection ? "Creating..." : "Create Collection"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          onOpenChange={setIsCreateCollectionOpen}
+          onCollectionCreated={onCollectionCreated}
+        />
       )}
 
       {/* View Current Images Modal */}

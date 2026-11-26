@@ -151,19 +151,26 @@ func MovieCollection(ctx context.Context, movieTMDBID string) (collectionID stri
 
 // CollectionMovieIDs are the TMDB IDs of a TMDB collection's movies
 func CollectionMovieIDs(ctx context.Context, collectionTMDBID string) (movieIDs []string, Err logging.LogErrorInfo) {
+	_, movieIDs, Err = CollectionInfo(ctx, collectionTMDBID)
+	return movieIDs, Err
+}
+
+// CollectionInfo is a TMDB collection's title and the TMDB IDs of its movies
+func CollectionInfo(ctx context.Context, collectionTMDBID string) (title string, movieIDs []string, Err logging.LogErrorInfo) {
 	if _, err := strconv.Atoi(collectionTMDBID); err != nil {
-		return nil, logging.LogErrorInfo{Message: "'" + collectionTMDBID + "' isn't a TMDB ID"}
+		return "", nil, logging.LogErrorInfo{Message: "'" + collectionTMDBID + "' isn't a TMDB ID"}
 	}
 	var collection struct {
+		Title  string `json:"title"`
 		Movies []struct {
 			ID int `json:"id"`
 		} `json:"movies"`
 	}
 	if _, Err = getAPI(ctx, "/collections/"+collectionTMDBID, &collection, nil); Err.Message != "" {
-		return nil, Err
+		return "", nil, Err
 	}
 	for _, movie := range collection.Movies {
 		movieIDs = append(movieIDs, strconv.Itoa(movie.ID))
 	}
-	return movieIDs, logging.LogErrorInfo{}
+	return collection.Title, movieIDs, logging.LogErrorInfo{}
 }

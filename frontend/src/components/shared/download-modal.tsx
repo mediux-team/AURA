@@ -259,6 +259,8 @@ export interface DownloadModalProps {
   sharedLibraryTitles?: string[];
   // A collection set's own poster and backdrop, and the media server collection they apply to
   collectionImages?: { collection: CollectionItem; images: CollectionItemImageFile[]; newCollection?: NewCollection };
+  // Called with the collection a download created
+  onCollectionCreated?: (collection: CollectionItem) => void;
   // What opens the download window, the download icon when it isn't set
   trigger?: React.ReactNode;
   // A box set's window opens with the items already saved from the creator hidden
@@ -402,6 +404,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   onDownloadComplete,
   sharedLibraryTitles = [],
   collectionImages,
+  onCollectionCreated,
   trigger,
   hideSavedDefault = false,
 }) => {
@@ -1752,6 +1755,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           followQueueJob(taskId, { ...payload, jobId: result.job_id });
         }
       };
+      if (response.data?.created_collection) onCollectionCreated?.(response.data.created_collection);
       planned.forEach(({ taskId, item, payload }, i) => settle(taskId, payload, response.data?.results[i], item));
       if (collectionTask) settle(collectionTask.taskId, collectionTask.payload, response.data?.collection);
 

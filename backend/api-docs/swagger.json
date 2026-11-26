@@ -8487,12 +8487,16 @@
             "type": "object",
             "properties": {
                 "collection": {
-                    "description": "For a collection set on a movie's page, the media server collection its collection images apply to",
+                    "description": "For a collection set, the media server collection its collection images apply to",
                     "allOf": [
                         {
                             "$ref": "#/definitions/models.CollectionItem"
                         }
                     ]
+                },
+                "collection_id": {
+                    "description": "For a collection set, its TMDB collection",
+                    "type": "string"
                 },
                 "creator": {
                     "description": "Creator of the set",

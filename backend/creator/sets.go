@@ -253,6 +253,7 @@ func Find(ctx context.Context, store *cache.MediaServerLibraryCache, q Query) (R
 		if result.Sets, loadedItems, Err = imagesWhere(ctx, q.Username, tabSets[start:end], func(models.SetRef) bool { return true }); Err.Message != "" {
 			return result, Err
 		}
+		withCollections(ctx, result.Sets, library)
 		info := maps.Clone(sets.IncludedItems)
 		maps.Copy(info, loadedItems)
 		for _, set := range result.Sets {

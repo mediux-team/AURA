@@ -48,7 +48,8 @@ type ImageFile struct {
 type SetRef struct {
 	PosterSet
 	ItemIDs       []string        `json:"item_ids"`                 // IDs of items in the set
-	Collection    *CollectionItem `json:"collection,omitempty"`     // For a collection set on a movie's page, the media server collection its collection images apply to
+	CollectionID  string          `json:"collection_id,omitempty"`  // For a collection set, its TMDB collection
+	Collection    *CollectionItem `json:"collection,omitempty"`     // For a collection set, the media server collection its collection images apply to
 	NewCollection *NewCollection  `json:"new_collection,omitempty"` // For a collection set with no media server collection, the one aura can create
 }
 
