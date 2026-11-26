@@ -9,12 +9,17 @@ func TestGetAllCreatorSets(t *testing.T) {
 	creator := `"creator":{"id":"u1","username":"Maker"}`
 	fakeAPI(t, map[string]string{
 		"/config":      testConfig,
-		"/users/maker": `{"data":{"username":"Maker","content":{"sets":{"totalPages":2},"boxsets":{"totalPages":1}}}}`,
-		"/users/maker/sets/pages/1": `{"data":[
-{"kind":"showSet","id":1,"title":"Set #1",` + creator + `,"downloadCount":4,"updatedAt":"2026-01-02T00:00:00Z","entity":{"kind":"show","id":100,"title":"Show","year":2020}},
+		"/users/maker": `{"data":{"username":"Maker","content":{"sets":{"totalItems":4},"boxsets":{"totalItems":1,"totalPages":1}}}}`,
+		"/users/maker/sets": `{"data":[{"kind":"showSet","path":"/users/maker/sets/show-sets/pages/1","totalItems":1,"totalPages":1},
+{"kind":"movieSet","path":"/users/maker/sets/movie-sets/pages/1","totalItems":1,"totalPages":1},
+{"kind":"collectionSet","path":"/users/maker/sets/collection-sets/pages/1","totalItems":2,"totalPages":1},
+{"kind":"gameSet","path":"/users/maker/sets/game-sets/pages/1","totalItems":0,"totalPages":0}]}`,
+		"/users/maker/sets/show-sets/pages/1": `{"data":[
+{"kind":"showSet","id":1,"title":"Set #1",` + creator + `,"downloadCount":4,"updatedAt":"2026-01-02T00:00:00Z","entity":{"kind":"show","id":100,"title":"Show","year":2020},"seasonNumbers":[1]}]}`,
+		"/users/maker/sets/movie-sets/pages/1": `{"data":[
 {"kind":"movieSet","id":2,"title":"Movie Set",` + creator + `,"downloadCount":3,"entity":{"kind":"movie","id":200,"title":"Movie","year":2021}}]}`,
-		"/users/maker/sets/pages/2": `{"data":[
-{"kind":"collectionSet","id":3,"title":"Collection Set",` + creator + `,"entity":{"kind":"collection","id":500,"title":"Collection"}},
+		"/users/maker/sets/collection-sets/pages/1": `{"data":[
+{"kind":"collectionSet","id":3,"title":"Collection Set",` + creator + `,"entity":{"kind":"collection","id":500,"title":"Collection"},"movieIds":[10,11]},
 {"kind":"collectionSet","id":4,"title":"Gone Collection",` + creator + `,"entity":{"kind":"collection","id":501,"title":"Other"}}]}`,
 		"/users/maker/boxsets/pages/1": `{"data":[{"kind":"boxset","id":9,"title":"Box",` + creator + `,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}]}`,
 		"/boxsets/9": `{"data":{"kind":"boxset","id":9,"title":"Box",` + creator + `,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z","sets":[

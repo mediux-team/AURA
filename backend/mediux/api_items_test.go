@@ -18,7 +18,7 @@ func TestGetShowItemSets(t *testing.T) {
 		"/show-set/2": `{"data":{"kind":"showSet","id":2,"title":"Set #2","creator":{"id":"a","username":"second"},"downloadCount":5,
 "show":{"id":100,"title":"Show","year":2020,"backdrop":{"id":"b2","extension":"png"},"seasons":[]}}}`,
 		"/shows/100": `{"data":{"kind":"show","id":100,"title":"Show","year":2020,"status":"returningSeries","firstAirDate":"2020-01-02",
-"externalIds":{"imdb":"tt1","tvdb":"55","traktSlug":"show"},"metadataImages":{"poster":{"id":"m1","extension":"avif"},"backdrop":null}}}`,
+"externalIds":{"imdb":"tt1","tvdb":"55","trakt":"123"},"metadataImages":{"poster":{"id":"m1","extension":"avif"},"backdrop":null}}}`,
 	})
 
 	sets, included, Err := GetShowItemSets(testContext(), "100", "Series", "")

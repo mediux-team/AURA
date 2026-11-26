@@ -34,9 +34,15 @@ type apiBoxset struct {
 
 type apiCreatorProfile struct {
 	Content struct {
-		Sets    struct{ TotalPages int } `json:"sets"`
 		Boxsets struct{ TotalPages int } `json:"boxsets"`
 	} `json:"content"`
+}
+
+// apiSetKindList is one kind of a creator's sets, and where its pages are
+type apiSetKindList struct {
+	Kind       string `json:"kind"`
+	Path       string `json:"path"` // The first page, like /users/{name}/sets/show-sets/pages/1
+	TotalPages int    `json:"totalPages"`
 }
 
 // The Set types of each kind
@@ -67,10 +73,23 @@ func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models
 		return creatorSets, *logAction.Error
 	}
 
-	summaries, Err := readPages[apiCreatorSetSummary](ctx, userPath+"/sets/pages/", profile.Content.Sets.TotalPages)
-	if Err.Message != "" {
+	// The sets are listed by kind
+	var kinds []apiSetKindList
+	if _, Err := getAPI(ctx, userPath+"/sets", &kinds, nil); Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return creatorSets, *logAction.Error
+	}
+	summaries := []apiCreatorSetSummary{}
+	for _, kind := range kinds {
+		if _, known := setTypeOfKind[kind.Kind]; !known || kind.TotalPages == 0 {
+			continue
+		}
+		pages, Err := readPages[apiCreatorSetSummary](ctx, kind.Path[:strings.LastIndex(kind.Path, "/")+1], kind.TotalPages)
+		if Err.Message != "" {
+			logAction.SetErrorFromInfo(Err)
+			return creatorSets, *logAction.Error
+		}
+		summaries = append(summaries, pages...)
 	}
 	boxsetSummaries, Err := readPages[apiBoxset](ctx, userPath+"/boxsets/pages/", profile.Content.Boxsets.TotalPages)
 	if Err.Message != "" {

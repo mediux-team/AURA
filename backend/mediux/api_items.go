@@ -35,9 +35,9 @@ type apiTitleInfo struct {
 	FirstAirDate string  `json:"firstAirDate"`
 	ReleaseDate  string  `json:"releaseDate"`
 	ExternalIDs  struct {
-		IMDB      *string `json:"imdb"`
-		TVDB      *string `json:"tvdb"`
-		TraktSlug *string `json:"traktSlug"`
+		IMDB  *string `json:"imdb"`
+		TVDB  *string `json:"tvdb"`
+		Trakt *string `json:"trakt"`
 	} `json:"externalIds"`
 	MetadataImages struct {
 		Poster   *apiImage `json:"poster"`
@@ -129,7 +129,7 @@ func titleItemInfo(info apiTitleInfo, itemType string) models.BaseMediuxItemInfo
 		ReleaseDate: info.ReleaseDate,
 		TvdbID:      stringOrEmpty(info.ExternalIDs.TVDB),
 		ImdbID:      stringOrEmpty(info.ExternalIDs.IMDB),
-		TraktID:     stringOrEmpty(info.ExternalIDs.TraktSlug),
+		TraktID:     stringOrEmpty(info.ExternalIDs.Trakt),
 		Tagline:     stringOrEmpty(info.Tagline),
 		PosterURL:   metadataImageURL(info.MetadataImages.Poster),
 		BackdropURL: metadataImageURL(info.MetadataImages.Backdrop),
