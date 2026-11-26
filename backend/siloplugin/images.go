@@ -157,7 +157,7 @@ func savedSets(items []models.MediaItem) []models.DBSavedSet {
 }
 
 // ItemImages returns the MediUX images for the item, the best ranked set first.
-// For a refresh, a type with saved images only has those, the other types only have favorite creator images.
+// For a refresh, each type only has the images of one set: a saved or queued set with it, otherwise the best ranked favorite creator's set for a Download Defaults type.
 func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image, logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Silo Plugin: Getting Images for %s %s (%s)", itemType, tmdbID, purpose), logging.LevelDebug)
 	defer logAction.Complete()
@@ -188,24 +188,25 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 		selectedBySet[set.ID] = set.SelectedTypes
 	}
 
+	// On a refresh each image type comes from one set, so Silo can't use images from two sets
 	refresh := purpose != PurposeGallery
-	favorites := map[string]bool{}
+	owners := map[string]string{}
 	if refresh {
-		for _, username := range getFavorites(ctx) {
-			favorites[strings.ToLower(username)] = true
+		claimed := map[string]models.SelectedTypes{}
+		for id, types := range selectedBySet {
+			claimed[id] = types
 		}
-	}
-
-	// The types the saved sets cover
-	savedKinds := map[string]bool{}
-	for _, set := range sets {
-		if selected, ok := selectedBySet[set.ID]; ok {
-			for _, image := range set.Images {
-				if typeSelected(selected, image.Type, image.SeasonNumber) {
-					savedKinds[kindKey(image)] = true
-				}
+		queued := queuedTypes(ctx)
+		for _, libraryItem := range items {
+			for id, types := range queued[itemKey(libraryItem)] {
+				claimed[id] = mergeSelectedTypes(claimed[id], types)
 			}
 		}
+		wanted := models.SelectedTypes{}
+		for _, libraryItem := range items {
+			wanted = mergeSelectedTypes(wanted, autodownload.DownloadDefaultTypes(libraryItem.LibraryTitle))
+		}
+		owners = typeOwners(sets, claimed, favoriteCreators(ctx), wanted)
 	}
 
 	images := []Image{}
@@ -213,7 +214,7 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 		for _, image := range set.Images {
 			selected, saved := selectedBySet[set.ID]
 			saved = saved && typeSelected(selected, image.Type, image.SeasonNumber)
-			if refresh && !saved && (savedKinds[kindKey(image)] || !favorites[strings.ToLower(set.Creator)]) {
+			if refresh && owners[kindKey(image)] != set.ID {
 				continue
 			}
 			preview, Err := previewURL(ctx, image)
@@ -272,6 +273,114 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 	logAction.AppendResult("sets", len(sets))
 	logAction.AppendResult("images", len(images))
 	return images, logging.LogErrorInfo{}
+}
+
+// typeOwners is the set each image type comes from on a refresh.
+// A saved or queued set with the type comes first, otherwise the best ranked favorite creator's set with it, for the wanted types.
+// A wanted type no set has goes to the best favorite creator's set, so it's saved if the set adds it later.
+func typeOwners(sets []models.SetRef, claimed map[string]models.SelectedTypes, favorites map[string]bool, wanted models.SelectedTypes) map[string]string {
+	owners := map[string]string{}
+	for _, set := range sets {
+		types, ok := claimed[set.ID]
+		if !ok {
+			continue
+		}
+		for _, image := range set.Images {
+			if _, taken := owners[kindKey(image)]; !taken && typeSelected(types, image.Type, image.SeasonNumber) {
+				owners[kindKey(image)] = set.ID
+			}
+		}
+	}
+	best := ""
+	for _, set := range sets {
+		if !favorites[strings.ToLower(set.Creator)] {
+			continue
+		}
+		if best == "" {
+			best = set.ID
+		}
+		for _, image := range set.Images {
+			if _, taken := owners[kindKey(image)]; !taken && typeSelected(wanted, image.Type, image.SeasonNumber) {
+				owners[kindKey(image)] = set.ID
+			}
+		}
+	}
+	if best != "" {
+		for kind, isWanted := range map[string]bool{
+			"poster": wanted.Poster, "backdrop": wanted.Backdrop, "season_poster": wanted.SeasonPoster,
+			"special_season_poster": wanted.SpecialSeasonPoster, "titlecard": wanted.Titlecard,
+		} {
+			if _, taken := owners[kind]; isWanted && !taken {
+				owners[kind] = best
+			}
+		}
+	}
+	return owners
+}
+
+// favoriteCreators is the favorite creators, lowercase
+func favoriteCreators(ctx context.Context) map[string]bool {
+	favorites := map[string]bool{}
+	for _, username := range getFavorites(ctx) {
+		favorites[strings.ToLower(username)] = true
+	}
+	return favorites
+}
+
+// queuedTypes is the types of each set waiting in the Download Queue, by item key and set ID
+func queuedTypes(ctx context.Context) map[string]map[string]models.SelectedTypes {
+	queued := map[string]map[string]models.SelectedTypes{}
+	jobs, _ := getQueueJobs(ctx)
+	for _, job := range jobs {
+		if job.Status != "pending" && job.Status != "processing" {
+			continue
+		}
+		key := job.TMDB_ID + "|" + job.LibraryTitle + "|" + job.Edition
+		for _, set := range job.Payload.PosterSets {
+			if set.ToDelete {
+				continue
+			}
+			if queued[key] == nil {
+				queued[key] = map[string]models.SelectedTypes{}
+			}
+			queued[key][set.ID] = mergeSelectedTypes(queued[key][set.ID], set.SelectedTypes)
+		}
+	}
+	return queued
+}
+
+func itemKey(item models.MediaItem) string {
+	return item.TMDB_ID + "|" + item.LibraryTitle + "|" + item.Edition
+}
+
+// ownedTypes is the types a set owns
+func ownedTypes(owners map[string]string, setID string) models.SelectedTypes {
+	owned := models.SelectedTypes{}
+	for kind, owner := range owners {
+		if owner != setID {
+			continue
+		}
+		switch kind {
+		case "special_season_poster":
+			owned.SpecialSeasonPoster = true
+		case "season_poster":
+			owned.SeasonPoster = true
+		default:
+			owned = mergeSelectedTypes(owned, onlyType(kind, nil))
+		}
+	}
+	return owned
+}
+
+// bothTypes is the types in a and b
+func bothTypes(a, b models.SelectedTypes) models.SelectedTypes {
+	return models.SelectedTypes{
+		Poster:              a.Poster && b.Poster,
+		Backdrop:            a.Backdrop && b.Backdrop,
+		SeasonPoster:        a.SeasonPoster && b.SeasonPoster,
+		SpecialSeasonPoster: a.SpecialSeasonPoster && b.SpecialSeasonPoster,
+		Titlecard:           a.Titlecard && b.Titlecard,
+	}
 }
 
 // kindKey is the image's type, with special season posters apart from the other seasons

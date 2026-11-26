@@ -56,7 +56,7 @@ func QueueInBackground(token DownloadToken, options QueueOptions) {
 // With WholeSet, the Download Defaults' types are saved with it.
 // A type saved from this set takes over that type from the item's other saved sets.
 // Types the set already has saved, or already waiting in the Download Queue, are kept.
-// From a refresh, only a favorite creator's set is saved.
+// From a refresh, only a favorite creator's set is saved, and only with the types no better set has.
 func QueueSetForDownload(ctx context.Context, token DownloadToken, options QueueOptions) (queued int) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Silo Plugin: Queueing the Downloaded Set", logging.LevelDebug)
 	defer logAction.Complete()
@@ -73,27 +73,17 @@ func QueueSetForDownload(ctx context.Context, token DownloadToken, options Queue
 		return 0
 	}
 
-	// The set's types already waiting in the Download Queue for each item.
+	// The sets waiting in the Download Queue for each item.
 	// A job saves the set with only its own types, so a new job keeps the waiting ones.
-	waiting := map[string]models.SelectedTypes{}
-	jobs, _ := getQueueJobs(ctx)
-	for _, job := range jobs {
-		if job.Status != "pending" && job.Status != "processing" {
-			continue
-		}
-		key := job.TMDB_ID + "|" + job.LibraryTitle + "|" + job.Edition
-		for _, set := range job.Payload.PosterSets {
-			if set.ID == token.SetID && !set.ToDelete {
-				waiting[key] = mergeSelectedTypes(waiting[key], set.SelectedTypes)
-			}
-		}
-	}
+	waiting := queuedTypes(ctx)
 
 	used := onlyType(token.ImageType, token.SeasonNumber)
+	usedKind := kindKey(models.ImageFile{Type: token.ImageType, SeasonNumber: token.SeasonNumber})
+	var sets []models.SetRef
 	var set *models.SetRef
 	for _, item := range items {
-		key := item.TMDB_ID + "|" + item.LibraryTitle + "|" + item.Edition
-		kept := mergeSelectedTypes(savedTypes(item, token.SetID), waiting[key])
+		key := itemKey(item)
+		kept := mergeSelectedTypes(savedTypes(item, token.SetID), waiting[key][token.SetID])
 		switch {
 		case item.IgnoredInDB:
 			logAction.AppendResult(key, "ignored")
@@ -106,19 +96,45 @@ func QueueSetForDownload(ctx context.Context, token DownloadToken, options Queue
 			continue
 		}
 
-		// The set is fetched once, for the first item that needs it
+		// The sets are fetched once, for the first item that needs them
 		if set == nil {
-			found, Err := findSet(ctx, item, token.SetID)
+			found, Err := itemSets(ctx, item)
 			if Err.Message != "" {
 				logAction.SetErrorFromInfo(Err)
 				return queued
 			}
-			set = &found
+			for i := range found {
+				if found[i].ID == token.SetID {
+					set = &found[i]
+				}
+			}
+			if set == nil {
+				logAction.SetError(fmt.Sprintf("Set %s isn't one of the item's sets on MediUX", token.SetID), "", nil)
+				return queued
+			}
+			sets = found
 		}
 
 		selected := mergeSelectedTypes(kept, used)
+		defaults := autodownload.DownloadDefaultTypes(item.LibraryTitle)
+		if token.Refresh {
+			// A saved, queued or better ranked set keeps its types
+			claimed := map[string]models.SelectedTypes{}
+			for _, saved := range item.DBSavedSets {
+				claimed[saved.ID] = saved.SelectedTypes
+			}
+			for id, types := range waiting[key] {
+				claimed[id] = mergeSelectedTypes(claimed[id], types)
+			}
+			owners := typeOwners(rankSets(ctx, item, sets), claimed, favoriteCreators(ctx), defaults)
+			if owner, ok := owners[usedKind]; ok && owner != token.SetID {
+				logAction.AppendResult(key, fmt.Sprintf("set %s has the image's type", owner))
+				continue
+			}
+			defaults = bothTypes(defaults, ownedTypes(owners, token.SetID))
+		}
 		if options.WholeSet {
-			selected = mergeSelectedTypes(selected, autodownload.DownloadDefaultTypes(item.LibraryTitle))
+			selected = mergeSelectedTypes(selected, defaults)
 		}
 		Err := addToQueue(ctx, models.DBSavedItem{
 			MediaItem:  item,
@@ -157,18 +173,4 @@ func isFavorite(ctx context.Context, username string) bool {
 		}
 	}
 	return false
-}
-
-// findSet returns one of the item's sets by ID
-func findSet(ctx context.Context, item models.MediaItem, setID string) (models.SetRef, logging.LogErrorInfo) {
-	sets, Err := itemSets(ctx, item)
-	if Err.Message != "" {
-		return models.SetRef{}, Err
-	}
-	for _, set := range sets {
-		if set.ID == setID {
-			return set, logging.LogErrorInfo{}
-		}
-	}
-	return models.SetRef{}, logging.LogErrorInfo{Message: fmt.Sprintf("Set %s isn't one of the item's sets on MediUX", setID)}
 }

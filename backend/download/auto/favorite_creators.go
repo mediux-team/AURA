@@ -35,7 +35,8 @@ type FavoriteCreatorsResult struct {
 // favoriteCreatorsMu makes sure only one run goes at a time, so an item isn't queued twice
 var favoriteCreatorsMu sync.Mutex
 
-// DownloadFromFavoriteCreators queues the best set from a favorite creator for each item without a saved set
+// DownloadFromFavoriteCreators queues the best set from a favorite creator for each item without a saved set,
+// and the next sets for the Download Defaults types it doesn't have
 func DownloadFromFavoriteCreators(ctx context.Context, items []models.MediaItem, source string) (result FavoriteCreatorsResult, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Downloading Sets from Favorite Creators", logging.LevelInfo)
 	defer logAction.Complete()
@@ -63,39 +64,26 @@ func DownloadFromFavoriteCreators(ctx context.Context, items []models.MediaItem,
 		}
 		result.Checked++
 
-		set, rank, found := bestSet(item, setsByRank, nil)
-		if !found {
-			result.NoSet++
-			continue
-		}
-		// The creator's sets don't have their images yet
-		if set.Images == nil {
-			loaded, Err := getSetImages(ctx, favorites[rank], []models.SetRef{set})
-			if Err.Message != "" {
-				logAction.AppendWarning(fmt.Sprintf("%s_images", item.Title), Err.Message)
-				continue
-			}
-			set = loaded[0]
-		}
-		if len(set.Images) == 0 {
+		sets := setsForTypes(ctx, logAction, item, favorites, setsByRank, selectedTypes(prefs.DownloadDefaultsFor(item.LibraryTitle)))
+		if len(sets) == 0 {
 			result.NoSet++
 			continue
 		}
 		Err := addToQueue(ctx, models.DBSavedItem{
-			MediaItem: item,
-			PosterSets: []models.DBPosterSetDetail{{
-				PosterSet:     set.PosterSet,
-				SelectedTypes: selectedTypes(prefs.DownloadDefaultsFor(item.LibraryTitle)),
-				AutoDownload:  true,
-			}},
-			Source: source,
+			MediaItem:  item,
+			PosterSets: sets,
+			Source:     source,
 		})
 		if Err.Message != "" {
 			logAction.AppendWarning(fmt.Sprintf("%s_queue", item.Title), Err.Message)
 			continue
 		}
 		result.Queued++
-		logAction.AppendResult(item.Title, fmt.Sprintf("%s by %s", set.Title, set.Creator))
+		names := []string{}
+		for _, set := range sets {
+			names = append(names, fmt.Sprintf("%s by %s (%s)", set.Title, set.Creator, strings.Join(typeNames(set.SelectedTypes), ", ")))
+		}
+		logAction.AppendResult(item.Title, strings.Join(names, ", "))
 	}
 
 	logAction.AppendResult("checked", result.Checked)
@@ -233,39 +221,106 @@ func queuedItems(ctx context.Context) map[string]bool {
 	return queued
 }
 
+// setsForTypes is the best ranked set with the wanted types it has, then the next sets for the types still missing.
+// The best set also keeps the wanted types no set has, so they're downloaded if it adds them later.
+func setsForTypes(ctx context.Context, logAction *logging.LogAction, item models.MediaItem, favorites []string,
+	setsByRank []map[string][]models.SetRef, wanted models.SelectedTypes) []models.DBPosterSetDetail {
+	wanted = wanted.ForSetType(item.Type)
+	missing := wanted
+	sets := []models.DBPosterSetDetail{}
+	for rank, byItem := range setsByRank {
+		for _, set := range rankedSets(item, byItem, nil) {
+			if missing == (models.SelectedTypes{}) {
+				break
+			}
+			// The creator's sets don't have their images yet
+			if set.Images == nil {
+				loaded, Err := getSetImages(ctx, favorites[rank], []models.SetRef{set})
+				if Err.Message != "" {
+					logAction.AppendWarning(fmt.Sprintf("%s_images", item.Title), Err.Message)
+					continue
+				}
+				set = loaded[0]
+				if set.Type == "collection" && item.Type == "movie" {
+					set = collectionSetForItem(set, item.TMDB_ID)
+				}
+			}
+			types := bothTypes(missing, setImageTypes(item, set.PosterSet))
+			if types == (models.SelectedTypes{}) {
+				continue
+			}
+			sets = append(sets, models.DBPosterSetDetail{PosterSet: set.PosterSet, SelectedTypes: types, AutoDownload: true})
+			missing = withoutTypes(missing, types)
+		}
+	}
+	if len(sets) > 0 {
+		for _, set := range sets[1:] {
+			wanted = withoutTypes(wanted, set.SelectedTypes)
+		}
+		sets[0].SelectedTypes = wanted
+	}
+	return sets
+}
+
+// bothTypes is the types in a and b
+func bothTypes(a, b models.SelectedTypes) models.SelectedTypes {
+	return models.SelectedTypes{
+		Poster:              a.Poster && b.Poster,
+		Backdrop:            a.Backdrop && b.Backdrop,
+		SeasonPoster:        a.SeasonPoster && b.SeasonPoster,
+		SpecialSeasonPoster: a.SpecialSeasonPoster && b.SpecialSeasonPoster,
+		Titlecard:           a.Titlecard && b.Titlecard,
+	}
+}
+
+// withoutTypes is the types in a that aren't in b
+func withoutTypes(a, b models.SelectedTypes) models.SelectedTypes {
+	return models.SelectedTypes{
+		Poster:              a.Poster && !b.Poster,
+		Backdrop:            a.Backdrop && !b.Backdrop,
+		SeasonPoster:        a.SeasonPoster && !b.SeasonPoster,
+		SpecialSeasonPoster: a.SpecialSeasonPoster && !b.SpecialSeasonPoster,
+		Titlecard:           a.Titlecard && !b.Titlecard,
+	}
+}
+
 // bestSet returns the best ranked creator's most popular set for the item, unranked sets last, and the creator's rank from 0.
 // A movie can also come from a collection set, after the creator's movie sets. has, when given, keeps only the sets it returns true for.
 func bestSet(item models.MediaItem, setsByRank []map[string][]models.SetRef, has func(set models.SetRef) bool) (models.SetRef, int, bool) {
 	for rank, byItem := range setsByRank {
-		candidates := []models.SetRef{}
-		for _, set := range byItem[item.TMDB_ID] {
-			if set.Type == "collection" && item.Type == "movie" {
-				set = collectionSetForItem(set, item.TMDB_ID)
-			} else if set.Type != item.Type {
-				continue
-			}
-			if has == nil || has(set) {
-				candidates = append(candidates, set)
-			}
+		if candidates := rankedSets(item, byItem, has); len(candidates) > 0 {
+			return candidates[0], rank, true
 		}
-		if len(candidates) == 0 {
-			continue
-		}
-		slices.SortStableFunc(candidates, func(a, b models.SetRef) int {
-			if (a.Type == "collection") != (b.Type == "collection") {
-				if a.Type == "collection" {
-					return 1
-				}
-				return -1
-			}
-			if byRank := compareDownloads(a.DownloadCount, b.DownloadCount); byRank != 0 {
-				return byRank
-			}
-			return b.DateUpdated.Compare(a.DateUpdated)
-		})
-		return candidates[0], rank, true
 	}
 	return models.SetRef{}, 0, false
+}
+
+// rankedSets is one creator's sets for the item, most downloaded first, collection sets after the movie sets
+func rankedSets(item models.MediaItem, byItem map[string][]models.SetRef, has func(set models.SetRef) bool) []models.SetRef {
+	candidates := []models.SetRef{}
+	for _, set := range byItem[item.TMDB_ID] {
+		if set.Type == "collection" && item.Type == "movie" {
+			set = collectionSetForItem(set, item.TMDB_ID)
+		} else if set.Type != item.Type {
+			continue
+		}
+		if has == nil || has(set) {
+			candidates = append(candidates, set)
+		}
+	}
+	slices.SortStableFunc(candidates, func(a, b models.SetRef) int {
+		if (a.Type == "collection") != (b.Type == "collection") {
+			if a.Type == "collection" {
+				return 1
+			}
+			return -1
+		}
+		if byRank := compareDownloads(a.DownloadCount, b.DownloadCount); byRank != 0 {
+			return byRank
+		}
+		return b.DateUpdated.Compare(a.DateUpdated)
+	})
+	return candidates
 }
 
 // collectionSetForItem is the collection set with only the movie's images, so the other movies' images aren't applied to it

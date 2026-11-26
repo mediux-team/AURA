@@ -59,7 +59,10 @@ func TestDownloadFromFavoriteCreators(t *testing.T) {
 	getSetImages = func(ctx context.Context, username string, sets []models.SetRef) ([]models.SetRef, logging.LogErrorInfo) {
 		loaded := []models.SetRef{}
 		for _, set := range sets {
-			loaded = append(loaded, withImages(set, set.ItemIDs[0], "poster"))
+			for _, id := range set.ItemIDs {
+				set = withImages(set, id, "poster")
+			}
+			loaded = append(loaded, set)
 		}
 		return loaded, logging.LogErrorInfo{}
 	}
@@ -143,5 +146,83 @@ func TestBestSetSameDownloadsNewestFirst(t *testing.T) {
 	set, _, found := bestSet(models.MediaItem{TMDB_ID: "1", Type: "movie"}, []map[string][]models.SetRef{nil, byItem}, nil)
 	if !found || set.ID != "new" {
 		t.Errorf("best set = %q, %v, want the newest of the sets with the same downloads", set.ID, found)
+	}
+}
+
+// The best set gets the Download Defaults it has, the next set only the ones it's missing
+func TestDownloadFromFavoriteCreatorsFillsMissingTypes(t *testing.T) {
+	day := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	special := models.ImageFile{ID: "second-special", Type: "season_poster", SeasonNumber: new(int), ItemTMDB_ID: "1"}
+	first := withImages(testSet("first", "first", "show", 0, day, "1"), "1", "poster", "season_poster", "titlecard")
+	second := withImages(testSet("second", "second", "show", 0, day, "1"), "1", "poster", "season_poster", "backdrop")
+	second.Images = append(second.Images, special)
+	creatorSets := map[string]models.CreatorSetsResponse{"first": {ShowSets: []models.SetRef{first}}, "second": {ShowSets: []models.SetRef{second}}}
+
+	queued := []models.DBSavedItem{}
+	previous := struct {
+		sets   func(context.Context, string) (models.CreatorSetsResponse, logging.LogErrorInfo)
+		follow func(context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo)
+		jobs   func(context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo)
+		add    func(context.Context, models.DBSavedItem) logging.LogErrorInfo
+		prefs  config.Config_UserPreferences
+	}{getCreatorSets, getFollowing, getQueueJobs, addToQueue, config.Current.UserPreferences}
+	t.Cleanup(func() {
+		getCreatorSets, getFollowing, getQueueJobs, addToQueue = previous.sets, previous.follow, previous.jobs, previous.add
+		config.Current.UserPreferences = previous.prefs
+	})
+	getCreatorSets = func(ctx context.Context, username string) (models.CreatorSetsResponse, logging.LogErrorInfo) {
+		return creatorSets[username], logging.LogErrorInfo{}
+	}
+	getFollowing = func(ctx context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
+		return nil, logging.LogErrorInfo{}
+	}
+	getQueueJobs = func(ctx context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo) {
+		return nil, logging.LogErrorInfo{}
+	}
+	addToQueue = func(ctx context.Context, item models.DBSavedItem) logging.LogErrorInfo {
+		queued = append(queued, item)
+		return logging.LogErrorInfo{}
+	}
+
+	run := func(defaults ...string) map[string]models.SelectedTypes {
+		queued = nil
+		config.Current.UserPreferences = config.Config_UserPreferences{AutoDownloadNewItems: true, FavoriteCreators: []string{"first", "second"}, DownloadDefaults: defaults}
+		DownloadFromFavoriteCreators(testContext(), []models.MediaItem{{TMDB_ID: "1", Type: "show", Title: "Show", LibraryTitle: "Series"}}, models.SourceFavoriteCreatorsNewItem)
+		if len(queued) != 1 {
+			t.Fatalf("queued %d items, want 1", len(queued))
+		}
+		types := map[string]models.SelectedTypes{}
+		for _, set := range queued[0].PosterSets {
+			types[set.ID] = set.SelectedTypes
+		}
+		return types
+	}
+
+	// The second set is only for the backdrop, and its special season poster isn't in the Download Defaults
+	got := run("poster", "backdrop", "season_poster", "titlecard")
+	want := map[string]models.SelectedTypes{
+		"first":  {Poster: true, SeasonPoster: true, Titlecard: true},
+		"second": {Backdrop: true},
+	}
+	if len(got) != 2 || got["first"] != want["first"] || got["second"] != want["second"] {
+		t.Errorf("sets = %+v, want %+v", got, want)
+	}
+
+	// A type no set has stays with the best set, the second set is only for the special season poster
+	second.Images = slices.DeleteFunc(second.Images, func(image models.ImageFile) bool { return image.Type == "backdrop" })
+	creatorSets["second"] = models.CreatorSetsResponse{ShowSets: []models.SetRef{second}}
+	got = run("poster", "backdrop", "season_poster", "special_season_poster", "titlecard")
+	want = map[string]models.SelectedTypes{
+		"first":  {Poster: true, Backdrop: true, SeasonPoster: true, Titlecard: true},
+		"second": {SpecialSeasonPoster: true},
+	}
+	if len(got) != 2 || got["first"] != want["first"] || got["second"] != want["second"] {
+		t.Errorf("sets without a backdrop = %+v, want %+v", got, want)
+	}
+
+	// With everything in the best set, only it is queued
+	got = run("poster", "season_poster")
+	if len(got) != 1 || got["first"] != (models.SelectedTypes{Poster: true, SeasonPoster: true}) {
+		t.Errorf("sets = %+v, want only the first set", got)
 	}
 }

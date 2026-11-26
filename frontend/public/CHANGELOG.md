@@ -7,6 +7,7 @@
 - Added a new job that reads MediUX's feed of updated sets and runs the AutoDownload check for the saved sets in it. It runs every hour by default, and can run every 2, 6 or 24 hours.
 - Added primary color tinting to Download Modal to give it a more personalized feel based on the Media Item.
 - Added a count of the downloads waiting in the Download Queue to the Queue icon in the navbar, next to the failed count.
+- Automatically downloading images for a new item from favorite creators now fills in missing types. The best ranked set gets the Download Defaults it has, and the next sets only get the types it's missing.
 - Added functionality for creating a collection for Plex Media Servers.
 - Added functionality for creating a collection for Emby/Jellyfin Media Servers.
 - Added functionality for creating a collection for Silo Media Servers.
@@ -22,6 +23,7 @@
 - Fixed issue where a Silo item showed "Media item not found" after downloading an image to it, and its poster didn't load on the Saved Sets page until a refresh on the Home page. Silo can give an item a new ID when it refreshes it, and aura now finds the item by its new ID.
 - Fixed issue where the poster on the Media Item page didn't change after a download with the Silo aura plugin on, until the page was refreshed. The poster now updates once Silo has the new image.
 - Fixed issue where Silo showed images from the aura plugin as small 300px previews in its larger views. aura now gives the plugin the full size image and each image's real size.
+- Fixed issue where a Silo refresh could download sets by two favorite creators for a new item, and the lower ranked set replaced images from the better one. A refresh now only offers each Download Defaults type from one set, and the aura plugin's Whole Set only adds the types no better ranked, saved or queued set has.
 
 ### Updated
 
