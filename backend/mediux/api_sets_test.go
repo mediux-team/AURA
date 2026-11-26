@@ -27,9 +27,8 @@ func fakeAPI(t *testing.T, bodies map[string]string) {
 	t.Cleanup(server.Close)
 
 	// Each test starts without responses from another test's fake API
-	responseCache.Lock()
-	responseCache.entries = map[string]cachedResponse{}
-	responseCache.Unlock()
+	resetResponseCache()
+	useKeptResponses(t)
 
 	previousURL := APIURL
 	APIURL = server.URL

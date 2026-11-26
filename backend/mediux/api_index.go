@@ -10,7 +10,8 @@ const chunkReadsAtOnce = 8
 
 // apiManifestEntry is one chunk of an index
 type apiManifestEntry struct {
-	Path string `json:"path"`
+	Path      string `json:"path"`
+	UpdatedAt string `json:"updatedAt"` // A chunk with the same updatedAt hasn't changed
 }
 
 // readIndex reads every chunk of an index, like /shows or /users, a few at a time.
@@ -24,7 +25,7 @@ func readIndex[T any](ctx context.Context, indexPath string, read func(entries [
 	chunks := make([][]T, len(manifest))
 	errs := make([]logging.LogErrorInfo, len(manifest))
 	forEachLimited(len(manifest), chunkReadsAtOnce, func(i int) {
-		_, errs[i] = getAPI(ctx, manifest[i].Path, &chunks[i], nil)
+		_, errs[i] = getAPIVersion(ctx, manifest[i].Path, manifest[i].UpdatedAt, &chunks[i], nil)
 	})
 	for i, Err := range errs {
 		if Err.Message != "" {

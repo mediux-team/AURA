@@ -12,6 +12,7 @@
 - Added functionality for creating a collection for Emby/Jellyfin Media Servers.
 - Added functionality for creating a collection for Silo Media Servers.
 - Added creating a collection when your main media server doesn't have it: from the Download Modal when you download a collection set's poster or backdrop, or from Create Collection in the Media Item page's Actions menu. New movies from the collection are added to it as they arrive.
+- Added ETags in the database to speed up responses across restarts.
 
 ### Fixed
 

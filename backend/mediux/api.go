@@ -13,11 +13,11 @@ import (
 	"time"
 )
 
-// The new MediUX API and image hosts, set in tests
+// The new MediUX URLs
 var (
-	APIURL    = "https://api-next.mediux.io" // The preview, until the new API is live
-	ImagesURL = "https://img.mediux.io"
-	SiteURL   = "https://preview.mediux.io" // The MediUX site aura links to, the preview until it's live
+	APIURL    = "https://api-next.mediux.io" // The MediUX API host
+	ImagesURL = "https://img.mediux.io"      // The MediUX image host
+	SiteURL   = "https://preview.mediux.io"  // The MediUX site
 )
 
 // How long to wait when MediUX is too busy and doesn't say how long
@@ -25,9 +25,6 @@ const floodPause = 10 * time.Minute
 
 // The longest Retry-After a request waits for, longer ones pause every request instead
 const maxRetryAfterWait = 60 * time.Second
-
-// How many responses are kept to read again with If-None-Match
-const maxCachedResponses = 5000
 
 // apiError is the error MediUX sends with a failed request
 type apiError struct {
@@ -42,16 +39,6 @@ type apiEnvelope struct {
 	Error *apiError       `json:"error"`
 }
 
-type cachedResponse struct {
-	etag string
-	body []byte
-}
-
-var responseCache = struct {
-	sync.Mutex
-	entries map[string]cachedResponse
-}{entries: map[string]cachedResponse{}}
-
 // When MediUX asked aura to stop for a while, requests fail until then
 var paused = struct {
 	sync.Mutex
@@ -60,10 +47,15 @@ var paused = struct {
 
 // getAPI reads a public MediUX API path into data, and meta when given. It returns the HTTP status.
 func getAPI(ctx context.Context, apiPath string, data any, meta any) (status int, Err logging.LogErrorInfo) {
+	return getAPIVersion(ctx, apiPath, "", data, meta)
+}
+
+// getAPIVersion is getAPI for an index chunk, whose kept copy is used without asking MediUX while its updatedAt is the same
+func getAPIVersion(ctx context.Context, apiPath, version string, data any, meta any) (status int, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: GET %s", apiPath), logging.LevelTrace)
 	defer logAction.Complete()
 
-	body, status, Err := getAPIBody(ctx, apiPath)
+	body, status, Err := getAPIBody(ctx, apiPath, version)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return status, *logAction.Error
@@ -98,18 +90,21 @@ func decodeAPIResponse(apiPath string, body []byte, data any, meta any) logging.
 	return logging.LogErrorInfo{}
 }
 
-// getAPIBody gets a path's body, from the cache when MediUX says it hasn't changed
-func getAPIBody(ctx context.Context, apiPath string) (body []byte, status int, Err logging.LogErrorInfo) {
+// getAPIBody gets a path's body, from the kept copy when MediUX says it hasn't changed.
+// With a version, a kept copy of the same version is used without asking MediUX.
+func getAPIBody(ctx context.Context, apiPath, version string) (body []byte, status int, Err logging.LogErrorInfo) {
+	cached, isCached := cachedFor(ctx, apiPath)
+	if isCached && version != "" && cached.version == version {
+		markUsed(apiPath)
+		return cached.body, http.StatusOK, logging.LogErrorInfo{}
+	}
+
 	if until := pausedUntil(); !until.IsZero() {
 		return nil, http.StatusTooManyRequests, logging.LogErrorInfo{
 			Message: "MediUX asked aura to slow down",
 			Help:    fmt.Sprintf("aura tries MediUX again after %s", until.Format(time.Kitchen)),
 		}
 	}
-
-	responseCache.Lock()
-	cached, isCached := responseCache.entries[apiPath]
-	responseCache.Unlock()
 
 	for attempt := 0; ; attempt++ {
 		headers := map[string]string{
@@ -128,10 +123,16 @@ func getAPIBody(ctx context.Context, apiPath string) (body []byte, status int, E
 
 		switch {
 		case status == http.StatusNotModified && isCached:
+			if cached.version != version && version != "" {
+				cached.version = version
+				cacheResponse(apiPath, cached)
+			} else {
+				markUsed(apiPath)
+			}
 			return cached.body, http.StatusOK, logging.LogErrorInfo{}
 		case status >= 200 && status < 300:
 			if etag := resp.Header.Get("ETag"); etag != "" {
-				cacheResponse(apiPath, etag, respBody)
+				cacheResponse(apiPath, cachedResponse{etag: etag, body: respBody, version: version})
 			}
 			return respBody, status, logging.LogErrorInfo{}
 		case status == http.StatusTooManyRequests:
@@ -205,17 +206,4 @@ func pauseUntil(until time.Time) {
 	if until.After(paused.until) {
 		paused.until = until
 	}
-}
-
-func cacheResponse(apiPath, etag string, body []byte) {
-	responseCache.Lock()
-	defer responseCache.Unlock()
-	if len(responseCache.entries) >= maxCachedResponses {
-		// Make room by dropping any entry
-		for key := range responseCache.entries {
-			delete(responseCache.entries, key)
-			break
-		}
-	}
-	responseCache.entries[apiPath] = cachedResponse{etag: etag, body: body}
 }
