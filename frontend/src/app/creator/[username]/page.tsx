@@ -5,6 +5,7 @@ import { mediuxCreatorURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import {
   type CreatorSetsQuery,
+  type CreatorSets_Response,
   type CreatorTab,
   type CreatorTabCounts,
   GetCreatorSets,
@@ -12,7 +13,7 @@ import {
 import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
 import { ExternalLink, EyeOff, Heart } from "lucide-react";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 
 import { useParams } from "next/navigation";
 
@@ -37,7 +38,6 @@ import { useFirstPageOnSearch, usePagedLoad } from "@/hooks/use-paged-load";
 import { usePinned } from "@/hooks/use-pinned";
 import { useRefreshing } from "@/hooks/use-refreshing";
 
-import type { IncludedItem } from "@/types/media-and-posters/sets";
 import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
 import type { TYPE_CREATOR_PAGE_FILTER_IN_DB_OPTIONS } from "@/types/ui-options";
 
@@ -87,11 +87,12 @@ export default function CreatorPage() {
   const [activeTab, setActiveTab] = useState<CreatorTab>("boxSets");
   const [filterInDB, setFilterInDB] = useState<TYPE_CREATOR_PAGE_FILTER_IN_DB_OPTIONS>("");
 
-  const { shown, loading, error, timing, load } = usePagedLoad(
+  const { shown, loading, error, timing, load, prefetch } = usePagedLoad(
     GetCreatorSets,
     "Could not load the sets",
     setCurrentPage,
-    hasPages
+    hasPages,
+    true
   );
   // Get the creator's sets from MediUX again
   const [refreshing, handleRefresh] = useRefreshing(() => load(query, true));
@@ -128,6 +129,16 @@ export default function CreatorPage() {
   }, [hasHydrated, query, load]);
 
   useFirstPageOnSearch(searchQuery, setCurrentPage);
+
+  // The other tabs' first pages are loaded ahead, so switching to one is quick
+  useEffect(() => {
+    if (!shown || loading || !library || shown.query !== query) return;
+    for (const tab of TABS) {
+      if (tab.value !== activeTab && countFor(shown.data.counts, tab.value) > 0) {
+        void prefetch({ ...query, tab: tab.value, page: 1 });
+      }
+    }
+  }, [shown, loading, library, query, activeTab, prefetch]);
 
   // When the tab has no sets for this library, show the first tab that does
   useEffect(() => {
@@ -191,7 +202,6 @@ export default function CreatorPage() {
         .findIndex((name) => sameName(name, username)) + 1;
   const mediuxSiteLink = useMediuxSiteLink();
 
-  const includedItems: { [tmdb_id: string]: IncludedItem } = data?.included_items ?? {};
   const totals = data?.totals;
   const totalSets = totals ? totals.show_sets + totals.movie_sets + totals.collection_sets + totals.box_sets : 0;
   const hasSets = totalSets > 0;
@@ -380,35 +390,7 @@ export default function CreatorPage() {
           ) : (
             <>
               <div className={cn(loading && "opacity-60 transition-opacity")}>
-                {data.tab === "movieSets" ? (
-                  <ResponsiveGrid size="regular" className="gap-4 max-sm:grid-cols-1">
-                    {data.sets.map((set) => (
-                      <RenderShowAndCollectionDisplay key={set.id} set={set} includedItems={includedItems} card tile />
-                    ))}
-                  </ResponsiveGrid>
-                ) : data.tab === "boxSets" ? (
-                  <div className="flex flex-col gap-4">
-                    {data.boxsets.map((boxset) => (
-                      <RenderBoxsetDisplay
-                        key={`${boxset.id}-boxset`}
-                        includedItems={includedItems}
-                        set={boxset}
-                        hideSavedDefault={HIDE_SAVED_FILTERS.includes(filterInDB)}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-4">
-                    {data.sets.map((set) => (
-                      <RenderShowAndCollectionDisplay
-                        key={`${set.id}-${data.tab}`}
-                        set={set}
-                        includedItems={includedItems}
-                        card
-                      />
-                    ))}
-                  </div>
-                )}
+                <CreatorSetsList data={data} hideSaved={HIDE_SAVED_FILTERS.includes(filterInDB)} />
               </div>
 
               {/* Pagination */}
@@ -430,3 +412,44 @@ export default function CreatorPage() {
     </div>
   );
 }
+
+// The page's sets, only drawn again when the sets change, not when a tab is picked or a page is loading
+const CreatorSetsList = memo(function CreatorSetsList({
+  data,
+  hideSaved,
+}: {
+  data: CreatorSets_Response;
+  hideSaved: boolean;
+}) {
+  const includedItems = data.included_items ?? {};
+  if (data.tab === "movieSets") {
+    return (
+      <ResponsiveGrid size="regular" className="gap-4 max-sm:grid-cols-1">
+        {data.sets.map((set) => (
+          <RenderShowAndCollectionDisplay key={set.id} set={set} includedItems={includedItems} card tile />
+        ))}
+      </ResponsiveGrid>
+    );
+  }
+  if (data.tab === "boxSets") {
+    return (
+      <div className="flex flex-col gap-4">
+        {data.boxsets.map((boxset) => (
+          <RenderBoxsetDisplay
+            key={`${boxset.id}-boxset`}
+            includedItems={includedItems}
+            set={boxset}
+            hideSavedDefault={hideSaved}
+          />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      {data.sets.map((set) => (
+        <RenderShowAndCollectionDisplay key={`${set.id}-${data.tab}`} set={set} includedItems={includedItems} card />
+      ))}
+    </div>
+  );
+});
