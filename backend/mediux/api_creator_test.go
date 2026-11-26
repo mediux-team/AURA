@@ -45,10 +45,10 @@ func TestGetAllCreatorSets(t *testing.T) {
 	if movie.Images != nil || movie.ItemIDs[0] != "200" {
 		t.Errorf("movie set = %+v, want no images yet", movie)
 	}
-	// Only the movies with images, the collection set that's gone is left out
+	// The collection set has its movies' IDs and no images yet, the one without movies is left out
 	collection := sets.CollectionSets[0]
-	if len(collection.ItemIDs) != 1 || collection.ItemIDs[0] != "10" || len(collection.Images) != 1 {
-		t.Errorf("collection set = %+v", collection)
+	if collection.Images != nil || len(collection.ItemIDs) != 2 || sets.IncludedItems["11"].MediuxInfo.TMDB_ID != "11" {
+		t.Errorf("collection set = %+v, want its movies and no images yet", collection)
 	}
 	boxset := sets.Boxsets[0]
 	if boxset.Creator != "Maker" || len(boxset.SetIDs["show"]) != 1 || boxset.DateUpdated.Month() != 3 {
@@ -58,6 +58,15 @@ func TestGetAllCreatorSets(t *testing.T) {
 		if _, found := sets.IncludedItems[id]; !found {
 			t.Errorf("included item %s missing", id)
 		}
+	}
+
+	// With its images, only the movies with images, and their info
+	loadedCollection, items, Err := LoadSetImagesWithItems(testContext(), []models.SetRef{collection})
+	if Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	if got := loadedCollection[0]; len(got.ItemIDs) != 1 || got.ItemIDs[0] != "10" || len(got.Images) != 1 || items["10"].MediuxInfo.Title != "First" {
+		t.Errorf("loaded collection set = %+v, items = %+v", got, items)
 	}
 
 	loaded, Err := LoadSetImages(testContext(), []models.SetRef{movie, show,

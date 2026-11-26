@@ -20,6 +20,7 @@ type apiCreatorSetSummary struct {
 		Title string `json:"title"`
 		Year  int    `json:"year"`
 	} `json:"entity"`
+	MovieIDs []int `json:"movieIds"` // A collection set's movies
 }
 
 // apiBoxset is a Boxset, with the full body of each of its Sets
@@ -51,8 +52,8 @@ var setTypeOfKind = map[string]string{"showSet": "show", "movieSet": "movie", "c
 // The API family of each Set type
 var setFamilyOfType = map[string]string{"show": "show-set", "movie": "movie-set", "collection": "collection-set"}
 
-// GetAllCreatorSets gets a creator's sets and boxsets. Show and movie sets don't have their images,
-// LoadSetImages gets them when they're needed. Collection sets and sets in a boxset do.
+// GetAllCreatorSets gets a creator's sets and boxsets. Sets don't have their images, LoadSetImages gets them
+// when they're needed. Sets in a boxset do. A collection set's movies only have their TMDB IDs until then.
 func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models.CreatorSetsResponse, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Get All Creator Sets", logging.LevelInfo)
 	defer logAction.Complete()
@@ -110,8 +111,14 @@ func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models
 			BaseSetInfo: setInfo(apiSet{Kind: summary.Kind, ID: summary.ID, Title: summary.Title, Creator: summary.Creator,
 				DownloadCount: summary.DownloadCount, CreatedAt: summary.CreatedAt, UpdatedAt: summary.UpdatedAt}, setType, &entity),
 		}}
-		// A collection set's movies are only in its body
-		if setType != "collection" {
+		if setType == "collection" {
+			// Only the movies' IDs, their titles come with the set's images
+			set.ItemIDs = []string{}
+			for _, id := range summary.MovieIDs {
+				set.ItemIDs = append(set.ItemIDs, strconv.Itoa(id))
+				addIncludedItem(&creatorSets, models.BaseMediuxItemInfo{TMDB_ID: strconv.Itoa(id), Type: "movie"})
+			}
+		} else {
 			set.ItemIDs = []string{strconv.Itoa(entity.ID)}
 			addIncludedItem(&creatorSets, itemInfo(entity, setType))
 		}
@@ -155,24 +162,6 @@ func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models
 		})
 	}
 
-	// Collection sets that weren't in a Boxset
-	collections := []models.SetRef{}
-	for _, key := range order {
-		if set := sets[key]; set.Type == "collection" && set.Images == nil {
-			collections = append(collections, *set)
-		}
-	}
-	loaded, bodies, Err := loadSetBodies(ctx, collections)
-	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return creatorSets, *logAction.Error
-	}
-	for i, set := range loaded {
-		if bodies[i] != nil {
-			fillSetContent(ctx, &creatorSets, sets["collection|"+set.ID], *bodies[i])
-		}
-	}
-
 	for _, key := range order {
 		set := *sets[key]
 		switch set.Type {
@@ -181,7 +170,7 @@ func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models
 		case "movie":
 			creatorSets.MovieSets = append(creatorSets.MovieSets, set)
 		case "collection":
-			// A collection set that's gone has no movies
+			// A collection set without movies isn't for any item
 			if len(set.ItemIDs) > 0 {
 				creatorSets.CollectionSets = append(creatorSets.CollectionSets, set)
 			}
@@ -194,13 +183,20 @@ func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models
 
 // LoadSetImages gets the images of the sets that don't have them yet
 func LoadSetImages(ctx context.Context, sets []models.SetRef) ([]models.SetRef, logging.LogErrorInfo) {
+	loaded, _, Err := LoadSetImagesWithItems(ctx, sets)
+	return loaded, Err
+}
+
+// LoadSetImagesWithItems is LoadSetImages, with MediUX's info for the movies of the collection sets
+func LoadSetImagesWithItems(ctx context.Context, sets []models.SetRef) ([]models.SetRef, map[string]models.IncludedItem, logging.LogErrorInfo) {
 	loaded, bodies, Err := loadSetBodies(ctx, sets)
+	items := models.CreatorSetsResponse{IncludedItems: map[string]models.IncludedItem{}}
 	for i := range loaded {
 		if bodies[i] != nil {
-			fillSetContent(ctx, nil, &loaded[i], *bodies[i])
+			fillSetContent(ctx, &items, &loaded[i], *bodies[i])
 		}
 	}
-	return loaded, Err
+	return loaded, items.IncludedItems, Err
 }
 
 // loadSetBodies reads the body of each set without images, a few at a time. A set that's gone has an empty body.
@@ -259,8 +255,9 @@ func fillSetContent(ctx context.Context, creatorSets *models.CreatorSetsResponse
 	}
 }
 
+// addIncludedItem adds the item's info, or replaces one with only its ID
 func addIncludedItem(creatorSets *models.CreatorSetsResponse, info models.BaseMediuxItemInfo) {
-	if _, exists := creatorSets.IncludedItems[info.TMDB_ID]; !exists {
+	if existing, exists := creatorSets.IncludedItems[info.TMDB_ID]; !exists || existing.MediuxInfo.Title == "" {
 		creatorSets.IncludedItems[info.TMDB_ID] = models.IncludedItem{MediuxInfo: info}
 	}
 }

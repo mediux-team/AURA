@@ -79,13 +79,13 @@ func setupCreator(t *testing.T) (*cache.MediaServerLibraryCache, *int) {
 		return sets, logging.LogErrorInfo{}
 	}
 	// The sets keep the images they have
-	loadSetImages = func(ctx context.Context, list []models.SetRef) ([]models.SetRef, logging.LogErrorInfo) {
+	loadSetImages = func(ctx context.Context, list []models.SetRef) ([]models.SetRef, map[string]models.IncludedItem, logging.LogErrorInfo) {
 		for i := range list {
 			if list[i].Images == nil {
 				list[i].Images = []models.ImageFile{}
 			}
 		}
-		return list, logging.LogErrorInfo{}
+		return list, nil, logging.LogErrorInfo{}
 	}
 	return store, calls
 }
@@ -346,12 +346,18 @@ func TestFindUpdatedSinceDownloadFilter(t *testing.T) {
 func TestFindLoadsImagesForThePageOnly(t *testing.T) {
 	store, _ := setupCreator(t)
 	requested := []string{}
-	loadSetImages = func(ctx context.Context, list []models.SetRef) ([]models.SetRef, logging.LogErrorInfo) {
+	loadSetImages = func(ctx context.Context, list []models.SetRef) ([]models.SetRef, map[string]models.IncludedItem, logging.LogErrorInfo) {
+		items := map[string]models.IncludedItem{}
 		for i := range list {
 			requested = append(requested, list[i].ID)
 			list[i].Images = []models.ImageFile{{ID: list[i].ID + "-poster", Type: "poster"}}
+			// A collection set's movies get their info, only the ones with images stay
+			if list[i].Type == "collection" {
+				list[i].ItemIDs = []string{"10"}
+				items["10"] = models.IncludedItem{MediuxInfo: models.BaseMediuxItemInfo{TMDB_ID: "10", Type: "movie", Title: "The Matrix"}}
+			}
 		}
-		return list, logging.LogErrorInfo{}
+		return list, items, logging.LogErrorInfo{}
 	}
 
 	result, Err := Find(testContext(), store, Query{Username: "creator", Library: "Series", Tab: TabShowSets, PerPage: 1})
@@ -375,5 +381,21 @@ func TestFindLoadsImagesForThePageOnly(t *testing.T) {
 	}
 	if !slices.Equal(requested, []string{"showA"}) {
 		t.Errorf("requested = %v, want the saved set", requested)
+	}
+
+	// A collection set's movies get MediUX's info with the images, also when they're kept
+	for range 2 {
+		requested = nil
+		result, Err = Find(testContext(), store, Query{Username: "creator", Library: "Movies", Tab: TabCollectionSets})
+		if Err.Message != "" {
+			t.Fatal(Err.Message)
+		}
+		collection := result.Sets[0]
+		if !slices.Equal(collection.ItemIDs, []string{"10"}) || result.IncludedItems["10"].MediuxInfo.Title != "The Matrix" || result.IncludedItems["10"].MediaItem.RatingKey != "m10" {
+			t.Errorf("collection set = %+v, included items = %+v", collection, result.IncludedItems)
+		}
+	}
+	if len(requested) != 0 {
+		t.Errorf("requested again = %v, want the kept images", requested)
 	}
 }

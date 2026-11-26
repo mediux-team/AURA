@@ -6,6 +6,7 @@ import (
 	"aura/mediux"
 	"aura/models"
 	"context"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -20,8 +21,15 @@ const setsMaxAge = 10 * time.Minute
 
 type savedSets struct {
 	sets      models.CreatorSetsResponse
-	images    map[string][]models.ImageFile // Key: set type|set ID, the images got for the sets since
+	loaded    map[string]loadedSet           // Key: set type|set ID, the sets that got their images since
+	items     map[string]models.IncludedItem // MediUX's info for the movies of those collection sets
 	fetchedAt time.Time
+}
+
+// loadedSet is what a set got with its images
+type loadedSet struct {
+	images  []models.ImageFile
+	itemIDs []string
 }
 
 var (
@@ -32,7 +40,7 @@ var (
 // Replaced in tests
 var (
 	getAllCreatorSets = mediux.GetAllCreatorSets
-	loadSetImages     = mediux.LoadSetImages
+	loadSetImages     = mediux.LoadSetImagesWithItems
 )
 
 // creatorSets returns the creator's sets, from MediUX if they aren't kept or are too old
@@ -50,45 +58,63 @@ func creatorSets(ctx context.Context, username string, refresh bool) (models.Cre
 		return sets, Err
 	}
 	setsMu.Lock()
-	setsCache[key] = savedSets{sets: sets, images: map[string][]models.ImageFile{}, fetchedAt: time.Now()}
+	setsCache[key] = savedSets{sets: sets, loaded: map[string]loadedSet{}, items: map[string]models.IncludedItem{}, fetchedAt: time.Now()}
 	setsMu.Unlock()
 	return sets, logging.LogErrorInfo{}
 }
 
 // SetImages gives the creator's sets their images. The images are kept with the creator's sets.
 func SetImages(ctx context.Context, username string, list []models.SetRef) ([]models.SetRef, logging.LogErrorInfo) {
+	out, _, Err := setImages(ctx, username, list)
+	return out, Err
+}
+
+// setImages is SetImages, with MediUX's info for the movies of the collection sets
+func setImages(ctx context.Context, username string, list []models.SetRef) ([]models.SetRef, map[string]models.IncludedItem, logging.LogErrorInfo) {
 	key := strings.ToLower(username)
 	out := slices.Clone(list)
+	items := map[string]models.IncludedItem{}
 	missing := false
 	setsMu.Lock()
 	saved := setsCache[key]
 	for i := range out {
-		if out[i].Images == nil {
-			out[i].Images = saved.images[out[i].Type+"|"+out[i].ID]
-			missing = missing || out[i].Images == nil
+		if out[i].Images != nil {
+			continue
 		}
+		if set, ok := saved.loaded[out[i].Type+"|"+out[i].ID]; ok {
+			out[i].Images, out[i].ItemIDs = set.images, set.itemIDs
+			for _, id := range set.itemIDs {
+				if item, ok := saved.items[id]; ok {
+					items[id] = item
+				}
+			}
+			continue
+		}
+		missing = true
 	}
 	setsMu.Unlock()
 	if !missing {
-		return out, logging.LogErrorInfo{}
+		return out, items, logging.LogErrorInfo{}
 	}
 
-	out, Err := loadSetImages(ctx, out)
+	out, loadedItems, Err := loadSetImages(ctx, out)
+	maps.Copy(items, loadedItems)
 	setsMu.Lock()
 	// Not when the creator's sets were got again meanwhile
 	if current, ok := setsCache[key]; ok && current.fetchedAt.Equal(saved.fetchedAt) {
 		for _, set := range out {
 			if set.Images != nil {
-				current.images[set.Type+"|"+set.ID] = set.Images
+				current.loaded[set.Type+"|"+set.ID] = loadedSet{images: set.Images, itemIDs: set.ItemIDs}
 			}
 		}
+		maps.Copy(current.items, loadedItems)
 	}
 	setsMu.Unlock()
-	return out, Err
+	return out, items, Err
 }
 
-// imagesWhere gives the sets that need them their images
-func imagesWhere(ctx context.Context, username string, list []models.SetRef, need func(set models.SetRef) bool) ([]models.SetRef, logging.LogErrorInfo) {
+// imagesWhere gives the sets that need them their images, and MediUX's info for the movies of the collection sets
+func imagesWhere(ctx context.Context, username string, list []models.SetRef, need func(set models.SetRef) bool) ([]models.SetRef, map[string]models.IncludedItem, logging.LogErrorInfo) {
 	indexes := []int{}
 	subset := []models.SetRef{}
 	for i, set := range list {
@@ -98,14 +124,14 @@ func imagesWhere(ctx context.Context, username string, list []models.SetRef, nee
 		}
 	}
 	if len(subset) == 0 {
-		return list, logging.LogErrorInfo{}
+		return list, nil, logging.LogErrorInfo{}
 	}
-	loaded, Err := SetImages(ctx, username, subset)
+	loaded, items, Err := setImages(ctx, username, subset)
 	out := slices.Clone(list)
 	for j, i := range indexes {
 		out[i] = loaded[j]
 	}
-	return out, Err
+	return out, items, Err
 }
 
 // Tabs of the creator page
@@ -204,8 +230,8 @@ func Find(ctx context.Context, store *cache.MediaServerLibraryCache, q Query) (R
 
 	// These filters look at the images of the sets saved in the library
 	if q.InDB == "missingTypes" || q.InDB == "updatedSinceDownload" {
-		for _, list := range []*[]models.SetRef{&m.showSets, &m.movieSets} {
-			if *list, Err = imagesWhere(ctx, q.Username, *list, library.savedWith); Err.Message != "" {
+		for _, list := range []*[]models.SetRef{&m.showSets, &m.movieSets, &m.collectionSets} {
+			if *list, _, Err = imagesWhere(ctx, q.Username, *list, library.savedWith); Err.Message != "" {
 				return result, Err
 			}
 		}
@@ -223,11 +249,14 @@ func Find(ctx context.Context, store *cache.MediaServerLibraryCache, q Query) (R
 		tabSets := map[string][]models.SetRef{TabShowSets: showSets, TabMovieSets: movieSets, TabCollectionSets: collectionSets}[q.Tab]
 		sortByTitleOrDate(tabSets, q, func(s models.SetRef) (string, time.Time) { return s.Title, setDate(s) })
 		start, end := page(&result, len(tabSets), q)
-		if result.Sets, Err = imagesWhere(ctx, q.Username, tabSets[start:end], func(models.SetRef) bool { return true }); Err.Message != "" {
+		var loadedItems map[string]models.IncludedItem
+		if result.Sets, loadedItems, Err = imagesWhere(ctx, q.Username, tabSets[start:end], func(models.SetRef) bool { return true }); Err.Message != "" {
 			return result, Err
 		}
+		info := maps.Clone(sets.IncludedItems)
+		maps.Copy(info, loadedItems)
 		for _, set := range result.Sets {
-			addIncludedItems(&result, set, sets.IncludedItems, library.itemsFor(set.Type))
+			addIncludedItems(&result, set, info, library.itemsFor(set.Type))
 		}
 	default:
 		result.Tab = TabBoxSets
