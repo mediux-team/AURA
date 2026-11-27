@@ -89,6 +89,10 @@ Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.Enabled: bool
 Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.IncludeImage: bool
 Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.Message: string
 Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.Title: string
+Notifications.NotificationTemplate.NewSetsAvailableForSavedItems.Enabled: bool
+Notifications.NotificationTemplate.NewSetsAvailableForSavedItems.IncludeImage: bool
+Notifications.NotificationTemplate.NewSetsAvailableForSavedItems.Message: string
+Notifications.NotificationTemplate.NewSetsAvailableForSavedItems.Title: string
 Notifications.NotificationTemplate.SiloPlugin.Enabled: bool
 Notifications.NotificationTemplate.SiloPlugin.IncludeImage: bool
 Notifications.NotificationTemplate.SiloPlugin.Message: string

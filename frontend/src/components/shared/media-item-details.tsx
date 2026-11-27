@@ -2,7 +2,10 @@
 
 import type { CollectionItem } from "@/app/collections/page";
 import { IgnoreItemInDB, StopIgnoringItemInDB } from "@/services/database/ignore";
+import { WatchItemInDB } from "@/services/database/watch";
 import {
+  Bell,
+  BellOff,
   Check,
   ChevronDown,
   Database,
@@ -130,6 +133,35 @@ export function MediaItemDetails({
     setIsIgnoredLocal(ignoredInDB || false);
     setIgnoreModeLocal(ignoredMode || "");
   }, [existsInDB, ignoredInDB, ignoredMode, mediaItem?.rating_key, tmdbID, libraryTitle]);
+
+  // Notify on New Sets, off for another item until its details say it's on
+  const [isWatchingLocal, setIsWatchingLocal] = useState(false);
+  useEffect(() => {
+    setIsWatchingLocal(false);
+  }, [mediaItem?.rating_key, tmdbID, libraryTitle]);
+  useEffect(() => {
+    if (mediaItem?.watching_new_sets) setIsWatchingLocal(true);
+  }, [mediaItem?.watching_new_sets]);
+
+  const handleWatchClick = async (watch: boolean) => {
+    if (!mediaItem) return;
+    const resp = await WatchItemInDB(mediaItem.tmdb_id, mediaItem.library_title, mediaItem.edition, watch);
+    if (resp.status === "error") {
+      toast.error(
+        watch
+          ? `Couldn't turn on new set notifications for ${title}`
+          : `Couldn't turn off new set notifications for ${title}`,
+        {
+          description: resp.error?.message,
+        }
+      );
+      return;
+    }
+    setIsWatchingLocal(watch);
+    toast.success(
+      watch ? `You'll be notified about new sets for ${title}` : `No longer notifying about new sets for ${title}`
+    );
+  };
 
   const updateIgnoredInDB = (next: boolean) => {
     setIsIgnoredLocal(next); // local optimistic
@@ -351,6 +383,12 @@ export function MediaItemDetails({
                 Not in database
               </span>
             ) : null}
+            {mediaItem && isWatchingLocal && (
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-sky-500/15 px-3 text-sm font-medium text-sky-400">
+                <Bell size={14} />
+                Notifying on new sets
+              </span>
+            )}
 
             {libraryTitle && (
               <span className="text-sm text-muted-foreground">
@@ -435,6 +473,17 @@ export function MediaItemDetails({
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
+                {(isInDBLocal || isWatchingLocal) && (
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onSelect={() => {
+                      void handleWatchClick(!isWatchingLocal);
+                    }}
+                  >
+                    {isWatchingLocal ? <BellOff className="mr-2 h-4 w-4" /> : <Bell className="mr-2 h-4 w-4" />}
+                    {isWatchingLocal ? "Stop Notifying on New Sets" : "Notify on New Sets"}
+                  </DropdownMenuItem>
+                )}
                 {isInDBLocal ? (
                   <DropdownMenuItem
                     className="cursor-pointer"

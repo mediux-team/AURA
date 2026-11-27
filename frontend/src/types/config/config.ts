@@ -171,6 +171,7 @@ export interface AppConfigNotificationTemplate {
   download_queue: AppConfigNotificationCustomNotification;
   new_item_auto_download: AppConfigNotificationCustomNotification;
   new_sets_available_for_ignored_items: AppConfigNotificationCustomNotification;
+  new_sets_available_for_saved_items: AppConfigNotificationCustomNotification;
   check_for_media_item_changes_job: AppConfigNotificationCustomNotification;
   sonarr_notification: AppConfigNotificationCustomNotification;
   silo_plugin: AppConfigNotificationCustomNotification;

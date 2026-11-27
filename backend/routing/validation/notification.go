@@ -298,6 +298,10 @@ func sampleNotification(ctx context.Context, templateType string, template confi
 		msg.Result = episode.Result()
 	case config.TemplateTypeNewSetsAvailableForIgnoredItems:
 		vars, msg = utils.TemplateVars_NewSetsAvailableForIgnoredItems(item, 4), titleMessage
+	case config.TemplateTypeNewSetsAvailableForSavedItems:
+		newSet := models.SetRef{PosterSet: set.PosterSet}
+		vars, msg = utils.TemplateVars_NewSetsAvailableForSavedItems(item, []models.SetRef{newSet}), titleMessage
+		msg.Links = []notification.Link{{Label: "New Set", URL: mediux.SetPageURL(set.Type, set.ID)}}
 	case config.TemplateTypeCheckForMediaItemChangesJob:
 		vars, msg, imageID = utils.TemplateVars_CheckForMediaItemChangesJob(item,
 			"It wasn't found on the media server, but it has saved sets.",

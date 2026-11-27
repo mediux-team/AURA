@@ -23,6 +23,8 @@ interface Home_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>, Pag
   setFilterIgnored: (ignored: TYPE_FILTER_IGNORED_OPTIONS) => void;
   hasSetsAvailableFilter: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS;
   setHasSetsAvailableFilter: (filter: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS) => void;
+  filterWatching: boolean; // Only the items set to Notify on New Sets
+  setFilterWatching: (watching: boolean) => void;
 
   // Adjacent Items
   previousMediaItem: MediaItem | null;
@@ -46,6 +48,7 @@ const homeDefaults = {
   filterInDB: "" as TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS,
   filterIgnored: "" as TYPE_FILTER_IGNORED_OPTIONS,
   hasSetsAvailableFilter: "" as TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS,
+  filterWatching: false,
 };
 
 export const useHomePageStore = create<Home_PageStore>()(
@@ -75,6 +78,9 @@ export const useHomePageStore = create<Home_PageStore>()(
       hasSetsAvailableFilter: "",
       setHasSetsAvailableFilter: (filter) => set({ hasSetsAvailableFilter: filter }),
 
+      filterWatching: false,
+      setFilterWatching: (watching) => set({ filterWatching: watching }),
+
       previousMediaItem: null,
       setPreviousMediaItem: (mediaItem) => set({ previousMediaItem: mediaItem }),
 
@@ -96,6 +102,7 @@ export const useHomePageStore = create<Home_PageStore>()(
           filterInDB: "",
           filterIgnored: "",
           hasSetsAvailableFilter: "",
+          filterWatching: false,
           previousMediaItem: null,
           nextMediaItem: null,
           hasHydrated: false,
@@ -113,6 +120,7 @@ export const useHomePageStore = create<Home_PageStore>()(
         filterInDB: state.filterInDB,
         filterIgnored: state.filterIgnored,
         hasSetsAvailableFilter: state.hasSetsAvailableFilter,
+        filterWatching: state.filterWatching,
       }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();
@@ -130,4 +138,5 @@ syncPageView("home", useHomePageStore, [
   "filterInDB",
   "filterIgnored",
   "hasSetsAvailableFilter",
+  "filterWatching",
 ]);

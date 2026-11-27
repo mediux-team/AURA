@@ -184,6 +184,23 @@ func (c *MediaServerLibraryCache) UpdateMediaItemDBState(sectionTitle, tmdbID, e
 	}
 }
 
+// UpdateMediaItemWatching sets whether an item is set to Notify on New Sets
+func (c *MediaServerLibraryCache) UpdateMediaItemWatching(sectionTitle, tmdbID, edition string, watching bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	section, exists := c.sections[sectionTitle]
+	if !exists {
+		return
+	}
+	for i := range section.MediaItems {
+		item := &section.MediaItems[i]
+		if item.TMDB_ID == tmdbID && item.Edition == edition {
+			item.WatchingNewSets = watching
+		}
+	}
+}
+
 // RemoveItemsNotSeen removes the items of a section that a full load of it didn't see
 func (c *MediaServerLibraryCache) RemoveItemsNotSeen(sectionTitle string, seen map[string]bool) (removed int) {
 	c.mu.Lock()

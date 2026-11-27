@@ -34,6 +34,8 @@ type HomeFilterProps = {
   setFilterIgnored: (ignored: TYPE_FILTER_IGNORED_OPTIONS) => void;
   hasSetsAvailableFilter: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS;
   setHasSetsAvailableFilter: (filter: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS) => void;
+  filterWatching: boolean; // Only the items set to Notify on New Sets
+  setFilterWatching: (watching: boolean) => void;
 
   // Sorting
   hasUpdatedAt: boolean;
@@ -68,6 +70,8 @@ export function FilterHome({
   setFilterIgnored,
   hasSetsAvailableFilter,
   setHasSetsAvailableFilter,
+  filterWatching,
+  setFilterWatching,
 
   hasUpdatedAt,
   hasEpisodeAddedAt,
@@ -133,6 +137,18 @@ export function FilterHome({
           },
         ]
       : []),
+    ...(filterWatching
+      ? [
+          {
+            key: "watching",
+            label: "Notify on new sets",
+            onRemove: () => {
+              setFilterWatching(false);
+              setCurrentPage(1);
+            },
+          },
+        ]
+      : []),
   ];
 
   const clearAll = () => {
@@ -141,6 +157,7 @@ export function FilterHome({
     setFilterInDB("");
     setFilterIgnored("");
     setHasSetsAvailableFilter("");
+    setFilterWatching(false);
     setCurrentPage(1);
   };
 
@@ -220,6 +237,21 @@ export function FilterHome({
           ]}
           value={filterInDB}
           onChange={changeInDB}
+        />
+      </FilterSection>
+
+      <FilterSection title="New set notifications">
+        <SegmentedControl
+          ariaLabel="New set notifications"
+          options={[
+            { value: "", label: "Any" },
+            { value: "on", label: "Notify on new sets" },
+          ]}
+          value={filterWatching ? "on" : ""}
+          onChange={(value) => {
+            setFilterWatching(value === "on");
+            setCurrentPage(1);
+          }}
         />
       </FilterSection>
 

@@ -7,6 +7,7 @@ const (
 	TemplateTypeDownloadQueue                   = "download_queue"
 	TemplateTypeNewItemAutoDownload             = "new_item_auto_download"
 	TemplateTypeNewSetsAvailableForIgnoredItems = "new_sets_available_for_ignored_items"
+	TemplateTypeNewSetsAvailableForSavedItems   = "new_sets_available_for_saved_items"
 	TemplateTypeCheckForMediaItemChangesJob     = "check_for_media_item_changes_job"
 	TemplateTypeSonarrNotification              = "sonarr_notification"
 	TemplateTypeSiloPlugin                      = "silo_plugin"
@@ -96,6 +97,16 @@ func AllowedTemplateVariables(templateType string) []string {
 				"{{SetCountText}}",
 			},
 		)
+	case TemplateTypeNewSetsAvailableForSavedItems:
+		return mergeTemplateVariableGroups(
+			BaseTemplateVariables,
+			MediaItemVariables,
+			[]string{
+				"{{SetCount}}",
+				"{{SetCountText}}",
+				"{{Reason}}",
+			},
+		)
 	case TemplateTypeCheckForMediaItemChangesJob:
 		return mergeTemplateVariableGroups(
 			BaseTemplateVariables,
@@ -131,6 +142,7 @@ func GetNotificationTemplateVariableCatalog() NotificationTemplateVariableCatalo
 			TemplateTypeDownloadQueue:                   AllowedTemplateVariables(TemplateTypeDownloadQueue),
 			TemplateTypeNewItemAutoDownload:             AllowedTemplateVariables(TemplateTypeNewItemAutoDownload),
 			TemplateTypeNewSetsAvailableForIgnoredItems: AllowedTemplateVariables(TemplateTypeNewSetsAvailableForIgnoredItems),
+			TemplateTypeNewSetsAvailableForSavedItems:   AllowedTemplateVariables(TemplateTypeNewSetsAvailableForSavedItems),
 			TemplateTypeCheckForMediaItemChangesJob:     AllowedTemplateVariables(TemplateTypeCheckForMediaItemChangesJob),
 			TemplateTypeSonarrNotification:              AllowedTemplateVariables(TemplateTypeSonarrNotification),
 			TemplateTypeSiloPlugin:                      AllowedTemplateVariables(TemplateTypeSiloPlugin),

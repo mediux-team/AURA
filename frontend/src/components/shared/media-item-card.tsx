@@ -1,7 +1,7 @@
 "use client";
 
 import type { CollectionItem } from "@/app/collections/page";
-import { Check, EyeClosedIcon, EyeOffIcon } from "lucide-react";
+import { Bell, Check, EyeClosedIcon, EyeOffIcon } from "lucide-react";
 
 import React from "react";
 
@@ -80,16 +80,30 @@ const HomeMediaItemCard: React.FC<HomeMediaItemCardProps> = ({ item, priority = 
           frame={false}
           priority={priority}
         />
-        {status && (
-          <span
-            className={cn(
-              "absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-black/70 px-2 text-xs font-semibold backdrop-blur-sm",
-              status.className
+        {(status || mediaItem?.watching_new_sets) && (
+          <div className="absolute top-2 right-2 flex items-center gap-1">
+            {/* Set to Notify on New Sets */}
+            {mediaItem?.watching_new_sets && (
+              <span
+                title="Notifying on new sets"
+                aria-label="Notifying on new sets"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-sky-400 backdrop-blur-sm"
+              >
+                <Bell className="h-3.5 w-3.5" strokeWidth={2.5} />
+              </span>
             )}
-          >
-            {status.icon}
-            {status.label}
-          </span>
+            {status && (
+              <span
+                className={cn(
+                  "inline-flex h-6 items-center gap-1 rounded-full bg-black/70 px-2 text-xs font-semibold backdrop-blur-sm",
+                  status.className
+                )}
+              >
+                {status.icon}
+                {status.label}
+              </span>
+            )}
+          </div>
         )}
       </div>
 

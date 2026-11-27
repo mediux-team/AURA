@@ -71,9 +71,9 @@ var jobDefinitions = []jobDefinition{
 	},
 	{
 		Key:         JobKeyHandleTempIgnoredItems,
-		Name:        "Handle Temp Ignored Items",
-		LogName:     "Handle Temp Ignored Items",
-		Description: "Rechecks temporarily ignored media items to see if a matching set has since become available on MediUX.",
+		Name:        "Check Items for New Sets",
+		LogName:     "Check Items for New Sets",
+		Description: "Rechecks temporarily ignored media items to see if a matching set has since become available on MediUX, and notifies you about new sets for the saved items set to Notify on New Sets.",
 		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.HandleTempIgnoredItems },
 		Default:     config.JobDefaults.HandleTempIgnoredItems,
 		Start:       StartHandleTempIgnoredItemsJob,

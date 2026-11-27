@@ -10,11 +10,12 @@ import (
 	"time"
 )
 
-// MediaItemDBState is an item's saved sets and ignored state in the database
+// MediaItemDBState is an item's saved sets, ignored and watched state in the database
 type MediaItemDBState struct {
 	Ignored     bool
 	IgnoredMode string
 	Sets        []models.DBSavedSet
+	Watching    bool // Set to Notify on New Sets
 }
 
 func dbStateKey(tmdbID, edition string) string {
@@ -24,6 +25,7 @@ func dbStateKey(tmdbID, edition string) string {
 // ApplyDBState sets an item's saved sets and ignored state from the states of its library
 func ApplyDBState(states map[string]MediaItemDBState, item *models.MediaItem) {
 	state := states[dbStateKey(item.TMDB_ID, item.Edition)]
+	item.WatchingNewSets = state.Watching
 	if state.Ignored {
 		item.DBSavedSets = []models.DBSavedSet{}
 		item.IgnoredInDB = true
@@ -111,6 +113,25 @@ func (s *SQliteDB) GetLibraryDBStates(ctx context.Context, libraryTitle string) 
 	}
 	if err := setRows.Err(); err != nil {
 		return fail("Failed to read the saved sets", err)
+	}
+
+	watchedRows, err := s.conn.QueryContext(ctx, `SELECT tmdb_id, edition FROM WatchedItems WHERE library_title = ?;`, libraryTitle)
+	if err != nil {
+		return fail("Failed to get the watched items", err)
+	}
+	defer watchedRows.Close()
+	for watchedRows.Next() {
+		var tmdbID, edition string
+		if err := watchedRows.Scan(&tmdbID, &edition); err != nil {
+			return fail("Failed to read a watched item", err)
+		}
+		key := dbStateKey(tmdbID, edition)
+		state := states[key]
+		state.Watching = true
+		states[key] = state
+	}
+	if err := watchedRows.Err(); err != nil {
+		return fail("Failed to read the watched items", err)
 	}
 	return states, logging.LogErrorInfo{}
 }

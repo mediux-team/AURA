@@ -105,6 +105,28 @@ func TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem models.MediaItem, se
 	)
 }
 
+// TemplateVars_NewSetsAvailableForSavedItems is the variables of a watched saved item's new sets
+func TemplateVars_NewSetsAvailableForSavedItems(mediaItem models.MediaItem, newSets []models.SetRef) map[string]string {
+	lines := []string{}
+	for _, set := range newSets {
+		lines = append(lines, fmt.Sprintf("%s by %s", set.Title, set.Creator))
+	}
+	return MergeTemplateVars(
+		BaseTemplateVars(),
+		map[string]string{
+			"MediaItemTitle":        mediaItem.Title,
+			"MediaItemYear":         fmt.Sprintf("%d", mediaItem.Year),
+			"MediaItemTMDBID":       mediaItem.TMDB_ID,
+			"MediaItemLibraryTitle": mediaItem.LibraryTitle,
+			"MediaItemRatingKey":    mediaItem.RatingKey,
+			"MediaItemType":         mediaItem.Type,
+			"SetCount":              fmt.Sprintf("%d", len(newSets)),
+			"SetCountText":          countText(len(newSets), "new set", "new sets"),
+			"Reason":                fmt.Sprintf("%s on MediUX:\n- %s", countText(len(newSets), "new set", "new sets"), strings.Join(lines, "\n- ")),
+		},
+	)
+}
+
 func TemplateVars_CheckForMediaItemChangesJob(mediaItem models.MediaItem, reason string, action string, moreInfo string) map[string]string {
 	return MergeTemplateVars(
 		BaseTemplateVars(),

@@ -20,6 +20,7 @@ export type LibraryItem = Pick<
   | "db_saved_sets"
   | "ignored_in_db"
   | "ignored_mode"
+  | "watching_new_sets"
   | "has_mediux_sets"
   | "updated_at"
   | "added_at"
@@ -39,6 +40,7 @@ export interface LibraryItemsQuery {
   inDB: string;
   ignored: string;
   setsAvailable: string;
+  watching: boolean; // Only the items set to Notify on New Sets
   sort: string;
   order: string;
   page: number;
@@ -52,6 +54,7 @@ export const homeLibraryQuery = (
     filterInDB: string;
     filterIgnored: string;
     hasSetsAvailableFilter: string;
+    filterWatching: boolean;
     sortOption: string;
     sortOrder: string;
     currentPage: number;
@@ -64,6 +67,7 @@ export const homeLibraryQuery = (
   inDB: home.filterInDB,
   ignored: home.filterIgnored,
   setsAvailable: home.hasSetsAvailableFilter,
+  watching: home.filterWatching,
   sort: home.sortOption,
   order: home.sortOrder,
   page: home.currentPage,
@@ -98,6 +102,7 @@ const libraryParams = (query: LibraryItemsQuery) => {
   if (query.inDB) params.set("in_db", query.inDB);
   if (query.ignored) params.set("ignored", query.ignored);
   if (query.setsAvailable) params.set("sets_available", query.setsAvailable);
+  if (query.watching) params.set("watching", "true");
   params.set("sort", query.sort);
   params.set("order", query.order);
   params.set("page", String(query.page));
@@ -131,6 +136,7 @@ export const GetLibrarySummaries = async (): Promise<LibrarySummary[]> => {
     inDB: "",
     ignored: "",
     setsAvailable: "",
+    watching: false,
     sort: "title",
     order: "asc",
     page: 1,

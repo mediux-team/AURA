@@ -434,6 +434,7 @@ func ValidateNotifications(ctx context.Context, Notifications *Config_Notificati
 		{"DownloadQueue", TemplateTypeDownloadQueue, &templates.DownloadQueue, defaults.DownloadQueue},
 		{"NewItemAutoDownload", TemplateTypeNewItemAutoDownload, &templates.NewItemAutoDownload, defaults.NewItemAutoDownload},
 		{"NewSetsAvailableForIgnoredItems", TemplateTypeNewSetsAvailableForIgnoredItems, &templates.NewSetsAvailableForIgnoredItems, defaults.NewSetsAvailableForIgnoredItems},
+		{"NewSetsAvailableForSavedItems", TemplateTypeNewSetsAvailableForSavedItems, &templates.NewSetsAvailableForSavedItems, defaults.NewSetsAvailableForSavedItems},
 		{"CheckForMediaItemChangesJob", TemplateTypeCheckForMediaItemChangesJob, &templates.CheckForMediaItemChangesJob, defaults.CheckForMediaItemChangesJob},
 		{"SonarrNotification", TemplateTypeSonarrNotification, &templates.SonarrNotification, defaults.SonarrNotification},
 		{"SiloPlugin", TemplateTypeSiloPlugin, &templates.SiloPlugin, defaults.SiloPlugin},

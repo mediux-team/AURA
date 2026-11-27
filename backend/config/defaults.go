@@ -36,6 +36,12 @@ func DefaultNotificationTemplates() Config_NotificationTemplate {
 			Message:      "It now has {{SetCountText}} on MediUX, so {{AppName}} is no longer ignoring it.",
 			IncludeImage: true,
 		},
+		NewSetsAvailableForSavedItems: Config_CustomNotification{
+			Enabled:      true,
+			Title:        "Saved Item • New Sets Available",
+			Message:      "{{Reason}}",
+			IncludeImage: true,
+		},
 		CheckForMediaItemChangesJob: Config_CustomNotification{
 			Enabled:      true,
 			Title:        "Media Item Missing",

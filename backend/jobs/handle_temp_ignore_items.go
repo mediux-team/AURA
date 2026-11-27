@@ -17,17 +17,21 @@ func runHandleTempIgnoredItemsJobBody(ctx context.Context) {
 		}
 	}()
 	ctx, ld := logging.CreateLoggingContext(ctx, "Cron Job")
-	action := ld.AddAction("Handle Temp Ignored Items", logging.LevelInfo)
+	action := ld.AddAction("Check Items for New Sets", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
 	Err := mediaserver.HandleTempIgnoredItems(ctx)
+	// Saved items set to Notify on New Sets
+	if watchErr := mediaserver.CheckWatchedItems(ctx); Err.Message == "" {
+		Err = watchErr
+	}
 	if Err.Message != "" {
 		logging.LOGGER.Error().Timestamp().Str("error", Err.Message).
 			Str("next_run", nextRunString(JobKeyHandleTempIgnoredItems)).
-			Msg("Error running Handle Temp Ignored Items Job")
+			Msg("Error running Check Items for New Sets Job")
 	} else {
 		logging.LOGGER.Info().Timestamp().
 			Str("next_run", nextRunString(JobKeyHandleTempIgnoredItems)).
-			Msg("Handle Temp Ignored Items Job Completed")
+			Msg("Check Items for New Sets Job Completed")
 	}
 	result = resultOf(ld, Err.Message)
 	ld.Log()
@@ -46,7 +50,7 @@ func StartHandleTempIgnoredItemsJob() error {
 
 	enabled, spec := config.Current.Jobs.HandleTempIgnoredItems.Resolve(config.JobDefaults.HandleTempIgnoredItems)
 	if !enabled {
-		logging.LOGGER.Info().Timestamp().Msg("Handle Temp Ignored Items Job Stopped")
+		logging.LOGGER.Info().Timestamp().Msg("Check Items for New Sets Job Stopped")
 		return nil
 	}
 
@@ -58,13 +62,13 @@ func StartHandleTempIgnoredItemsJob() error {
 
 	logging.LOGGER.Info().Timestamp().
 		Str("cron", spec).
-		Msg("Handle Temp Ignored Items Job Started")
+		Msg("Check Items for New Sets Job Started")
 	return nil
 }
 
 func RunHandleTempIgnoredItemsJobNow() {
 	go func() {
-		defer logging.RecoverPanic("Handle Temp Ignored Items Job")
+		defer logging.RecoverPanic("Check Items for New Sets Job")
 		recordManualRun(JobKeyHandleTempIgnoredItems)
 		runHandleTempIgnoredItemsJobBody(context.Background())
 	}()

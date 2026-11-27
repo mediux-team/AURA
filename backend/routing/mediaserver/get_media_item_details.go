@@ -3,6 +3,7 @@ package routes_ms
 import (
 	"aura/cache"
 	"aura/config"
+	"aura/database"
 	"aura/logging"
 	"aura/mediaserver"
 	"aura/mediux"
@@ -88,6 +89,9 @@ func GetMediaItemDetails(w http.ResponseWriter, r *http.Request) {
 
 	response.ServerType = config.Current.MediaServer.Type
 	response.MediaItem = *mediaItem
+	if watching, Err := database.IsItemWatched(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition); Err.Message == "" {
+		response.MediaItem.WatchingNewSets = watching
+	}
 
 	// If the return type is item, return only the media item details
 	if returnType == "item" {

@@ -22,6 +22,7 @@ type Item struct {
 	DBSavedSets          []models.DBSavedSet `json:"db_saved_sets"`
 	IgnoredInDB          bool                `json:"ignored_in_db"`
 	IgnoredMode          string              `json:"ignored_mode"`
+	WatchingNewSets      bool                `json:"watching_new_sets,omitempty"`
 	HasMediuxSets        bool                `json:"has_mediux_sets"`
 	UpdatedAt            int64               `json:"updated_at"`
 	AddedAt              int64               `json:"added_at"`
@@ -36,6 +37,7 @@ type Query struct {
 	InDB          string   // "inDB", "notInDB" or empty
 	Ignored       string   // "ignored", "not_ignored", an ignore mode, or empty
 	SetsAvailable string   // "hasSetsAvailable", "noSetsAvailable" or empty
+	Watching      bool     // Only the items set to Notify on New Sets
 	Sort          string   // "title", "dateUpdated", "dateAdded", "dateReleased" or "newEpisodeAdded"
 	Order         string   // "asc" or "desc"
 	Page          int      // From 1
@@ -161,7 +163,7 @@ func snapshot(store *cache.MediaServerLibraryCache, result *Result) []Item {
 		items = append(items, Item{
 			RatingKey: m.RatingKey, TMDB_ID: m.TMDB_ID, Type: m.Type, Title: m.Title, Year: m.Year,
 			LibraryTitle: m.LibraryTitle, Edition: m.Edition,
-			DBSavedSets: m.DBSavedSets, IgnoredInDB: m.IgnoredInDB, IgnoredMode: m.IgnoredMode, HasMediuxSets: m.HasMediuxSets,
+			DBSavedSets: m.DBSavedSets, IgnoredInDB: m.IgnoredInDB, IgnoredMode: m.IgnoredMode, WatchingNewSets: m.WatchingNewSets, HasMediuxSets: m.HasMediuxSets,
 			UpdatedAt: m.UpdatedAt, AddedAt: m.AddedAt, ReleasedAt: m.ReleasedAt, LatestEpisodeAddedAt: m.LatestEpisodeAddedAt,
 		})
 	})
@@ -186,6 +188,10 @@ func matchesFilters(item Item, q Query) bool {
 		if saved {
 			return false
 		}
+	}
+
+	if q.Watching && !item.WatchingNewSets {
+		return false
 	}
 
 	switch q.Ignored {

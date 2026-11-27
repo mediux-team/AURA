@@ -15,7 +15,7 @@ func testStore(t *testing.T) *cache.MediaServerLibraryCache {
 		MediaItems: []models.MediaItem{
 			{RatingKey: "1", TMDB_ID: "603", Type: "movie", Title: "The Matrix", Year: 1999, LibraryTitle: "Movies", AddedAt: 300, HasMediuxSets: true},
 			{RatingKey: "2", TMDB_ID: "604", Type: "movie", Title: "The Matrix Reloaded", Year: 2003, LibraryTitle: "Movies", AddedAt: 100,
-				DBSavedSets: []models.DBSavedSet{{ID: "set"}}},
+				DBSavedSets: []models.DBSavedSet{{ID: "set"}}, WatchingNewSets: true},
 			{RatingKey: "3", TMDB_ID: "605", Type: "movie", Title: "Amélie", Year: 2001, LibraryTitle: "Movies", AddedAt: 200,
 				IgnoredInDB: true, IgnoredMode: "always"},
 			{RatingKey: "4", TMDB_ID: "603", Type: "movie", Title: "The Matrix (copy)", LibraryTitle: "Movies"}, // Same item and edition as 1
@@ -53,6 +53,7 @@ func TestFindFiltersAndSorts(t *testing.T) {
 		{"saved", Query{InDB: "inDB"}, []string{"2"}},
 		{"not saved", Query{InDB: "notInDB", Sort: "dateAdded", Order: "asc"}, []string{"10", "5", "3", "1"}},
 		{"ignored always", Query{Ignored: "always"}, []string{"3"}},
+		{"notify on new sets", Query{Watching: true}, []string{"2"}},
 		{"sets available", Query{SetsAvailable: "hasSetsAvailable"}, []string{"1"}},
 		{"search words", Query{Search: "matrix reloaded"}, []string{"2"}},
 		{"search with year", Query{Search: "matrix Y:1999:"}, []string{"1"}},

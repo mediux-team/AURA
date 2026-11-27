@@ -157,6 +157,14 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Stop Ignoring Saved Item",
 		Section: "DATABASE",
 	},
+	"PATCH:/api/db/watch": {
+		Label:   "Notify on New Sets",
+		Section: "DATABASE",
+	},
+	"PATCH:/api/db/watch/stop": {
+		Label:   "Stop Notifying on New Sets",
+		Section: "DATABASE",
+	},
 	"POST:/api/db/bulk": {
 		Label:   "Bulk Edit Saved Sets",
 		Section: "DATABASE",

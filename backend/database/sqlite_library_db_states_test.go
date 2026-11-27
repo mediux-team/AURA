@@ -14,6 +14,7 @@ func TestLibraryDBStates(t *testing.T) {
 	seedMediaItem(t, db.conn, "3", "Series", "", "102", "show", 10)
 	exec(t, db.conn, `INSERT INTO IgnoredItems (tmdb_id, library_title, edition, mode) VALUES ('2', 'Movies', '4K', 'always');`)
 	exec(t, db.conn, `UPDATE MediaItems SET on_server = 0;`)
+	exec(t, db.conn, `INSERT INTO WatchedItems (tmdb_id, library_title, edition, created_at) VALUES ('1', 'Movies', '', CURRENT_TIMESTAMP);`)
 
 	states, Err := db.GetLibraryDBStates(ctx, "Movies")
 	if Err.Message != "" {
@@ -29,8 +30,11 @@ func TestLibraryDBStates(t *testing.T) {
 	ApplyDBState(states, &ignored)
 	nothing := models.MediaItem{TMDB_ID: "4", LibraryTitle: "Movies"}
 	ApplyDBState(states, &nothing)
-	if len(saved.DBSavedSets) != 2 || saved.IgnoredInDB {
-		t.Errorf("saved item = %d sets, ignored %v", len(saved.DBSavedSets), saved.IgnoredInDB)
+	if len(saved.DBSavedSets) != 2 || saved.IgnoredInDB || !saved.WatchingNewSets {
+		t.Errorf("saved item = %d sets, ignored %v, watching %v", len(saved.DBSavedSets), saved.IgnoredInDB, saved.WatchingNewSets)
+	}
+	if ignored.WatchingNewSets || nothing.WatchingNewSets {
+		t.Error("want only the watched item watching")
 	}
 	if !ignored.IgnoredInDB || ignored.IgnoredMode != "always" || len(ignored.DBSavedSets) != 0 {
 		t.Errorf("ignored item = ignored %v, mode %q, %d sets", ignored.IgnoredInDB, ignored.IgnoredMode, len(ignored.DBSavedSets))

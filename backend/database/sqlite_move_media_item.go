@@ -115,8 +115,8 @@ func moveMediaItemKey(ctx context.Context, tx *sql.Tx, tmdbID, oldLibrary, oldEd
 		return err
 	}
 
-	// Saved sets and ignored status: the new item's own rows win if both have one
-	for _, table := range []string{"SavedItems", "IgnoredItems"} {
+	// Saved sets, ignored and watched status: the new item's own rows win if both have one
+	for _, table := range []string{"SavedItems", "IgnoredItems", "WatchedItems"} {
 		if err := set(fmt.Sprintf(`UPDATE OR IGNORE %s SET library_title = ?, edition = ? WHERE tmdb_id = ? AND library_title = ? AND edition = ?;`, table)); err != nil {
 			return fmt.Errorf("%s: %w", table, err)
 		}

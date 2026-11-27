@@ -43,6 +43,8 @@ export default function Home() {
     setFilterIgnored,
     hasSetsAvailableFilter,
     setHasSetsAvailableFilter,
+    filterWatching,
+    setFilterWatching,
     currentPage,
     setCurrentPage,
     itemsPerPage,
@@ -71,6 +73,7 @@ export default function Home() {
           filterInDB,
           filterIgnored,
           hasSetsAvailableFilter,
+          filterWatching,
           sortOption,
           sortOrder,
           currentPage,
@@ -84,6 +87,7 @@ export default function Home() {
       filterInDB,
       filterIgnored,
       hasSetsAvailableFilter,
+      filterWatching,
       sortOption,
       sortOrder,
       currentPage,
@@ -206,6 +210,8 @@ export default function Home() {
             setFilterIgnored={setFilterIgnored}
             hasSetsAvailableFilter={hasSetsAvailableFilter}
             setHasSetsAvailableFilter={setHasSetsAvailableFilter}
+            filterWatching={filterWatching}
+            setFilterWatching={setFilterWatching}
             hasUpdatedAt={data?.has_updated_at ?? false}
             hasEpisodeAddedAt={data?.has_episode_added_at ?? false}
             sortOption={sortOption}

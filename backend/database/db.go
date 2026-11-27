@@ -10,7 +10,7 @@ import (
 	"errors"
 )
 
-const LATEST_DB_VERSION = 24
+const LATEST_DB_VERSION = 25
 
 var Client DB
 
