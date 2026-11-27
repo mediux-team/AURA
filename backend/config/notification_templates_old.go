@@ -116,9 +116,16 @@ func oldDefaultTemplatesV1Draft() Config_NotificationTemplate {
 	}
 }
 
+// oldDefaultTemplatesV1Beta is the v1.0.0 beta templates, Auto Download's message always said the set was updated on MediUX
+func oldDefaultTemplatesV1Beta() Config_NotificationTemplate {
+	templates := DefaultNotificationTemplates()
+	templates.Autodownload.Message = "{{SetCreator}} updated this set on MediUX.{{NewLine}}{{NewLine}}{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}"
+	return templates
+}
+
 // oldDefaultNotificationTemplates is every earlier version of the built-in templates
 func oldDefaultNotificationTemplates() []Config_NotificationTemplate {
-	return []Config_NotificationTemplate{oldDefaultTemplatesV0(), oldDefaultTemplatesV1Draft()}
+	return []Config_NotificationTemplate{oldDefaultTemplatesV0(), oldDefaultTemplatesV1Draft(), oldDefaultTemplatesV1Beta()}
 }
 
 // upgradeOldDefaultTemplates gives the templates still on an old built-in title and message the new ones

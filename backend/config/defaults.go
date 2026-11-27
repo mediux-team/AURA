@@ -15,7 +15,7 @@ func DefaultNotificationTemplates() Config_NotificationTemplate {
 		Autodownload: Config_CustomNotification{
 			Enabled:      true,
 			Title:        "Auto Download • {{ReasonTitle}}",
-			Message:      "{{SetCreator}} updated this set on MediUX.{{NewLine}}{{NewLine}}{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}",
+			Message:      "{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}",
 			IncludeImage: true,
 		},
 		DownloadQueue: Config_CustomNotification{

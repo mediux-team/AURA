@@ -63,4 +63,12 @@ func TestUpgradeOldDefaultTemplates(t *testing.T) {
 	if templates.AppStartup != current.AppStartup || templates.Autodownload != current.Autodownload {
 		t.Errorf("AppStartup = %+v, Autodownload = %+v, want the new ones", templates.AppStartup, templates.Autodownload)
 	}
+
+	// The beta's Auto Download message
+	templates = current
+	templates.Autodownload = oldDefaultTemplatesV1Beta().Autodownload
+	upgradeOldDefaultTemplates(&templates)
+	if templates != current {
+		t.Errorf("Autodownload = %+v, want the new one", templates.Autodownload)
+	}
 }

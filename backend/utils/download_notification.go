@@ -167,8 +167,36 @@ func TemplateVars_SiloPlugin(mediaItem models.MediaItem, setItem models.DBPoster
 	return setVars(mediaItem, setItem, o, "Set Saved", success)
 }
 
-// TemplateVars_AutodownloadSet is the variables of the images Auto Download applied after a saved set changed
+// mediuxReasonTitles are the Auto Download reasons that come from the set changing on MediUX
+var mediuxReasonTitles = []string{"New Image in Set", "Image Updated", "Image Updated Since Last Download"}
+
+// autodownloadWhy says why Auto Download applied the images, such as the set changing on MediUX or the item on the media server
+func autodownloadWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, images []models.ImageFile) string {
+	sentences := []string{}
+	add := func(sentence string) {
+		if !slices.Contains(sentences, sentence) {
+			sentences = append(sentences, sentence)
+		}
+	}
+	for _, image := range images {
+		queued, _ := setItem.QueuedImage(image)
+		switch {
+		case queued.ReasonTitle == "" || slices.Contains(mediuxReasonTitles, queued.ReasonTitle):
+			add(fmt.Sprintf("%s updated this set on MediUX.", setItem.Creator))
+		case queued.ReasonTitle == "New Collection Item":
+			add(fmt.Sprintf("%s is new in this collection set.", mediaItem.Title))
+		case queued.ReasonTitle == "Plex Refresh":
+			add(fmt.Sprintf("Plex refreshed %s, so its images were applied again.", mediaItem.Title))
+		default:
+			add(fmt.Sprintf("%s changed on your media server.", mediaItem.Title))
+		}
+	}
+	return strings.Join(sentences, " ")
+}
+
+// TemplateVars_AutodownloadSet is the variables of the images Auto Download applied after a saved set or its item changed
 func TemplateVars_AutodownloadSet(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
+	why := autodownloadWhy(mediaItem, setItem, slices.Concat(o.Applied, o.Failed))
 	applied := []string{}
 	for _, image := range o.Applied {
 		line := GetFileDownloadName(mediaItem.Title, image)
@@ -184,9 +212,9 @@ func TemplateVars_AutodownloadSet(mediaItem models.MediaItem, setItem models.DBP
 		if len(applied) > 0 {
 			reason = "Applied:\n" + bulletList(applied) + "\n\n" + reason
 		}
-		vars = downloadVars(mediaItem, setItem, o.failedTitle("Update"), reason)
+		vars = downloadVars(mediaItem, setItem, o.failedTitle("Update"), why+"\n\n"+reason)
 	} else {
-		vars = downloadVars(mediaItem, setItem, "Updated", o.withWarnings("New images:\n"+bulletList(applied)))
+		vars = downloadVars(mediaItem, setItem, "Updated", o.withWarnings(why+"\n\nApplied:\n"+bulletList(applied)))
 	}
 	names := imageNames(mediaItem, slices.Concat(o.Applied, o.Failed))
 	types := []string{}

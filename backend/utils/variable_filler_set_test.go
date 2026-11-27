@@ -12,7 +12,7 @@ func TestTemplateVarsAutodownloadSet(t *testing.T) {
 	poster := models.ImageFile{ID: "p", Type: "poster"}
 	titlecard := models.ImageFile{ID: "e1", Type: "titlecard", SeasonNumber: season(1), EpisodeNumber: season(1)}
 	set := models.DBPosterSetDetail{
-		PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "set"}},
+		PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "set", Creator: "willtong93"}},
 		OnlyImages: []models.QueuedImage{
 			{ID: "p", Type: "poster", ReasonTitle: "Image Updated", Reason: "Newer image"},
 			{ID: "e1", Type: "titlecard", ReasonTitle: "Episode Added", Reason: "Sonarr downloaded the episode"},
@@ -20,18 +20,24 @@ func TestTemplateVarsAutodownloadSet(t *testing.T) {
 	}
 
 	vars := TemplateVars_AutodownloadSet(item, set, DownloadOutcome{Applied: []models.ImageFile{poster, titlecard}})
-	if vars["ReasonTitle"] != "Updated" || vars["Reason"] != "New images:\n- Poster (Image Updated)\n- S01E01 Titlecard (Episode Added)" {
+	if vars["ReasonTitle"] != "Updated" || vars["Reason"] != "willtong93 updated this set on MediUX. Show changed on your media server.\n\nApplied:\n- Poster (Image Updated)\n- S01E01 Titlecard (Episode Added)" {
 		t.Errorf("reason = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 	if vars["ImageType"] != "poster, titlecard" || vars["ImageName"] != "Poster, S01E01 Titlecard" {
 		t.Errorf("ImageType = %q, ImageName = %q, want both images", vars["ImageType"], vars["ImageName"])
 	}
 
+	// Only the episode changed, the set didn't
+	vars = TemplateVars_AutodownloadSet(item, set, DownloadOutcome{Applied: []models.ImageFile{titlecard}})
+	if vars["Reason"] != "Show changed on your media server.\n\nApplied:\n- S01E01 Titlecard (Episode Added)" {
+		t.Errorf("reason = %q", vars["Reason"])
+	}
+
 	// One applied and one failed
 	vars = TemplateVars_AutodownloadSet(item, set, DownloadOutcome{
 		Applied: []models.ImageFile{poster}, Failed: []models.ImageFile{titlecard}, Errors: []string{"S01E01 Titlecard: failed"}, Retrying: true,
 	})
-	if vars["ReasonTitle"] != "1 of 2 Updates Failed" || vars["Reason"] != "Applied:\n- Poster (Image Updated)\n\nFailed:\n- S01E01 Titlecard: failed\n\naura will try it again automatically." {
+	if vars["ReasonTitle"] != "1 of 2 Updates Failed" || vars["Reason"] != "willtong93 updated this set on MediUX. Show changed on your media server.\n\nApplied:\n- Poster (Image Updated)\n\nFailed:\n- S01E01 Titlecard: failed\n\naura will try it again automatically." {
 		t.Errorf("reason = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 }
