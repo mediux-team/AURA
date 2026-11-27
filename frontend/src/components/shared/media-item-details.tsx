@@ -124,11 +124,12 @@ export function MediaItemDetails({
   const guids = mediaItem?.guids || [];
 
   // Sync when parent prop changes (e.g. route change or external update)
+  // The item is in the list too, so the next item doesn't keep this one's local changes
   useEffect(() => {
     setIsInDBLocal(existsInDB);
     setIsIgnoredLocal(ignoredInDB || false);
     setIgnoreModeLocal(ignoredMode || "");
-  }, [existsInDB, ignoredInDB, ignoredMode]);
+  }, [existsInDB, ignoredInDB, ignoredMode, mediaItem?.rating_key, tmdbID, libraryTitle]);
 
   const updateIgnoredInDB = (next: boolean) => {
     setIsIgnoredLocal(next); // local optimistic

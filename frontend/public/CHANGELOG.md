@@ -26,6 +26,7 @@
 - Fixed issue where the poster on the Media Item page didn't change after a download with the Silo aura plugin on, until the page was refreshed. The poster now updates once Silo has the new image.
 - Fixed issue where Silo showed images from the aura plugin as small 300px previews in its larger views. aura now gives the plugin the full size image and each image's real size.
 - Fixed issue where a Silo refresh could download sets by two favorite creators for a new item, and the lower ranked set replaced images from the better one. A refresh now only offers each Download Defaults type from one set, and the aura plugin's Whole Set only adds the types no better ranked, saved or queued set has.
+- Fixed issue where ignoring an item on the Media Item page and then moving to the next item with the arrows showed the next item as ignored too, until a refresh.
 
 ### Updated
 
