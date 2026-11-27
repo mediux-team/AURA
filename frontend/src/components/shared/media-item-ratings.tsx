@@ -34,22 +34,22 @@ const providerLogoMap: {
     logoUrl: "",
     urlPrefix: "",
   },
-  user: {
-    logoUrl: "/plex-logo.svg",
-    urlPrefix: "",
-  },
 };
 
-// The user rating comes from the media server, so show that media server's logo
-const userRatingLogoMap: { [mediaServerType: string]: string } = {
+// Each media server's logo, shown with your rating
+const mediaServerLogoMap: { [mediaServerType: string]: string } = {
   Plex: "/plex-logo.svg",
   Silo: "/silo-logo.svg",
+  Emby: "/emby-logo.svg",
+  Jellyfin: "/jellyfin-logo.svg",
 };
 
 type MediaItemRatingsProps = {
   guids: Guid[];
   mediaItemType: string;
   title: string;
+  serverType?: string;
+  itemPageURL?: string; // The item's page in the media server's web app
 };
 
 const RATING = "inline-flex h-8 items-center gap-2";
@@ -94,11 +94,14 @@ const PROVIDER_NAMES: { [provider: string]: string } = {
   tmdb: "TMDB",
   tvdb: "TVDB",
   rottentomatoes: "Rotten Tomatoes",
-  user: "Your rating",
 };
 
-export function MediaItemRatings({ guids, mediaItemType, title }: MediaItemRatingsProps) {
+export function MediaItemRatings({ guids, mediaItemType, title, serverType, itemPageURL }: MediaItemRatingsProps) {
   const { status } = useOnboardingStore();
+  // The media server's logo is always shown, with your rating when there is one
+  const serverLogo =
+    mediaServerLogoMap[serverType ?? ""] || mediaServerLogoMap[status?.current_setup?.media_server?.type ?? ""] || "";
+  const userRating = guids?.find((g) => g.provider === "user")?.rating || "";
   const mediuxSiteLink = useMediuxSiteLink();
   const tmdbID = guids?.find((g) => g.provider === "tmdb")?.id;
   const mediuxURL = tmdbID ? mediuxTitleURL(mediuxSiteLink, mediaItemType, tmdbID) : "";
@@ -113,16 +116,13 @@ export function MediaItemRatings({ guids, mediaItemType, title }: MediaItemRatin
   };
 
   guids.forEach((guid: Guid) => {
-    if (guid.provider) {
+    if (guid.provider && guid.provider !== "user") {
       const providerInfo = providerLogoMap[guid.provider];
       if (providerInfo) {
         guidMap[guid.provider] = {
           id: guid.id || "",
           rating: guids.find((g) => g.provider === guid.provider)?.rating || "",
-          logoUrl:
-            guid.provider === "user"
-              ? userRatingLogoMap[status?.current_setup?.media_server?.type ?? ""] || providerInfo.logoUrl
-              : providerInfo.logoUrl,
+          logoUrl: providerInfo.logoUrl,
           linkUrl:
             guid.provider === "tvdb"
               ? `https://www.thetvdb.com/dereferrer/${mediaItemType === "show" ? "series" : "movie"}/${guid.id}`
@@ -145,6 +145,18 @@ export function MediaItemRatings({ guids, mediaItemType, title }: MediaItemRatin
 
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      {serverLogo && (
+        <div className={RATING}>
+          {itemPageURL ? (
+            <a href={itemPageURL} target="_blank" rel="noopener noreferrer" className="inline-flex">
+              <RatingLogo src={serverLogo} alt={serverType || "Media server"} />
+            </a>
+          ) : (
+            <RatingLogo src={serverLogo} alt={serverType || "Media server"} />
+          )}
+          {userRating && <span className="text-sm font-semibold">{userRating}</span>}
+        </div>
+      )}
       {Object.entries(guidMap).map(([provider, info]) => (
         <div key={provider} className={RATING}>
           {provider === "community" ? (
@@ -157,17 +169,11 @@ export function MediaItemRatings({ guids, mediaItemType, title }: MediaItemRatin
               </span>
               <span className="text-sm font-semibold">{info.rating}</span>
             </>
-          ) : provider !== "user" ? (
+          ) : (
             <>
               <a href={info.linkUrl!} target="_blank" rel="noopener noreferrer" className="inline-flex">
                 <RatingLogo src={info.logoUrl} alt={PROVIDER_NAMES[provider] ?? provider} />
               </a>
-              {/* Only display rating if it exists */}
-              {info.rating && <span className="text-sm font-semibold">{info.rating}</span>}
-            </>
-          ) : (
-            <>
-              <RatingLogo src={info.logoUrl} alt={PROVIDER_NAMES[provider] ?? provider} />
               {/* Only display rating if it exists */}
               {info.rating && <span className="text-sm font-semibold">{info.rating}</span>}
             </>

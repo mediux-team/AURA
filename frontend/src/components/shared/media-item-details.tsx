@@ -67,6 +67,7 @@ type MediaItemDetailsProps = {
   otherMediaItem: MediaItem | null;
   posterImageKeys?: string[];
   serverType: string;
+  itemPageURL?: string; // The item's page in the media server's web app
 
   existsInDB: boolean;
   ignoredInDB?: boolean;
@@ -82,6 +83,7 @@ export function MediaItemDetails({
   otherMediaItem,
   posterImageKeys,
   serverType,
+  itemPageURL,
   existsInDB,
   ignoredInDB,
   ignoredMode,
@@ -329,7 +331,13 @@ export function MediaItemDetails({
 
         {/* Ratings, summary and status, under the poster on a phone */}
         <div className={cn("flex min-w-0 flex-col gap-4", hasPoster && "col-span-2 lg:col-span-1 lg:col-start-2")}>
-          <MediaItemRatings guids={guids} mediaItemType={mediaItemType} title={title} />
+          <MediaItemRatings
+            guids={guids}
+            mediaItemType={mediaItemType}
+            title={title}
+            serverType={serverType}
+            itemPageURL={itemPageURL}
+          />
 
           {summary && (
             <div className="flex max-w-[60ch] flex-col items-start gap-1">

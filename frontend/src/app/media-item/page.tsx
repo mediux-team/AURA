@@ -79,6 +79,7 @@ const MediaItemPage = () => {
   const [ignoredMode, setIgnoredMode] = useState<string>(mediaItem?.ignored_mode || "");
 
   const [serverType, setServerType] = useState<string>("Media Server");
+  const [itemPageURL, setItemPageURL] = useState<string>(""); // The item's page in the media server's web app
 
   // Followed and Hidden Creators
   const [followedCreators, setFollowedCreators] = useState<{ id: string; username: string }[]>([]);
@@ -343,6 +344,7 @@ const MediaItemPage = () => {
         }
 
         const serverTypeResponse = resp.data?.server_type || "";
+        setItemPageURL(resp.data?.item_page_url || "");
         log("INFO", "Media Item Page", "Fetch", `Server Type: ${serverTypeResponse}`, { serverTypeResponse });
         log("INFO", "Media Item Page", "Fetch", `Full Media Item Response`, { mediaItemResponse });
 
@@ -732,6 +734,7 @@ const MediaItemPage = () => {
             status={posterSetsIncludedItems?.[String(mediaItem?.tmdb_id)]?.mediux_info.status || ""}
             otherMediaItem={existsInOtherSections}
             serverType={serverType}
+            itemPageURL={itemPageURL}
             posterImageKeys={
               [mediaItem?.rating_key, ...(mediaItem?.series?.seasons?.map((season) => season.rating_key) || [])].filter(
                 Boolean

@@ -1,0 +1,16 @@
+package silo
+
+import (
+	"aura/config"
+	"aura/models"
+	"context"
+	"testing"
+)
+
+func TestItemPageURL(t *testing.T) {
+	s := &Silo{Config: config.Config_MediaServer{URL: "https://silo.test/"}}
+	got, Err := s.ItemPageURL(context.Background(), models.MediaItem{RatingKey: "series-tvdb-454109"})
+	if want := "https://silo.test/item/series-tvdb-454109"; Err.Message != "" || got != want {
+		t.Errorf("url = %q, %s, want %q", got, Err.Message, want)
+	}
+}

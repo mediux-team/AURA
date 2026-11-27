@@ -9737,6 +9737,10 @@ const docTemplate = `{
                         "$ref": "#/definitions/models.MediuxCreatorInfo"
                     }
                 },
+                "item_page_url": {
+                    "description": "The item's page in the media server's web app",
+                    "type": "string"
+                },
                 "media_item": {
                     "$ref": "#/definitions/models.MediaItem"
                 },

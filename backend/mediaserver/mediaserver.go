@@ -53,6 +53,9 @@ type MediaServerInterface interface {
 	// Get full details about a specific media item
 	GetMediaItemDetails(ctx context.Context, item *models.MediaItem) (found bool, Err logging.LogErrorInfo)
 
+	// The item's page in the media server's web app
+	ItemPageURL(ctx context.Context, item models.MediaItem) (string, logging.LogErrorInfo)
+
 	// Refresh the metadata for a specific media item
 	RefreshMediaItemMetadata(ctx context.Context, item *models.MediaItem, refreshRatingKey string, updateImage bool) (Err logging.LogErrorInfo)
 
@@ -179,6 +182,15 @@ func GetMediaItemDetails(ctx context.Context, item *models.MediaItem) (found boo
 		return false, Err
 	}
 	return msClient.GetMediaItemDetails(ctx, item)
+}
+
+// ItemPageURL is the item's page in the main media server's web app
+func ItemPageURL(ctx context.Context, item models.MediaItem) (string, logging.LogErrorInfo) {
+	msClient, Err := NewMediaServerClient(&config.Current.MediaServer)
+	if Err.Message != "" {
+		return "", Err
+	}
+	return msClient.ItemPageURL(ctx, item)
 }
 
 func RefreshMediaItemMetadata(ctx context.Context, item *models.MediaItem, refreshRatingKey string, updateImage bool) (Err logging.LogErrorInfo) {

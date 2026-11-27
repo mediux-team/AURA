@@ -13,6 +13,7 @@ interface GetMediaItemDetails_Response {
   media_item: MediaItem;
   poster_sets: PosterSetsResponse;
   followed_hidden_creators: MediuxCreatorInfo[];
+  item_page_url?: string; // The item's page in the media server's web app
 }
 
 export const GetMediaItemDetails = async (
