@@ -102,9 +102,6 @@ func sendNotification(mediaItem models.MediaItem, setCount int, mainImage models
 		ItemURL: page,
 		Library: mediaItem.LibraryTitle,
 	}
-	if page != "" {
-		msg.Links = []notification.Link{{Label: "MediUX", URL: page}}
-	}
 	if config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.IncludeImage {
 		// A new set's image is a JPG every provider can show, the item's own poster is the fallback
 		msg.ImageURL = mediux.NotificationImageURL(context.Background(), mainImage)

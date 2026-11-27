@@ -472,6 +472,11 @@ definitions:
         - $ref: '#/definitions/config.Config_CustomNotification'
         description: Custom notification settings for when new sets become available
           for ignored items.
+      new_sets_available_for_saved_items:
+        allOf:
+        - $ref: '#/definitions/config.Config_CustomNotification'
+        description: Custom notification settings for when a saved item set to Notify
+          on New Sets gets a new set.
       silo_plugin:
         allOf:
         - $ref: '#/definitions/config.Config_CustomNotification'
@@ -1002,6 +1007,8 @@ definitions:
         type: string
       updated_at:
         type: integer
+      watching_new_sets:
+        type: boolean
       year:
         type: integer
     type: object
@@ -1667,6 +1674,9 @@ definitions:
       updated_at:
         description: Last updated timestamp
         type: integer
+      watching_new_sets:
+        description: Whether you're notified when it gets a new set
+        type: boolean
       year:
         description: Release year of the media item
         type: integer
@@ -2222,6 +2232,15 @@ definitions:
     properties:
       result:
         type: string
+    type: object
+  routes_db.watchItemResponse:
+    properties:
+      library_title:
+        type: string
+      tmdb_id:
+        type: string
+      watching:
+        type: boolean
     type: object
   routes_download.AddItemToDownloadQueue_Request:
     properties:
@@ -4100,6 +4119,102 @@ paths:
       summary: Stop Ignoring Item In Database
       tags:
       - Database
+  /api/db/watch:
+    patch:
+      consumes:
+      - application/json
+      description: Notify about an item's new sets on MediUX. The sets it has now
+        aren't new, and the Check Items for New Sets job notifies about each new set
+        once.
+      parameters:
+      - description: TMDB ID of the Media Item
+        in: query
+        name: tmdb_id
+        required: true
+        type: string
+      - description: Library Title of the Media Item
+        in: query
+        name: library_title
+        required: true
+        type: string
+      - description: Edition of the Media Item (e.g. Director's Cut), empty for the
+          standard edition
+        in: query
+        name: edition
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.watchItemResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Notify on New Sets
+      tags:
+      - Database
+  /api/db/watch/stop:
+    patch:
+      consumes:
+      - application/json
+      description: Stop notifying about an item's new sets on MediUX.
+      parameters:
+      - description: TMDB ID of the Media Item
+        in: query
+        name: tmdb_id
+        required: true
+        type: string
+      - description: Library Title of the Media Item
+        in: query
+        name: library_title
+        required: true
+        type: string
+      - description: Edition of the Media Item (e.g. Director's Cut), empty for the
+          standard edition
+        in: query
+        name: edition
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.watchItemResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Stop Notifying on New Sets
+      tags:
+      - Database
   /api/dev/sandbox:
     get:
       description: 'How the test sandbox is set up: the wait before each image downloads,
@@ -5604,6 +5719,10 @@ paths:
         in: query
         name: sets_available
         type: string
+      - description: 'Home page: only the items set to Notify on New Sets'
+        in: query
+        name: watching
+        type: boolean
       - description: 'Home page: sort'
         in: query
         name: sort
@@ -5662,6 +5781,10 @@ paths:
         in: query
         name: sets_available
         type: string
+      - description: Only the items set to Notify on New Sets
+        in: query
+        name: watching
+        type: boolean
       - description: title, dateUpdated, dateAdded, dateReleased or newEpisodeAdded
         in: query
         name: sort

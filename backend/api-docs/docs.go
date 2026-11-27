@@ -1427,6 +1427,160 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/db/watch": {
+            "patch": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Notify about an item's new sets on MediUX. The sets it has now aren't new, and the Check Items for New Sets job notifies about each new set once.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Notify on New Sets",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "TMDB ID of the Media Item",
+                        "name": "tmdb_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Library Title of the Media Item",
+                        "name": "library_title",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Edition of the Media Item (e.g. Director's Cut), empty for the standard edition",
+                        "name": "edition",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.watchItemResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/db/watch/stop": {
+            "patch": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Stop notifying about an item's new sets on MediUX.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Stop Notifying on New Sets",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "TMDB ID of the Media Item",
+                        "name": "tmdb_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Library Title of the Media Item",
+                        "name": "library_title",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Edition of the Media Item (e.g. Director's Cut), empty for the standard edition",
+                        "name": "edition",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.watchItemResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/dev/sandbox": {
             "get": {
                 "security": [
@@ -3860,6 +4014,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Home page: only the items set to Notify on New Sets",
+                        "name": "watching",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Home page: sort",
                         "name": "sort",
@@ -3951,6 +4111,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "hasSetsAvailable or noSetsAvailable",
                         "name": "sets_available",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only the items set to Notify on New Sets",
+                        "name": "watching",
                         "in": "query"
                     },
                     {
@@ -6421,6 +6587,14 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "new_sets_available_for_saved_items": {
+                    "description": "Custom notification settings for when a saved item set to Notify on New Sets gets a new set.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.Config_CustomNotification"
+                        }
+                    ]
+                },
                 "silo_plugin": {
                     "description": "Custom notification settings for sets downloaded when Silo uses an image from the aura Silo plugin.",
                     "allOf": [
@@ -7300,6 +7474,9 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "integer"
+                },
+                "watching_new_sets": {
+                    "type": "boolean"
                 },
                 "year": {
                     "type": "integer"
@@ -8246,6 +8423,10 @@ const docTemplate = `{
                     "description": "Last updated timestamp",
                     "type": "integer"
                 },
+                "watching_new_sets": {
+                    "description": "Whether you're notified when it gets a new set",
+                    "type": "boolean"
+                },
                 "year": {
                     "description": "Release year of the media item",
                     "type": "integer"
@@ -9073,6 +9254,20 @@ const docTemplate = `{
             "properties": {
                 "result": {
                     "type": "string"
+                }
+            }
+        },
+        "routes_db.watchItemResponse": {
+            "type": "object",
+            "properties": {
+                "library_title": {
+                    "type": "string"
+                },
+                "tmdb_id": {
+                    "type": "string"
+                },
+                "watching": {
+                    "type": "boolean"
                 }
             }
         },

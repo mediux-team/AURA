@@ -241,13 +241,13 @@ func sampleNotification(ctx context.Context, templateType string, template confi
 		}
 	}
 
-	// A set's notification links to the set and its creator, the others to the show
+	// A set's notification links to the set, the show's other sets and the creator, the others to the show
 	setMessage := notification.Message{
 		Item:    notification.ItemName(item.Title, item.Year),
 		ItemURL: mediux.SetPageURL(set.Type, set.ID),
 		Library: item.LibraryTitle,
 		Links: []notification.Link{
-			{Label: "MediUX", URL: mediux.SetPageURL(set.Type, set.ID)},
+			{Label: "All Sets", URL: mediux.TitlePageURL(item.Type, item.TMDB_ID)},
 			{Label: set.Creator, URL: mediux.CreatorPageURL(set.Creator)},
 		},
 	}
@@ -298,7 +298,6 @@ func sampleNotification(ctx context.Context, templateType string, template confi
 		msg.Result = episode.Result()
 	case config.TemplateTypeNewSetsAvailableForIgnoredItems:
 		vars, msg = utils.TemplateVars_NewSetsAvailableForIgnoredItems(item, 4), titleMessage
-		msg.Links = []notification.Link{{Label: "MediUX", URL: titleMessage.ItemURL}}
 	case config.TemplateTypeCheckForMediaItemChangesJob:
 		vars, msg, imageID = utils.TemplateVars_CheckForMediaItemChangesJob(item,
 			"It wasn't found on the media server, but it has saved sets.",

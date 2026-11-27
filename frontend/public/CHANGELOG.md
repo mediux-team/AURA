@@ -39,7 +39,7 @@
 - When a setting's save shows a notification with Undo, the save status no longer says Saved as well, so only one shows.
 - Notifications in the app now show as small pills at the bottom of the screen, matching the save status, with their icon and title coloured by type.
 - Notifications have been redesigned. Each source (Download Queue, Auto Download, Favorite Creators, Silo Plugin and Sonarr) now says what happened and why, and a failure lists the images that failed and whether aura will retry them.
-- Discord notifications now use an embed with links to the set and creator
+- Discord notifications now use an embed: the title opens the set on MediUX, with links to the item's other sets and the creator
 - Test notifications now use a real example and include its image.
 - Default templates you haven't changed are updated automatically.
 - Updated frontend dependencies to latest versions for better security and performance.

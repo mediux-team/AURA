@@ -111,15 +111,16 @@ func SendNotification(
 	notification.SendToAll(ctx, msg)
 }
 
-// downloadMessage is a set's notification without its text: the item, its set on MediUX and the creator
+// downloadMessage is a set's notification without its text: the item, its set on MediUX, the item's other sets and the creator
 func downloadMessage(mediaItem models.MediaItem, posterSet models.DBPosterSetDetail) notification.Message {
 	msg := notification.Message{
 		Item:    notification.ItemName(mediaItem.Title, mediaItem.Year),
 		ItemURL: mediux.SetPageURL(posterSet.Type, posterSet.ID),
 		Library: mediaItem.LibraryTitle,
 	}
-	if msg.ItemURL != "" {
-		msg.Links = append(msg.Links, notification.Link{Label: "MediUX", URL: msg.ItemURL})
+	// The title opens the set, this opens every set for the item
+	if page := mediux.TitlePageURL(mediaItem.Type, mediaItem.TMDB_ID); page != "" {
+		msg.Links = append(msg.Links, notification.Link{Label: "All Sets", URL: page})
 	}
 	if posterSet.Creator != "" {
 		msg.Links = append(msg.Links, notification.Link{Label: posterSet.Creator, URL: mediux.CreatorPageURL(posterSet.Creator)})
