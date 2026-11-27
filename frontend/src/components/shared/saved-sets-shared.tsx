@@ -757,7 +757,7 @@ export const SavedSetsList: React.FC<SavedSetsListProps> = ({ savedSet, layout }
 export const upgradeSavedItem = async (item: DBSavedItem) => {
   const title = item.media_item.title;
   const id = `upgrade-${item.media_item.tmdb_id}-${item.media_item.library_title}`;
-  toast.loading(`Checking ${title} for an upgrade...`, { id });
+  toast.loading(`Checking '${title}' for an upgrade...`, { id });
   const response = await UpgradeSavedSets([
     {
       tmdb_id: item.media_item.tmdb_id,
@@ -766,12 +766,12 @@ export const upgradeSavedItem = async (item: DBSavedItem) => {
     },
   ]);
   if (response.status === "error" || !response.data) {
-    toast.error(response.error?.message || `Could not upgrade ${title}`, { id });
+    toast.error(response.error?.message || `Could not upgrade '${title}'`, { id });
   } else if (response.data.upgraded > 0) {
-    toast.success(`${title} was upgraded, the new set is in the Download Queue.`, { id });
+    toast.success(`'${title}' was upgraded, the new set is in the Download Queue.`, { id });
   } else if (response.data.checked === 0) {
-    toast.info(`Auto Upgrade is off for ${title}'s sets, so they're kept.`, { id });
+    toast.info(`Auto Upgrade is off for '${title}'s sets, so they're kept.`, { id });
   } else {
-    toast.info(`None of your favorite creators ranked above this set's creator have a set for ${title}.`, { id });
+    toast.info(`None of your favorite creators ranked above this set's creator have a set for '${title}'.`, { id });
   }
 };

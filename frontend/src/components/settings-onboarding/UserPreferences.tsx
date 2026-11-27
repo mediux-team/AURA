@@ -280,7 +280,7 @@ function LibraryRow({
           checked={!!own}
           onCheckedChange={(checked) => onChange(checked ? initialTypes : null)}
           className="cursor-pointer"
-          aria-label={`${title} has its own image types`}
+          aria-label={`'${title}' has its own image types`}
         />
       </div>
       {own && (

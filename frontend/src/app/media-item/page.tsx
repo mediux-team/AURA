@@ -117,9 +117,9 @@ const MediaItemPage = () => {
   const isLoading = detailsLoading || setsLoading;
   const loadingMessage = useMemo(() => {
     const title = mediaItem?.title || partialMediaItem?.title || "";
-    if (detailsLoading && setsLoading) return `Loading Details and Poster Sets for ${title}...`;
-    if (detailsLoading) return `Loading Details for ${title} from ${serverType}...`;
-    return `Loading Poster Sets for ${title}...`;
+    if (detailsLoading && setsLoading) return `Loading Details and Poster Sets for '${title}'...`;
+    if (detailsLoading) return `Loading Details for '${title}' from ${serverType}...`;
+    return `Loading Poster Sets for '${title}'...`;
   }, [detailsLoading, setsLoading, mediaItem?.title, partialMediaItem?.title, serverType]);
 
   // Error States

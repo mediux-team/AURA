@@ -228,7 +228,7 @@ export function ItemCard({
         ? {
             role: "checkbox",
             "aria-checked": selected,
-            "aria-label": `Select ${title}`,
+            "aria-label": `Select '${title}'`,
             tabIndex: 0,
             onKeyDown: (e: React.KeyboardEvent) => {
               if (e.target === e.currentTarget && (e.key === " " || e.key === "Enter")) {

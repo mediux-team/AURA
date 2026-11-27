@@ -149,8 +149,8 @@ export function MediaItemDetails({
     if (resp.status === "error") {
       toast.error(
         watch
-          ? `Couldn't turn on new set notifications for ${title}`
-          : `Couldn't turn off new set notifications for ${title}`,
+          ? `Couldn't turn on new set notifications for '${title}'`
+          : `Couldn't turn off new set notifications for '${title}'`,
         {
           description: resp.error?.message,
         }
@@ -159,7 +159,7 @@ export function MediaItemDetails({
     }
     setIsWatchingLocal(watch);
     toast.success(
-      watch ? `You'll be notified about new sets for ${title}` : `No longer notifying about new sets for ${title}`
+      watch ? `You'll be notified about new sets for '${title}'` : `No longer notifying about new sets for '${title}'`
     );
   };
 
@@ -187,7 +187,7 @@ export function MediaItemDetails({
       mediaItem?.edition || ""
     );
     if (addToDBResp.status === "error") {
-      toast.error(`Failed to add ${title} to DB: ${addToDBResp.error?.message || "Unknown error"}`);
+      toast.error(`Failed to add '${title}' to DB: ${addToDBResp.error?.message || "Unknown error"}`);
       return;
     }
 
@@ -195,11 +195,11 @@ export function MediaItemDetails({
     updateIgnoreModeInDB(ignoreMode);
     let toastMessage = "";
     if (ignoreMode === "always") {
-      toastMessage = `Will always ignore ${title}`;
+      toastMessage = `Will always ignore '${title}'`;
     } else if (ignoreMode === "until-set-available") {
-      toastMessage = `Will ignore ${title} until a set is available`;
+      toastMessage = `Will ignore '${title}' until a set is available`;
     } else if (ignoreMode === "until-new-set-available") {
-      toastMessage = `Will ignore ${title} until a new set is available`;
+      toastMessage = `Will ignore '${title}' until a new set is available`;
     }
     toast.success(toastMessage);
   };
@@ -212,11 +212,11 @@ export function MediaItemDetails({
 
     const addToDBResp = await StopIgnoringItemInDB(mediaItem.tmdb_id, mediaItem.library_title, mediaItem.edition);
     if (addToDBResp.status === "error") {
-      toast.error(`Failed to stop ignoring ${title}`);
+      toast.error(`Failed to stop ignoring '${title}'`);
       return;
     }
     updateIgnoredInDB(false);
-    toast.success(`No longer ignoring ${title}`);
+    toast.success(`No longer ignoring '${title}'`);
   };
 
   // Swiping the poster shows the item's other posters, a double click goes back to the first
