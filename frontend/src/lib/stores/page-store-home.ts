@@ -15,15 +15,20 @@ import type { TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS } from "@/types/ui-options";
 
 interface Home_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>, PaginationStore<number, number> {
   // Filters
+  // The libraries to show on the home page
   filteredLibraries: string[];
   setFilteredLibraries: (libraries: string[]) => void;
+  // Whether to filter by items that are in the database or not
   filterInDB: TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS;
   setFilterInDB: (filter: TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS) => void;
+  // Whether to filter by items that are ignored or not
   filterIgnored: TYPE_FILTER_IGNORED_OPTIONS;
   setFilterIgnored: (ignored: TYPE_FILTER_IGNORED_OPTIONS) => void;
+  // Whether to filter by items that have sets available or not
   hasSetsAvailableFilter: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS;
   setHasSetsAvailableFilter: (filter: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS) => void;
-  filterWatching: boolean; // Only the items set to Notify on New Sets
+  // Whether to filter by items that are set to Notify on New Sets or not
+  filterWatching: boolean;
   setFilterWatching: (watching: boolean) => void;
 
   // Adjacent Items

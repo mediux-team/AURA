@@ -81,8 +81,14 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   const { setSearchQuery } = useSearchQueryStore(); // Global store for search query
 
   // Home Page Store
-  const { setCurrentPage, setFilteredLibraries, setFilterInDB, setFilterIgnored, setHasSetsAvailableFilter } =
-    useHomePageStore();
+  const {
+    setCurrentPage,
+    setFilteredLibraries,
+    setFilterInDB,
+    setFilterIgnored,
+    setHasSetsAvailableFilter,
+    setFilterWatching,
+  } = useHomePageStore();
   const nextMediaItem = useHomePageStore((state) => state.nextMediaItem);
   const previousMediaItem = useHomePageStore((state) => state.previousMediaItem);
 
@@ -195,6 +201,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       setFilterInDB("");
       setFilterIgnored("");
       setHasSetsAvailableFilter("");
+      setFilterWatching(false);
     }
     router.push("/");
   };
