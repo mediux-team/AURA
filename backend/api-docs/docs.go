@@ -1092,7 +1092,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "Run a Bulk Edit action on saved items as one background task: redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags or delete. Follow it with GET /api/events.",
+                "description": "Run a Bulk Edit action on saved items as one background task: redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags, notify_new_sets_on, notify_new_sets_off or delete. Follow it with GET /api/events.",
                 "consumes": [
                     "application/json"
                 ],
@@ -9113,7 +9113,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "action": {
-                    "description": "redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags or delete",
+                    "description": "redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags, notify_new_sets_on, notify_new_sets_off or delete",
                     "type": "string"
                 },
                 "items": {

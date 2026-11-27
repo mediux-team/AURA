@@ -9,7 +9,14 @@ import type { BackgroundTask } from "@/types/tasks";
 
 // The Bulk Edit actions the server runs
 export type BulkEditAction =
-  "redownload" | "recheck" | "auto_download_on" | "auto_download_off" | "apply_labels_tags" | "delete";
+  | "redownload"
+  | "recheck"
+  | "auto_download_on"
+  | "auto_download_off"
+  | "apply_labels_tags"
+  | "notify_new_sets_on"
+  | "notify_new_sets_off"
+  | "delete";
 
 export interface BulkEditItem {
   tmdb_id: string;

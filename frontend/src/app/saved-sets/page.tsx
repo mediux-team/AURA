@@ -13,6 +13,8 @@ import {
   ArrowBigUpDash,
   ArrowDownAZ,
   ArrowDownZA,
+  Bell,
+  BellOff,
   BookmarkIcon,
   ClockArrowDown,
   ClockArrowUp,
@@ -101,6 +103,13 @@ const SavedSetsPage: React.FC = () => {
     {
       group: "Metadata",
       actions: [{ value: "apply-label-tag", label: "Apply Labels/Tags" }],
+    },
+    {
+      group: "Notifications",
+      actions: [
+        { value: "notify-new-sets-on", label: "Notify on New Sets" },
+        { value: "notify-new-sets-off", label: "Stop Notifying on New Sets" },
+      ],
     },
     {
       group: "Danger Zone",
@@ -299,7 +308,9 @@ const SavedSetsPage: React.FC = () => {
     if (
       result?.action === "delete" ||
       result?.action === "auto_download_on" ||
-      result?.action === "auto_download_off"
+      result?.action === "auto_download_off" ||
+      result?.action === "notify_new_sets_on" ||
+      result?.action === "notify_new_sets_off"
     ) {
       setBulkEditSelectedItems(new Set());
     }
@@ -430,6 +441,8 @@ const SavedSetsPage: React.FC = () => {
       "enable-autodownload": "auto_download_on",
       "disable-autodownload": "auto_download_off",
       "apply-label-tag": "apply_labels_tags",
+      "notify-new-sets-on": "notify_new_sets_on",
+      "notify-new-sets-off": "notify_new_sets_off",
       "delete-selected": "delete",
       "force-redownload": "redownload",
     };
@@ -940,6 +953,8 @@ const SavedSetsPage: React.FC = () => {
                 {bulkEditSelectedAction === "upgrade-sets" && <ArrowBigUpDash className="h-4 w-4" />}
                 {bulkEditSelectedAction === "enable-autodownload" && <CloudCheck className="h-4 w-4" />}
                 {bulkEditSelectedAction === "disable-autodownload" && <CloudOff className="h-4 w-4" />}
+                {bulkEditSelectedAction === "notify-new-sets-on" && <Bell className="h-4 w-4" />}
+                {bulkEditSelectedAction === "notify-new-sets-off" && <BellOff className="h-4 w-4" />}
               </Button>
             )}
 

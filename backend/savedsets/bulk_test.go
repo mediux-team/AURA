@@ -30,7 +30,25 @@ func setupBulk(t *testing.T) *[]string {
 		deleteSavedItem = previous[4].(func(context.Context, string, string, string) logging.LogErrorInfo)
 		applyLabelsTags = previous[5].(func(context.Context, models.DBSavedItem) logging.LogErrorInfo)
 	})
+	previousWatch := []any{isItemWatched, watchItem, stopWatching}
+	t.Cleanup(func() {
+		isItemWatched = previousWatch[0].(func(context.Context, string, string, string) (bool, logging.LogErrorInfo))
+		watchItem = previousWatch[1].(func(context.Context, models.MediaItem) logging.LogErrorInfo)
+		stopWatching = previousWatch[2].(func(context.Context, string, string, string) logging.LogErrorInfo)
+	})
 	calls := &[]string{}
+	// Item 3 is already notified about
+	isItemWatched = func(ctx context.Context, tmdbID, library, edition string) (bool, logging.LogErrorInfo) {
+		return tmdbID == "3", logging.LogErrorInfo{}
+	}
+	watchItem = func(ctx context.Context, item models.MediaItem) logging.LogErrorInfo {
+		*calls = append(*calls, "watch "+item.TMDB_ID)
+		return logging.LogErrorInfo{}
+	}
+	stopWatching = func(ctx context.Context, tmdbID, library, edition string) logging.LogErrorInfo {
+		*calls = append(*calls, "stop "+tmdbID)
+		return logging.LogErrorInfo{}
+	}
 	getSavedSets = func(ctx context.Context, filter models.DBFilter) (database.PagedSavedItems, logging.LogErrorInfo) {
 		return database.PagedSavedItems{Items: []models.DBSavedItem{savedItem("1"), savedItem("2"), savedItem("3")}}, logging.LogErrorInfo{}
 	}
@@ -89,6 +107,8 @@ func TestBulkActions(t *testing.T) {
 		ActionAutoDownloadOn:  {"save 1", "on", "save 3", "on"},
 		ActionApplyLabelsTags: {"labels 1", "labels 3"},
 		ActionDelete:          {"delete 1", "delete 3"},
+		ActionNotifyOn:        {"watch 1"},
+		ActionNotifyOff:       {"stop 1", "stop 3"},
 	} {
 		*calls = nil
 		task := runAndWait(t, action, items)

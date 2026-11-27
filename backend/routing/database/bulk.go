@@ -9,7 +9,7 @@ import (
 )
 
 type bulkRequest struct {
-	Action string           `json:"action"` // redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags or delete
+	Action string           `json:"action"` // redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags, notify_new_sets_on, notify_new_sets_off or delete
 	Items  []savedsets.Item `json:"items"`
 }
 
@@ -19,7 +19,7 @@ type bulkResponse struct {
 
 // BulkEditSavedSets godoc
 // @Summary      Bulk Edit Saved Sets
-// @Description  Run a Bulk Edit action on saved items as one background task: redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags or delete. Follow it with GET /api/events.
+// @Description  Run a Bulk Edit action on saved items as one background task: redownload, recheck, auto_download_on, auto_download_off, apply_labels_tags, notify_new_sets_on, notify_new_sets_off or delete. Follow it with GET /api/events.
 // @Tags         Database
 // @Accept       json
 // @Produce      json

@@ -17,12 +17,14 @@ import (
 
 // The Bulk Edit actions
 const (
-	ActionRedownload      = "redownload"        // Download the saved sets again, with their latest images
-	ActionRecheck         = "recheck"           // Run the Auto Download check now
-	ActionAutoDownloadOn  = "auto_download_on"  // Turn on Auto Download for the saved sets
-	ActionAutoDownloadOff = "auto_download_off" // Turn off Auto Download for the saved sets
-	ActionApplyLabelsTags = "apply_labels_tags" // Add the labels and tags for the saved sets again
-	ActionDelete          = "delete"            // Delete the saved sets
+	ActionRedownload      = "redownload"          // Download the saved sets again, with their latest images
+	ActionRecheck         = "recheck"             // Run the Auto Download check now
+	ActionAutoDownloadOn  = "auto_download_on"    // Turn on Auto Download for the saved sets
+	ActionAutoDownloadOff = "auto_download_off"   // Turn off Auto Download for the saved sets
+	ActionApplyLabelsTags = "apply_labels_tags"   // Add the labels and tags for the saved sets again
+	ActionNotifyOn        = "notify_new_sets_on"  // Notify about each new set for the saved items
+	ActionNotifyOff       = "notify_new_sets_off" // Stop notifying about new sets for the saved items
+	ActionDelete          = "delete"              // Delete the saved sets
 )
 
 // Item is a saved item
@@ -55,6 +57,9 @@ var (
 	upsertSavedItem = database.UpsertSavedItem
 	deleteSavedItem = database.DeleteAllPosterSetsForMediaItem
 	applyLabelsTags = applyLabelsAndTags
+	isItemWatched   = database.IsItemWatched
+	watchItem       = mediaserver.WatchItem
+	stopWatching    = database.StopWatchingItem
 )
 
 // titles are what each action does, for the notifications
@@ -64,6 +69,8 @@ var titles = map[string]string{
 	ActionAutoDownloadOn:  "Turn on Auto Download for %d saved %s",
 	ActionAutoDownloadOff: "Turn off Auto Download for %d saved %s",
 	ActionApplyLabelsTags: "Apply labels and tags to %d saved %s",
+	ActionNotifyOn:        "Notify on new sets for %d saved %s",
+	ActionNotifyOff:       "Stop notifying on new sets for %d saved %s",
 	ActionDelete:          "Delete %d saved %s",
 }
 
@@ -152,6 +159,16 @@ func runAction(ctx context.Context, action string, item models.DBSavedItem, resu
 		return infoError(upsertSavedItem(ctx, item))
 	case ActionApplyLabelsTags:
 		return infoError(applyLabelsTags(ctx, item))
+	case ActionNotifyOn:
+		// An item already notified about keeps its known sets, so a new set it hasn't been told about still notifies
+		media := item.MediaItem
+		watching, Err := isItemWatched(ctx, media.TMDB_ID, media.LibraryTitle, media.Edition)
+		if Err.Message != "" || watching {
+			return infoError(Err)
+		}
+		return infoError(watchItem(ctx, media))
+	case ActionNotifyOff:
+		return infoError(stopWatching(ctx, item.MediaItem.TMDB_ID, item.MediaItem.LibraryTitle, item.MediaItem.Edition))
 	case ActionDelete:
 		return infoError(deleteSavedItem(ctx, item.MediaItem.TMDB_ID, item.MediaItem.LibraryTitle, item.MediaItem.Edition))
 	}
