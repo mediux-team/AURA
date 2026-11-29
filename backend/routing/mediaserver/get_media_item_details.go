@@ -17,7 +17,7 @@ type GetMediaItemDetails_Response struct {
 	MediaItem              models.MediaItem           `json:"media_item"`
 	PosterSets             models.PosterSetsResponse  `json:"poster_sets"`
 	FollowedHiddenCreators []models.MediuxCreatorInfo `json:"followed_hidden_creators"`
-	ItemPageURL            string                     `json:"item_page_url,omitempty"` // The item's page in the media server's web app
+	ItemPageLinks          []mediaserver.ItemPageLink `json:"item_page_links"` // The item's page on each media server that has it, the main one first
 }
 
 // GetMediaItemDetails godoc
@@ -93,10 +93,7 @@ func GetMediaItemDetails(w http.ResponseWriter, r *http.Request) {
 	if watching, Err := database.IsItemWatched(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition); Err.Message == "" {
 		response.MediaItem.WatchingNewSets = watching
 	}
-	// Without it, the media server's logo just doesn't link anywhere
-	if pageURL, Err := mediaserver.ItemPageURL(ctx, *mediaItem); Err.Message == "" {
-		response.ItemPageURL = pageURL
-	}
+	response.ItemPageLinks = mediaserver.ItemPageLinks(ctx, *mediaItem)
 
 	// If the return type is item, return only the media item details
 	if returnType == "item" {

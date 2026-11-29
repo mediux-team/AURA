@@ -8,12 +8,20 @@ import type { MediaItem } from "@/types/media-and-posters/media-item-and-library
 import type { PosterSetsResponse } from "@/types/media-and-posters/sets";
 import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
 
+// An item's page in one media server's web app
+export interface ItemPageLink {
+  server_name: string;
+  server_type: string;
+  url: string;
+  main?: boolean; // The main media server
+}
+
 interface GetMediaItemDetails_Response {
   server_type: string;
   media_item: MediaItem;
   poster_sets: PosterSetsResponse;
   followed_hidden_creators: MediuxCreatorInfo[];
-  item_page_url?: string; // The item's page in the media server's web app
+  item_page_links?: ItemPageLink[]; // The item's page on each media server that has it, the main one first
 }
 
 export const GetMediaItemDetails = async (

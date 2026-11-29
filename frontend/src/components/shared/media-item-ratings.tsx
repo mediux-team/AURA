@@ -1,4 +1,5 @@
 import { mediuxTitleURL, useMediuxSiteLink } from "@/helper/mediux-links";
+import type { ItemPageLink } from "@/services/mediaserver/get-media-item-details";
 
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 
@@ -36,7 +37,7 @@ const providerLogoMap: {
   },
 };
 
-// Each media server's logo, shown with your rating
+// Each media server's logo
 const mediaServerLogoMap: { [mediaServerType: string]: string } = {
   Plex: "/plex-logo.svg",
   Silo: "/silo-logo.svg",
@@ -49,7 +50,7 @@ type MediaItemRatingsProps = {
   mediaItemType: string;
   title: string;
   serverType?: string;
-  itemPageURL?: string; // The item's page in the media server's web app
+  itemPageLinks?: ItemPageLink[]; // The item's page on each media server that has it, the main one first
 };
 
 const RATING = "inline-flex h-8 items-center gap-2";
@@ -96,11 +97,14 @@ const PROVIDER_NAMES: { [provider: string]: string } = {
   rottentomatoes: "Rotten Tomatoes",
 };
 
-export function MediaItemRatings({ guids, mediaItemType, title, serverType, itemPageURL }: MediaItemRatingsProps) {
+export function MediaItemRatings({ guids, mediaItemType, title, serverType, itemPageLinks }: MediaItemRatingsProps) {
   const { status } = useOnboardingStore();
-  // The media server's logo is always shown, with your rating when there is one
-  const serverLogo =
-    mediaServerLogoMap[serverType ?? ""] || mediaServerLogoMap[status?.current_setup?.media_server?.type ?? ""] || "";
+  // Every media server that has the item, the main one first with your rating. Without links, the main one's logo alone.
+  const mainType =
+    serverType && mediaServerLogoMap[serverType] ? serverType : (status?.current_setup?.media_server?.type ?? "");
+  const servers: ItemPageLink[] = (
+    itemPageLinks?.length ? itemPageLinks : [{ server_name: "", server_type: mainType, url: "", main: true }]
+  ).filter((server) => mediaServerLogoMap[server.server_type]);
   const userRating = guids?.find((g) => g.provider === "user")?.rating || "";
   const mediuxSiteLink = useMediuxSiteLink();
   const tmdbID = guids?.find((g) => g.provider === "tmdb")?.id;
@@ -145,16 +149,38 @@ export function MediaItemRatings({ guids, mediaItemType, title, serverType, item
 
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      {serverLogo && (
-        <div className={RATING}>
-          {itemPageURL ? (
-            <a href={itemPageURL} target="_blank" rel="noopener noreferrer" className="inline-flex">
-              <RatingLogo src={serverLogo} alt={serverType || "Media server"} />
-            </a>
-          ) : (
-            <RatingLogo src={serverLogo} alt={serverType || "Media server"} />
-          )}
-          {userRating && <span className="text-sm font-semibold">{userRating}</span>}
+      {/* The media servers, set apart from the ratings on wider screens */}
+      {servers.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:border-r sm:border-border/60 sm:pr-5">
+          {servers.map((server) => {
+            const name = server.server_name || server.server_type;
+            // Two servers of the same type need their names to tell them apart
+            const showName = servers.filter((other) => other.server_type === server.server_type).length > 1;
+            const logo = (
+              <>
+                <RatingLogo src={mediaServerLogoMap[server.server_type]} alt={name} />
+                {showName && <span className="text-xs font-medium text-muted-foreground">{name}</span>}
+              </>
+            );
+            return (
+              <div key={`${server.server_type}-${name}-${server.url}`} className={RATING}>
+                {server.url ? (
+                  <a
+                    href={server.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`Open in ${name}`}
+                    className="inline-flex items-center gap-1.5"
+                  >
+                    {logo}
+                  </a>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5">{logo}</span>
+                )}
+                {server.main && userRating && <span className="text-sm font-semibold">{userRating}</span>}
+              </div>
+            );
+          })}
         </div>
       )}
       {Object.entries(guidMap).map(([provider, info]) => (

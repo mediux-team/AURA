@@ -4,7 +4,7 @@ import { compareDownloadCount } from "@/helper/compare-download-count";
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
-import { GetMediaItemDetails } from "@/services/mediaserver/get-media-item-details";
+import { GetMediaItemDetails, type ItemPageLink } from "@/services/mediaserver/get-media-item-details";
 import { GetRelatedLibraryItems, homeLibraryQuery } from "@/services/mediaserver/library-items";
 import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
 import { GetItemSets } from "@/services/mediux/get-item-sets";
@@ -79,7 +79,7 @@ const MediaItemPage = () => {
   const [ignoredMode, setIgnoredMode] = useState<string>(mediaItem?.ignored_mode || "");
 
   const [serverType, setServerType] = useState<string>("Media Server");
-  const [itemPageURL, setItemPageURL] = useState<string>(""); // The item's page in the media server's web app
+  const [itemPageLinks, setItemPageLinks] = useState<ItemPageLink[]>([]); // The item's page on each media server
 
   // Followed and Hidden Creators
   const [followedCreators, setFollowedCreators] = useState<{ id: string; username: string }[]>([]);
@@ -344,7 +344,7 @@ const MediaItemPage = () => {
         }
 
         const serverTypeResponse = resp.data?.server_type || "";
-        setItemPageURL(resp.data?.item_page_url || "");
+        setItemPageLinks(resp.data?.item_page_links ?? []);
         log("INFO", "Media Item Page", "Fetch", `Server Type: ${serverTypeResponse}`, { serverTypeResponse });
         log("INFO", "Media Item Page", "Fetch", `Full Media Item Response`, { mediaItemResponse });
 
@@ -734,7 +734,7 @@ const MediaItemPage = () => {
             status={posterSetsIncludedItems?.[String(mediaItem?.tmdb_id)]?.mediux_info.status || ""}
             otherMediaItem={existsInOtherSections}
             serverType={serverType}
-            itemPageURL={itemPageURL}
+            itemPageLinks={itemPageLinks}
             posterImageKeys={
               [mediaItem?.rating_key, ...(mediaItem?.series?.seasons?.map((season) => season.rating_key) || [])].filter(
                 Boolean

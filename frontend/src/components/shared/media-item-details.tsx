@@ -3,6 +3,7 @@
 import type { CollectionItem } from "@/app/collections/page";
 import { IgnoreItemInDB, StopIgnoringItemInDB } from "@/services/database/ignore";
 import { WatchItemInDB } from "@/services/database/watch";
+import type { ItemPageLink } from "@/services/mediaserver/get-media-item-details";
 import {
   Bell,
   BellOff,
@@ -67,7 +68,7 @@ type MediaItemDetailsProps = {
   otherMediaItem: MediaItem | null;
   posterImageKeys?: string[];
   serverType: string;
-  itemPageURL?: string; // The item's page in the media server's web app
+  itemPageLinks?: ItemPageLink[]; // The item's page on each media server that has it, the main one first
 
   existsInDB: boolean;
   ignoredInDB?: boolean;
@@ -83,7 +84,7 @@ export function MediaItemDetails({
   otherMediaItem,
   posterImageKeys,
   serverType,
-  itemPageURL,
+  itemPageLinks,
   existsInDB,
   ignoredInDB,
   ignoredMode,
@@ -336,7 +337,7 @@ export function MediaItemDetails({
             mediaItemType={mediaItemType}
             title={title}
             serverType={serverType}
-            itemPageURL={itemPageURL}
+            itemPageLinks={itemPageLinks}
           />
 
           {summary && (

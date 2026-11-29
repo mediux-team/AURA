@@ -16,7 +16,7 @@
 - Added ETags in the database to speed up responses across restarts.
 - Added Notify on New Sets to a saved item's Actions menu and the Saved Sets page's Bulk Edit, to be notified about each new set for it on MediUX. These items show a blue bell on the Home page and have their own filter. The Handle Temp Ignored Items job is now Check Items for New Sets.
 - Added an optional External URL to each media server in Settings and onboarding. Links that open an item in your media server use it, for servers aura reaches on a Docker network.
-- The Media Item page now always shows your media server's logo first, even without a rating, and it opens the item in your media server.
+- The Media Item page now shows the logo of each media server that has the item first, even without a rating, and each opens the item there.
 
 ### Fixed
 

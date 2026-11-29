@@ -1,0 +1,52 @@
+package mediaserver
+
+import (
+	"aura/cache"
+	"aura/config"
+	"aura/logging"
+	"aura/models"
+	"context"
+)
+
+// ItemPageLink is an item's page in one media server's web app
+type ItemPageLink struct {
+	ServerName string `json:"server_name"`
+	ServerType string `json:"server_type"`
+	URL        string `json:"url"`
+	Main       bool   `json:"main,omitempty"` // The main media server
+}
+
+// Creates the client of each media server for its links. Replaced in tests.
+var newLinkClient = NewMediaServerClient
+
+// ItemPageLinks are the item's pages on the main media server and every other enabled one that has it, main first.
+// A server whose link can't be worked out is left out.
+func ItemPageLinks(ctx context.Context, mainItem models.MediaItem) []ItemPageLink {
+	links := []ItemPageLink{}
+	main := config.Current.MediaServer
+	if msClient, Err := newLinkClient(&main); Err.Message == "" {
+		if url, Err := msClient.ItemPageURL(ctx, mainItem); Err.Message == "" && url != "" {
+			links = append(links, ItemPageLink{ServerName: main.Name, ServerType: main.Type, URL: url, Main: true})
+		} else if Err.Message != "" {
+			logging.LOGGER.Debug().Timestamp().Str("media_server", main.Name).Str("error", Err.Message).Msg("Couldn't link to the item")
+		}
+	}
+
+	for _, server := range otherMediaServers(nil) {
+		item, _, found := findInLibraryStore(cache.ServerLibraryStore(server.ID), mappedLibraries(server, mainItem.LibraryTitle), mainItem)
+		if !found {
+			continue
+		}
+		msClient, Err := newLinkClient(&server)
+		if Err.Message != "" {
+			continue
+		}
+		url, Err := msClient.ItemPageURL(ctx, item)
+		if Err.Message != "" || url == "" {
+			logging.LOGGER.Debug().Timestamp().Str("media_server", server.Name).Str("error", Err.Message).Msg("Couldn't link to the item")
+			continue
+		}
+		links = append(links, ItemPageLink{ServerName: server.Name, ServerType: server.Type, URL: url})
+	}
+	return links
+}
