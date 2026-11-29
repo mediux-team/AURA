@@ -411,15 +411,28 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 			addSet(vars, tc.o, tc.o.PartialResult())
 		}
 	case config.TemplateTypeNewItemAutoDownload:
-		for _, newItem := range []bool{true, false} {
-			for _, o := range []utils.DownloadOutcome{
-				{Applied: wholeSet},
-				{Applied: wholeSet, Warnings: saveWarning},
-				failed(wholeSet[:7], true, wholeSet[7], badGateway, wholeSet[8], badGateway, wholeSet[9], badGateway),
-			} {
-				addSet(utils.TemplateVars_NewItemAutoDownload(item, set, o, newItem), o, o.Result())
+		// A new item and Run for All Items, a creator you follow, a set that fills in types, then warnings and failures
+		favorite := func(source string, pick models.FavoritePick, types models.SelectedTypes, o utils.DownloadOutcome) {
+			picked := set
+			picked.FavoritePick, picked.SelectedTypes = &pick, types
+			if pick.FillsFor != "" {
+				picked.Creator = "r3draid3r04"
 			}
+			vars := utils.TemplateVars_NewItemAutoDownload(item, picked, o, source == models.SourceFavoriteCreatorsNewItem)
+			vars["Source"] = models.SourceLabel(source)
+			addSet(vars, o, o.PartialResult())
 		}
+		all := models.SelectedTypes{Poster: true, Backdrop: true, SeasonPoster: true}
+		newItem, allItems := models.SourceFavoriteCreatorsNewItem, models.SourceFavoriteCreatorsAllItems
+		favorite(newItem, models.FavoritePick{}, all, utils.DownloadOutcome{Applied: wholeSet})
+		favorite(allItems, models.FavoritePick{}, all, utils.DownloadOutcome{Applied: wholeSet})
+		favorite(newItem, models.FavoritePick{Followed: true}, all, utils.DownloadOutcome{Applied: wholeSet})
+		favorite(newItem, models.FavoritePick{FillsFor: "willtong93"}, models.SelectedTypes{Titlecard: true}, utils.DownloadOutcome{Applied: []models.ImageFile{titlecard}})
+		favorite(newItem, models.FavoritePick{FillsFor: "willtong93"}, models.SelectedTypes{Backdrop: true}, utils.DownloadOutcome{Applied: []models.ImageFile{backdrop}})
+		favorite(newItem, models.FavoritePick{}, all, utils.DownloadOutcome{Applied: wholeSet, Warnings: saveWarning})
+		favorite(newItem, models.FavoritePick{}, all, failed(wholeSet[:7], true, wholeSet[7], badGateway, wholeSet[8], badGateway, wholeSet[9], badGateway))
+		favorite(newItem, models.FavoritePick{}, all, failed(nil, false, poster, slowDown, backdrop, badGateway))
+		favorite(newItem, models.FavoritePick{}, all, utils.DownloadOutcome{Errors: []string{"MediUX didn't return the set"}, Retrying: true, RetryIn: database.DownloadRetryDelays[0]})
 	case config.TemplateTypeSiloPlugin:
 		for _, o := range []utils.DownloadOutcome{
 			{Applied: wholeSet},

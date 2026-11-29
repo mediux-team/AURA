@@ -121,8 +121,12 @@ func oldDefaultTemplatesV1Beta() Config_NotificationTemplate {
 	templates := DefaultNotificationTemplates()
 	templates.Autodownload.Title = oldAutodownloadTitle
 	templates.Autodownload.Message = "{{SetCreator}} updated this set on MediUX.{{NewLine}}{{NewLine}}{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}"
+	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
 	return templates
 }
+
+// oldFavoriteCreatorsTitle is the Favorite Creators title before it had a From line, its message was oldAutodownloadMessage
+const oldFavoriteCreatorsTitle = "Favorite Creators • {{ReasonTitle}}"
 
 // oldAutodownloadTitle and oldAutodownloadMessage are the Auto Download template before it had a From line
 const (
@@ -137,6 +141,7 @@ func oldDefaultTemplatesV1Beta2() Config_NotificationTemplate {
 	templates.DownloadQueue.Title = "Download Queue • {{ReasonTitle}}"
 	templates.DownloadQueue.Message = oldDownloadQueueMessage
 	templates.Autodownload.Title, templates.Autodownload.Message = oldAutodownloadTitle, oldAutodownloadMessage
+	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
 	return templates
 }
 
@@ -148,6 +153,7 @@ func oldDefaultTemplatesV1Beta3() Config_NotificationTemplate {
 	templates := DefaultNotificationTemplates()
 	templates.DownloadQueue.Message = oldDownloadQueueMessage
 	templates.Autodownload.Title, templates.Autodownload.Message = oldAutodownloadTitle, oldAutodownloadMessage
+	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
 	return templates
 }
 

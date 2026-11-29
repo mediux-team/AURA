@@ -8096,6 +8096,14 @@ const docTemplate = `{
                     "description": "How many times the set was downloaded on MediUX",
                     "type": "integer"
                 },
+                "favorite_pick": {
+                    "description": "Why the favorite creators run picked this set (Not used in DB)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.FavoritePick"
+                        }
+                    ]
+                },
                 "id": {
                     "description": "Set ID",
                     "type": "string"
@@ -8207,6 +8215,19 @@ const docTemplate = `{
                 },
                 "selected_types": {
                     "$ref": "#/definitions/models.SelectedTypes"
+                }
+            }
+        },
+        "models.FavoritePick": {
+            "type": "object",
+            "properties": {
+                "fills_for": {
+                    "description": "The creator of the item's first set, when this set has the types theirs doesn't",
+                    "type": "string"
+                },
+                "followed": {
+                    "description": "The creator is one you follow on MediUX, not one you ranked",
+                    "type": "boolean"
                 }
             }
         },

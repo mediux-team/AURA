@@ -58,6 +58,7 @@
 - Updated the layout and default "Redownload" notification.
 - Updated the layout and default "Add to Queue" notification. Downloads without a source, like the old Add to Queue or the API, now show as Download Window.
 - Updated the layout and default "Auto Download" notification.
+- Updated the layout and default "Auto Download from Favorite Creators" notification, called "Auto Download New Item" before.
 - Failed downloads are now retried after 10 minutes, 2 hours and 6 hours, instead of 5 minutes, 30 minutes and 2 hours.
 
 ### Removed

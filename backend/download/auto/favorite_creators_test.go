@@ -207,6 +207,16 @@ func TestDownloadFromFavoriteCreatorsFillsMissingTypes(t *testing.T) {
 	if len(got) != 2 || got["first"] != want["first"] || got["second"] != want["second"] {
 		t.Errorf("sets = %+v, want %+v", got, want)
 	}
+	// Why each set was picked, for the notification
+	for _, set := range queued[0].PosterSets {
+		want := models.FavoritePick{}
+		if set.ID == "second" {
+			want.FillsFor = "first"
+		}
+		if set.FavoritePick == nil || *set.FavoritePick != want {
+			t.Errorf("set %s pick = %+v, want %+v", set.ID, set.FavoritePick, want)
+		}
+	}
 
 	// A type no set has stays with the best set, the second set is only for the special season poster
 	second.Images = slices.DeleteFunc(second.Images, func(image models.ImageFile) bool { return image.Type == "backdrop" })

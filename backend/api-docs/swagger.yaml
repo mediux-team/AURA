@@ -1444,6 +1444,10 @@ definitions:
       download_count:
         description: How many times the set was downloaded on MediUX
         type: integer
+      favorite_pick:
+        allOf:
+        - $ref: '#/definitions/models.FavoritePick'
+        description: Why the favorite creators run picked this set (Not used in DB)
       id:
         description: Set ID
         type: string
@@ -1525,6 +1529,16 @@ definitions:
         type: string
       selected_types:
         $ref: '#/definitions/models.SelectedTypes'
+    type: object
+  models.FavoritePick:
+    properties:
+      fills_for:
+        description: The creator of the item's first set, when this set has the types
+          theirs doesn't
+        type: string
+      followed:
+        description: The creator is one you follow on MediUX, not one you ranked
+        type: boolean
     type: object
   models.ImageDownloadResult:
     properties:

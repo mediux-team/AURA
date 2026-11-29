@@ -87,11 +87,18 @@ type DBPosterSetDetail struct {
 	SelectedTypes             SelectedTypes `json:"selected_types"`
 	AutoDownload              bool          `json:"auto_download"`
 	AutoAddNewCollectionItems bool          `json:"auto_add_new_collection_items"`
-	NoAutoUpgrade             bool          `json:"no_auto_upgrade"`        // Keep this set, Automatically Upgrade Sets doesn't replace it
-	ToDelete                  bool          `json:"to_delete"`              // Flag to indicate if the poster set should be deleted (Not used in DB)
-	OnlyImages                []QueuedImage `json:"only_images,omitempty"`  // The images a Download Queue job downloads, when it updates only some of the set (Not used in DB)
-	Upgrades                  []TypeUpgrade `json:"upgrades,omitempty"`     // Why an upgrade gave this set each of its types (Not used in DB)
-	RemovedSets               []string      `json:"removed_sets,omitempty"` // The creators of the saved sets an upgrade removes, as they have no types left (Not used in DB)
+	NoAutoUpgrade             bool          `json:"no_auto_upgrade"`         // Keep this set, Automatically Upgrade Sets doesn't replace it
+	ToDelete                  bool          `json:"to_delete"`               // Flag to indicate if the poster set should be deleted (Not used in DB)
+	OnlyImages                []QueuedImage `json:"only_images,omitempty"`   // The images a Download Queue job downloads, when it updates only some of the set (Not used in DB)
+	Upgrades                  []TypeUpgrade `json:"upgrades,omitempty"`      // Why an upgrade gave this set each of its types (Not used in DB)
+	RemovedSets               []string      `json:"removed_sets,omitempty"`  // The creators of the saved sets an upgrade removes, as they have no types left (Not used in DB)
+	FavoritePick              *FavoritePick `json:"favorite_pick,omitempty"` // Why the favorite creators run picked this set (Not used in DB)
+}
+
+// FavoritePick is why the favorite creators run picked a set for an item without a saved set
+type FavoritePick struct {
+	Followed bool   `json:"followed,omitempty"`  // The creator is one you follow on MediUX, not one you ranked
+	FillsFor string `json:"fills_for,omitempty"` // The creator of the item's first set, when this set has the types theirs doesn't
 }
 
 // TypeUpgrade is an image type an upgrade moved to a set, or added when the item didn't have it

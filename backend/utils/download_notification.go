@@ -408,14 +408,51 @@ func retryWait(d time.Duration) string {
 	return strings.Join(parts, " ")
 }
 
-// TemplateVars_NewItemAutoDownload is the variables of a set applied from a favorite creator
+// TemplateVars_NewItemAutoDownload is the variables of a set applied from a favorite creator, for a new item or Run for All Items
 func TemplateVars_NewItemAutoDownload(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome, newItem bool) map[string]string {
+	return imagesVars(mediaItem, setItem, o, []string{favoritePickWhy(mediaItem, setItem, newItem)}, downloadedWords)
+}
+
+// favoritePickWhy says why the favorite creators run picked the set
+func favoritePickWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, newItem bool) string {
+	pick := models.FavoritePick{}
+	if setItem.FavoritePick != nil {
+		pick = *setItem.FavoritePick
+	}
+	// A set that has the types the first set doesn't
+	if pick.FillsFor != "" {
+		names := []string{}
+		for _, imageType := range typeNamesOf(setItem.SelectedTypes) {
+			names = append(names, upgradeTypeNames[imageType])
+		}
+		if len(names) == 1 && !strings.HasSuffix(names[0], "s") {
+			return fmt.Sprintf("%s's set doesn't have a %s, so it came from %s, the next creator with one.", pick.FillsFor, names[0], setItem.Creator)
+		}
+		return fmt.Sprintf("%s's set doesn't have %s, so they came from %s, the next creator with them.", pick.FillsFor, joinNames(names), setItem.Creator)
+	}
+
 	why := fmt.Sprintf("%s had no saved set", mediaItem.Title)
 	if newItem {
 		why = fmt.Sprintf("%s is new in %s", mediaItem.Title, mediaItem.LibraryTitle)
 	}
-	success := fmt.Sprintf("%s, and %s is one of your favorite creators, so %s applied their set.", why, setItem.Creator, config.AppName)
-	return setVars(mediaItem, setItem, o, "Set Applied", success)
+	if pick.Followed {
+		return fmt.Sprintf("%s, and %s, a creator you follow on MediUX, has a set for it.", why, setItem.Creator)
+	}
+	return fmt.Sprintf("%s, and %s is your highest ranked favorite creator with a set for it.", why, setItem.Creator)
+}
+
+// typeNamesOf is the selected image types, in the order they're applied
+func typeNamesOf(types models.SelectedTypes) []string {
+	names := []string{}
+	for _, t := range []struct {
+		name     string
+		selected bool
+	}{{"poster", types.Poster}, {"backdrop", types.Backdrop}, {"season_poster", types.SeasonPoster}, {"special_season_poster", types.SpecialSeasonPoster}, {"titlecard", types.Titlecard}} {
+		if t.selected {
+			names = append(names, t.name)
+		}
+	}
+	return names
 }
 
 // TemplateVars_SiloPlugin is the variables of a set Silo used from the aura Silo plugin

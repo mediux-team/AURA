@@ -29,8 +29,8 @@ func DefaultNotificationTemplates() Config_NotificationTemplate {
 		},
 		NewItemAutoDownload: Config_CustomNotification{
 			Enabled:      true,
-			Title:        "Favorite Creators • {{ReasonTitle}}",
-			Message:      "{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}",
+			Title:        "{{ReasonTitle}}",
+			Message:      "{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}{{NewLine}}From: {{Source}}",
 			IncludeImage: true,
 		},
 		NewSetsAvailableForIgnoredItems: Config_CustomNotification{

@@ -89,6 +89,14 @@ func TestUpgradeOldDefaultTemplates(t *testing.T) {
 		t.Errorf("Autodownload = %+v, want the new one", templates.Autodownload)
 	}
 
+	// The Favorite Creators template before it had a From line
+	templates = current
+	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
+	upgradeOldDefaultTemplates(&templates)
+	if templates.NewItemAutoDownload != current.NewItemAutoDownload {
+		t.Errorf("NewItemAutoDownload = %+v, want the new one", templates.NewItemAutoDownload)
+	}
+
 	// The Download Queue message before it ended with {{Note}}
 	templates = current
 	templates.DownloadQueue.Message = oldDownloadQueueMessage

@@ -51,8 +51,8 @@ type DownloadEvent struct {
 var sourceLabels = map[string]string{
 	SourceDownloadWindow:           "Download Window",
 	SourceDownloadQueue:            "Download Window",
-	SourceFavoriteCreatorsNewItem:  "Favorite creators, new items",
-	SourceFavoriteCreatorsAllItems: "Favorite creators, all items",
+	SourceFavoriteCreatorsNewItem:  "Favorite Creators, New Item",
+	SourceFavoriteCreatorsAllItems: "Favorite Creators, All Items",
 	SourceAutoUpgrade:              "Upgrades",
 	SourceManualUpgrade:            "Upgrade to Favorite Creators",
 	SourceSiloPlugin:               "Silo plugin",

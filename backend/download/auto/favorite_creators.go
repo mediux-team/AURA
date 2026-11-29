@@ -69,6 +69,14 @@ func DownloadFromFavoriteCreators(ctx context.Context, items []models.MediaItem,
 			result.NoSet++
 			continue
 		}
+		// Why each set was picked, for the notification
+		for i := range sets {
+			pick := models.FavoritePick{Followed: !slices.ContainsFunc(prefs.FavoriteCreators, func(name string) bool { return strings.EqualFold(name, sets[i].Creator) })}
+			if i > 0 {
+				pick.FillsFor = sets[0].Creator
+			}
+			sets[i].FavoritePick = &pick
+		}
 		Err := addToQueue(ctx, models.DBSavedItem{
 			MediaItem:  item,
 			PosterSets: sets,

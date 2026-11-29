@@ -90,6 +90,7 @@ func SendNotification(
 	switch {
 	case fromFavoriteCreator:
 		vars = utils.TemplateVars_NewItemAutoDownload(mediaItem, posterSet, outcome, source == models.SourceFavoriteCreatorsNewItem)
+		msg.Result = outcome.PartialResult()
 	case source == models.SourceSiloPlugin:
 		vars = utils.TemplateVars_SiloPlugin(mediaItem, posterSet, outcome)
 	case models.IsAutoDownload(source):

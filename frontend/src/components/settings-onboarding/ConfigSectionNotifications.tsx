@@ -94,7 +94,7 @@ const TEMPLATE_TITLES: Partial<Record<keyof AppConfigNotificationTemplate, strin
   test_notification: "Test Notification",
   autodownload: "Auto Download",
   download_queue: "Download Queue",
-  new_item_auto_download: "Auto Download New Item",
+  new_item_auto_download: "Auto Download from Favorite Creators",
   new_sets_available_for_ignored_items: "New Sets Available for Ignored Item",
   new_sets_available_for_saved_items: "New Sets Available for Saved Item",
   check_for_media_item_changes_job: "Check For Media Item Changes Job",

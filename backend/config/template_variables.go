@@ -91,7 +91,15 @@ func AllowedTemplateVariables(templateType string) []string {
 				"{{Note}}",
 			},
 		)
-	case TemplateTypeNewItemAutoDownload, TemplateTypeSiloPlugin:
+	case TemplateTypeNewItemAutoDownload:
+		return mergeTemplateVariableGroups(
+			BaseTemplateVariables,
+			MediaItemVariables,
+			SetItemVariables,
+			DownloadReasonVariables,
+			[]string{"{{Source}}"},
+		)
+	case TemplateTypeSiloPlugin:
 		return mergeTemplateVariableGroups(
 			BaseTemplateVariables,
 			MediaItemVariables,
