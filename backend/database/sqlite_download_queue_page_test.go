@@ -41,8 +41,8 @@ func TestGetDownloadQueuePage(t *testing.T) {
 	if len(page.Processing) != 1 || page.Processing[0].ID != 2 || page.Processing[0].Payload.Source != models.SourcePlexRefresh {
 		t.Errorf("processing = %+v, want job 2 from Plex refresh", page.Processing)
 	}
-	// A job without a source was added with Add to Queue
-	want := map[string]int{models.SourceAutoDownload: 1, models.SourcePlexRefresh: 3, models.SourceDownloadQueue: 1}
+	// A job without a source is from the Download Window
+	want := map[string]int{models.SourceAutoDownload: 1, models.SourcePlexRefresh: 3, models.SourceDownloadWindow: 1}
 	for source, count := range want {
 		if page.Sources[source] != count {
 			t.Errorf("sources = %v, want %v", page.Sources, want)
@@ -65,9 +65,9 @@ func TestGetDownloadQueuePage(t *testing.T) {
 	if got := ids(page.Jobs); !slices.Equal(got, []int64{2, 4, 5}) || page.Total != 3 || page.AllTotal != 5 {
 		t.Errorf("Plex refresh = %v, total %d of %d, want [2 4 5], 3 of 5", got, page.Total, page.AllTotal)
 	}
-	page, _ = db.GetDownloadQueuePage(testContext(), models.SourceDownloadQueue, "", -1, 0)
+	page, _ = db.GetDownloadQueuePage(testContext(), models.SourceDownloadWindow, "", -1, 0)
 	if got := ids(page.Jobs); !slices.Equal(got, []int64{3}) {
-		t.Errorf("Add to Queue = %v, want [3]", got)
+		t.Errorf("Download Window = %v, want [3]", got)
 	}
 
 	jobIDs, Err := db.GetDownloadQueueJobIDs(testContext())

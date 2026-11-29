@@ -23,6 +23,9 @@ func AddToQueueJob(ctx context.Context, saveItem models.DBSavedItem) (jobID int6
 		logging.LevelDebug)
 	defer logAction.Complete()
 
+	// A job that doesn't say what added it, like from the API, is from the Download Window
+	saveItem.Source = models.DownloadSource(saveItem.Source)
+
 	jobID, addErr := database.EnqueueDownloadQueueJob(ctx, saveItem)
 	if addErr.Message != "" {
 		logAction.SetErrorFromInfo(addErr)

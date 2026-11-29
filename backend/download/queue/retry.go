@@ -145,10 +145,10 @@ func retryEntry(ctx context.Context, entry database.DownloadHistoryEntry, manual
 			// Only the images that failed, the others downloaded fine
 			set.OnlyImages = failedImages(latest.Images, entry.FailedImages)
 			// Only the failed set, the item's other saved sets downloaded fine
-			// Failures from before the source was kept said only "retry"
+			// Failures from before the source was kept said only "retry", they're from the Download Window like the ones without a source
 			source := entry.Source
 			if source == models.SourceRetry {
-				source = ""
+				source = models.SourceDownloadWindow
 			}
 			Err = addToQueue(ctx, models.DBSavedItem{
 				MediaItem:  item.MediaItem,

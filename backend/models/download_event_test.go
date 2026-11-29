@@ -5,7 +5,7 @@ import "testing"
 func TestDownloadEventCountsImages(t *testing.T) {
 	special, first := 0, 1
 	event := NewDownloadEvent(MediaItem{TMDB_ID: "1", Title: "Show", Type: "show"}, PosterSet{BaseSetInfo: BaseSetInfo{ID: "set", Creator: "creator"}}, "", DownloadKindDownload)
-	if event.Source != SourceDownloadQueue || event.SetCreator != "creator" || event.Attempted() {
+	if event.Source != SourceDownloadWindow || event.SetCreator != "creator" || event.Attempted() {
 		t.Fatalf("new event = %+v", event)
 	}
 
@@ -33,7 +33,8 @@ func TestDownloadEventCountsImages(t *testing.T) {
 
 func TestSourceLabel(t *testing.T) {
 	for source, want := range map[string]string{
-		"":                   "Add to Queue",
+		"":                   "Download Window",
+		SourceDownloadQueue:  "Download Window",
 		SourceDownloadWindow: "Download Window",
 		SourceRedownload:     "Redownload",
 		SourceRetry:          "Retry",

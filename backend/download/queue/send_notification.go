@@ -38,6 +38,8 @@ func SendNotification(
 	if outcome.Empty() {
 		return
 	}
+	// Jobs from before the source was saved are from the Download Window
+	source = models.DownloadSource(source)
 
 	fromFavoriteCreator := source == models.SourceFavoriteCreatorsNewItem || source == models.SourceFavoriteCreatorsAllItems
 	template := config.Current.Notifications.NotificationTemplate.DownloadQueue

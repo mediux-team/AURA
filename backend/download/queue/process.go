@@ -501,10 +501,8 @@ func recordDownloadHistory(ctx context.Context, source string, mediaItem models.
 		FailedImages:    failedImages,
 		Source:          source,
 	}
-	// A job without a source was added by the user with Add to Queue
-	if entry.Source == "" {
-		entry.Source = models.SourceDownloadQueue
-	}
+	// A job that doesn't say what added it is from the Download Window
+	entry.Source = models.DownloadSource(entry.Source)
 
 	if insertErr := database.InsertDownloadHistoryEntry(ctx, entry); insertErr.Message != "" {
 		logging.LOGGER.Error().Timestamp().Str("error", insertErr.Message).Msg("Failed to insert Download History entry")

@@ -13,7 +13,7 @@ const (
 // Where a download event came from, along with the Download Queue sources
 const (
 	SourceDownloadWindow = "download_window" // Downloaded from the download window
-	SourceDownloadQueue  = "download_queue"  // Added to the Download Queue from the download window
+	SourceDownloadQueue  = "download_queue"  // The download window's old Add to Queue button, shown as the Download Window
 	SourceAutoDownload   = "auto_download"   // The Auto Download job
 	SourceSonarrWebhook  = "sonarr_webhook"  // Title cards applied again after Sonarr upgraded or renamed an episode
 	SourcePlexRefresh    = "plex_refresh"    // Saved images applied again after Plex refreshed an item
@@ -48,7 +48,7 @@ type DownloadEvent struct {
 // sourceLabels is the name of each source, the same as on the Download Queue page
 var sourceLabels = map[string]string{
 	SourceDownloadWindow:           "Download Window",
-	SourceDownloadQueue:            "Add to Queue",
+	SourceDownloadQueue:            "Download Window",
 	SourceFavoriteCreatorsNewItem:  "Favorite creators, new items",
 	SourceFavoriteCreatorsAllItems: "Favorite creators, all items",
 	SourceAutoUpgrade:              "Upgrades",
@@ -62,11 +62,17 @@ var sourceLabels = map[string]string{
 	SourceBulkRedownload:           "Bulk Redownload",
 }
 
-// SourceLabel is the name of what added a Download Queue job, Add to Queue when it doesn't say
-func SourceLabel(source string) string {
-	if source == "" {
-		source = SourceDownloadQueue
+// DownloadSource is what added a Download Queue job. A job that doesn't say, from an older version or the API, and the old Add to Queue are the Download Window.
+func DownloadSource(source string) string {
+	if source == "" || source == SourceDownloadQueue {
+		return SourceDownloadWindow
 	}
+	return source
+}
+
+// SourceLabel is the name of what added a Download Queue job
+func SourceLabel(source string) string {
+	source = DownloadSource(source)
 	if label, ok := sourceLabels[source]; ok {
 		return label
 	}
@@ -74,9 +80,7 @@ func SourceLabel(source string) string {
 }
 
 func NewDownloadEvent(item MediaItem, set PosterSet, source, kind string) DownloadEvent {
-	if source == "" {
-		source = SourceDownloadQueue
-	}
+	source = DownloadSource(source)
 	return DownloadEvent{
 		TMDB_ID:        item.TMDB_ID,
 		LibraryTitle:   item.LibraryTitle,

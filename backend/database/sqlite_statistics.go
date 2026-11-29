@@ -2,6 +2,7 @@ package database
 
 import (
 	"aura/logging"
+	"aura/models"
 	"context"
 	"database/sql"
 	"fmt"
@@ -128,7 +129,8 @@ ORDER BY bucket;`, periodSQL(period), where), args...)
 // GetDownloadEventGroups returns the sets and images by creator or source since a time, the most sets first.
 // Sets are downloads, collection images and updates only count as images.
 func GetDownloadEventGroups(ctx context.Context, since time.Time, groupBy string, limit int) (groups []DownloadEventGroup, Err logging.LogErrorInfo) {
-	column := map[string]string{"creator": "set_creator", "source": "source"}[groupBy]
+	// The old Add to Queue counts as the Download Window, like models.DownloadSource
+	column := map[string]string{"creator": "set_creator", "source": "CASE WHEN source = '" + models.SourceDownloadQueue + "' THEN '" + models.SourceDownloadWindow + "' ELSE source END"}[groupBy]
 	if column == "" {
 		return nil, logging.LogErrorInfo{Message: fmt.Sprintf("Unknown download group '%s'", groupBy)}
 	}

@@ -69,6 +69,18 @@ func TestStatisticsQueries(t *testing.T) {
 		t.Errorf("creators = %+v", creators)
 	}
 
+	// A download from the old Add to Queue counts as the Download Window
+	old := models.NewDownloadEvent(models.MediaItem{TMDB_ID: "2", LibraryTitle: "Movies", Type: "movie"}, models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "old", Creator: "creator"}}, "", "download")
+	old.Source, old.CreatedAt = models.SourceDownloadQueue, day
+	old.AddImage(models.ImageFile{Type: "poster", FileSize: 10}, true)
+	if Err := db.InsertDownloadEvent(ctx, old); Err.Message != "" {
+		t.Fatal(Err.Message)
+	}
+	sources, _ := GetDownloadEventGroups(ctx, time.Time{}, "source", 10)
+	if len(sources) != 1 || sources[0].Name != models.SourceDownloadWindow || sources[0].Sets != 3 {
+		t.Errorf("sources = %+v", sources)
+	}
+
 	// A failed image in the Download History
 	if Err := db.InsertDownloadHistoryEntry(ctx, DownloadHistoryEntry{TMDB_ID: "1", LibraryTitle: "Movies", MediaItemTitle: "Movie", SetID: "set", SetTitle: "Set",
 		ImagesFailed: 1, FailedImages: []models.ImageDownloadResult{{ImageType: "poster", FailureReason: "Access denied"}}}); Err.Message != "" {

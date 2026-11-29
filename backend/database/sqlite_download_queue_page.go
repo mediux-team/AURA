@@ -19,8 +19,8 @@ type DownloadQueuePage struct {
 	Sources    map[string]int     `json:"sources"`     // How many jobs each source added
 }
 
-// queueJobSource is a job's source, the user's Add to Queue when it doesn't say
-const queueJobSource = `CASE WHEN source = '' THEN '` + models.SourceDownloadQueue + `' ELSE source END`
+// queueJobSource is a job's source. One that doesn't say and the old Add to Queue are the Download Window, like models.DownloadSource.
+const queueJobSource = `CASE WHEN source IN ('', '` + models.SourceDownloadQueue + `') THEN '` + models.SourceDownloadWindow + `' ELSE source END`
 
 const queueJobColumns = `id, tmdb_id, library_title, edition, media_item_title, payload, status,
        result_message, result_errors, result_warnings, created_at, started_at, finished_at`
