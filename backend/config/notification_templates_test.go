@@ -89,6 +89,14 @@ func TestUpgradeOldDefaultTemplates(t *testing.T) {
 		t.Errorf("Autodownload = %+v, want the new one", templates.Autodownload)
 	}
 
+	// The Media Item Missing template, which turns on Include Image too
+	templates = current
+	templates.CheckForMediaItemChangesJob = oldItemMissingTemplate
+	upgradeOldDefaultTemplates(&templates)
+	if templates.CheckForMediaItemChangesJob != current.CheckForMediaItemChangesJob {
+		t.Errorf("CheckForMediaItemChangesJob = %+v, want the new one", templates.CheckForMediaItemChangesJob)
+	}
+
 	// The saved item title before it lost "Saved Item •"
 	templates = current
 	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"

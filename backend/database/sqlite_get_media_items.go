@@ -54,6 +54,7 @@ type MediaItemWithFlags struct {
 	Year         int
 	HasSavedSet  bool
 	IsIgnored    bool
+	OnServer     bool
 }
 
 func (s *SQliteDB) GetAllMediaItemsWithFlags(ctx context.Context) ([]MediaItemWithFlags, logging.LogErrorInfo) {
@@ -74,7 +75,8 @@ func (s *SQliteDB) GetAllMediaItemsWithFlags(ctx context.Context) ([]MediaItemWi
             m.title,
             m.year,
             CASE WHEN s.tmdb_id IS NOT NULL THEN 1 ELSE 0 END AS has_saved_set,
-            CASE WHEN i.tmdb_id IS NOT NULL THEN 1 ELSE 0 END AS is_ignored
+            CASE WHEN i.tmdb_id IS NOT NULL THEN 1 ELSE 0 END AS is_ignored,
+            m.on_server
         FROM
             MediaItems m
         LEFT JOIN
@@ -94,13 +96,14 @@ func (s *SQliteDB) GetAllMediaItemsWithFlags(ctx context.Context) ([]MediaItemWi
 
 	for rows.Next() {
 		var item MediaItemWithFlags
-		var hasSavedSet, isIgnored int
-		if err := rows.Scan(&item.TMDB_ID, &item.LibraryTitle, &item.Edition, &item.RatingKey, &item.Type, &item.Title, &item.Year, &hasSavedSet, &isIgnored); err != nil {
+		var hasSavedSet, isIgnored, onServer int
+		if err := rows.Scan(&item.TMDB_ID, &item.LibraryTitle, &item.Edition, &item.RatingKey, &item.Type, &item.Title, &item.Year, &hasSavedSet, &isIgnored, &onServer); err != nil {
 			logAction.SetError("Failed to scan row", "", map[string]any{"error": err.Error()})
 			return items, *logAction.Error
 		}
 		item.HasSavedSet = hasSavedSet == 1
 		item.IsIgnored = isIgnored == 1
+		item.OnServer = onServer == 1
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {

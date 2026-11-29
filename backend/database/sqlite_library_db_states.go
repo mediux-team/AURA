@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -250,12 +251,29 @@ func (s *SQliteDB) FinishLibraryLoad(ctx context.Context, usedLibraries []string
 		}
 	}
 
+	// The saved or ignored items that just went missing, for the Item Missing from Media Server notification
+	rows, err = tx.QueryContext(ctx, "SELECT mi.tmdb_id, mi.library_title, mi.edition FROM MediaItems AS mi WHERE on_server = 1 AND ("+gone+");", args...)
+	if err != nil {
+		return fail("Failed to find the saved items that are gone", err)
+	}
+	missing := []string{}
+	for rows.Next() {
+		var tmdbID, libraryTitle, edition string
+		if err := rows.Scan(&tmdbID, &libraryTitle, &edition); err != nil {
+			rows.Close()
+			return fail("Failed to read a saved item that is gone", err)
+		}
+		missing = append(missing, missingKey(tmdbID, libraryTitle, edition))
+	}
+	rows.Close()
+
 	if _, err := tx.ExecContext(ctx, "UPDATE MediaItems AS mi SET on_server = 0 WHERE on_server = 1 AND ("+gone+");", args...); err != nil {
 		return fail("Failed to mark the saved items that are gone", err)
 	}
 	if err := tx.Commit(); err != nil {
 		return fail("Failed to commit transaction", err)
 	}
+	newlyMissing.add(missing)
 	return logging.LogErrorInfo{}
 }
 
@@ -308,4 +326,34 @@ func unixTime(seconds sql.NullInt64) time.Time {
 		return time.Time{}
 	}
 	return time.Unix(seconds.Int64, 0).UTC()
+}
+
+// newlyMissing is the saved or ignored items a library load found gone, until the Check for Media Item Changes job notifies about them
+var newlyMissing = missingItems{keys: map[string]bool{}}
+
+type missingItems struct {
+	sync.Mutex
+	keys map[string]bool
+}
+
+func (m *missingItems) add(keys []string) {
+	m.Lock()
+	defer m.Unlock()
+	for _, key := range keys {
+		m.keys[key] = true
+	}
+}
+
+func missingKey(tmdbID, libraryTitle, edition string) string {
+	return tmdbID + "|" + libraryTitle + "|" + edition
+}
+
+// TakeNewlyMissing is whether a library load found the item gone since the last time this was asked, so it's only notified once
+func TakeNewlyMissing(tmdbID, libraryTitle, edition string) bool {
+	newlyMissing.Lock()
+	defer newlyMissing.Unlock()
+	key := missingKey(tmdbID, libraryTitle, edition)
+	found := newlyMissing.keys[key]
+	delete(newlyMissing.keys, key)
+	return found
 }

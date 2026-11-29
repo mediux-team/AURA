@@ -203,7 +203,34 @@ func TemplateVars_NewSetsAvailableForSavedItems(mediaItem models.MediaItem, newS
 	)
 }
 
-func TemplateVars_CheckForMediaItemChangesJob(mediaItem models.MediaItem, reason string, action string, moreInfo string) map[string]string {
+// TemplateVars_CheckForMediaItemChangesJob is the variables of an item that isn't on the main media server anymore.
+// saved is its saved sets, ignored is whether aura stopped ignoring it.
+func TemplateVars_CheckForMediaItemChangesJob(mediaItem models.MediaItem, saved []models.SetRef, ignored bool) map[string]string {
+	server := config.MediaServerName
+	if server == "" {
+		server = config.Current.MediaServer.Name
+	}
+	where := fmt.Sprintf("in %s on %s", mediaItem.LibraryTitle, server)
+	if server == "" {
+		where = fmt.Sprintf("in %s on your media server", mediaItem.LibraryTitle)
+	}
+	reason := fmt.Sprintf("%s wasn't found %s.", mediaItem.Title, where)
+	action := fmt.Sprintf("It has saved sets, so %s is keeping them.", config.AppName)
+	moreInfo := "Check that it still exists. If it was removed, delete its saved sets on the Saved Sets page."
+	if ignored {
+		reason = fmt.Sprintf("%s wasn't found %s, so %s stopped ignoring it.", mediaItem.Title, where, config.AppName)
+		action = ""
+		moreInfo = "If it comes back and you still want it ignored, ignore it again."
+	}
+	text := strings.TrimSpace(strings.Join([]string{reason, action, moreInfo}, " "))
+	text = strings.ReplaceAll(text, "  ", " ")
+	switch lines := setList(saved, len(saved)); len(lines) {
+	case 0:
+	case 1:
+		text += "\n\nSaved: " + lines[0]
+	default:
+		text += "\n\nSaved:\n" + bulletList(lines)
+	}
 	return MergeTemplateVars(
 		BaseTemplateVars(),
 		map[string]string{
@@ -213,7 +240,8 @@ func TemplateVars_CheckForMediaItemChangesJob(mediaItem models.MediaItem, reason
 			"MediaItemLibraryTitle": mediaItem.LibraryTitle,
 			"MediaItemRatingKey":    mediaItem.RatingKey,
 			"MediaItemType":         mediaItem.Type,
-			"Reason":                reason,
+			"ReasonTitle":           "Item Missing from Media Server",
+			"Reason":                text,
 			"Action":                action,
 			"MoreInfo":              moreInfo,
 		},

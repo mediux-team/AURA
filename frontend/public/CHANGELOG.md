@@ -33,6 +33,7 @@
 - Fixed issue where ignoring an item on the Media Item page and then moving to the next item with the arrows showed the next item as ignored too, until a refresh.
 - Fixed issue where a download that applied no images sent a notification saying all 0 images were applied. It no longer sends a notification.
 - Fixed issue where a retry while MediUX asked aura to slow down downloaded nothing and stopped retrying. Retries now wait until MediUX allows them.
+- Fixed issue where the Media Item Missing notification was sent again every time the Check for Media Item Changes job ran, and its link to MediUX didn't work.
 
 ### Updated
 
@@ -61,6 +62,7 @@
 - Updated the layout and default "Auto Download from Favorite Creators" notification, called "Auto Download New Item" before.
 - Updated the layout and default "New Sets Available for Ignored Item" notification.
 - Updated the layout and default "New Sets Available for Saved Item" notification.
+- Updated the layout and default "Item Missing from Media Server" notification, called "Check For Media Item Changes Job" before.
 - Failed downloads are now retried after 10 minutes, 2 hours and 6 hours, instead of 5 minutes, 30 minutes and 2 hours.
 
 ### Removed

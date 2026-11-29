@@ -47,9 +47,9 @@ func DefaultNotificationTemplates() Config_NotificationTemplate {
 		},
 		CheckForMediaItemChangesJob: Config_CustomNotification{
 			Enabled:      true,
-			Title:        "Media Item Missing",
-			Message:      "It wasn't found on the media server.{{NewLine}}{{NewLine}}{{Action}}{{NewLine}}{{NewLine}}{{MoreInfo}}",
-			IncludeImage: false,
+			Title:        "{{ReasonTitle}}",
+			Message:      "{{Reason}}",
+			IncludeImage: true,
 		},
 		SonarrNotification: Config_CustomNotification{
 			Enabled:      true,

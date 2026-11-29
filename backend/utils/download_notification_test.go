@@ -181,3 +181,19 @@ func TestTemplateVarsNewSetsAvailableForSavedItems(t *testing.T) {
 		t.Errorf("two saved sets = %q", vars["Reason"])
 	}
 }
+
+func TestTemplateVarsCheckForMediaItemChangesJob(t *testing.T) {
+	config.AppName, config.MediaServerName = "aura", "MooseBoxx"
+	item := models.MediaItem{Title: "Dune", LibraryTitle: "Movies"}
+	saved := []models.SetRef{{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{Title: "Dune Set", Creator: "r3draid3r04"}}}}
+
+	vars := TemplateVars_CheckForMediaItemChangesJob(item, saved, false)
+	want := "Dune wasn't found in Movies on MooseBoxx. It has saved sets, so aura is keeping them. Check that it still exists. If it was removed, delete its saved sets on the Saved Sets page.\n\nSaved: Dune Set by r3draid3r04"
+	if vars["ReasonTitle"] != "Item Missing from Media Server" || vars["Reason"] != want {
+		t.Errorf("saved = %q, %q", vars["ReasonTitle"], vars["Reason"])
+	}
+	vars = TemplateVars_CheckForMediaItemChangesJob(item, nil, true)
+	if vars["Reason"] != "Dune wasn't found in Movies on MooseBoxx, so aura stopped ignoring it. If it comes back and you still want it ignored, ignore it again." {
+		t.Errorf("ignored = %q", vars["Reason"])
+	}
+}

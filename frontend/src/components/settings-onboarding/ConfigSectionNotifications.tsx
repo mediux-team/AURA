@@ -97,7 +97,7 @@ const TEMPLATE_TITLES: Partial<Record<keyof AppConfigNotificationTemplate, strin
   new_item_auto_download: "Auto Download from Favorite Creators",
   new_sets_available_for_ignored_items: "New Sets Available for Ignored Item",
   new_sets_available_for_saved_items: "New Sets Available for Saved Item",
-  check_for_media_item_changes_job: "Check For Media Item Changes Job",
+  check_for_media_item_changes_job: "Item Missing from Media Server",
   sonarr_notification: "Sonarr Notification",
   silo_plugin: "Silo Plugin",
 };
@@ -110,7 +110,7 @@ const TEMPLATE_SUPPORTS_IMAGE: Partial<Record<keyof AppConfigNotificationTemplat
   new_item_auto_download: true,
   new_sets_available_for_ignored_items: true,
   new_sets_available_for_saved_items: true,
-  check_for_media_item_changes_job: false,
+  check_for_media_item_changes_job: true,
   sonarr_notification: true,
   silo_plugin: true,
 };

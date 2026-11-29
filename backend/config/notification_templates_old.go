@@ -124,7 +124,15 @@ func oldDefaultTemplatesV1Beta() Config_NotificationTemplate {
 	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
 	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
 	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
+	templates.CheckForMediaItemChangesJob = oldItemMissingTemplate
 	return templates
+}
+
+// oldItemMissingTemplate is the Media Item Missing template before it named the item and its saved sets, it had no image
+var oldItemMissingTemplate = Config_CustomNotification{
+	Enabled: true,
+	Title:   "Media Item Missing",
+	Message: "It wasn't found on the media server.{{NewLine}}{{NewLine}}{{Action}}{{NewLine}}{{NewLine}}{{MoreInfo}}",
 }
 
 // oldIgnoredItemTitle and oldIgnoredItemMessage are the ignored item template before it listed the sets
@@ -152,6 +160,7 @@ func oldDefaultTemplatesV1Beta2() Config_NotificationTemplate {
 	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
 	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
 	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
+	templates.CheckForMediaItemChangesJob = oldItemMissingTemplate
 	return templates
 }
 
@@ -166,6 +175,7 @@ func oldDefaultTemplatesV1Beta3() Config_NotificationTemplate {
 	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
 	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
 	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
+	templates.CheckForMediaItemChangesJob = oldItemMissingTemplate
 	return templates
 }
 
@@ -192,6 +202,10 @@ func upgradeOldDefaultTemplates(templates *Config_NotificationTemplate) {
 		} {
 			if t.template.Title == t.old.Title && t.template.Message == t.old.Message {
 				t.template.Title, t.template.Message = t.current.Title, t.current.Message
+				// Settings didn't have Include Image for this template, so it turns on with the new text
+				if t.template == &templates.CheckForMediaItemChangesJob {
+					t.template.IncludeImage = t.current.IncludeImage
+				}
 			}
 		}
 	}

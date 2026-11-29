@@ -88,6 +88,10 @@ func TestSaveLibraryItemsAndFinishLibraryLoad(t *testing.T) {
 	if onServer("4") != -1 {
 		t.Error("a library item in a library that is no longer used should be removed")
 	}
+	// The ignored movie just went missing, which is told once
+	if !TakeNewlyMissing("2", "Movies", "") || TakeNewlyMissing("2", "Movies", "") || TakeNewlyMissing("1", "Movies", "") {
+		t.Error("only the ignored movie just went missing, and only the first ask says so")
+	}
 
 	// A later load sees the new movie again, which keeps when it was first seen
 	if Err := db.SaveLibraryItems(ctx, first[1:2], 300); Err.Message != "" {
@@ -107,6 +111,9 @@ func TestSaveLibraryItemsAndFinishLibraryLoad(t *testing.T) {
 	}
 	if onServer("1") != 0 || onServer("3") != 1 {
 		t.Error("the saved movie wasn't seen since 250, so it should be kept but not on the server")
+	}
+	if !TakeNewlyMissing("1", "Movies", "") {
+		t.Error("the saved movie just went missing")
 	}
 }
 

@@ -64,33 +64,36 @@ func CheckForMediaItemChanges(ctx context.Context) (Err logging.LogErrorInfo) {
 				Edition:      dbItem.Edition,
 				Title:        dbItem.Title,
 				Year:         dbItem.Year,
+				Type:         dbItem.Type,
 			}
-			reason := ""
-			action := ""
-			moreInfo := ""
+			// Only the first time the item is missing, the library load or this check marks it as not on the server
+			firstTime := dbItem.OnServer || database.TakeNewlyMissing(dbItem.TMDB_ID, dbItem.LibraryTitle, dbItem.Edition)
 			if dbItem.HasSavedSet {
 				// If the item is not found in the cache AND it has Saved Sets
 				logging.LOGGER.Warn().Timestamp().Str("tmdb_id", dbItem.TMDB_ID).Str("library_title", dbItem.LibraryTitle).Msg("MediaItem not found in cache but has Saved Sets")
-				reason = "It wasn't found on the media server, but it has saved sets."
-				action = "It has saved sets, so aura is keeping it for now."
-				moreInfo = "Check that it still exists. If it was removed, delete its saved sets."
 			} else if dbItem.IsIgnored {
-				// If the item is not found in the cache AND it is Temp Ignored, we can just remove it from the DB
-				logging.LOGGER.Warn().Timestamp().Str("tmdb_id", dbItem.TMDB_ID).Str("library_title", dbItem.LibraryTitle).Msg("MediaItem not found in cache but is Temp Ignored - removing from database")
-				reason = "It wasn't found on the media server, and it was ignored until new sets come out."
-				action = "It was ignored until new sets come out, so aura removed it from the database."
-				moreInfo = "Check that it still exists. If it does and you still want it ignored, ignore it again."
+				// If the item is not found in the cache AND it is ignored, we can just remove it from the DB
+				logging.LOGGER.Warn().Timestamp().Str("tmdb_id", dbItem.TMDB_ID).Str("library_title", dbItem.LibraryTitle).Msg("MediaItem not found in cache but is ignored - removing from database")
 				database.DeleteMediaItemAndIgnoredStatus(ctx, dbItem.TMDB_ID, dbItem.LibraryTitle, dbItem.Edition)
+				firstTime = true
 			}
 			logging.LOGGER.Trace().Timestamp().Str("tmdb_id", dbItem.TMDB_ID).Str("library_title", dbItem.LibraryTitle).Str("title", dbItem.Title).Msg("Checking Media Item for changes")
 
 			// Update the Media Item on Server in the DB
-			updateErr := database.UpdateMediaItemOnServer(ctx, dbItem.TMDB_ID, dbItem.LibraryTitle, dbItem.Edition, false)
-			if updateErr.Message != "" {
-				logAction.AppendWarning("update_on_server_error", updateErr.Message)
+			if dbItem.OnServer {
+				updateErr := database.UpdateMediaItemOnServer(ctx, dbItem.TMDB_ID, dbItem.LibraryTitle, dbItem.Edition, false)
+				if updateErr.Message != "" {
+					logAction.AppendWarning("update_on_server_error", updateErr.Message)
+				}
 			}
 
-			sendNotFoundNotification(mediaItem, reason, action, moreInfo)
+			if firstTime {
+				saved := []models.SetRef{}
+				if dbItem.HasSavedSet {
+					saved = savedSetsOf(ctx, mediaItem)
+				}
+				logging.Go("Item Missing Notification", func() { sendNotFoundNotification(mediaItem, saved, dbItem.IsIgnored && !dbItem.HasSavedSet) })
+			}
 			continue
 		} else if dbItem.RatingKey != cachedItem.RatingKey {
 			logging.LOGGER.Trace().Timestamp().Str("tmdb_id", dbItem.TMDB_ID).Str("library_title", dbItem.LibraryTitle).
@@ -108,7 +111,26 @@ func CheckForMediaItemChanges(ctx context.Context) (Err logging.LogErrorInfo) {
 	return logging.LogErrorInfo{}
 }
 
-func sendNotFoundNotification(mediaItem models.MediaItem, reason string, action string, moreInfo string) {
+// savedSetsOf is the item's saved sets, for the notification
+func savedSetsOf(ctx context.Context, mediaItem models.MediaItem) []models.SetRef {
+	out, Err := database.GetAllSavedSets(ctx, models.DBFilter{ItemTMDB_ID: mediaItem.TMDB_ID, ItemLibraryTitle: mediaItem.LibraryTitle, ItemsPerPage: -1})
+	if Err.Message != "" {
+		return nil
+	}
+	sets := []models.SetRef{}
+	for _, item := range out.Items {
+		if item.MediaItem.Edition != mediaItem.Edition {
+			continue
+		}
+		for _, set := range item.PosterSets {
+			sets = append(sets, models.SetRef{PosterSet: set.PosterSet})
+		}
+	}
+	return sets
+}
+
+// sendNotFoundNotification says the item isn't on the media server. saved is its saved sets, ignored is whether aura stopped ignoring it.
+func sendNotFoundNotification(mediaItem models.MediaItem, saved []models.SetRef, ignored bool) {
 	// If notifications are disabled, skip
 	if !config.Current.Notifications.Enabled {
 		logging.LOGGER.Debug().Timestamp().Msg("Notifications are disabled, skipping app start notification")
@@ -122,18 +144,26 @@ func sendNotFoundNotification(mediaItem models.MediaItem, reason string, action 
 	}
 
 	// If check for media item changes job notification is disabled, skip
-	if !config.Current.Notifications.NotificationTemplate.CheckForMediaItemChangesJob.Enabled {
+	template := config.Current.Notifications.NotificationTemplate.CheckForMediaItemChangesJob
+	if !template.Enabled {
 		logging.LOGGER.Debug().Timestamp().Msg("Check for media item changes job notification is disabled, skipping notification")
 		return
 	}
 
-	vars := utils.TemplateVars_CheckForMediaItemChangesJob(mediaItem, reason, action, moreInfo)
+	vars := utils.TemplateVars_CheckForMediaItemChangesJob(mediaItem, saved, ignored)
 	msg := notification.Message{
-		Title:   utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.CheckForMediaItemChangesJob.Title, vars),
-		Body:    utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.CheckForMediaItemChangesJob.Message, vars),
+		Title:   utils.RenderTemplate(template.Title, vars),
+		Body:    utils.RenderTemplate(template.Message, vars),
 		Item:    notification.ItemName(mediaItem.Title, mediaItem.Year),
 		ItemURL: mediux.TitlePageURL(mediaItem.Type, mediaItem.TMDB_ID),
 		Library: mediaItem.LibraryTitle,
+		Result:  notification.ResultWarning,
+	}
+	if template.IncludeImage {
+		// The item's own poster
+		if mediuxInfo, Err := mediux.GetBaseItemInfoByTMDB_ID(mediaItem.TMDB_ID, mediaItem.Type); Err.Message == "" {
+			msg.ImageURL = mediuxInfo.PosterURL
+		}
 	}
 
 	ctx, ld := logging.CreateLoggingContext(context.Background(), "Notification - Send Not Found Alert")

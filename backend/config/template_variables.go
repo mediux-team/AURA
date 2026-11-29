@@ -133,6 +133,7 @@ func AllowedTemplateVariables(templateType string) []string {
 			BaseTemplateVariables,
 			MediaItemVariables,
 			[]string{
+				"{{ReasonTitle}}",
 				"{{Reason}}",
 				"{{Action}}",
 				"{{MoreInfo}}",
