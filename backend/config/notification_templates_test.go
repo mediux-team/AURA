@@ -89,6 +89,14 @@ func TestUpgradeOldDefaultTemplates(t *testing.T) {
 		t.Errorf("Autodownload = %+v, want the new one", templates.Autodownload)
 	}
 
+	// The ignored item template before it listed the sets
+	templates = current
+	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
+	upgradeOldDefaultTemplates(&templates)
+	if templates.NewSetsAvailableForIgnoredItems != current.NewSetsAvailableForIgnoredItems {
+		t.Errorf("NewSetsAvailableForIgnoredItems = %+v, want the new one", templates.NewSetsAvailableForIgnoredItems)
+	}
+
 	// The Favorite Creators template before it had a From line
 	templates = current
 	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage

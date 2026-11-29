@@ -122,8 +122,15 @@ func oldDefaultTemplatesV1Beta() Config_NotificationTemplate {
 	templates.Autodownload.Title = oldAutodownloadTitle
 	templates.Autodownload.Message = "{{SetCreator}} updated this set on MediUX.{{NewLine}}{{NewLine}}{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}"
 	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
+	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
 	return templates
 }
+
+// oldIgnoredItemTitle and oldIgnoredItemMessage are the ignored item template before it listed the sets
+const (
+	oldIgnoredItemTitle   = "Ignored Item • New Sets Available"
+	oldIgnoredItemMessage = "It now has {{SetCountText}} on MediUX, so {{AppName}} is no longer ignoring it."
+)
 
 // oldFavoriteCreatorsTitle is the Favorite Creators title before it had a From line, its message was oldAutodownloadMessage
 const oldFavoriteCreatorsTitle = "Favorite Creators • {{ReasonTitle}}"
@@ -142,6 +149,7 @@ func oldDefaultTemplatesV1Beta2() Config_NotificationTemplate {
 	templates.DownloadQueue.Message = oldDownloadQueueMessage
 	templates.Autodownload.Title, templates.Autodownload.Message = oldAutodownloadTitle, oldAutodownloadMessage
 	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
+	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
 	return templates
 }
 
@@ -154,6 +162,7 @@ func oldDefaultTemplatesV1Beta3() Config_NotificationTemplate {
 	templates.DownloadQueue.Message = oldDownloadQueueMessage
 	templates.Autodownload.Title, templates.Autodownload.Message = oldAutodownloadTitle, oldAutodownloadMessage
 	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
+	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
 	return templates
 }
 

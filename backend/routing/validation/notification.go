@@ -4,6 +4,7 @@ import (
 	"aura/config"
 	"aura/database"
 	"aura/logging"
+	"aura/mediaserver"
 	"aura/mediux"
 	"aura/models"
 	"aura/notification"
@@ -501,8 +502,19 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 			add(setMessage, utils.TemplateVars_SonarrSet(item, update, tc.o), tc.o.Result(), sampleTitlecardID)
 		}
 	case config.TemplateTypeNewSetsAvailableForIgnoredItems:
-		for _, count := range []int{1, 4} {
-			add(titleMessage, utils.TemplateVars_NewSetsAvailableForIgnoredItems(item, count), "", samplePosterID)
+		// Ignored until a set is available, and until a new set is available, with 1 set and more than are listed
+		creators := []string{"willtong93", "r3draid3r04", "bobbyfmt", "Aerianslab", "jxblu", "RoboMx", "solea"}
+		sampleSets := []models.SetRef{}
+		for i, creator := range creators {
+			sampleSets = append(sampleSets, models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{
+				ID: fmt.Sprintf("%d", 7917+i), Title: "Game of Thrones (2011) Set", Type: "show", Creator: creator,
+			}}})
+		}
+		for _, newSets := range []bool{false, true} {
+			for _, sets := range [][]models.SetRef{sampleSets[:1], sampleSets} {
+				msg := mediaserver.IgnoredItemMessage(item, sets)
+				add(msg, utils.TemplateVars_NewSetsAvailableForIgnoredItems(item, sets, newSets), "", samplePosterID)
+			}
 		}
 	case config.TemplateTypeNewSetsAvailableForSavedItems:
 		other := set.PosterSet

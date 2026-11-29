@@ -120,7 +120,25 @@ func TemplateVars_Autodownload(mediaItem models.MediaItem, setItem models.DBPost
 	)
 }
 
-func TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem models.MediaItem, setCount int) map[string]string {
+// TemplateVars_NewSetsAvailableForIgnoredItems is the variables of an ignored item that has sets now.
+// sets is every set, or only the new ones when newSets is true.
+func TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem models.MediaItem, sets []models.SetRef, newSets bool) map[string]string {
+	count := countText(len(sets), "set", "sets")
+	title := "Sets Now Available"
+	reason := fmt.Sprintf("%s now has %s on MediUX. You ignored it until a set was available, so %s is no longer ignoring it.", mediaItem.Title, count, config.AppName)
+	listTitle := "Sets"
+	if newSets {
+		count = countText(len(sets), "new set", "new sets")
+		title = "New Sets Available"
+		reason = fmt.Sprintf("%s has %s on MediUX since you ignored it, so %s is no longer ignoring it.", mediaItem.Title, count, config.AppName)
+		listTitle = "New Sets"
+	}
+	if len(sets) == 1 {
+		listTitle = strings.TrimSuffix(listTitle, "s")
+	}
+	if len(sets) > 0 {
+		reason += "\n\n" + listTitle + ":\n" + bulletList(setList(sets, ignoredItemSetsListed))
+	}
 	return MergeTemplateVars(
 		BaseTemplateVars(),
 		map[string]string{
@@ -130,10 +148,27 @@ func TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem models.MediaItem, se
 			"MediaItemLibraryTitle": mediaItem.LibraryTitle,
 			"MediaItemRatingKey":    mediaItem.RatingKey,
 			"MediaItemType":         mediaItem.Type,
-			"SetCount":              fmt.Sprintf("%d", setCount),
-			"SetCountText":          countText(setCount, "set", "sets"),
+			"SetCount":              fmt.Sprintf("%d", len(sets)),
+			"SetCountText":          count,
+			"ReasonTitle":           title,
+			"Reason":                reason,
 		},
 	)
+}
+
+// ignoredItemSetsListed is how many sets an ignored item's notification lists
+const ignoredItemSetsListed = 5
+
+// setList is "Title by creator" for each set, up to limit, then "and 3 more"
+func setList(sets []models.SetRef, limit int) []string {
+	lines := []string{}
+	for _, set := range sets[:min(len(sets), limit)] {
+		lines = append(lines, fmt.Sprintf("%s by %s", set.Title, set.Creator))
+	}
+	if len(sets) > limit {
+		lines = append(lines, fmt.Sprintf("and %d more", len(sets)-limit))
+	}
+	return lines
 }
 
 // TemplateVars_NewSetsAvailableForSavedItems is the variables of a watched saved item's new sets

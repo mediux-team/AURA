@@ -9,6 +9,7 @@ import (
 	"aura/notification"
 	"aura/utils"
 	"context"
+	"slices"
 )
 
 func HandleTempIgnoredItems(ctx context.Context) (Err logging.LogErrorInfo) {
@@ -24,29 +25,18 @@ func HandleTempIgnoredItems(ctx context.Context) (Err logging.LogErrorInfo) {
 	}
 
 	for _, mediaItem := range tempIgnoredItems {
-		numOfSets := 0
-		var mainImage models.ImageFile
+		var sets []models.SetRef
 		switch mediaItem.Type {
 		case "movie":
 			setItems := map[string]models.IncludedItem{}
 			// For Movies, we get Movie Sets and Movie Collection Sets
 			movieSets, _ := mediux.GetMovieItemSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, &setItems)
 			collectionSets, _ := mediux.GetMovieItemCollectionSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, &setItems)
-			if len(movieSets) > 0 || len(collectionSets) > 0 {
-				numOfSets += len(movieSets) + len(collectionSets)
-				if len(movieSets) > 0 {
-					mainImage = getMainImage(movieSets[0].Images)
-				} else if len(collectionSets) > 0 {
-					mainImage = getMainImage(collectionSets[0].Images)
-				}
-			}
+			sets = append(movieSets, collectionSets...)
 		case "show":
-			showSets, _, _ := mediux.GetShowItemSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition)
-			if len(showSets) > 0 {
-				numOfSets += len(showSets)
-				mainImage = getMainImage(showSets[0].Images)
-			}
+			sets, _, _ = mediux.GetShowItemSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition)
 		}
+		numOfSets := len(sets)
 
 		// If the item has sets, we can remove it from the temp ignored items
 		if numOfSets > 0 && mediaItem.IgnoredMode == "until-set-available" {
@@ -56,7 +46,7 @@ func HandleTempIgnoredItems(ctx context.Context) (Err logging.LogErrorInfo) {
 				continue
 			}
 			logging.LOGGER.Info().Timestamp().Str("tmdb_id", mediaItem.TMDB_ID).Str("library_title", mediaItem.LibraryTitle).Msgf("Stopped ignoring media item %s because %d are now available", mediaItem.Title, numOfSets)
-			logging.Go("Temp Ignored Item Notification", func() { sendNotification(mediaItem, numOfSets, mainImage) })
+			logging.Go("Temp Ignored Item Notification", func() { sendNotification(mediaItem, sets, false) })
 		} else if numOfSets > 0 && mediaItem.IgnoredMode == "until-new-set-available" {
 			// For "until-new-set-available" mode, we need to check if there are new sets available compared to the current sets when the item was ignored
 			if numOfSets > len(mediaItem.IgnoredSets) {
@@ -66,7 +56,9 @@ func HandleTempIgnoredItems(ctx context.Context) (Err logging.LogErrorInfo) {
 					continue
 				}
 				logging.LOGGER.Info().Timestamp().Str("tmdb_id", mediaItem.TMDB_ID).Str("library_title", mediaItem.LibraryTitle).Int("current_sets", len(mediaItem.IgnoredSets)).Int("new_sets", numOfSets).Msgf("New sets are available for media item %s, there are now %d sets available compared to %d sets when the item was ignored", mediaItem.Title, numOfSets, len(mediaItem.IgnoredSets))
-				logging.Go("Temp Ignored Item Notification", func() { sendNotification(mediaItem, numOfSets, mainImage) })
+				// The sets it didn't have when it was ignored
+				newSets := slices.DeleteFunc(slices.Clone(sets), func(set models.SetRef) bool { return slices.Contains(mediaItem.IgnoredSets, set.ID) })
+				logging.Go("Temp Ignored Item Notification", func() { sendNotification(mediaItem, newSets, true) })
 			}
 		}
 	}
@@ -74,7 +66,8 @@ func HandleTempIgnoredItems(ctx context.Context) (Err logging.LogErrorInfo) {
 	return Err
 }
 
-func sendNotification(mediaItem models.MediaItem, setCount int, mainImage models.ImageFile) {
+// sendNotification says the ignored item has sets now. sets is every set, or only the new ones when newSets is true.
+func sendNotification(mediaItem models.MediaItem, sets []models.SetRef, newSets bool) {
 	// If notifications are disabled, skip
 	if !config.Current.Notifications.Enabled {
 		logging.LOGGER.Debug().Timestamp().Msg("Notifications are disabled, skipping app start notification")
@@ -88,27 +81,20 @@ func sendNotification(mediaItem models.MediaItem, setCount int, mainImage models
 	}
 
 	// If new sets available for ignored items notification is disabled, skip
-	if !config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.Enabled {
+	template := config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems
+	if !template.Enabled {
 		logging.LOGGER.Debug().Timestamp().Msg("New sets available for ignored items notification is disabled, skipping notification")
 		return
 	}
 
-	vars := utils.TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem, setCount)
-	page := mediux.TitlePageURL(mediaItem.Type, mediaItem.TMDB_ID)
-	msg := notification.Message{
-		Title:   utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.Title, vars),
-		Body:    utils.RenderTemplate(config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.Message, vars),
-		Item:    notification.ItemName(mediaItem.Title, mediaItem.Year),
-		ItemURL: page,
-		Library: mediaItem.LibraryTitle,
-	}
-	if config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems.IncludeImage {
-		// A new set's image is a JPG every provider can show, the item's own poster is the fallback
-		msg.ImageURL = mediux.NotificationImageURL(context.Background(), mainImage)
-		if msg.ImageURL == "" {
-			if mediuxInfo, Err := mediux.GetBaseItemInfoByTMDB_ID(mediaItem.TMDB_ID, mediaItem.Type); Err.Message == "" {
-				msg.ImageURL = mediuxInfo.PosterURL
-			}
+	vars := utils.TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem, sets, newSets)
+	msg := IgnoredItemMessage(mediaItem, sets)
+	msg.Title = utils.RenderTemplate(template.Title, vars)
+	msg.Body = utils.RenderTemplate(template.Message, vars)
+	if template.IncludeImage {
+		// The item's own poster
+		if mediuxInfo, Err := mediux.GetBaseItemInfoByTMDB_ID(mediaItem.TMDB_ID, mediaItem.Type); Err.Message == "" {
+			msg.ImageURL = mediuxInfo.PosterURL
 		}
 	}
 
@@ -118,6 +104,24 @@ func sendNotification(mediaItem models.MediaItem, setCount int, mainImage models
 	defer ld.Log()
 	defer logAction.Complete()
 	notification.SendToAll(ctx, msg)
+}
+
+// ignoredItemSetLinks is how many sets an ignored item's notification links to
+const ignoredItemSetLinks = 3
+
+// IgnoredItemMessage is an ignored item's notification without its text: the item, a link to each set by its creator, and its other sets
+func IgnoredItemMessage(mediaItem models.MediaItem, sets []models.SetRef) notification.Message {
+	page := mediux.TitlePageURL(mediaItem.Type, mediaItem.TMDB_ID)
+	msg := notification.Message{
+		Item:    notification.ItemName(mediaItem.Title, mediaItem.Year),
+		ItemURL: page,
+		Library: mediaItem.LibraryTitle,
+	}
+	for _, set := range sets[:min(len(sets), ignoredItemSetLinks)] {
+		msg.Links = append(msg.Links, notification.Link{Label: set.Creator, URL: mediux.SetPageURL(set.Type, set.ID)})
+	}
+	msg.Links = append(msg.Links, notification.Link{Label: "All Sets", URL: page})
+	return msg
 }
 
 func getMainImage(images []models.ImageFile) models.ImageFile {

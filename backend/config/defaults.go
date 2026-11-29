@@ -35,8 +35,8 @@ func DefaultNotificationTemplates() Config_NotificationTemplate {
 		},
 		NewSetsAvailableForIgnoredItems: Config_CustomNotification{
 			Enabled:      true,
-			Title:        "Ignored Item • New Sets Available",
-			Message:      "It now has {{SetCountText}} on MediUX, so {{AppName}} is no longer ignoring it.",
+			Title:        "{{ReasonTitle}}",
+			Message:      "{{Reason}}",
 			IncludeImage: true,
 		},
 		NewSetsAvailableForSavedItems: Config_CustomNotification{

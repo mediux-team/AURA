@@ -3,6 +3,8 @@ package utils
 import (
 	"aura/config"
 	"aura/models"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 )
@@ -135,5 +137,28 @@ func TestTemplateVarsRedownload(t *testing.T) {
 		if vars["ReasonTitle"] != tc.title || vars["Reason"] != tc.reason {
 			t.Errorf("title %q, reason %q", vars["ReasonTitle"], vars["Reason"])
 		}
+	}
+}
+
+func TestTemplateVarsNewSetsAvailableForIgnoredItems(t *testing.T) {
+	config.AppName = "aura"
+	item := models.MediaItem{Title: "Dune"}
+	set := func(creator string) models.SetRef {
+		return models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{Title: "Dune Set", Creator: creator}}}
+	}
+	one := []models.SetRef{set("r3draid3r04")}
+	seven := []models.SetRef{}
+	for i := range 7 {
+		seven = append(seven, set(fmt.Sprintf("creator%d", i)))
+	}
+
+	vars := TemplateVars_NewSetsAvailableForIgnoredItems(item, one, false)
+	if vars["ReasonTitle"] != "Sets Now Available" || vars["Reason"] != "Dune now has 1 set on MediUX. You ignored it until a set was available, so aura is no longer ignoring it.\n\nSet:\n- Dune Set by r3draid3r04" {
+		t.Errorf("until a set = %q, %q", vars["ReasonTitle"], vars["Reason"])
+	}
+	vars = TemplateVars_NewSetsAvailableForIgnoredItems(item, seven, true)
+	if vars["ReasonTitle"] != "New Sets Available" || !strings.HasPrefix(vars["Reason"], "Dune has 7 new sets on MediUX since you ignored it, so aura is no longer ignoring it.\n\nNew Sets:\n- Dune Set by creator0") ||
+		!strings.HasSuffix(vars["Reason"], "- Dune Set by creator4\n- and 2 more") {
+		t.Errorf("until a new set = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 }
