@@ -264,6 +264,7 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 					ImageFile:   image,
 					ReasonTitle: "Show Info Changed",
 					Reason:      check.Reason,
+					Changes:     changedNames(changes.RatingKeyChanged, "ID", changes.PathChanged, "folder path"),
 				})
 				handled = true
 				continue
@@ -298,6 +299,7 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 				if seasonAdded || episodeAdded || episodeChanged {
 					reasonTitle := ""
 					reason := ""
+					var episodeChanges []string
 					switch {
 					case seasonAdded:
 						reasonTitle = "Season Added"
@@ -316,6 +318,8 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 						for _, epChange := range changes.ChangedEpisodes {
 							if epChange.SeasonNumber == sn && epChange.EpisodeNumber == en {
 								reason += getEpisodeInfoChangeReason(epChange)
+								episodeChanges = changedNames(epChange.RatingKeyChanged, "ID", epChange.PathChanged, "file path",
+									epChange.SizeChanged, "file size", epChange.DurationChanged, "length")
 								break
 							}
 						}
@@ -325,6 +329,7 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 						ImageFile:   image,
 						ReasonTitle: reasonTitle,
 						Reason:      reason,
+						Changes:     episodeChanges,
 					})
 					check.Outcome = "redownload"
 					check.Reason = reason
@@ -412,6 +417,17 @@ func getEpisodeInfoChangeReason(changes EpisodeChangeDetails) string {
 	}
 
 	return strings.Join(lines, "\n")
+}
+
+// changedNames is the names of what changed, from pairs of whether it changed and its name
+func changedNames(pairs ...any) []string {
+	names := []string{}
+	for i := 0; i+1 < len(pairs); i += 2 {
+		if changed, _ := pairs[i].(bool); changed {
+			names = append(names, pairs[i+1].(string))
+		}
+	}
+	return names
 }
 
 func formatChangedPath(oldPath, newPath string) string {

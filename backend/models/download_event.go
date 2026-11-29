@@ -12,15 +12,17 @@ const (
 
 // Where a download event came from, along with the Download Queue sources
 const (
-	SourceDownloadWindow = "download_window" // Downloaded from the download window
-	SourceDownloadQueue  = "download_queue"  // The download window's old Add to Queue button, shown as the Download Window
-	SourceAutoDownload   = "auto_download"   // The Auto Download job
-	SourceSonarrWebhook  = "sonarr_webhook"  // Title cards applied again after Sonarr upgraded or renamed an episode
-	SourcePlexRefresh    = "plex_refresh"    // Saved images applied again after Plex refreshed an item
-	SourceRetry          = "retry"           // A failed download tried again, automatically or with Retry
-	SourceRedownload     = "redownload"      // A saved set downloaded again from the Saved Sets page
-	SourceBulkRedownload = "bulk_redownload" // Saved sets downloaded again with Bulk Edit on the Saved Sets page
-	SourceBackfill       = "backfill"        // Counted from the saved sets when the statistics were added
+	SourceDownloadWindow = "download_window"       // Downloaded from the download window
+	SourceDownloadQueue  = "download_queue"        // The download window's old Add to Queue button, shown as the Download Window
+	SourceAutoDownload   = "auto_download"         // The Auto Download job
+	SourceUpdatedSets    = "updated_sets"          // The Check MediUX for Updated Sets job
+	SourceAutoRecheck    = "auto_download_recheck" // Force Autodownload Recheck on the Saved Sets page
+	SourceSonarrWebhook  = "sonarr_webhook"        // Title cards applied again after Sonarr upgraded or renamed an episode
+	SourcePlexRefresh    = "plex_refresh"          // Saved images applied again after Plex refreshed an item
+	SourceRetry          = "retry"                 // A failed download tried again, automatically or with Retry
+	SourceRedownload     = "redownload"            // A saved set downloaded again from the Saved Sets page
+	SourceBulkRedownload = "bulk_redownload"       // Saved sets downloaded again with Bulk Edit on the Saved Sets page
+	SourceBackfill       = "backfill"              // Counted from the saved sets when the statistics were added
 )
 
 // DownloadEvent is one set downloaded, updated or applied again for an item, for the statistics
@@ -55,6 +57,8 @@ var sourceLabels = map[string]string{
 	SourceManualUpgrade:            "Upgrade to Favorite Creators",
 	SourceSiloPlugin:               "Silo plugin",
 	SourceAutoDownload:             "Auto Download",
+	SourceUpdatedSets:              "Updated Sets Job",
+	SourceAutoRecheck:              "Auto Download Recheck",
 	SourceSonarrWebhook:            "Sonarr webhook",
 	SourcePlexRefresh:              "Plex refresh",
 	SourceRetry:                    "Retry",
@@ -137,4 +141,9 @@ func (event DownloadEvent) Attempted() bool {
 // IsRedownload is whether the source downloads saved sets again, from the Saved Sets page
 func IsRedownload(source string) bool {
 	return source == SourceRedownload || source == SourceBulkRedownload
+}
+
+// IsAutoDownload is whether the source is an Auto Download check, which downloads the images that changed
+func IsAutoDownload(source string) bool {
+	return source == SourceAutoDownload || source == SourceUpdatedSets || source == SourceAutoRecheck
 }

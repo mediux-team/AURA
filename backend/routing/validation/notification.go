@@ -429,26 +429,46 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 			addSet(utils.TemplateVars_SiloPlugin(item, set, o), o, o.Result())
 		}
 	case config.TemplateTypeAutodownload:
-		// Each reason Auto Download applies an image for
-		for _, reason := range []string{"New Image in Set", "Image Updated", "Image Updated Since Last Download", "New Collection Item", "Plex Refresh", "Season Added", "Episode Added", "Show Info Changed"} {
-			image := season(2)
-			if reason == "Episode Added" {
-				image = titlecard
-			}
+		// autodownload renders one example, with the images' reasons and what started it
+		autodownload := func(source string, reasons map[string]models.QueuedImage, o utils.DownloadOutcome) {
 			update := set
-			update.OnlyImages = []models.QueuedImage{{ID: image.ID, Type: image.Type, ReasonTitle: reason}}
-			o := utils.DownloadOutcome{Applied: []models.ImageFile{image}}
-			addSet(utils.TemplateVars_AutodownloadSet(item, update, o), o, o.Result())
+			update.OnlyImages = nil
+			for _, image := range slices.Concat(o.Applied, o.Failed) {
+				queued := reasons[image.ID]
+				queued.ID, queued.Type = image.ID, image.Type
+				update.OnlyImages = append(update.OnlyImages, queued)
+			}
+			vars := utils.TemplateVars_AutodownloadSet(item, update, o)
+			vars["Source"] = models.SourceLabel(source)
+			addSet(vars, o, o.PartialResult())
 		}
-		// willtong93 changed the poster and added season 2's poster, with warnings and with the season poster failing
-		update := set
-		update.OnlyImages = []models.QueuedImage{{ID: season(2).ID, Type: "season_poster", ReasonTitle: "New Image in Set"}, {ID: poster.ID, Type: poster.Type, ReasonTitle: "Image Updated"}}
-		for _, o := range []utils.DownloadOutcome{
-			{Applied: []models.ImageFile{poster, season(2)}, Warnings: saveWarning},
-			failed([]models.ImageFile{poster}, true, season(2), badGateway),
-		} {
-			addSet(utils.TemplateVars_AutodownloadSet(item, update, o), o, o.Result())
+		episode3 := models.ImageFile{ID: "titlecard-3", Type: "titlecard", SeasonNumber: n(1), EpisodeNumber: n(3)}
+		reasons := map[string]models.QueuedImage{
+			poster.ID:    {ReasonTitle: "Image Updated"},
+			backdrop.ID:  {ReasonTitle: "Image Updated Since Last Download"},
+			season(2).ID: {ReasonTitle: "New Image in Set"},
+			season(3).ID: {ReasonTitle: "Season Added"},
+			specials.ID:  {ReasonTitle: "Special Season Added"},
+			titlecard.ID: {ReasonTitle: "Episode Added"},
+			episode3.ID:  {ReasonTitle: "Episode Changed", Changes: []string{"file path"}},
 		}
+		// One example for each reason
+		for _, image := range []models.ImageFile{poster, season(2), season(3), specials, titlecard, episode3} {
+			autodownload(models.SourceAutoDownload, reasons, utils.DownloadOutcome{Applied: []models.ImageFile{image}})
+		}
+		autodownload(models.SourceAutoDownload, map[string]models.QueuedImage{poster.ID: {ReasonTitle: "Show Info Changed", Changes: []string{"ID"}}},
+			utils.DownloadOutcome{Applied: []models.ImageFile{poster}})
+		autodownload(models.SourceAutoDownload, map[string]models.QueuedImage{poster.ID: {ReasonTitle: "New Collection Item"}},
+			utils.DownloadOutcome{Applied: []models.ImageFile{poster}})
+		// Several reasons, warnings, some failed, all failed and the set failed, then what else starts it
+		several := []models.ImageFile{poster, backdrop, season(2), titlecard}
+		autodownload(models.SourceAutoDownload, reasons, utils.DownloadOutcome{Applied: several})
+		autodownload(models.SourceAutoDownload, reasons, utils.DownloadOutcome{Applied: several, Warnings: saveWarning})
+		autodownload(models.SourceAutoDownload, reasons, failed([]models.ImageFile{poster}, true, season(2), badGateway))
+		autodownload(models.SourceAutoDownload, reasons, failed(nil, false, poster, slowDown, backdrop, badGateway))
+		autodownload(models.SourceAutoDownload, reasons, utils.DownloadOutcome{Errors: []string{"MediUX didn't return the set"}, Retrying: true, RetryIn: database.DownloadRetryDelays[0]})
+		autodownload(models.SourceUpdatedSets, reasons, utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop}})
+		autodownload(models.SourceAutoRecheck, reasons, utils.DownloadOutcome{Applied: []models.ImageFile{titlecard}})
 	case config.TemplateTypeSonarrNotification:
 		second := models.ImageFile{ID: "titlecard-2", Type: "titlecard", SeasonNumber: n(1), EpisodeNumber: n(2)}
 		for _, tc := range []struct {

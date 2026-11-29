@@ -146,7 +146,7 @@ func runAction(ctx context.Context, action string, item models.DBSavedItem, resu
 		item.Source = models.SourceBulkRedownload
 		return infoError(addToQueue(ctx, item))
 	case ActionRecheck:
-		check := checkItem(ctx, item)
+		check := checkItem(autodownload.WithSource(ctx, models.SourceAutoRecheck), item)
 		result.Rechecks = append(result.Rechecks, Recheck{Title: item.MediaItem.Title, Result: check})
 		if check.OverallResult == "error" {
 			return errors.New(check.OverallMessage)

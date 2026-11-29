@@ -542,7 +542,7 @@ func countJobImages(queueItem models.DBSavedItem) int {
 // downloadKind is what a job from the source counts as in the statistics
 func downloadKind(source string) string {
 	switch source {
-	case models.SourceAutoDownload:
+	case models.SourceAutoDownload, models.SourceUpdatedSets, models.SourceAutoRecheck:
 		return models.DownloadKindUpdate
 	case models.SourceSonarrWebhook, models.SourcePlexRefresh:
 		return models.DownloadKindReapply

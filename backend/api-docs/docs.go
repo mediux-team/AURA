@@ -8689,6 +8689,13 @@ const docTemplate = `{
         "models.QueuedImage": {
             "type": "object",
             "properties": {
+                "changes": {
+                    "description": "What changed on the media server, like \"file path\", for the notification",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "id": {
                     "type": "string"
                 },

@@ -35,6 +35,7 @@ type ImageFileWithReason struct {
 	models.ImageFile
 	ReasonTitle string
 	Reason      string
+	Changes     []string // What changed on the media server, like "file path"
 }
 
 func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
@@ -48,7 +49,7 @@ func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
 
 	mediaserver.GetAllLibrarySectionsAndItems(ctx, true)
 
-	counts := checkSavedItems(out.Items)
+	counts := checkSavedItems(out.Items, models.SourceAutoDownload)
 	logging.LOGGER.Info().Timestamp().Int("error_count", counts["error"]).
 		Int("warning_count", counts["warning"]).
 		Int("success_count", counts["success"]).
@@ -81,7 +82,7 @@ func CheckItemsWithSets(ctx context.Context, setIDs map[string]bool) (checked in
 		return 0, logging.LogErrorInfo{}
 	}
 
-	counts := checkSavedItems(changed)
+	counts := checkSavedItems(changed, models.SourceUpdatedSets)
 	logging.LOGGER.Info().Timestamp().Int("error_count", counts["error"]).
 		Int("warning_count", counts["warning"]).
 		Int("success_count", counts["success"]).
@@ -90,8 +91,8 @@ func CheckItemsWithSets(ctx context.Context, setIDs map[string]bool) (checked in
 	return len(changed), logging.LogErrorInfo{}
 }
 
-// checkSavedItems checks the saved items, and returns how many items had each result
-func checkSavedItems(items []models.DBSavedItem) map[string]int {
+// checkSavedItems checks the saved items, and returns how many items had each result. source is what started the check.
+func checkSavedItems(items []models.DBSavedItem, source string) map[string]int {
 	// Silo has one item for every library it is in, and saving its sets saves them in the other libraries,
 	// so an item checked in one library isn't checked again in the others
 	toCheck := make([]models.DBSavedItem, 0, len(items))
@@ -109,7 +110,7 @@ func checkSavedItems(items []models.DBSavedItem) map[string]int {
 		toCheck = append(toCheck, item)
 	}
 
-	counts := checkItems(toCheck)
+	counts := checkItems(toCheck, source)
 	counts["skipped"] += skippedSilo
 	return counts
 }
@@ -121,7 +122,7 @@ var checkItem = CheckItem
 
 // checkItems checks the saved items several at once, so a slow item doesn't hold up the rest.
 // It returns how many items had each result.
-func checkItems(items []models.DBSavedItem) map[string]int {
+func checkItems(items []models.DBSavedItem, source string) map[string]int {
 	counts := map[string]int{}
 	var (
 		mu   sync.Mutex
@@ -133,7 +134,7 @@ func checkItems(items []models.DBSavedItem) map[string]int {
 			for item := range next {
 				itemCtx, ld := logging.CreateLoggingContext(context.Background(), "AutoDownload - Check For Updates")
 				itemAction := ld.AddAction(fmt.Sprintf("Checking Item %s", utils.MediaItemInfo(item.MediaItem)), logging.LevelInfo)
-				itemCtx = logging.WithCurrentAction(itemCtx, itemAction)
+				itemCtx = WithSource(logging.WithCurrentAction(itemCtx, itemAction), source)
 				result := checkItem(itemCtx, item)
 				itemAction.AppendResult("outcomes", result)
 				ld.Log()
@@ -152,6 +153,23 @@ func checkItems(items []models.DBSavedItem) map[string]int {
 	return counts
 }
 
+// sourceKey is the context key of what started a check
+type sourceKey struct{}
+
+// WithSource is the context of a check started by the source, like models.SourceAutoRecheck
+func WithSource(ctx context.Context, source string) context.Context {
+	return context.WithValue(ctx, sourceKey{}, source)
+}
+
+// sourceOf is what started the check, the Auto Download job when it doesn't say
+func sourceOf(ctx context.Context) string {
+	if source, ok := ctx.Value(sourceKey{}).(string); ok && source != "" {
+		return source
+	}
+	return models.SourceAutoDownload
+}
+
+// CheckItem checks a saved item's sets and queues the images that changed. WithSource on ctx says what started it.
 func CheckItem(ctx context.Context, dbItem models.DBSavedItem) (result AutoDownloadResult) {
 	result = AutoDownloadResult{}
 	result.Item = utils.MediaItemInfo(dbItem.MediaItem)
@@ -251,7 +269,7 @@ func CheckItem(ctx context.Context, dbItem models.DBSavedItem) (result AutoDownl
 
 	// One job downloads the changed images of every set
 	if len(updates) > 0 {
-		if Err := addToQueue(ctx, models.DBSavedItem{MediaItem: *mediaItem, PosterSets: updates, Source: models.SourceAutoDownload}); Err.Message != "" {
+		if Err := addToQueue(ctx, models.DBSavedItem{MediaItem: *mediaItem, PosterSets: updates, Source: sourceOf(ctx)}); Err.Message != "" {
 			result.OverallResult = "error"
 			result.OverallMessage = fmt.Sprintf("Failed to add the changed images to the Download Queue: %s", Err.Message)
 		}
@@ -270,6 +288,7 @@ func queuedUpdate(dbSet models.DBPosterSetDetail, latest models.PosterSet, image
 			Type:        image.Type,
 			ReasonTitle: image.ReasonTitle,
 			Reason:      image.Reason,
+			Changes:     image.Changes,
 		})
 	}
 	return update

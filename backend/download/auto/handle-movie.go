@@ -196,6 +196,7 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 					ImageFile:   image,
 					ReasonTitle: "Movie Info Changed",
 					Reason:      check.Reason,
+					Changes:     changedNames(changes.RatingKeyChanged, "ID", changes.PathChanged, "file path", changes.DurationChanged, "length", changes.SizeChanged, "file size"),
 				})
 				handled = true
 			}
@@ -347,7 +348,7 @@ func handleCollectionAutoAddNewItems(ctx context.Context, dbSet models.DBPosterS
 				Reason:      "Item was added to a collection set with auto-add enabled",
 			})
 		}
-		queueErr := addToQueue(ctx, models.DBSavedItem{MediaItem: item, PosterSets: []models.DBPosterSetDetail{newSet}, Source: models.SourceAutoDownload})
+		queueErr := addToQueue(ctx, models.DBSavedItem{MediaItem: item, PosterSets: []models.DBPosterSetDetail{newSet}, Source: sourceOf(ctx)})
 		if queueErr.Message != "" {
 			action.AppendWarning("collection_auto_add_queue_failed", map[string]any{
 				"tmdb_id":       item.TMDB_ID,

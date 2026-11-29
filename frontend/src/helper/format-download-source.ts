@@ -8,6 +8,8 @@ const SOURCE_LABELS: Record<string, string> = {
   manual_upgrade: "Upgrade to Favorite Creators",
   silo_plugin: "Silo plugin",
   auto_download: "Auto Download",
+  updated_sets: "Updated Sets Job",
+  auto_download_recheck: "Auto Download Recheck",
   sonarr_webhook: "Sonarr webhook",
   plex_refresh: "Plex refresh",
   retry: "Retry",

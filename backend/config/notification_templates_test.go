@@ -81,6 +81,14 @@ func TestUpgradeOldDefaultTemplates(t *testing.T) {
 		t.Errorf("DownloadQueue.Title = %q, AppStartup.Message = %q, want the new ones", templates.DownloadQueue.Title, templates.AppStartup.Message)
 	}
 
+	// The Auto Download template before it had a From line
+	templates = current
+	templates.Autodownload.Title, templates.Autodownload.Message = oldAutodownloadTitle, oldAutodownloadMessage
+	upgradeOldDefaultTemplates(&templates)
+	if templates.Autodownload != current.Autodownload {
+		t.Errorf("Autodownload = %+v, want the new one", templates.Autodownload)
+	}
+
 	// The Download Queue message before it ended with {{Note}}
 	templates = current
 	templates.DownloadQueue.Message = oldDownloadQueueMessage

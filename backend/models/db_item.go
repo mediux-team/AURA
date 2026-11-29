@@ -103,10 +103,11 @@ type TypeUpgrade struct {
 
 // QueuedImage is one of a set's images for a Download Queue job to download, and why
 type QueuedImage struct {
-	ID          string `json:"id"`
-	Type        string `json:"type"`
-	ReasonTitle string `json:"reason_title,omitempty"`
-	Reason      string `json:"reason,omitempty"`
+	ID          string   `json:"id"`
+	Type        string   `json:"type"`
+	ReasonTitle string   `json:"reason_title,omitempty"`
+	Reason      string   `json:"reason,omitempty"`
+	Changes     []string `json:"changes,omitempty"` // What changed on the media server, like "file path", for the notification
 }
 
 // Downloads reports whether a Download Queue job downloads the image, which is every image unless OnlyImages lists some

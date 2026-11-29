@@ -48,7 +48,7 @@ func SendNotification(
 		template = config.Current.Notifications.NotificationTemplate.NewItemAutoDownload
 	case source == models.SourceSiloPlugin:
 		template = config.Current.Notifications.NotificationTemplate.SiloPlugin
-	case source == models.SourceAutoDownload:
+	case models.IsAutoDownload(source):
 		template = config.Current.Notifications.NotificationTemplate.Autodownload
 	case source == models.SourceSonarrWebhook:
 		template = config.Current.Notifications.NotificationTemplate.SonarrNotification
@@ -92,8 +92,9 @@ func SendNotification(
 		vars = utils.TemplateVars_NewItemAutoDownload(mediaItem, posterSet, outcome, source == models.SourceFavoriteCreatorsNewItem)
 	case source == models.SourceSiloPlugin:
 		vars = utils.TemplateVars_SiloPlugin(mediaItem, posterSet, outcome)
-	case source == models.SourceAutoDownload:
+	case models.IsAutoDownload(source):
 		vars = utils.TemplateVars_AutodownloadSet(mediaItem, posterSet, outcome)
+		msg.Result = outcome.PartialResult()
 	case source == models.SourceSonarrWebhook:
 		vars = utils.TemplateVars_SonarrSet(mediaItem, posterSet, outcome)
 	case source == models.SourceDownloadWindow:

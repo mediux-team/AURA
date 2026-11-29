@@ -10,34 +10,61 @@ func TestTemplateVarsAutodownloadSet(t *testing.T) {
 	item := models.MediaItem{Title: "Show", LibraryTitle: "Series", Type: "show"}
 	season := func(n int) *int { return &n }
 	poster := models.ImageFile{ID: "p", Type: "poster"}
+	backdrop := models.ImageFile{ID: "b", Type: "backdrop"}
 	titlecard := models.ImageFile{ID: "e1", Type: "titlecard", SeasonNumber: season(1), EpisodeNumber: season(1)}
+	changed := models.ImageFile{ID: "e3", Type: "titlecard", SeasonNumber: season(1), EpisodeNumber: season(3)}
+	seasonPoster := models.ImageFile{ID: "s3", Type: "season_poster", SeasonNumber: season(3)}
+	specials := models.ImageFile{ID: "s0", Type: "season_poster", SeasonNumber: season(0)}
 	set := models.DBPosterSetDetail{
 		PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "set", Creator: "willtong93"}},
 		OnlyImages: []models.QueuedImage{
-			{ID: "p", Type: "poster", ReasonTitle: "Image Updated", Reason: "Newer image"},
-			{ID: "e1", Type: "titlecard", ReasonTitle: "Episode Added", Reason: "Sonarr downloaded the episode"},
+			{ID: "p", Type: "poster", ReasonTitle: "Image Updated"},
+			{ID: "b", Type: "backdrop", ReasonTitle: "Image Updated Since Last Download"},
+			{ID: "e1", Type: "titlecard", ReasonTitle: "Episode Added"},
+			{ID: "e3", Type: "titlecard", ReasonTitle: "Episode Changed", Changes: []string{"file path", "file size"}},
+			{ID: "s3", Type: "season_poster", ReasonTitle: "Season Added"},
+			{ID: "s0", Type: "season_poster", ReasonTitle: "Special Season Added"},
 		},
 	}
 
-	vars := TemplateVars_AutodownloadSet(item, set, DownloadOutcome{Applied: []models.ImageFile{poster, titlecard}})
-	if vars["ReasonTitle"] != "Updated" || vars["Reason"] != "willtong93 updated this set on MediUX. Show changed on your media server.\n\nApplied:\n- Poster (Image Updated)\n- S01E01 Titlecard (Episode Added)" {
+	// Each reason has a line, the images with the same reason share one
+	vars := TemplateVars_AutodownloadSet(item, set, DownloadOutcome{Applied: []models.ImageFile{poster, backdrop, titlecard, changed, seasonPoster}})
+	want := "willtong93 updated the Poster and Backdrop on MediUX.\n" +
+		"Season 1 Episode 1 was added to Show.\n" +
+		"Season 1 Episode 3 changed on your media server (file path and file size changed).\n" +
+		"Season 3 was added to Show.\n\n" +
+		"Poster, Backdrop, Season Poster and 2 Titlecards were successfully downloaded."
+	if vars["ReasonTitle"] != "5 Images Downloaded" || vars["Reason"] != want {
 		t.Errorf("reason = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
-	if vars["ImageType"] != "poster, titlecard" || vars["ImageName"] != "Poster, S01E01 Titlecard" {
-		t.Errorf("ImageType = %q, ImageName = %q, want both images", vars["ImageType"], vars["ImageName"])
+	if vars["ImageType"] != "poster, backdrop, titlecard, season_poster" || vars["ImageName"] != "Poster, Backdrop, S01E01 Titlecard, S01E03 Titlecard, Season 03 Poster" {
+		t.Errorf("ImageType = %q, ImageName = %q, want every image", vars["ImageType"], vars["ImageName"])
 	}
 
-	// Only the episode changed, the set didn't
-	vars = TemplateVars_AutodownloadSet(item, set, DownloadOutcome{Applied: []models.ImageFile{titlecard}})
-	if vars["Reason"] != "Show changed on your media server.\n\nApplied:\n- S01E01 Titlecard (Episode Added)" {
-		t.Errorf("reason = %q", vars["Reason"])
+	// Specials, a new image in the set, a new collection item, and a movie's file
+	set.OnlyImages = append(set.OnlyImages,
+		models.QueuedImage{ID: "n", Type: "poster", ReasonTitle: "New Image in Set"},
+		models.QueuedImage{ID: "c", Type: "poster", ReasonTitle: "New Collection Item"},
+		models.QueuedImage{ID: "m", Type: "poster", ReasonTitle: "Movie Info Changed", Changes: []string{"file path"}})
+	for _, tc := range []struct {
+		image models.ImageFile
+		want  string
+	}{
+		{specials, "Specials were added to Show."},
+		{models.ImageFile{ID: "n", Type: "poster"}, "willtong93 added the Poster to the set on MediUX."},
+		{models.ImageFile{ID: "c", Type: "poster"}, "Show is new in Series, and this collection set has its images."},
+		{models.ImageFile{ID: "m", Type: "poster"}, "Show changed on your media server (file path changed)."},
+	} {
+		if why := autodownloadWhy(item, set, []models.ImageFile{tc.image}); len(why) != 1 || why[0] != tc.want {
+			t.Errorf("why = %q, want %q", why, tc.want)
+		}
 	}
 
 	// One applied and one failed
 	vars = TemplateVars_AutodownloadSet(item, set, DownloadOutcome{
-		Applied: []models.ImageFile{poster}, Failed: []models.ImageFile{titlecard}, Errors: []string{"S01E01 Titlecard: failed"}, Retrying: true,
+		Applied: []models.ImageFile{poster}, Failed: []models.ImageFile{titlecard}, FailedReasons: []string{"failed"}, Errors: []string{"S01E01 Titlecard: failed"}, Retrying: true,
 	})
-	if vars["ReasonTitle"] != "1 of 2 Updates Failed" || vars["Reason"] != "willtong93 updated this set on MediUX. Show changed on your media server.\n\nApplied:\n- Poster (Image Updated)\n\nFailed:\n- S01E01 Titlecard: failed\n\naura will try it again automatically." {
+	if vars["ReasonTitle"] != "1 Image Downloaded, 1 Image Failed" || !strings.HasPrefix(vars["Reason"], "willtong93 updated the Poster on MediUX.\nSeason 1 Episode 1 was added to Show.\n\nPoster was successfully downloaded.\n\nTitlecard failed to download.\n\nReason: failed") {
 		t.Errorf("reason = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 }

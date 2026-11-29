@@ -78,6 +78,7 @@ func AllowedTemplateVariables(templateType string) []string {
 			SetItemVariables,
 			ImageVariables,
 			DownloadReasonVariables,
+			[]string{"{{Source}}"},
 		)
 	case TemplateTypeDownloadQueue:
 		return mergeTemplateVariableGroups(

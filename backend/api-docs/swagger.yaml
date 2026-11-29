@@ -1851,6 +1851,11 @@ definitions:
     type: object
   models.QueuedImage:
     properties:
+      changes:
+        description: What changed on the media server, like "file path", for the notification
+        items:
+          type: string
+        type: array
       id:
         type: string
       reason:

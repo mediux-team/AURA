@@ -17,8 +17,8 @@ func DefaultNotificationTemplates() Config_NotificationTemplate {
 		},
 		Autodownload: Config_CustomNotification{
 			Enabled:      true,
-			Title:        "Auto Download • {{ReasonTitle}}",
-			Message:      "{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}",
+			Title:        "{{ReasonTitle}}",
+			Message:      "{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}{{NewLine}}From: {{Source}}",
 			IncludeImage: true,
 		},
 		DownloadQueue: Config_CustomNotification{

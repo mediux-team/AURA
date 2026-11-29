@@ -135,7 +135,7 @@ func AutoDownloadForceCheck(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Perform the Force Check
-	result := autodownload.CheckItem(ctx, saveItem)
+	result := autodownload.CheckItem(autodownload.WithSource(ctx, models.SourceAutoRecheck), saveItem)
 	response.Result = result
 	httpx.SendResponse(w, ld, response)
 }

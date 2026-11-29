@@ -427,55 +427,13 @@ func TemplateVars_SiloPlugin(mediaItem models.MediaItem, setItem models.DBPoster
 // mediuxReasonTitles are the Auto Download reasons that come from the set changing on MediUX
 var mediuxReasonTitles = []string{"New Image in Set", "Image Updated", "Image Updated Since Last Download"}
 
-// autodownloadWhy says why Auto Download applied the images, such as the set changing on MediUX or the item on the media server
-func autodownloadWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, images []models.ImageFile) string {
-	sentences := []string{}
-	add := func(sentence string) {
-		if !slices.Contains(sentences, sentence) {
-			sentences = append(sentences, sentence)
-		}
-	}
-	for _, image := range images {
-		queued, _ := setItem.QueuedImage(image)
-		switch {
-		case queued.ReasonTitle == "" || slices.Contains(mediuxReasonTitles, queued.ReasonTitle):
-			add(fmt.Sprintf("%s updated this set on MediUX.", setItem.Creator))
-		case queued.ReasonTitle == "New Collection Item":
-			add(fmt.Sprintf("%s is new in this collection set.", mediaItem.Title))
-		case queued.ReasonTitle == "Plex Refresh":
-			add(fmt.Sprintf("Plex refreshed %s, so its images were applied again.", mediaItem.Title))
-		default:
-			add(fmt.Sprintf("%s changed on your media server.", mediaItem.Title))
-		}
-	}
-	return strings.Join(sentences, " ")
-}
-
 // TemplateVars_AutodownloadSet is the variables of the images Auto Download applied after a saved set or its item changed
 func TemplateVars_AutodownloadSet(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
-	why := autodownloadWhy(mediaItem, setItem, slices.Concat(o.Applied, o.Failed))
-	applied := []string{}
-	for _, image := range o.Applied {
-		line := GetFileDownloadName(mediaItem.Title, image)
-		if queued, _ := setItem.QueuedImage(image); queued.ReasonTitle != "" {
-			line += " (" + queued.ReasonTitle + ")"
-		}
-		applied = append(applied, line)
-	}
-
-	var vars map[string]string
-	if o.Result() == ResultError {
-		reason := o.failedReason()
-		if len(applied) > 0 {
-			reason = "Applied:\n" + bulletList(applied) + "\n\n" + reason
-		}
-		vars = downloadVars(mediaItem, setItem, o.failedTitle("Update"), why+"\n\n"+reason)
-	} else {
-		vars = downloadVars(mediaItem, setItem, "Updated", o.withWarnings(why+"\n\nApplied:\n"+bulletList(applied)))
-	}
-	names := imageNames(mediaItem, slices.Concat(o.Applied, o.Failed))
+	images := slices.Concat(o.Applied, o.Failed)
+	vars := imagesVars(mediaItem, setItem, o, autodownloadWhy(mediaItem, setItem, images), downloadedWords)
+	names := imageNames(mediaItem, images)
 	types := []string{}
-	for _, image := range slices.Concat(o.Applied, o.Failed) {
+	for _, image := range images {
 		if !slices.Contains(types, image.Type) {
 			types = append(types, image.Type)
 		}
@@ -483,6 +441,119 @@ func TemplateVars_AutodownloadSet(mediaItem models.MediaItem, setItem models.DBP
 	vars["ImageName"] = strings.Join(names, ", ")
 	vars["ImageType"] = strings.Join(types, ", ")
 	return vars
+}
+
+// autodownloadWhy is a line for each reason Auto Download applied the images, like the set changing on MediUX or the item on the media server
+func autodownloadWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, images []models.ImageFile) []string {
+	// The images of each line, in the order the lines first come up
+	type line struct {
+		key     string
+		images  []models.ImageFile
+		changes []string
+	}
+	lines := []*line{}
+	add := func(key string, image models.ImageFile, changes []string) {
+		for _, l := range lines {
+			if l.key == key {
+				l.images = append(l.images, image)
+				return
+			}
+		}
+		lines = append(lines, &line{key: key, images: []models.ImageFile{image}, changes: changes})
+	}
+	for _, image := range images {
+		queued, _ := setItem.QueuedImage(image)
+		switch title := queued.ReasonTitle; {
+		case title == "New Image in Set":
+			add("added", image, nil)
+		case title == "" || slices.Contains(mediuxReasonTitles, title):
+			add("updated", image, nil)
+		case title == "Episode Changed":
+			// Each episode has its own changes
+			add(fmt.Sprintf("episode|%s", imageLabel(image)), image, queued.Changes)
+		default:
+			add(title, image, queued.Changes)
+		}
+	}
+
+	sentences := []string{}
+	for _, l := range lines {
+		labels := []string{}
+		for _, image := range l.images {
+			if label := imageLabel(image); !slices.Contains(labels, label) {
+				labels = append(labels, label)
+			}
+		}
+		changed := ""
+		if len(l.changes) > 0 {
+			changed = " (" + joinNames(l.changes) + " changed)"
+		}
+		switch {
+		case l.key == "added":
+			sentences = append(sentences, fmt.Sprintf("%s added the %s to the set on MediUX.", setItem.Creator, joinNames(labels)))
+		case l.key == "updated":
+			sentences = append(sentences, fmt.Sprintf("%s updated the %s on MediUX.", setItem.Creator, joinNames(labels)))
+		case l.key == "New Collection Item":
+			sentences = append(sentences, fmt.Sprintf("%s is new in %s, and this collection set has its images.", mediaItem.Title, mediaItem.LibraryTitle))
+		case l.key == "Season Added" || l.key == "Special Season Added":
+			sentences = append(sentences, seasonsAdded(mediaItem, l.images))
+		case l.key == "Episode Added":
+			sentences = append(sentences, episodesAdded(mediaItem, l.images))
+		case strings.HasPrefix(l.key, "episode|"):
+			sentences = append(sentences, fmt.Sprintf("%s changed on your media server%s.", episodeName(l.images[0]), changed))
+		case l.key == "Plex Refresh":
+			sentences = append(sentences, fmt.Sprintf("Plex refreshed %s, so its images were applied again.", mediaItem.Title))
+		default:
+			// Show Info Changed, Movie Info Changed
+			sentences = append(sentences, fmt.Sprintf("%s changed on your media server%s.", mediaItem.Title, changed))
+		}
+	}
+	return sentences
+}
+
+// seasonsAdded is like "Season 3 was added to Game of Thrones." or "Specials and Season 2 were added to Game of Thrones."
+func seasonsAdded(mediaItem models.MediaItem, images []models.ImageFile) string {
+	names := []string{}
+	for _, image := range images {
+		name := "a season"
+		if image.SeasonNumber != nil {
+			name = fmt.Sprintf("Season %d", *image.SeasonNumber)
+			if *image.SeasonNumber == 0 {
+				name = "Specials"
+			}
+		}
+		if !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	verb := "was"
+	if len(names) > 1 || names[0] == "Specials" {
+		verb = "were"
+	}
+	return fmt.Sprintf("%s %s added to %s.", joinNames(names), verb, mediaItem.Title)
+}
+
+// episodesAdded is like "Season 1 Episode 3 was added to Game of Thrones."
+func episodesAdded(mediaItem models.MediaItem, images []models.ImageFile) string {
+	names := []string{}
+	for _, image := range images {
+		if name := episodeName(image); !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+	}
+	verb := "was"
+	if len(names) > 1 {
+		verb = "were"
+	}
+	return fmt.Sprintf("%s %s added to %s.", joinNames(names), verb, mediaItem.Title)
+}
+
+// episodeName is like "Season 1 Episode 3"
+func episodeName(image models.ImageFile) string {
+	if image.SeasonNumber == nil || image.EpisodeNumber == nil {
+		return "An episode"
+	}
+	return fmt.Sprintf("Season %d Episode %d", *image.SeasonNumber, *image.EpisodeNumber)
 }
 
 // TemplateVars_SonarrSet is the variables of the titlecards applied again after Sonarr downloaded or upgraded episodes

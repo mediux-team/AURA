@@ -119,9 +119,16 @@ func oldDefaultTemplatesV1Draft() Config_NotificationTemplate {
 // oldDefaultTemplatesV1Beta is the v1.0.0 beta templates, Auto Download's message always said the set was updated on MediUX
 func oldDefaultTemplatesV1Beta() Config_NotificationTemplate {
 	templates := DefaultNotificationTemplates()
+	templates.Autodownload.Title = oldAutodownloadTitle
 	templates.Autodownload.Message = "{{SetCreator}} updated this set on MediUX.{{NewLine}}{{NewLine}}{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}"
 	return templates
 }
+
+// oldAutodownloadTitle and oldAutodownloadMessage are the Auto Download template before it had a From line
+const (
+	oldAutodownloadTitle   = "Auto Download • {{ReasonTitle}}"
+	oldAutodownloadMessage = "{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}"
+)
 
 // oldDefaultTemplatesV1Beta2 is the built-in templates before the new App Startup message and the Download Queue title lost its "Download Queue •"
 func oldDefaultTemplatesV1Beta2() Config_NotificationTemplate {
@@ -129,6 +136,7 @@ func oldDefaultTemplatesV1Beta2() Config_NotificationTemplate {
 	templates.AppStartup.Message = "The {{AppName}} server has started.{{NewLine}}Version: {{AppVersion}}{{NewLine}}Media server: {{MediaServerName}}{{NewLine}}Port: {{AppPort}}"
 	templates.DownloadQueue.Title = "Download Queue • {{ReasonTitle}}"
 	templates.DownloadQueue.Message = oldDownloadQueueMessage
+	templates.Autodownload.Title, templates.Autodownload.Message = oldAutodownloadTitle, oldAutodownloadMessage
 	return templates
 }
 
@@ -139,6 +147,7 @@ const oldDownloadQueueMessage = "{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle
 func oldDefaultTemplatesV1Beta3() Config_NotificationTemplate {
 	templates := DefaultNotificationTemplates()
 	templates.DownloadQueue.Message = oldDownloadQueueMessage
+	templates.Autodownload.Title, templates.Autodownload.Message = oldAutodownloadTitle, oldAutodownloadMessage
 	return templates
 }
 
