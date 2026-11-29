@@ -8,7 +8,7 @@ func DefaultNotificationTemplates() Config_NotificationTemplate {
 		AppStartup: Config_CustomNotification{
 			Enabled: true,
 			Title:   "{{AppName}} • Started",
-			Message: "The {{AppName}} server has started.{{NewLine}}Version: {{AppVersion}}{{NewLine}}Media server: {{MediaServerName}}{{NewLine}}Port: {{AppPort}}",
+			Message: "{{AppName}} has started successfully.{{NewLine}}{{MediaServerLabel}}: {{MediaServers}}",
 		},
 		TestNotification: Config_CustomNotification{
 			Enabled: true,

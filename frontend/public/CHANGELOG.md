@@ -51,6 +51,7 @@
 - Updated frontend dependencies to latest versions for better security and performance.
 - Updated backend dependencies to latest versions for better security and performance.
 - Updated the layout of the "Download Window" notifications.
+- The App Startup notification now says aura has started successfully and lists your media servers, the main one first. aura's version is in the footer.
 
 ### Removed
 

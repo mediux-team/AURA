@@ -44,3 +44,24 @@ func TestTemplateVarsDownloadWindow(t *testing.T) {
 		t.Error("only an outcome with nothing applied and nothing failed is empty")
 	}
 }
+
+func TestTemplateVarsAppStartup(t *testing.T) {
+	before, beforeName := config.Current, config.MediaServerName
+	t.Cleanup(func() { config.Current, config.MediaServerName = before, beforeName })
+
+	main := config.Config_MediaServer{ID: "main", Name: "Plex", Type: "Plex", Enabled: true}
+	config.Current.MediaServer = main
+	config.Current.MainMediaServer = "main"
+	config.Current.MediaServers = []config.Config_MediaServer{main}
+	config.MediaServerName = "MooseBoxx"
+	if vars := TemplateVars_AppStartup("aura", "1.0.0", 8888); vars["MediaServers"] != "MooseBoxx (Plex)" || vars["MediaServerLabel"] != "Media Server" {
+		t.Errorf("one server = %q, %q", vars["MediaServerLabel"], vars["MediaServers"])
+	}
+
+	config.Current.MediaServers = append(config.Current.MediaServers,
+		config.Config_MediaServer{ID: "home", Name: "Home", Type: "Jellyfin", Enabled: true},
+		config.Config_MediaServer{ID: "off", Name: "Off", Type: "Emby", Enabled: false})
+	if vars := TemplateVars_AppStartup("aura", "1.0.0", 8888); vars["MediaServers"] != "MooseBoxx (Plex), Home (Jellyfin)" || vars["MediaServerLabel"] != "Media Servers" {
+		t.Errorf("more servers = %q, %q", vars["MediaServerLabel"], vars["MediaServers"])
+	}
+}

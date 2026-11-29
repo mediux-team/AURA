@@ -68,7 +68,7 @@ type NotificationTemplateVariableCatalog struct {
 func AllowedTemplateVariables(templateType string) []string {
 	switch templateType {
 	case TemplateTypeAppStartup:
-		return mergeTemplateVariableGroups(BaseTemplateVariables)
+		return mergeTemplateVariableGroups(BaseTemplateVariables, []string{"{{MediaServers}}", "{{MediaServerLabel}}"})
 	case TemplateTypeTestNotification:
 		return mergeTemplateVariableGroups(BaseTemplateVariables)
 	case TemplateTypeAutodownload:

@@ -56,9 +56,40 @@ func BaseTemplateVars() map[string]string {
 }
 
 func TemplateVars_AppStartup(appName, appVersion string, appPort int) map[string]string {
+	servers := MediaServerNames()
+	label := "Media Server"
+	if len(servers) > 1 {
+		label = "Media Servers"
+	}
 	return MergeTemplateVars(
 		BaseTemplateVars(),
+		map[string]string{
+			"MediaServers":     strings.Join(servers, ", "),
+			"MediaServerLabel": label,
+		},
 	)
+}
+
+// MediaServerNames is each media server aura uses with its type, like "MooseBoxx (Plex)", the main one first
+func MediaServerNames() []string {
+	named := func(name, serverType string) string {
+		if name == "" {
+			return serverType
+		}
+		return name + " (" + serverType + ")"
+	}
+	// The main server's name is the one it reports
+	mainName := config.MediaServerName
+	if mainName == "" {
+		mainName = config.Current.MediaServer.Name
+	}
+	names := []string{named(mainName, config.Current.MediaServer.Type)}
+	for _, server := range config.Current.MediaServers {
+		if server.Enabled && !server.IsMain() {
+			names = append(names, named(server.Name, server.Type))
+		}
+	}
+	return names
 }
 
 func TemplateVars_TestNotification() map[string]string {

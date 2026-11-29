@@ -72,11 +72,12 @@ func TestUpgradeOldDefaultTemplates(t *testing.T) {
 	if templates != current {
 		t.Errorf("Autodownload = %+v, want the new one", templates.Autodownload)
 	}
-	// The Download Queue title before it lost "Download Queue •"
+	// The Download Queue title before it lost "Download Queue •", and the App Startup message before it changed
 	templates = current
 	templates.DownloadQueue.Title = "Download Queue • {{ReasonTitle}}"
+	templates.AppStartup.Message = oldDefaultTemplatesV1Beta2().AppStartup.Message
 	upgradeOldDefaultTemplates(&templates)
-	if templates.DownloadQueue.Title != current.DownloadQueue.Title {
-		t.Errorf("DownloadQueue.Title = %q, want %q", templates.DownloadQueue.Title, current.DownloadQueue.Title)
+	if templates.DownloadQueue.Title != current.DownloadQueue.Title || templates.AppStartup.Message != current.AppStartup.Message {
+		t.Errorf("DownloadQueue.Title = %q, AppStartup.Message = %q, want the new ones", templates.DownloadQueue.Title, templates.AppStartup.Message)
 	}
 }

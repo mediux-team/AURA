@@ -123,9 +123,10 @@ func oldDefaultTemplatesV1Beta() Config_NotificationTemplate {
 	return templates
 }
 
-// oldDefaultTemplatesV1Beta2 is the built-in templates before the Download Queue title lost its "Download Queue •"
+// oldDefaultTemplatesV1Beta2 is the built-in templates before the new App Startup message and the Download Queue title lost its "Download Queue •"
 func oldDefaultTemplatesV1Beta2() Config_NotificationTemplate {
 	templates := DefaultNotificationTemplates()
+	templates.AppStartup.Message = "The {{AppName}} server has started.{{NewLine}}Version: {{AppVersion}}{{NewLine}}Media server: {{MediaServerName}}{{NewLine}}Port: {{AppPort}}"
 	templates.DownloadQueue.Title = "Download Queue • {{ReasonTitle}}"
 	return templates
 }

@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -303,7 +304,19 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 
 	switch templateType {
 	case config.TemplateTypeAppStartup:
-		add(notification.Message{}, utils.TemplateVars_AppStartup(config.AppName, config.AppVersion, config.AppPort), "", "")
+		// Just the main media server, then every media server, with an example one when there's only the main
+		servers := utils.MediaServerNames()
+		if len(servers) == 1 {
+			servers = append(servers, "Home (Jellyfin)")
+		}
+		for _, list := range [][]string{servers[:1], servers} {
+			vars := utils.TemplateVars_AppStartup(config.AppName, config.AppVersion, config.AppPort)
+			vars["MediaServers"], vars["MediaServerLabel"] = strings.Join(list, ", "), "Media Server"
+			if len(list) > 1 {
+				vars["MediaServerLabel"] = "Media Servers"
+			}
+			add(notification.Message{}, vars, "", "")
+		}
 	case config.TemplateTypeTestNotification:
 		add(notification.Message{}, utils.TemplateVars_TestNotification(), "", "")
 	case config.TemplateTypeDownloadQueue:
