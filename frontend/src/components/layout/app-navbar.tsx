@@ -251,6 +251,8 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   }, [appReady, isAuthed, refreshFailedCount, refreshWaitingCount]);
 
   // The previous and next item on a media or collection item page
+  const previousItem = isMediaPage ? previousMediaItem : isCollectionItemPage ? previousCollectionItem : null;
+  const nextItem = isMediaPage ? nextMediaItem : isCollectionItemPage ? nextCollectionItem : null;
   const goToPrevious = () => {
     if (isMediaPage && previousMediaItem) useMediaStore.setState({ mediaItem: previousMediaItem });
     if (isCollectionItemPage && previousCollectionItem)
@@ -402,13 +404,14 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
             ))}
           </div>
         )}
-        {(isMediaPage || isCollectionItemPage) && (
+        {/* Hidden when there's no previous or next item */}
+        {(previousItem || nextItem) && (
           <div className="flex items-center rounded-lg border border-border/60">
             <Button
               variant="ghost"
               size="icon"
               className="h-8 w-8 cursor-pointer rounded-r-none text-primary disabled:text-muted-foreground"
-              disabled={!(isMediaPage ? previousMediaItem : previousCollectionItem)}
+              disabled={!previousItem}
               onClick={goToPrevious}
               aria-label="Previous item"
               title="Previous item (←)"
@@ -419,7 +422,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
               variant="ghost"
               size="icon"
               className="h-8 w-8 cursor-pointer rounded-l-none border-l border-border/60 text-primary disabled:text-muted-foreground"
-              disabled={!(isMediaPage ? nextMediaItem : nextCollectionItem)}
+              disabled={!nextItem}
               onClick={goToNext}
               aria-label="Next item"
               title="Next item (→)"
