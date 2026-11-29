@@ -59,8 +59,8 @@ func DefaultNotificationTemplates() Config_NotificationTemplate {
 		},
 		SiloPlugin: Config_CustomNotification{
 			Enabled:      true,
-			Title:        "Silo Plugin • {{ReasonTitle}}",
-			Message:      "{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}",
+			Title:        "{{ReasonTitle}}",
+			Message:      "{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}{{NewLine}}From: {{Source}}",
 			IncludeImage: true,
 		},
 	}

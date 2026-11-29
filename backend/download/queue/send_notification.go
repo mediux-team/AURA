@@ -93,6 +93,7 @@ func SendNotification(
 		msg.Result = outcome.PartialResult()
 	case source == models.SourceSiloPlugin:
 		vars = utils.TemplateVars_SiloPlugin(mediaItem, posterSet, outcome)
+		msg.Result = outcome.PartialResult()
 	case models.IsAutoDownload(source):
 		vars = utils.TemplateVars_AutodownloadSet(mediaItem, posterSet, outcome)
 		msg.Result = outcome.PartialResult()
@@ -112,6 +113,9 @@ func SendNotification(
 	}
 	// What added the set, for the Download Queue notification, and which retry it is
 	vars["Source"] = models.SourceLabel(source)
+	if source == models.SourceSiloPlugin {
+		vars["Source"] = utils.SiloSourceLabel(posterSet)
+	}
 	if retry != nil {
 		vars["Source"] += " (" + retry.Label(len(database.DownloadRetryDelays)) + ")"
 	}

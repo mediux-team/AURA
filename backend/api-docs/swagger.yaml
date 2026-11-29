@@ -1474,6 +1474,11 @@ definitions:
         type: array
       selected_types:
         $ref: '#/definitions/models.SelectedTypes'
+      silo_pick:
+        allOf:
+        - $ref: '#/definitions/models.SiloPick'
+        description: The image Silo used from this set through the aura plugin (Not
+          used in DB)
       title:
         description: Set Title
         type: string
@@ -1946,6 +1951,19 @@ definitions:
       type:
         description: Set Type (movie, show, collection, boxset)
         type: string
+    type: object
+  models.SiloPick:
+    properties:
+      image:
+        allOf:
+        - $ref: '#/definitions/models.ImageFile'
+        description: Its type, season and episode
+      refresh:
+        description: Silo picked it on a refresh, otherwise you picked it in Silo
+        type: boolean
+      whole_set:
+        description: The set was saved with the Download Defaults too
+        type: boolean
     type: object
   models.TypeUpgrade:
     properties:

@@ -93,6 +93,14 @@ type DBPosterSetDetail struct {
 	Upgrades                  []TypeUpgrade `json:"upgrades,omitempty"`      // Why an upgrade gave this set each of its types (Not used in DB)
 	RemovedSets               []string      `json:"removed_sets,omitempty"`  // The creators of the saved sets an upgrade removes, as they have no types left (Not used in DB)
 	FavoritePick              *FavoritePick `json:"favorite_pick,omitempty"` // Why the favorite creators run picked this set (Not used in DB)
+	SiloPick                  *SiloPick     `json:"silo_pick,omitempty"`     // The image Silo used from this set through the aura plugin (Not used in DB)
+}
+
+// SiloPick is the image Silo used from a set through the aura plugin, and how
+type SiloPick struct {
+	Image    ImageFile `json:"image"`               // Its type, season and episode
+	Refresh  bool      `json:"refresh,omitempty"`   // Silo picked it on a refresh, otherwise you picked it in Silo
+	WholeSet bool      `json:"whole_set,omitempty"` // The set was saved with the Download Defaults too
 }
 
 // FavoritePick is why the favorite creators run picked a set for an item without a saved set

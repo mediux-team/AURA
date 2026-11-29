@@ -125,6 +125,7 @@ func oldDefaultTemplatesV1Beta() Config_NotificationTemplate {
 	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
 	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
 	templates.CheckForMediaItemChangesJob = oldItemMissingTemplate
+	templates.SiloPlugin.Title, templates.SiloPlugin.Message = "Silo Plugin • {{ReasonTitle}}", oldAutodownloadMessage
 	return templates
 }
 
@@ -161,6 +162,7 @@ func oldDefaultTemplatesV1Beta2() Config_NotificationTemplate {
 	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
 	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
 	templates.CheckForMediaItemChangesJob = oldItemMissingTemplate
+	templates.SiloPlugin.Title, templates.SiloPlugin.Message = "Silo Plugin • {{ReasonTitle}}", oldAutodownloadMessage
 	return templates
 }
 
@@ -176,6 +178,7 @@ func oldDefaultTemplatesV1Beta3() Config_NotificationTemplate {
 	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
 	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
 	templates.CheckForMediaItemChangesJob = oldItemMissingTemplate
+	templates.SiloPlugin.Title, templates.SiloPlugin.Message = "Silo Plugin • {{ReasonTitle}}", oldAutodownloadMessage
 	return templates
 }
 

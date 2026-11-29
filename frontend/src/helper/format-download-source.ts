@@ -6,7 +6,7 @@ const SOURCE_LABELS: Record<string, string> = {
   favorite_creators_all_items: "Favorite Creators, All Items",
   auto_upgrade: "Upgrades",
   manual_upgrade: "Upgrade to Favorite Creators",
-  silo_plugin: "Silo plugin",
+  silo_plugin: "Silo Plugin",
   auto_download: "Auto Download",
   updated_sets: "Updated Sets Job",
   auto_download_recheck: "Auto Download Recheck",

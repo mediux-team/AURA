@@ -105,6 +105,7 @@ func AllowedTemplateVariables(templateType string) []string {
 			MediaItemVariables,
 			SetItemVariables,
 			DownloadReasonVariables,
+			[]string{"{{Source}}"},
 		)
 	case TemplateTypeNewSetsAvailableForIgnoredItems:
 		return mergeTemplateVariableGroups(

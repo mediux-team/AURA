@@ -435,13 +435,26 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 		favorite(newItem, models.FavoritePick{}, all, failed(nil, false, poster, slowDown, backdrop, badGateway))
 		favorite(newItem, models.FavoritePick{}, all, utils.DownloadOutcome{Errors: []string{"MediUX didn't return the set"}, Retrying: true, RetryIn: database.DownloadRetryDelays[0]})
 	case config.TemplateTypeSiloPlugin:
-		for _, o := range []utils.DownloadOutcome{
-			{Applied: wholeSet},
-			{Applied: wholeSet, Warnings: saveWarning},
-			failed(wholeSet[:7], true, wholeSet[7], badGateway, wholeSet[8], badGateway, wholeSet[9], badGateway),
-		} {
-			addSet(utils.TemplateVars_SiloPlugin(item, set, o), o, o.Result())
+		// Picked in Silo and from a Silo refresh, with and without Whole Set, then warnings and failures
+		silo := func(pick models.SiloPick, o utils.DownloadOutcome) {
+			picked := set
+			picked.SiloPick = &pick
+			vars := utils.TemplateVars_SiloPlugin(item, picked, o)
+			vars["Source"] = utils.SiloSourceLabel(picked)
+			addSet(vars, o, o.PartialResult())
 		}
+		picked := models.SiloPick{Image: poster}
+		wholeSetPick := models.SiloPick{Image: season(2), WholeSet: true}
+		refresh := models.SiloPick{Image: backdrop, Refresh: true}
+		refreshWholeSet := models.SiloPick{Image: backdrop, Refresh: true, WholeSet: true}
+		silo(picked, utils.DownloadOutcome{Applied: []models.ImageFile{poster}})
+		silo(wholeSetPick, utils.DownloadOutcome{Applied: wholeSet})
+		silo(refresh, utils.DownloadOutcome{Applied: []models.ImageFile{backdrop}})
+		silo(refreshWholeSet, utils.DownloadOutcome{Applied: wholeSet})
+		silo(wholeSetPick, utils.DownloadOutcome{Applied: wholeSet, Warnings: saveWarning})
+		silo(wholeSetPick, failed(wholeSet[:7], true, wholeSet[7], badGateway, wholeSet[8], badGateway, wholeSet[9], badGateway))
+		silo(picked, failed(nil, false, poster, slowDown))
+		silo(picked, utils.DownloadOutcome{Errors: []string{"MediUX didn't return the set"}, Retrying: true, RetryIn: database.DownloadRetryDelays[0]})
 	case config.TemplateTypeAutodownload:
 		// autodownload renders one example, with the images' reasons and what started it
 		autodownload := func(source string, reasons map[string]models.QueuedImage, o utils.DownloadOutcome) {

@@ -457,8 +457,35 @@ func typeNamesOf(types models.SelectedTypes) []string {
 
 // TemplateVars_SiloPlugin is the variables of a set Silo used from the aura Silo plugin
 func TemplateVars_SiloPlugin(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
-	success := fmt.Sprintf("Silo used an image from this set through the %s plugin, so %s saved the set and downloaded its images.", config.AppName, config.AppName)
-	return setVars(mediaItem, setItem, o, "Set Saved", success)
+	return imagesVars(mediaItem, setItem, o, []string{siloPickWhy(setItem)}, downloadedWords)
+}
+
+// siloPickWhy says which image Silo used from the set, and why aura saved it
+func siloPickWhy(setItem models.DBPosterSetDetail) string {
+	pick := setItem.SiloPick
+	if pick == nil {
+		return fmt.Sprintf("Silo used an image from this set through the %s plugin, so %s saved the set.", config.AppName, config.AppName)
+	}
+	saved := fmt.Sprintf("so %s saved the set", config.AppName)
+	if pick.WholeSet {
+		saved += " with your Download Defaults"
+	}
+	if pick.Refresh {
+		return fmt.Sprintf("Silo used the %s from this set on a refresh, and %s is one of your favorite creators, %s.", imageLabel(pick.Image), setItem.Creator, saved)
+	}
+	return fmt.Sprintf("You picked the %s from this set in Silo, %s.", imageLabel(pick.Image), saved)
+}
+
+// SiloSourceLabel is the From line of a Silo Plugin download, which says how Silo picked the image
+func SiloSourceLabel(setItem models.DBPosterSetDetail) string {
+	switch {
+	case setItem.SiloPick == nil:
+		return models.SourceLabel(models.SourceSiloPlugin)
+	case setItem.SiloPick.Refresh:
+		return "Silo Plugin, Silo Refresh"
+	default:
+		return "Silo Plugin, Picked in Silo"
+	}
 }
 
 // mediuxReasonTitles are the Auto Download reasons that come from the set changing on MediUX

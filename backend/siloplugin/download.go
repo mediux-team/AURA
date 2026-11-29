@@ -137,9 +137,13 @@ func QueueSetForDownload(ctx context.Context, token DownloadToken, options Queue
 			selected = mergeSelectedTypes(selected, defaults)
 		}
 		Err := addToQueue(ctx, models.DBSavedItem{
-			MediaItem:  item,
-			PosterSets: []models.DBPosterSetDetail{{PosterSet: set.PosterSet, SelectedTypes: selected, AutoDownload: options.AutoDownload}},
-			Source:     models.SourceSiloPlugin,
+			MediaItem: item,
+			PosterSets: []models.DBPosterSetDetail{{PosterSet: set.PosterSet, SelectedTypes: selected, AutoDownload: options.AutoDownload, SiloPick: &models.SiloPick{
+				Image:    models.ImageFile{Type: token.ImageType, SeasonNumber: token.SeasonNumber, EpisodeNumber: token.EpisodeNumber},
+				Refresh:  token.Refresh,
+				WholeSet: options.WholeSet,
+			}}},
+			Source: models.SourceSiloPlugin,
 		})
 		if Err.Message != "" {
 			logAction.AppendWarning(key, Err.Message)

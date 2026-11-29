@@ -308,6 +308,10 @@ func TestQueueSetForDownload(t *testing.T) {
 	if first.MediaItem.TMDB_ID != "1" || first.Source != models.SourceSiloPlugin || first.PosterSets[0].ID != "set" {
 		t.Errorf("first queued = %+v", first)
 	}
+	// The image Silo used, for the notification
+	if pick := first.PosterSets[0].SiloPick; pick == nil || pick.Image.Type != "titlecard" || pick.Refresh != token("1", "titlecard").Refresh || pick.WholeSet {
+		t.Errorf("silo pick = %+v, want the titlecard", pick)
+	}
 	// Without Whole Set only the used image's type is saved, with or without another saved set
 	if got, _ := queuedTypes("1"); got != (models.SelectedTypes{Titlecard: true}) {
 		t.Errorf("new item types = %+v, want only title cards", got)

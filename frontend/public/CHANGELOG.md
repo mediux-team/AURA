@@ -63,6 +63,7 @@
 - Updated the layout and default "New Sets Available for Ignored Item" notification.
 - Updated the layout and default "New Sets Available for Saved Item" notification.
 - Updated the layout and default "Item Missing from Media Server" notification, called "Check For Media Item Changes Job" before.
+- Updated the layout and default "Silo Plugin" notification.
 - Failed downloads are now retried after 10 minutes, 2 hours and 6 hours, instead of 5 minutes, 30 minutes and 2 hours.
 
 ### Removed

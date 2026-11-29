@@ -8138,6 +8138,14 @@ const docTemplate = `{
                 "selected_types": {
                     "$ref": "#/definitions/models.SelectedTypes"
                 },
+                "silo_pick": {
+                    "description": "The image Silo used from this set through the aura plugin (Not used in DB)",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.SiloPick"
+                        }
+                    ]
+                },
                 "title": {
                     "description": "Set Title",
                     "type": "string"
@@ -8827,6 +8835,27 @@ const docTemplate = `{
                 "type": {
                     "description": "Set Type (movie, show, collection, boxset)",
                     "type": "string"
+                }
+            }
+        },
+        "models.SiloPick": {
+            "type": "object",
+            "properties": {
+                "image": {
+                    "description": "Its type, season and episode",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.ImageFile"
+                        }
+                    ]
+                },
+                "refresh": {
+                    "description": "Silo picked it on a refresh, otherwise you picked it in Silo",
+                    "type": "boolean"
+                },
+                "whole_set": {
+                    "description": "The set was saved with the Download Defaults too",
+                    "type": "boolean"
                 }
             }
         },

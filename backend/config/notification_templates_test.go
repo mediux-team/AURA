@@ -89,6 +89,14 @@ func TestUpgradeOldDefaultTemplates(t *testing.T) {
 		t.Errorf("Autodownload = %+v, want the new one", templates.Autodownload)
 	}
 
+	// The Silo Plugin template before it had a From line
+	templates = current
+	templates.SiloPlugin.Title, templates.SiloPlugin.Message = "Silo Plugin • {{ReasonTitle}}", oldAutodownloadMessage
+	upgradeOldDefaultTemplates(&templates)
+	if templates.SiloPlugin != current.SiloPlugin {
+		t.Errorf("SiloPlugin = %+v, want the new one", templates.SiloPlugin)
+	}
+
 	// The Media Item Missing template, which turns on Include Image too
 	templates = current
 	templates.CheckForMediaItemChangesJob = oldItemMissingTemplate
