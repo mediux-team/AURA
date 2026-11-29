@@ -99,6 +99,7 @@ func SendNotification(
 		msg.Result = outcome.PartialResult()
 	case source == models.SourceSonarrWebhook:
 		vars = utils.TemplateVars_SonarrSet(mediaItem, posterSet, outcome)
+		msg.Result = outcome.PartialResult()
 	case source == models.SourceDownloadWindow:
 		vars = utils.TemplateVars_DownloadWindow(mediaItem, posterSet, outcome)
 		msg.Result = outcome.PartialResult()
@@ -115,6 +116,9 @@ func SendNotification(
 	vars["Source"] = models.SourceLabel(source)
 	if source == models.SourceSiloPlugin {
 		vars["Source"] = utils.SiloSourceLabel(posterSet)
+	}
+	if source == models.SourceSonarrWebhook {
+		vars["Source"] = utils.SonarrSourceLabel(posterSet)
 	}
 	if retry != nil {
 		vars["Source"] += " (" + retry.Label(len(database.DownloadRetryDelays)) + ")"

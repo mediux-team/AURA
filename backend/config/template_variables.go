@@ -149,6 +149,7 @@ func AllowedTemplateVariables(templateType string) []string {
 			DownloadReasonVariables,
 			[]string{
 				"{{Result}}",
+				"{{Source}}",
 			},
 		)
 	case TemplateTypeFooter:

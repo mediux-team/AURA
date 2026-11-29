@@ -98,7 +98,7 @@ const TEMPLATE_TITLES: Partial<Record<keyof AppConfigNotificationTemplate, strin
   new_sets_available_for_ignored_items: "New Sets Available for Ignored Item",
   new_sets_available_for_saved_items: "New Sets Available for Saved Item",
   check_for_media_item_changes_job: "Item Missing from Media Server",
-  sonarr_notification: "Sonarr Notification",
+  sonarr_notification: "Sonarr Webhook",
   silo_plugin: "Silo Plugin",
 };
 

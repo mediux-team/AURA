@@ -89,6 +89,14 @@ func TestUpgradeOldDefaultTemplates(t *testing.T) {
 		t.Errorf("Autodownload = %+v, want the new one", templates.Autodownload)
 	}
 
+	// The Sonarr template before it had a From line
+	templates = current
+	templates.SonarrNotification.Title, templates.SonarrNotification.Message = oldSonarrTitle, oldSonarrMessage
+	upgradeOldDefaultTemplates(&templates)
+	if templates.SonarrNotification != current.SonarrNotification {
+		t.Errorf("SonarrNotification = %+v, want the new one", templates.SonarrNotification)
+	}
+
 	// The Silo Plugin template before it had a From line
 	templates = current
 	templates.SiloPlugin.Title, templates.SiloPlugin.Message = "Silo Plugin • {{ReasonTitle}}", oldAutodownloadMessage

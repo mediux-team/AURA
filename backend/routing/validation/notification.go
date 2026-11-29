@@ -347,7 +347,7 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 		upgraded := set
 		upgraded.Creator = "r3draid3r04"
 		fromFavorite := []models.TypeUpgrade{{Type: "poster", FromCreator: "willtong93", FromFavorite: true}, {Type: "backdrop", FromCreator: "willtong93", FromFavorite: true}}
-		fromOther := []models.TypeUpgrade{{Type: "poster", FromCreator: "some_creator"}}
+		fromOther := []models.TypeUpgrade{{Type: "poster", FromCreator: "xmoosex"}}
 		addedTypes := []models.TypeUpgrade{{Type: "season_poster"}, {Type: "special_season_poster"}}
 		for _, tc := range []struct {
 			source   string
@@ -355,7 +355,7 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 			removed  []string
 			o        utils.DownloadOutcome
 		}{
-			{models.SourceAutoUpgrade, fromOther, []string{"some_creator"}, utils.DownloadOutcome{Applied: []models.ImageFile{poster}}},
+			{models.SourceAutoUpgrade, fromOther, []string{"xmoosex"}, utils.DownloadOutcome{Applied: []models.ImageFile{poster}}},
 			{models.SourceAutoUpgrade, fromFavorite, []string{"willtong93"}, utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop}}},
 			{models.SourceAutoUpgrade, addedTypes, nil, utils.DownloadOutcome{Applied: []models.ImageFile{season(1), season(2), specials}}},
 			{models.SourceAutoUpgrade, slices.Concat(fromFavorite, addedTypes), []string{"willtong93"}, utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop, season(1), specials}, Warnings: saveWarning}},
@@ -497,23 +497,33 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 		autodownload(models.SourceUpdatedSets, reasons, utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop}})
 		autodownload(models.SourceAutoRecheck, reasons, utils.DownloadOutcome{Applied: []models.ImageFile{titlecard}})
 	case config.TemplateTypeSonarrNotification:
-		second := models.ImageFile{ID: "titlecard-2", Type: "titlecard", SeasonNumber: n(1), EpisodeNumber: n(2)}
-		for _, tc := range []struct {
-			reasonTitle, reason string
-			o                   utils.DownloadOutcome
-		}{
-			{"Download", "Sonarr downloaded the episode, so aura applied its titlecard.", utils.DownloadOutcome{Applied: []models.ImageFile{titlecard}}},
-			{"Upgrade", "Sonarr upgraded the episode file, so aura applied its titlecard again.", utils.DownloadOutcome{Applied: []models.ImageFile{titlecard}}},
-			{"Upgrade", "Sonarr upgraded the episode file, so aura applied its titlecard again.", utils.DownloadOutcome{Applied: []models.ImageFile{titlecard, second}}},
-			{"Upgrade", "Sonarr upgraded the episode file, so aura applied its titlecard again.", utils.DownloadOutcome{Applied: []models.ImageFile{titlecard}, Warnings: saveWarning}},
-			{"Upgrade", "Sonarr upgraded the episode file, so aura applied its titlecard again.", failed(nil, true, titlecard, badGateway)},
-		} {
-			update := set
-			for _, image := range slices.Concat(tc.o.Applied, tc.o.Failed) {
-				update.OnlyImages = append(update.OnlyImages, models.QueuedImage{ID: image.ID, Type: image.Type, ReasonTitle: tc.reasonTitle, Reason: tc.reason})
+		// sonarr renders one example, the images queued for a new download or an upgrade
+		sonarr := func(reasonTitle string, o utils.DownloadOutcome) {
+			queued := set
+			queued.OnlyImages = nil
+			for _, image := range slices.Concat(o.Applied, o.Failed) {
+				queued.OnlyImages = append(queued.OnlyImages, models.QueuedImage{ID: image.ID, Type: image.Type, ReasonTitle: reasonTitle})
 			}
-			add(setMessage, utils.TemplateVars_SonarrSet(item, update, tc.o), tc.o.Result(), sampleTitlecardID)
+			vars := utils.TemplateVars_SonarrSet(item, queued, o)
+			vars["Source"] = utils.SonarrSourceLabel(queued)
+			imageID := sampleTitlecardID
+			if image, only := o.OnlyImage(); only && image.Type == "season_poster" {
+				imageID = sampleSeasonPosterID
+			}
+			add(setMessage, vars, o.PartialResult(), imageID)
 		}
+		episode := func(season, number int) models.ImageFile {
+			return models.ImageFile{ID: fmt.Sprintf("titlecard-%d-%d", season, number), Type: "titlecard", SeasonNumber: n(season), EpisodeNumber: n(number)}
+		}
+		sonarr("New Download", utils.DownloadOutcome{Applied: []models.ImageFile{episode(1, 3)}})
+		sonarr("New Download", utils.DownloadOutcome{Applied: []models.ImageFile{episode(1, 3), episode(1, 4)}})
+		sonarr("New Download", utils.DownloadOutcome{Applied: []models.ImageFile{episode(2, 1), season(2)}})
+		sonarr("New Download", utils.DownloadOutcome{Applied: []models.ImageFile{specials}})
+		sonarr("Upgrade", utils.DownloadOutcome{Applied: []models.ImageFile{episode(1, 3)}})
+		sonarr("Upgrade", utils.DownloadOutcome{Applied: []models.ImageFile{episode(1, 3)}, Warnings: saveWarning})
+		sonarr("New Download", failed([]models.ImageFile{episode(2, 1)}, true, season(2), badGateway))
+		sonarr("Upgrade", failed(nil, false, episode(1, 3), slowDown))
+		sonarr("Upgrade", utils.DownloadOutcome{Errors: []string{"MediUX didn't return the set"}, Retrying: true, RetryIn: database.DownloadRetryDelays[0]})
 	case config.TemplateTypeNewSetsAvailableForIgnoredItems:
 		// Ignored until a set is available, and until a new set is available, with 1 set and more than are listed
 		creators := []string{"willtong93", "r3draid3r04", "bobbyfmt", "Aerianslab", "jxblu", "RoboMx", "solea"}

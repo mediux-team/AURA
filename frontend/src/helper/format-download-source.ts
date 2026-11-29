@@ -10,7 +10,7 @@ const SOURCE_LABELS: Record<string, string> = {
   auto_download: "Auto Download",
   updated_sets: "Updated Sets Job",
   auto_download_recheck: "Auto Download Recheck",
-  sonarr_webhook: "Sonarr webhook",
+  sonarr_webhook: "Sonarr Webhook",
   plex_refresh: "Plex refresh",
   retry: "Retry",
   redownload: "Redownload",

@@ -126,8 +126,15 @@ func oldDefaultTemplatesV1Beta() Config_NotificationTemplate {
 	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
 	templates.CheckForMediaItemChangesJob = oldItemMissingTemplate
 	templates.SiloPlugin.Title, templates.SiloPlugin.Message = "Silo Plugin • {{ReasonTitle}}", oldAutodownloadMessage
+	templates.SonarrNotification.Title, templates.SonarrNotification.Message = oldSonarrTitle, oldSonarrMessage
 	return templates
 }
+
+// oldSonarrTitle and oldSonarrMessage are the Sonarr template before it had a From line
+const (
+	oldSonarrTitle   = "Sonarr • {{ReasonTitle}}"
+	oldSonarrMessage = "{{Reason}}{{NewLine}}{{NewLine}}Image: {{ImageName}}{{NewLine}}Set: {{SetTitle}}"
+)
 
 // oldItemMissingTemplate is the Media Item Missing template before it named the item and its saved sets, it had no image
 var oldItemMissingTemplate = Config_CustomNotification{
@@ -163,6 +170,7 @@ func oldDefaultTemplatesV1Beta2() Config_NotificationTemplate {
 	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
 	templates.CheckForMediaItemChangesJob = oldItemMissingTemplate
 	templates.SiloPlugin.Title, templates.SiloPlugin.Message = "Silo Plugin • {{ReasonTitle}}", oldAutodownloadMessage
+	templates.SonarrNotification.Title, templates.SonarrNotification.Message = oldSonarrTitle, oldSonarrMessage
 	return templates
 }
 
@@ -179,6 +187,7 @@ func oldDefaultTemplatesV1Beta3() Config_NotificationTemplate {
 	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
 	templates.CheckForMediaItemChangesJob = oldItemMissingTemplate
 	templates.SiloPlugin.Title, templates.SiloPlugin.Message = "Silo Plugin • {{ReasonTitle}}", oldAutodownloadMessage
+	templates.SonarrNotification.Title, templates.SonarrNotification.Message = oldSonarrTitle, oldSonarrMessage
 	return templates
 }
 

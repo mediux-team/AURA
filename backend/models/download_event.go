@@ -59,7 +59,7 @@ var sourceLabels = map[string]string{
 	SourceAutoDownload:             "Auto Download",
 	SourceUpdatedSets:              "Updated Sets Job",
 	SourceAutoRecheck:              "Auto Download Recheck",
-	SourceSonarrWebhook:            "Sonarr webhook",
+	SourceSonarrWebhook:            "Sonarr Webhook",
 	SourcePlexRefresh:              "Plex refresh",
 	SourceRetry:                    "Retry",
 	SourceRedownload:               "Redownload",

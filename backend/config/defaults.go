@@ -53,8 +53,8 @@ func DefaultNotificationTemplates() Config_NotificationTemplate {
 		},
 		SonarrNotification: Config_CustomNotification{
 			Enabled:      true,
-			Title:        "Sonarr • {{ReasonTitle}}",
-			Message:      "{{Reason}}{{NewLine}}{{NewLine}}Image: {{ImageName}}{{NewLine}}Set: {{SetTitle}}",
+			Title:        "{{ReasonTitle}}",
+			Message:      "{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}{{NewLine}}From: {{Source}}",
 			IncludeImage: true,
 		},
 		SiloPlugin: Config_CustomNotification{

@@ -2,6 +2,7 @@ package utils
 
 import (
 	"aura/models"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -71,18 +72,50 @@ func TestTemplateVarsAutodownloadSet(t *testing.T) {
 
 func TestTemplateVarsSonarrSet(t *testing.T) {
 	item := models.MediaItem{Title: "Show"}
-	season := func(n int) *int { return &n }
-	titlecard := models.ImageFile{ID: "e1", Type: "titlecard", SeasonNumber: season(1), EpisodeNumber: season(1)}
-	set := models.DBPosterSetDetail{OnlyImages: []models.QueuedImage{{ID: "e1", Type: "titlecard", Reason: "Sonarr upgraded the episode file, so aura applied its titlecard again."}}}
+	n := func(v int) *int { return &v }
+	episode := func(season, number int) models.ImageFile {
+		return models.ImageFile{ID: fmt.Sprintf("e%d-%d", season, number), Type: "titlecard", SeasonNumber: n(season), EpisodeNumber: n(number)}
+	}
+	seasonPoster := models.ImageFile{ID: "s2", Type: "season_poster", SeasonNumber: n(2)}
+	specials := models.ImageFile{ID: "s0", Type: "season_poster", SeasonNumber: n(0)}
+	queued := func(reasonTitle string, images ...models.ImageFile) models.DBPosterSetDetail {
+		set := models.DBPosterSetDetail{}
+		for _, image := range images {
+			set.OnlyImages = append(set.OnlyImages, models.QueuedImage{ID: image.ID, Type: image.Type, ReasonTitle: reasonTitle})
+		}
+		return set
+	}
 
-	vars := TemplateVars_SonarrSet(item, set, DownloadOutcome{Applied: []models.ImageFile{titlecard}})
-	if vars["ReasonTitle"] != "Titlecard Applied Again" || !strings.HasPrefix(vars["Reason"], "Sonarr upgraded") || vars["Result"] != "Success" || vars["ImageName"] != "S01E01 Titlecard" {
-		t.Errorf("vars = %+v", vars)
+	for _, tc := range []struct {
+		reasonTitle   string
+		images        []models.ImageFile
+		title, reason string
+		label         string
+	}{
+		{"New Download", []models.ImageFile{episode(1, 3)}, "1 Image Downloaded",
+			"Sonarr downloaded Season 1 Episode 3, so aura applied its titlecard.\n\nTitlecard was successfully downloaded.", "Sonarr, New Download"},
+		{"New Download", []models.ImageFile{episode(1, 3), episode(1, 4)}, "2 Images Downloaded",
+			"Sonarr downloaded Season 1 Episodes 3 and 4, so aura applied their titlecards.\n\n2 Titlecards were successfully downloaded.", "Sonarr, New Download"},
+		{"New Download", []models.ImageFile{episode(2, 1), seasonPoster}, "2 Images Downloaded",
+			"Sonarr downloaded Season 2 Episode 1, so aura applied its titlecard.\nSeason 2 is new, so aura applied its season poster too.\n\nSeason Poster and Titlecard were successfully downloaded.", "Sonarr, New Download"},
+		{"New Download", []models.ImageFile{specials}, "1 Image Downloaded",
+			"Specials are new, so aura applied the Specials poster.\n\nSpecials Poster was successfully downloaded.", "Sonarr, New Download"},
+		{"Upgrade", []models.ImageFile{episode(1, 3)}, "1 Image Applied Again",
+			"Sonarr upgraded Season 1 Episode 3's file, so aura applied its titlecard again.\n\nTitlecard was successfully applied again.", "Sonarr, Upgrade"},
+		{"Upgrade", []models.ImageFile{episode(1, 9), episode(2, 1)}, "2 Images Applied Again",
+			"Sonarr upgraded the files of Season 1 Episode 9 and Season 2 Episode 1, so aura applied their titlecards again.\n\n2 Titlecards were successfully applied again.", "Sonarr, Upgrade"},
+	} {
+		set := queued(tc.reasonTitle, tc.images...)
+		vars := TemplateVars_SonarrSet(item, set, DownloadOutcome{Applied: tc.images})
+		if vars["ReasonTitle"] != tc.title || vars["Reason"] != tc.reason || SonarrSourceLabel(set) != tc.label || vars["Result"] != "Success" {
+			t.Errorf("title %q, reason %q, label %q", vars["ReasonTitle"], vars["Reason"], SonarrSourceLabel(set))
+		}
 	}
 
 	// Nothing applied, and it isn't tried again
-	vars = TemplateVars_SonarrSet(item, set, DownloadOutcome{Failed: []models.ImageFile{titlecard}, Errors: []string{"S01E01 Titlecard: failed"}})
-	if vars["ReasonTitle"] != "Titlecard Failed" || !strings.HasSuffix(vars["Reason"], "Retry it from the Failed tab on the Download Queue page.") || !strings.HasPrefix(vars["Result"], "Error") || vars["ImageName"] != "S01E01 Titlecard" {
+	set := queued("Upgrade", episode(1, 1))
+	vars := TemplateVars_SonarrSet(item, set, DownloadOutcome{Failed: []models.ImageFile{episode(1, 1)}, FailedReasons: []string{"failed"}, Errors: []string{"S01E01 Titlecard: failed"}})
+	if vars["ReasonTitle"] != "1 Image Failed to Apply Again" || !strings.HasSuffix(vars["Reason"], "Retry it from the Failed tab on the Download Queue page.") || !strings.HasPrefix(vars["Result"], "Error") || vars["ImageName"] != "S01E01 Titlecard" {
 		t.Errorf("vars = %+v, want the error", vars)
 	}
 }

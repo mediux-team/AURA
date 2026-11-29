@@ -231,12 +231,12 @@ func upgradeWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetail) []
 	return lines
 }
 
-// downloadWords are the words for what happened to the images, like "Downloaded" or "Redownloaded"
-type downloadWords struct{ title, past, verb string }
+// downloadWords are the words for what happened to the images, like "Downloaded" or "Redownloaded", and the header's "Failed to Download"
+type downloadWords struct{ title, past, verb, titleVerb string }
 
 var (
-	downloadedWords   = downloadWords{"Downloaded", "downloaded", "download"}
-	redownloadedWords = downloadWords{"Redownloaded", "redownloaded", "redownload"}
+	downloadedWords   = downloadWords{"Downloaded", "downloaded", "download", "Download"}
+	redownloadedWords = downloadWords{"Redownloaded", "redownloaded", "redownload", "Redownload"}
 )
 
 // imagesVars is the variables of a set's images: the intro lines, what was downloaded and what failed
@@ -262,11 +262,11 @@ func imagesVars(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o 
 	var title string
 	switch {
 	case failed == 0 && len(o.Errors) > 0:
-		title = "Set Failed to " + strings.ToUpper(words.verb[:1]) + words.verb[1:]
+		title = "Set Failed to " + words.titleVerb
 	case applied > 0 && failed > 0:
 		title = countText(applied, "Image", "Images") + " " + words.title + ", " + countText(failed, "Image", "Images") + " Failed"
 	case failed > 0:
-		title = countText(failed, "Image", "Images") + " Failed to " + strings.ToUpper(words.verb[:1]) + words.verb[1:]
+		title = countText(failed, "Image", "Images") + " Failed to " + words.titleVerb
 	case len(o.Warnings) > 0:
 		title = countText(applied, "Image", "Images") + " " + words.title + " With Warnings"
 	default:
@@ -620,32 +620,123 @@ func episodeName(image models.ImageFile) string {
 	return fmt.Sprintf("Season %d Episode %d", *image.SeasonNumber, *image.EpisodeNumber)
 }
 
-// TemplateVars_SonarrSet is the variables of the titlecards applied again after Sonarr downloaded or upgraded episodes
+// TemplateVars_SonarrSet is the variables of the images applied after Sonarr downloaded or upgraded episodes
 func TemplateVars_SonarrSet(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
-	vars := TemplateVars_AutodownloadSet(mediaItem, setItem, o)
-	reasons := []string{}
-	for _, image := range slices.Concat(o.Applied, o.Failed) {
-		if queued, _ := setItem.QueuedImage(image); queued.Reason != "" && !slices.Contains(reasons, queued.Reason) {
-			reasons = append(reasons, queued.Reason)
+	images := slices.Concat(o.Applied, o.Failed)
+	upgrade := sonarrUpgrade(setItem)
+	words := downloadedWords
+	if upgrade {
+		words = appliedAgainWords
+	}
+	vars := imagesVars(mediaItem, setItem, o, sonarrWhy(images, upgrade), words)
+	vars["ImageName"] = strings.Join(imageNames(mediaItem, images), ", ")
+	types := []string{}
+	for _, image := range images {
+		if !slices.Contains(types, image.Type) {
+			types = append(types, image.Type)
 		}
 	}
-	reason := strings.Join(reasons, "\n")
-	title := "Titlecard Applied Again"
-	if len(o.Applied) > 1 {
-		title = "Titlecards Applied Again"
-	}
+	vars["ImageType"] = strings.Join(types, ", ")
 	vars["Result"] = "Success"
-	switch o.Result() {
-	case ResultError:
+	if o.Result() == ResultError {
 		vars["Result"] = "Error: " + strings.Join(o.Errors, "\n")
-		vars["ReasonTitle"] = o.failedTitle("Titlecard")
-		vars["Reason"] = o.failedReason()
-	case ResultWarning:
-		vars["ReasonTitle"] = title + " With Warnings"
-		vars["Reason"] = o.withWarnings(reason)
-	default:
-		vars["ReasonTitle"] = title
-		vars["Reason"] = reason
 	}
 	return vars
+}
+
+// appliedAgainWords are the words for images Sonarr's upgrade applied again
+var appliedAgainWords = downloadWords{"Applied Again", "applied again", "apply again", "Apply Again"}
+
+// sonarrUpgrade is whether Sonarr upgraded the episodes' files, otherwise it downloaded new episodes
+func sonarrUpgrade(setItem models.DBPosterSetDetail) bool {
+	return slices.ContainsFunc(setItem.OnlyImages, func(image models.QueuedImage) bool { return image.ReasonTitle == "Upgrade" })
+}
+
+// SonarrSourceLabel is the From line of a Sonarr download, which says whether it was a new download or an upgrade
+func SonarrSourceLabel(setItem models.DBPosterSetDetail) string {
+	switch {
+	case sonarrUpgrade(setItem):
+		return "Sonarr, Upgrade"
+	case slices.ContainsFunc(setItem.OnlyImages, func(image models.QueuedImage) bool { return image.ReasonTitle == "New Download" }):
+		return "Sonarr, New Download"
+	}
+	return models.SourceLabel(models.SourceSonarrWebhook)
+}
+
+// sonarrWhy is a line for the episodes Sonarr downloaded or upgraded, and one for each new season
+func sonarrWhy(images []models.ImageFile, upgrade bool) []string {
+	episodes := []models.ImageFile{}
+	seasons := []models.ImageFile{}
+	for _, image := range images {
+		switch imageKind(image) {
+		case "titlecard":
+			episodes = append(episodes, image)
+		case "season_poster", "special_season_poster":
+			seasons = append(seasons, image)
+		}
+	}
+
+	lines := []string{}
+	if len(episodes) > 0 {
+		names := episodeNames(episodes)
+		its, titlecards := "its", "titlecard"
+		if len(episodes) > 1 {
+			its, titlecards = "their", "titlecards"
+		}
+		if upgrade {
+			files := names + "'s file"
+			if len(episodes) > 1 {
+				files = "the files of " + names
+			}
+			lines = append(lines, fmt.Sprintf("Sonarr upgraded %s, so %s applied %s %s again.", files, config.AppName, its, titlecards))
+		} else {
+			lines = append(lines, fmt.Sprintf("Sonarr downloaded %s, so %s applied %s %s.", names, config.AppName, its, titlecards))
+		}
+	}
+	too := ""
+	if len(episodes) > 0 {
+		too = " too"
+	}
+	for _, image := range seasons {
+		if imageKind(image) == "special_season_poster" {
+			lines = append(lines, fmt.Sprintf("Specials are new, so %s applied the Specials poster%s.", config.AppName, too))
+		} else if image.SeasonNumber != nil {
+			lines = append(lines, fmt.Sprintf("Season %d is new, so %s applied its season poster%s.", *image.SeasonNumber, config.AppName, too))
+		}
+	}
+	return lines
+}
+
+// episodeNames is like "Season 1 Episode 3", "Season 1 Episodes 3 and 4" or "Season 1 Episode 9 and Season 2 Episode 1"
+func episodeNames(episodes []models.ImageFile) string {
+	bySeason := map[int][]int{}
+	seasons := []int{}
+	for _, image := range episodes {
+		if image.SeasonNumber == nil || image.EpisodeNumber == nil {
+			continue
+		}
+		season := *image.SeasonNumber
+		if _, ok := bySeason[season]; !ok {
+			seasons = append(seasons, season)
+		}
+		if !slices.Contains(bySeason[season], *image.EpisodeNumber) {
+			bySeason[season] = append(bySeason[season], *image.EpisodeNumber)
+		}
+	}
+	if len(seasons) == 0 {
+		return "an episode"
+	}
+	names := []string{}
+	for _, season := range seasons {
+		numbers := []string{}
+		for _, episode := range bySeason[season] {
+			numbers = append(numbers, fmt.Sprintf("%d", episode))
+		}
+		word := "Episode"
+		if len(numbers) > 1 {
+			word = "Episodes"
+		}
+		names = append(names, fmt.Sprintf("Season %d %s %s", season, word, joinNames(numbers)))
+	}
+	return joinNames(names)
 }
