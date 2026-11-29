@@ -115,3 +115,25 @@ func TestRetryLine(t *testing.T) {
 		}
 	}
 }
+
+func TestTemplateVarsRedownload(t *testing.T) {
+	config.AppName = "aura"
+	poster, backdrop := models.ImageFile{Type: "poster"}, models.ImageFile{Type: "backdrop"}
+	slow := "MediUX asked aura to slow down"
+	for _, tc := range []struct {
+		title, reason string
+		o             DownloadOutcome
+	}{
+		{"2 Images Redownloaded", "Poster and Backdrop were successfully redownloaded.", DownloadOutcome{Applied: []models.ImageFile{poster, backdrop}}},
+		{"1 Image Redownloaded, 1 Image Failed", "Poster was successfully redownloaded.\n\nBackdrop failed to redownload.\n\nReason: " + slow + "\nRetry it from the Failed tab on the Download Queue page.",
+			DownloadOutcome{Applied: []models.ImageFile{poster}, Failed: []models.ImageFile{backdrop}, FailedReasons: []string{slow}, Errors: []string{"x"}}},
+		{"1 Image Failed to Redownload", "Backdrop failed to redownload.\n\nReason: " + slow + "\nRetry it from the Failed tab on the Download Queue page.",
+			DownloadOutcome{Failed: []models.ImageFile{backdrop}, FailedReasons: []string{slow}, Errors: []string{"x"}}},
+		{"Set Failed to Redownload", "Reason: " + slow + "\nRetry it from the Failed tab on the Download Queue page.", DownloadOutcome{Errors: []string{slow}}},
+	} {
+		vars := TemplateVars_Redownload(models.MediaItem{}, models.DBPosterSetDetail{}, tc.o)
+		if vars["ReasonTitle"] != tc.title || vars["Reason"] != tc.reason {
+			t.Errorf("title %q, reason %q", vars["ReasonTitle"], vars["Reason"])
+		}
+	}
+}

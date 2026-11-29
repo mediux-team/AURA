@@ -195,11 +195,13 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 	before := savedBeforeJob(ctx, queueItem.MediaItem)
 
 	// A redownload gets the sets' latest images, as images that failed before weren't saved. A retry already has them.
-	if queueItem.Source == models.SourceRedownload && queueItem.Retry == nil {
+	savedImagesUsed := map[string]bool{} // The sets MediUX didn't return, downloaded with their saved images
+	if models.IsRedownload(queueItem.Source) && queueItem.Retry == nil {
 		for i, posterSet := range queueItem.PosterSets {
 			latest, latestErr := getLatestSet(ctx, posterSet.ID, posterSet.Type, queueItem.MediaItem)
 			if latestErr.Message != "" || latest.ID != posterSet.ID {
 				fileWarnings = append(fileWarnings, fmt.Sprintf("Couldn't get the latest images of set %s from MediUX, downloading the saved images", posterSet.ID))
+				savedImagesUsed[posterSet.ID] = true
 				continue
 			}
 			queueItem.PosterSets[i].PosterSet = latest
@@ -221,6 +223,9 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 
 		setErrors := []string{}
 		setWarnings := []string{}
+		if savedImagesUsed[posterSet.ID] {
+			setWarnings = append(setWarnings, "MediUX didn't return the set's latest images, so the saved images were downloaded.")
+		}
 		imageResults := []models.ImageDownloadResult{}
 
 		if posterSet.ID == "" || posterSet.Type == "" || posterSet.Title == "" {

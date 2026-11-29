@@ -164,12 +164,17 @@ func TemplateVars_DownloadQueue(mediaItem models.MediaItem, setItem models.DBPos
 
 // TemplateVars_DownloadWindow is the variables of a set from the Download window
 func TemplateVars_DownloadWindow(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
-	return imagesVars(mediaItem, setItem, o, nil)
+	return imagesVars(mediaItem, setItem, o, nil, downloadedWords)
+}
+
+// TemplateVars_Redownload is the variables of a saved set downloaded again from the Saved Sets page
+func TemplateVars_Redownload(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
+	return imagesVars(mediaItem, setItem, o, nil, redownloadedWords)
 }
 
 // TemplateVars_Upgrade is the variables of a set an upgrade moved image types to, with why and the saved sets it removed
 func TemplateVars_Upgrade(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
-	vars := imagesVars(mediaItem, setItem, o, upgradeWhy(mediaItem, setItem))
+	vars := imagesVars(mediaItem, setItem, o, upgradeWhy(mediaItem, setItem), downloadedWords)
 	notes := []string{}
 	for _, creator := range setItem.RemovedSets {
 		notes = append(notes, creator+"'s set was removed from your saved sets, as it has no image types left.")
@@ -226,18 +231,26 @@ func upgradeWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetail) []
 	return lines
 }
 
+// downloadWords are the words for what happened to the images, like "Downloaded" or "Redownloaded"
+type downloadWords struct{ title, past, verb string }
+
+var (
+	downloadedWords   = downloadWords{"Downloaded", "downloaded", "download"}
+	redownloadedWords = downloadWords{"Redownloaded", "redownloaded", "redownload"}
+)
+
 // imagesVars is the variables of a set's images: the intro lines, what was downloaded and what failed
-func imagesVars(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome, intro []string) map[string]string {
+func imagesVars(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome, intro []string, words downloadWords) map[string]string {
 	applied, failed := len(o.Applied), len(o.Failed)
 	paragraphs := []string{}
 	if len(intro) > 0 {
 		paragraphs = append(paragraphs, strings.Join(intro, "\n"))
 	}
 	if applied > 0 {
-		paragraphs = append(paragraphs, imageSummary(o.Applied, "was successfully downloaded.", "were successfully downloaded."))
+		paragraphs = append(paragraphs, imageSummary(o.Applied, "was successfully "+words.past+".", "were successfully "+words.past+"."))
 	}
 	if failed > 0 {
-		paragraphs = append(paragraphs, imageSummary(o.Failed, "failed to download.", "failed to download."))
+		paragraphs = append(paragraphs, imageSummary(o.Failed, "failed to "+words.verb+".", "failed to "+words.verb+"."))
 	}
 	if failed > 0 || len(o.Errors) > 0 {
 		paragraphs = append(paragraphs, o.failureReasons()+"\n"+o.retryLine())
@@ -249,15 +262,15 @@ func imagesVars(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o 
 	var title string
 	switch {
 	case failed == 0 && len(o.Errors) > 0:
-		title = "Set Failed to Download"
+		title = "Set Failed to " + strings.ToUpper(words.verb[:1]) + words.verb[1:]
 	case applied > 0 && failed > 0:
-		title = countText(applied, "Image", "Images") + " Downloaded, " + countText(failed, "Image", "Images") + " Failed"
+		title = countText(applied, "Image", "Images") + " " + words.title + ", " + countText(failed, "Image", "Images") + " Failed"
 	case failed > 0:
-		title = countText(failed, "Image", "Images") + " Failed to Download"
+		title = countText(failed, "Image", "Images") + " Failed to " + strings.ToUpper(words.verb[:1]) + words.verb[1:]
 	case len(o.Warnings) > 0:
-		title = countText(applied, "Image", "Images") + " Downloaded With Warnings"
+		title = countText(applied, "Image", "Images") + " " + words.title + " With Warnings"
 	default:
-		title = countText(applied, "Image", "Images") + " Downloaded"
+		title = countText(applied, "Image", "Images") + " " + words.title
 	}
 	return downloadVars(mediaItem, setItem, title, strings.Join(paragraphs, "\n\n"))
 }

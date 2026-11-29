@@ -102,7 +102,7 @@ func TestBulkActions(t *testing.T) {
 	items := []Item{{TMDB_ID: "1", LibraryTitle: "Movies"}, {TMDB_ID: "3", LibraryTitle: "Movies"}}
 
 	for action, want := range map[string][]string{
-		ActionRedownload:      {"queue 1 redownload", "queue 3 redownload"},
+		ActionRedownload:      {"queue 1 bulk_redownload", "queue 3 bulk_redownload"},
 		ActionAutoDownloadOff: {"save 1", "save 3"},
 		ActionAutoDownloadOn:  {"save 1", "on", "save 3", "on"},
 		ActionApplyLabelsTags: {"labels 1", "labels 3"},

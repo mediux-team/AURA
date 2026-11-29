@@ -19,6 +19,7 @@ const (
 	SourcePlexRefresh    = "plex_refresh"    // Saved images applied again after Plex refreshed an item
 	SourceRetry          = "retry"           // A failed download tried again, automatically or with Retry
 	SourceRedownload     = "redownload"      // A saved set downloaded again from the Saved Sets page
+	SourceBulkRedownload = "bulk_redownload" // Saved sets downloaded again with Bulk Edit on the Saved Sets page
 	SourceBackfill       = "backfill"        // Counted from the saved sets when the statistics were added
 )
 
@@ -58,6 +59,7 @@ var sourceLabels = map[string]string{
 	SourcePlexRefresh:              "Plex refresh",
 	SourceRetry:                    "Retry",
 	SourceRedownload:               "Redownload",
+	SourceBulkRedownload:           "Bulk Redownload",
 }
 
 // SourceLabel is the name of what added a Download Queue job, Add to Queue when it doesn't say
@@ -126,4 +128,9 @@ func ImageTypeName(image ImageFile) string {
 // Attempted is whether any image was downloaded or failed
 func (event DownloadEvent) Attempted() bool {
 	return event.ImagesSucceeded > 0 || event.ImagesFailed > 0
+}
+
+// IsRedownload is whether the source downloads saved sets again, from the Saved Sets page
+func IsRedownload(source string) bool {
+	return source == SourceRedownload || source == SourceBulkRedownload
 }

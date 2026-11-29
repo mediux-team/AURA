@@ -97,6 +97,9 @@ func SendNotification(
 	case source == models.SourceDownloadWindow:
 		vars = utils.TemplateVars_DownloadWindow(mediaItem, posterSet, outcome)
 		msg.Result = outcome.PartialResult()
+	case models.IsRedownload(source):
+		vars = utils.TemplateVars_Redownload(mediaItem, posterSet, outcome)
+		msg.Result = outcome.PartialResult()
 	case source == models.SourceAutoUpgrade || source == models.SourceManualUpgrade:
 		vars = utils.TemplateVars_Upgrade(mediaItem, posterSet, outcome)
 		msg.Result = outcome.PartialResult()

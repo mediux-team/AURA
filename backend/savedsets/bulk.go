@@ -143,7 +143,7 @@ func runAction(ctx context.Context, action string, item models.DBSavedItem, resu
 	switch action {
 	case ActionRedownload:
 		// The queue gets the sets' latest images
-		item.Source = models.SourceRedownload
+		item.Source = models.SourceBulkRedownload
 		return infoError(addToQueue(ctx, item))
 	case ActionRecheck:
 		check := checkItem(ctx, item)

@@ -12,6 +12,7 @@ const SOURCE_LABELS: Record<string, string> = {
   plex_refresh: "Plex refresh",
   retry: "Retry",
   redownload: "Redownload",
+  bulk_redownload: "Bulk Redownload",
   backfill: "Saved sets, before tracking",
 };
 

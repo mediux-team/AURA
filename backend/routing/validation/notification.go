@@ -391,19 +391,24 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 			vars["Source"] = models.SourceLabel(tc.source) + " (" + tc.retry.Label(retries) + ")"
 			addSet(vars, tc.o, tc.o.PartialResult())
 		}
-		// Redownload
-		for _, source := range []string{models.SourceRedownload} {
-			for _, o := range []utils.DownloadOutcome{
-				{Applied: []models.ImageFile{poster}},
-				{Applied: wholeSet},
-				{Applied: wholeSet, Warnings: saveWarning},
-				failed(wholeSet[:7], true, wholeSet[7], badGateway, wholeSet[8], badGateway, wholeSet[9], badGateway),
-				failed(nil, false, backdrop, slowDown),
-			} {
-				vars := utils.TemplateVars_DownloadQueue(item, set, o)
-				vars["Source"] = models.SourceLabel(source)
-				addSet(vars, o, o.Result())
-			}
+		// Redownload from an item's menu, then Bulk Redownload and a set MediUX didn't return
+		savedImages := []string{"MediUX didn't return the set's latest images, so the saved images were downloaded."}
+		for _, tc := range []struct {
+			source string
+			o      utils.DownloadOutcome
+		}{
+			{models.SourceRedownload, utils.DownloadOutcome{Applied: []models.ImageFile{poster}}},
+			{models.SourceRedownload, utils.DownloadOutcome{Applied: wholeSet}},
+			{models.SourceRedownload, utils.DownloadOutcome{Applied: wholeSet, Warnings: saveWarning}},
+			{models.SourceRedownload, failed(wholeSet[:7], true, wholeSet[7], badGateway, wholeSet[8], badGateway, wholeSet[9], badGateway)},
+			{models.SourceRedownload, failed(nil, true, backdrop, slowDown)},
+			{models.SourceRedownload, utils.DownloadOutcome{Errors: []string{"MediUX didn't return the set"}, Retrying: true, RetryIn: database.DownloadRetryDelays[0]}},
+			{models.SourceBulkRedownload, utils.DownloadOutcome{Applied: wholeSet}},
+			{models.SourceRedownload, utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop}, Warnings: savedImages}},
+		} {
+			vars := utils.TemplateVars_Redownload(item, set, tc.o)
+			vars["Source"] = models.SourceLabel(tc.source)
+			addSet(vars, tc.o, tc.o.PartialResult())
 		}
 	case config.TemplateTypeNewItemAutoDownload:
 		for _, newItem := range []bool{true, false} {
