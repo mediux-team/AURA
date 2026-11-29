@@ -3,6 +3,7 @@
 import type { CollectionItem } from "@/app/collections/page";
 import { type SettingsSearchEntry, searchSettings, settingURL } from "@/helper/config/settings-search";
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
+import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { HandleSearch } from "@/services/search/api-search";
 import {
@@ -696,7 +697,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                               }
                               title={<Highlight text={collection.title} query={highlightQuery} />}
                               subtitle={[
-                                `${collection.child_count} ${collection.child_count === 1 ? "item" : "items"}`,
+                                `${collection.child_count} ${makePlural(collection.child_count, "movie")}`,
                                 collection.library_title,
                               ]
                                 .filter(Boolean)

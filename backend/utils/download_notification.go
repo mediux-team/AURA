@@ -20,6 +20,7 @@ type DownloadOutcome struct {
 	RetryIn       time.Duration // How long until it does
 	GaveUp        bool          // aura retried as many times as it does, and won't again
 	Tries         int           // How many times aura retried it, when it gave up
+	Redownload    bool          // It isn't retried, it's downloaded again from its set, like a collection's images
 }
 
 // Empty is whether nothing was applied and nothing failed, which doesn't send a notification
@@ -388,6 +389,8 @@ func (o DownloadOutcome) retryLine() string {
 		return fmt.Sprintf("%s will try %s again in %s.", config.AppName, them, retryWait(o.RetryIn))
 	case o.Retrying:
 		return fmt.Sprintf("%s will try %s again automatically.", config.AppName, them)
+	case o.Redownload:
+		return fmt.Sprintf("Download %s again from the set to try again.", them)
 	case o.GaveUp:
 		return fmt.Sprintf("%s tried %d times and won't try again. Retry %s from the Failed tab on the Download Queue page.", config.AppName, o.Tries, them)
 	}

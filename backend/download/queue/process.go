@@ -152,12 +152,13 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 	if queueItem.IsCollectionOnly() {
 		progress := newJobProgress(job.ID, queueItem.CollectionImages.Collection.Title, queueItem.CollectionImages.Images)
 		progress.publish(nil)
-		errors, wasStopped := applyCollectionImages(ctx, stop, queueItem.CollectionImages, queueItem.Source, progress)
+		applied, failed, reasons, errors, wasStopped := applyCollectionImages(ctx, stop, queueItem.CollectionImages, queueItem.Source, progress)
 		if wasStopped {
 			stopped()
 			return
 		}
 		fileErrors = append(fileErrors, errors...)
+		sendCollectionNotification(queueItem, applied, failed, reasons, errors)
 		finalize()
 		return
 	}
@@ -359,9 +360,9 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		fileWarnings = append(fileWarnings, setWarnings...)
 	}
 
-	// The collection's own poster and backdrop, applied to the media server collection. They aren't saved.
+	// The collection's own poster and backdrop, applied to the media server collection and saved
 	if queueItem.HasCollectionImages() {
-		errors, wasStopped := applyCollectionImages(ctx, stop, queueItem.CollectionImages, queueItem.Source, progress)
+		_, _, _, errors, wasStopped := applyCollectionImages(ctx, stop, queueItem.CollectionImages, queueItem.Source, progress)
 		if wasStopped {
 			stopped()
 			return
@@ -442,8 +443,8 @@ func appliedItemPoster(item models.MediaItem, downloaded []models.ImageFile) boo
 	})
 }
 
-// applyCollectionImages applies a collection's own images to the media server collection, and returns the errors
-func applyCollectionImages(ctx, stop context.Context, images *models.QueuedCollectionImages, source string, progress *jobProgress) (errors []string, stopped bool) {
+// applyCollectionImages applies a collection's own images to the media server collection, and returns what was applied and what failed
+func applyCollectionImages(ctx, stop context.Context, images *models.QueuedCollectionImages, source string, progress *jobProgress) (applied, failed []models.ImageFile, reasons, errors []string, stopped bool) {
 	collection := images.Collection
 	event := models.NewCollectionDownloadEvent(collection, images.Set, source)
 	defer func() { database.RecordDownloadEvent(ctx, event) }()
@@ -454,10 +455,57 @@ func applyCollectionImages(ctx, stop context.Context, images *models.QueuedColle
 		}
 		if r.Err.Message != "" {
 			errors = append(errors, fmt.Sprintf("%s %s: %s", collection.Title, r.Image.Type, r.Err.Message))
+			failed, reasons = append(failed, r.Image), append(reasons, r.Err.Message)
+		} else {
+			saveCollectionImage(ctx, images, r.Image)
+			applied = append(applied, r.Image)
 		}
 		event.AddImage(r.Image, r.Err.Message == "")
 	}
-	return errors, stopped
+	return applied, failed, reasons, errors, stopped
+}
+
+// sendCollectionNotification sends the notification of a job with only collection images, like a set's
+func sendCollectionNotification(queueItem models.DBSavedItem, applied, failed []models.ImageFile, reasons, errors []string) {
+	images := queueItem.CollectionImages
+	if images.Set == nil {
+		return
+	}
+	collectionID := images.CollectionID
+	if collectionID == "" {
+		collectionID = images.Collection.TMDB_ID
+	}
+	item := models.MediaItem{Title: images.Collection.Title, LibraryTitle: images.Collection.LibraryTitle, Type: "collection", TMDB_ID: collectionID}
+	set := models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: *images.Set}, OnlyImages: images.OnlyImages}
+	// A collection download isn't retried, it's downloaded again from its set
+	outcome := utils.DownloadOutcome{Applied: applied, Failed: failed, FailedReasons: reasons, Errors: errors, Redownload: true}
+	SendNotification(outcome, item, set, "", "", queueItem.Source, queueItem.Retry)
+}
+
+// saveCollectionImage saves a collection image that was applied, so it shows as Saved and Auto Download updates it
+func saveCollectionImage(ctx context.Context, images *models.QueuedCollectionImages, image models.ImageFile) {
+	if images.Set == nil || images.Set.ID == "" {
+		return
+	}
+	collectionID := images.CollectionID
+	if collectionID == "" {
+		// Emby, Jellyfin and Silo know the collection's TMDB ID
+		collectionID = images.Collection.TMDB_ID
+	}
+	saved := database.SavedCollection{
+		LibraryTitle:      images.Collection.LibraryTitle,
+		CollectionTMDB_ID: collectionID,
+		CollectionTitle:   images.Collection.Title,
+		ImageType:         image.Type,
+		SetID:             images.Set.ID,
+		SetTitle:          images.Set.Title,
+		SetCreator:        images.Set.Creator,
+		ImageID:           image.ID,
+		ServerRatingKey:   images.Collection.RatingKey,
+	}
+	if Err := saveCollection(ctx, saved); Err.Message != "" {
+		logging.LOGGER.Warn().Timestamp().Str("collection", saved.CollectionTitle).Str("error", Err.Message).Msg("Failed to save a collection image")
+	}
 }
 
 // recordDownloadHistory keeps a set's failed download in the history. A set that downloaded without failures clears its earlier ones instead.

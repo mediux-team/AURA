@@ -132,6 +132,7 @@ UserPreferences.AutoUpgradeSets: bool
 UserPreferences.DefaultAddToDBOnly: bool
 UserPreferences.DefaultAutoAddNewCollectionItems: bool
 UserPreferences.DefaultAutoUpgrade: bool
+UserPreferences.DefaultCollectionAutoDownload: bool
 UserPreferences.DownloadDefaults: []string
 UserPreferences.FavoriteCreators: []string
 UserPreferences.LibraryDownloadDefaults: map[string][]string

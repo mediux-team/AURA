@@ -28,6 +28,7 @@ interface UserPreferences {
   showDateModified: boolean;
   defaultAutoAddNewCollectionItems: boolean;
   defaultAutoUpgrade: boolean;
+  defaultCollectionAutoDownload: boolean;
   defaultAddToDBOnly: boolean;
   autoDownloadNewItems: boolean;
   autoUpgradeSets: boolean;
@@ -38,7 +39,15 @@ interface UserPreferences {
 
 // The pages whose sort and filter options are saved, the same as PageViewPages in aura
 export type PageViewPage =
-  "home" | "saved_sets" | "collections" | "logs" | "media_item" | "download_queue" | "statistics" | "search";
+  | "home"
+  | "saved_sets"
+  | "saved_collections"
+  | "collections"
+  | "logs"
+  | "media_item"
+  | "download_queue"
+  | "statistics"
+  | "search";
 
 export type UserPreferencesSaveStatus = "idle" | "saving" | "saved" | "error";
 
@@ -55,6 +64,7 @@ interface UserPreferencesStore extends UserPreferences {
   setShowDateModified: (showDateModified: boolean) => void;
   setDefaultAutoAddNewCollectionItems: (defaultAutoAddNewCollectionItems: boolean) => void;
   setDefaultAutoUpgrade: (defaultAutoUpgrade: boolean) => void;
+  setDefaultCollectionAutoDownload: (defaultCollectionAutoDownload: boolean) => void;
   setDefaultAddToDBOnly: (defaultAddToDBOnly: boolean) => void;
   setAutoDownloadNewItems: (autoDownloadNewItems: boolean) => void;
   setAutoUpgradeSets: (autoUpgradeSets: boolean) => void;
@@ -75,6 +85,7 @@ const defaultPreferences = (): UserPreferences => ({
   showDateModified: false,
   defaultAutoAddNewCollectionItems: false,
   defaultAutoUpgrade: true,
+  defaultCollectionAutoDownload: true,
   defaultAddToDBOnly: false,
   autoDownloadNewItems: false,
   autoUpgradeSets: false,
@@ -90,6 +101,7 @@ const toServerPreferences = (preferences: UserPreferences): AppConfigUserPrefere
   show_date_modified: preferences.showDateModified,
   default_auto_add_new_collection_items: preferences.defaultAutoAddNewCollectionItems,
   default_auto_upgrade: preferences.defaultAutoUpgrade,
+  default_collection_auto_download: preferences.defaultCollectionAutoDownload,
   default_add_to_db_only: preferences.defaultAddToDBOnly,
   auto_download_new_items: preferences.autoDownloadNewItems,
   auto_upgrade_sets: preferences.autoUpgradeSets,
@@ -105,6 +117,7 @@ const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPrefe
   showDateModified: preferences.show_date_modified ?? false,
   defaultAutoAddNewCollectionItems: preferences.default_auto_add_new_collection_items ?? false,
   defaultAutoUpgrade: preferences.default_auto_upgrade ?? true,
+  defaultCollectionAutoDownload: preferences.default_collection_auto_download ?? true,
   defaultAddToDBOnly: preferences.default_add_to_db_only ?? false,
   autoDownloadNewItems: preferences.auto_download_new_items ?? false,
   autoUpgradeSets: preferences.auto_upgrade_sets ?? false,
@@ -191,6 +204,10 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         set({ defaultAutoUpgrade });
         queueServerSave();
       },
+      setDefaultCollectionAutoDownload: (defaultCollectionAutoDownload: boolean) => {
+        set({ defaultCollectionAutoDownload });
+        queueServerSave();
+      },
       setDefaultAddToDBOnly: (defaultAddToDBOnly: boolean) => {
         set({ defaultAddToDBOnly });
         queueServerSave();
@@ -234,6 +251,7 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         showDateModified: state.showDateModified,
         defaultAutoAddNewCollectionItems: state.defaultAutoAddNewCollectionItems,
         defaultAutoUpgrade: state.defaultAutoUpgrade,
+        defaultCollectionAutoDownload: state.defaultCollectionAutoDownload,
         defaultAddToDBOnly: state.defaultAddToDBOnly,
         autoDownloadNewItems: state.autoDownloadNewItems,
         autoUpgradeSets: state.autoUpgradeSets,
@@ -269,6 +287,7 @@ const syncFromServer = () => {
     showDateModified: store.showDateModified,
     defaultAutoAddNewCollectionItems: store.defaultAutoAddNewCollectionItems,
     defaultAutoUpgrade: store.defaultAutoUpgrade ?? true,
+    defaultCollectionAutoDownload: store.defaultCollectionAutoDownload ?? true,
     defaultAddToDBOnly: store.defaultAddToDBOnly,
     autoDownloadNewItems: store.autoDownloadNewItems ?? false,
     autoUpgradeSets: store.autoUpgradeSets ?? false,

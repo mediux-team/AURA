@@ -51,8 +51,10 @@ func collectionImageSets(ctx context.Context, collectionID string) (collectionSe
 				BaseSetInfo: setInfo(body, "collection", body.Collection),
 				Images:      images,
 			},
-			ItemIDs: []string{},
+			ItemIDs:      []string{},
+			CollectionID: collectionID,
 		})
 	}
+	markSavedCollectionTypes(ctx, collectionSets)
 	return collectionSets, true, logging.LogErrorInfo{}
 }

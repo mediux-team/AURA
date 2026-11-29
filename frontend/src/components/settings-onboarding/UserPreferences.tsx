@@ -49,6 +49,8 @@ export function UserPreferencesCard() {
   );
   const defaultAutoUpgrade = useUserPreferencesStore((state) => state.defaultAutoUpgrade);
   const setDefaultAutoUpgrade = useUserPreferencesStore((state) => state.setDefaultAutoUpgrade);
+  const defaultCollectionAutoDownload = useUserPreferencesStore((state) => state.defaultCollectionAutoDownload);
+  const setDefaultCollectionAutoDownload = useUserPreferencesStore((state) => state.setDefaultCollectionAutoDownload);
 
   // The collection image types only apply to media server collections
   const hasCollections = useHasCollections();
@@ -150,6 +152,15 @@ export function UserPreferencesCard() {
             description="Movies added to a collection later get their images from the set."
             checked={defaultAutoAddNewCollectionItems}
             onCheckedChange={setDefaultAutoAddNewCollectionItems}
+          />
+        )}
+        {hasCollections && (
+          <PreferenceSwitch
+            label="Auto Download Saved Collections"
+            description="A collection's poster and backdrop get updates from MediUX once you download them."
+            help="Each saved collection can be changed on the Saved Collections tab of the Saved Sets page."
+            checked={defaultCollectionAutoDownload}
+            onCheckedChange={setDefaultCollectionAutoDownload}
           />
         )}
       </PreferenceCard>

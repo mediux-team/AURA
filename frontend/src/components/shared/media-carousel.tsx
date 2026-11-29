@@ -122,6 +122,9 @@ export function MediaCarousel({
   // This set is the one saved for the item
   const savedSets = mediaItem?.db_saved_sets ?? [];
   const isSavedSet = savedSets.some((dbSet) => dbSet.id === set.id);
+  // The collection's own images saved from this set
+  const savedCollectionTypes = set.saved_collection_types ?? [];
+  const isSavedCollection = savedCollectionTypes.length > 0;
   const updated = formatLastUpdatedDate(set.date_updated, set.date_created);
 
   // A tile shows its images above its details
@@ -137,7 +140,7 @@ export function MediaCarousel({
       className={cn(
         "w-full",
         card && "h-full rounded-2xl border bg-secondary/40 p-1.5 sm:p-5",
-        card && (isSavedSet ? "border-[var(--primary-dynamic)]" : "border-border"),
+        card && (isSavedSet || isSavedCollection ? "border-[var(--primary-dynamic)]" : "border-border"),
         tileCard &&
           "sm:flex sm:flex-col-reverse sm:justify-end sm:gap-3 sm:p-3 sm:[&_[data-slot=carousel-content]>div]:mb-0 sm:[&_[data-slot=carousel-item]]:basis-full!"
       )}
@@ -170,6 +173,19 @@ export function MediaCarousel({
             >
               {set.title}
             </Link>
+
+            {/* The collection's images saved from this set */}
+            {!isSavedSet && isSavedCollection && (
+              <span
+                className="inline-flex h-6 items-center gap-1 rounded-full bg-[var(--primary-dynamic)] px-2.5 text-xs font-bold text-primary-foreground"
+                title={`The collection's ${savedCollectionTypes
+                  .map((type) => (type === "collection_poster" ? "poster" : "backdrop"))
+                  .join(" and ")} from this set ${savedCollectionTypes.length > 1 ? "are" : "is"} saved`}
+              >
+                <Check className="h-3 w-3" strokeWidth={3} />
+                Saved
+              </span>
+            )}
 
             {/* The saved set, it lists every set saved for the item */}
             {isSavedSet && (

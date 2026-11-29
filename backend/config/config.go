@@ -207,7 +207,7 @@ type Config_SaveImagesLocally struct {
 }
 
 // PageViewPages are the pages whose sort and filter options are saved in the User Preferences
-var PageViewPages = []string{"home", "saved_sets", "collections", "logs", "media_item", "download_queue", "statistics", "search"}
+var PageViewPages = []string{"home", "saved_sets", "saved_collections", "collections", "logs", "media_item", "download_queue", "statistics", "search"}
 
 // maxPageViewSize is the most a page's saved options can take, as JSON
 const maxPageViewSize = 16 << 10
@@ -337,6 +337,7 @@ type Config_UserPreferences struct {
 	DefaultAddToDBOnly               bool                      `json:"default_add_to_db_only" yaml:"DefaultAddToDBOnly"`                              // Whether "Add to Database Only" is checked by default in the Download Modal.
 	DefaultAutoAddNewCollectionItems bool                      `json:"default_auto_add_new_collection_items" yaml:"DefaultAutoAddNewCollectionItems"` // Whether "Auto Add New Collection Items" is checked by default in the Download Modal.
 	DefaultAutoUpgrade               bool                      `json:"default_auto_upgrade" yaml:"DefaultAutoUpgrade"`                                // Whether "Auto Upgrade" is checked by default in the Download Modal.
+	DefaultCollectionAutoDownload    bool                      `json:"default_collection_auto_download" yaml:"DefaultCollectionAutoDownload"`         // Whether a newly saved collection's images have Auto Download on.
 	AutoDownloadNewItems             bool                      `json:"auto_download_new_items" yaml:"AutoDownloadNewItems"`                           // Whether images are downloaded automatically for new items, from the favorite creators.
 	AutoUpgradeSets                  bool                      `json:"auto_upgrade_sets" yaml:"AutoUpgradeSets"`                                      // Whether to automatically upgrade sets when available.
 	FavoriteCreators                 []string                  `json:"favorite_creators" yaml:"FavoriteCreators"`                                     // MediUX usernames ranked best first, the first is rank 1.

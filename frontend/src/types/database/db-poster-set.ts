@@ -12,8 +12,13 @@ export interface DBSavedItem {
   media_item: MediaItem;
   poster_sets: DBPosterSetDetail[];
   source?: string; // What added it to the Download Queue, empty when it was the user
-  // A collection's own poster and backdrop, applied to the media server collection by the Download Queue. They aren't saved.
-  collection_images?: { collection: CollectionItem; images: CollectionItemImageFile[]; set?: SetSummary };
+  // A collection's own poster and backdrop, applied to the media server collection by the Download Queue and saved
+  collection_images?: {
+    collection: CollectionItem;
+    images: CollectionItemImageFile[];
+    set?: SetSummary;
+    collection_id?: string; // The TMDB collection
+  };
   retry?: { number: number; manual: boolean }; // Set when the job retries a failed download, source is still what added it
 }
 

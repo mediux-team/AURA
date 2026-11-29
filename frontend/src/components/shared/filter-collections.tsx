@@ -77,7 +77,7 @@ export function FilterCollections({
         <SortField
           options={[
             { value: "title", label: "Title", type: "string" },
-            { value: "numberOfItems", label: "Number of items", type: "number" },
+            { value: "numberOfItems", label: "Number of movies", type: "number" },
           ]}
           sortOption={sortOption}
           sortOrder={sortOrder}

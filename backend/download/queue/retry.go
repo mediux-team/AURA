@@ -25,6 +25,7 @@ var (
 	getLatestSet    = mediux.GetLatestSet
 
 	saveDownloadedImage = database.SaveDownloadedImage
+	saveCollection      = database.SaveCollectionImage
 )
 
 // RetryFailedDownload adds a failed download's set back to the Download Queue, from the item's saved set

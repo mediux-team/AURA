@@ -1148,6 +1148,186 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/db/collections": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Every saved collection, with the poster and backdrop saved from its collection sets. A collection's images are saved when the Download Queue applies them, and Auto Download keeps them up to date.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Get Saved Collections",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.savedCollectionsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Removes a saved collection's images from the database. The images stay on the media server collection.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Delete Saved Collection",
+                "parameters": [
+                    {
+                        "description": "The saved collection",
+                        "name": "collection",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_db.savedCollectionRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.savedCollectionRequest"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Turns Auto Download on or off for a saved collection's images.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Update Saved Collection",
+                "parameters": [
+                    {
+                        "description": "The saved collection and its Auto Download setting",
+                        "name": "collection",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_db.savedCollectionRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.savedCollectionRequest"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/db/creators": {
             "get": {
                 "security": [
@@ -6839,6 +7019,10 @@ const docTemplate = `{
                     "description": "Whether \"Auto Upgrade\" is checked by default in the Download Modal.",
                     "type": "boolean"
                 },
+                "default_collection_auto_download": {
+                    "description": "Whether a newly saved collection's images have Auto Download on.",
+                    "type": "boolean"
+                },
                 "download_defaults": {
                     "description": "Image types selected by default in the Download Modal.",
                     "type": "array",
@@ -7211,6 +7395,50 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "tmdb_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "database.SavedCollection": {
+            "type": "object",
+            "properties": {
+                "auto_download": {
+                    "type": "boolean"
+                },
+                "collection_title": {
+                    "type": "string"
+                },
+                "collection_tmdb_id": {
+                    "description": "The TMDB collection, empty until it's looked up on MediUX",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "image_id": {
+                    "type": "string"
+                },
+                "image_type": {
+                    "description": "collection_poster or collection_backdrop",
+                    "type": "string"
+                },
+                "last_downloaded": {
+                    "type": "string"
+                },
+                "library_title": {
+                    "type": "string"
+                },
+                "server_rating_key": {
+                    "description": "The media server collection the image was last applied to",
+                    "type": "string"
+                },
+                "set_creator": {
+                    "type": "string"
+                },
+                "set_id": {
+                    "type": "string"
+                },
+                "set_title": {
                     "type": "string"
                 }
             }
@@ -8699,10 +8927,21 @@ const docTemplate = `{
                 "collection": {
                     "$ref": "#/definitions/models.CollectionItem"
                 },
+                "collection_id": {
+                    "description": "The TMDB collection, to save the images. Empty for jobs queued before it was sent.",
+                    "type": "string"
+                },
                 "images": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/models.ImageFile"
+                    }
+                },
+                "only_images": {
+                    "description": "Why each image is downloaded, when Auto Download updates a saved collection",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.QueuedImage"
                     }
                 },
                 "set": {
@@ -8827,6 +9066,13 @@ const docTemplate = `{
                             "$ref": "#/definitions/models.NewCollection"
                         }
                     ]
+                },
+                "saved_collection_types": {
+                    "description": "For a collection set, its collection images that are saved, for the Saved badge",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "title": {
                     "description": "Set Title",
@@ -9187,6 +9433,41 @@ const docTemplate = `{
                 }
             }
         },
+        "routes_db.SavedCollectionGroup": {
+            "type": "object",
+            "properties": {
+                "auto_download": {
+                    "type": "boolean"
+                },
+                "collection": {
+                    "description": "The collection on the media server, when it's found",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.CollectionItem"
+                        }
+                    ]
+                },
+                "collection_title": {
+                    "type": "string"
+                },
+                "collection_tmdb_id": {
+                    "type": "string"
+                },
+                "images": {
+                    "description": "Its poster and backdrop, each from its set",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/database.SavedCollection"
+                    }
+                },
+                "last_downloaded": {
+                    "type": "string"
+                },
+                "library_title": {
+                    "type": "string"
+                }
+            }
+        },
         "routes_db.addItemRequest": {
             "type": "object",
             "properties": {
@@ -9376,6 +9657,34 @@ const docTemplate = `{
                 }
             }
         },
+        "routes_db.savedCollectionRequest": {
+            "type": "object",
+            "properties": {
+                "auto_download": {
+                    "type": "boolean"
+                },
+                "collection_title": {
+                    "type": "string"
+                },
+                "collection_tmdb_id": {
+                    "type": "string"
+                },
+                "library_title": {
+                    "type": "string"
+                }
+            }
+        },
+        "routes_db.savedCollectionsResponse": {
+            "type": "object",
+            "properties": {
+                "collections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/routes_db.SavedCollectionGroup"
+                    }
+                }
+            }
+        },
         "routes_db.updateItemRequest": {
             "type": "object",
             "properties": {
@@ -9431,6 +9740,10 @@ const docTemplate = `{
         "routes_download.DownloadCollectionImage_Request": {
             "type": "object",
             "properties": {
+                "collection_id": {
+                    "description": "The TMDB collection, to save the image",
+                    "type": "string"
+                },
                 "collection_item": {
                     "$ref": "#/definitions/models.CollectionItem"
                 },
@@ -9438,7 +9751,7 @@ const docTemplate = `{
                     "$ref": "#/definitions/models.ImageFile"
                 },
                 "set": {
-                    "description": "The set the image is from, for the statistics",
+                    "description": "The set the image is from, for the statistics and to save it",
                     "allOf": [
                         {
                             "$ref": "#/definitions/models.BaseSetInfo"

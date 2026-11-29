@@ -343,6 +343,13 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
   },
   {
     sectionId: "user-preferences",
+    label: "Auto Download Saved Collections",
+    description: "Saved collections get updates from MediUX",
+    keywords: ["collection", "auto download", "poster", "backdrop", "saved"],
+    configPath: "default_collection_auto_download",
+  },
+  {
+    sectionId: "user-preferences",
     label: "Show Date Modified",
     description: "Show when poster sets were last modified",
     keywords: ["date", "modified", "updated"],

@@ -12,7 +12,8 @@ import (
 type DownloadCollectionImage_Request struct {
 	ImageFile      models.ImageFile      `json:"image_file"`
 	CollectionItem models.CollectionItem `json:"collection_item"`
-	Set            *models.BaseSetInfo   `json:"set,omitempty"` // The set the image is from, for the statistics
+	Set            *models.BaseSetInfo   `json:"set,omitempty"`           // The set the image is from, for the statistics and to save it
+	CollectionID   string                `json:"collection_id,omitempty"` // The TMDB collection, to save the image
 }
 
 type DownloadCollectionImage_Response struct {
@@ -82,6 +83,21 @@ func DownloadImageFileForCollectionItem(w http.ResponseWriter, r *http.Request) 
 	if Err.Message != "" {
 		httpx.SendResponse(w, ld, response)
 		return
+	}
+
+	// Saved, so it shows as Saved and Auto Download keeps it up to date
+	if req.Set != nil && req.Set.ID != "" {
+		collectionID := req.CollectionID
+		if collectionID == "" {
+			collectionID = req.CollectionItem.TMDB_ID
+		}
+		if Err := database.SaveCollectionImage(ctx, database.SavedCollection{
+			LibraryTitle: req.CollectionItem.LibraryTitle, CollectionTMDB_ID: collectionID, CollectionTitle: req.CollectionItem.Title,
+			ImageType: req.ImageFile.Type, SetID: req.Set.ID, SetTitle: req.Set.Title, SetCreator: req.Set.Creator,
+			ImageID: req.ImageFile.ID, ServerRatingKey: req.CollectionItem.RatingKey,
+		}); Err.Message != "" {
+			logAction.AppendWarning("save_collection", Err.Message)
+		}
 	}
 
 	response.Result = "ok"

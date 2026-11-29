@@ -2,6 +2,7 @@ package cache
 
 import (
 	"aura/models"
+	"strings"
 	"sync"
 )
 
@@ -332,4 +333,91 @@ func (msc *MediaServerCollectionsCache) FindCollectionForMovie(collectionTMDBID,
 	match := *best
 	match.MediaItems = nil
 	return match, true
+}
+
+// CollectionMatch is how well a media server collection matches a TMDB collection
+type CollectionMatch struct {
+	Collection models.CollectionItem // Without its movies
+	SameTMDB   bool                  // It has the TMDB collection's ID, Plex collections never do
+	Overlap    int                   // Its movies that are in the TMDB collection
+	Others     int                   // Its movies that aren't
+}
+
+// FindSavedCollection returns the media server collection in the library that a saved collection's images apply to.
+// It's the one with the TMDB collection's ID, then the most of its movies, then the fewest other movies.
+func (msc *MediaServerCollectionsCache) FindSavedCollection(collectionTMDBID, libraryTitle string, collectionMovieTMDBIDs []string) (CollectionMatch, bool) {
+	msc.mu.RLock()
+	defer msc.mu.RUnlock()
+
+	inCollection := make(map[string]bool, len(collectionMovieTMDBIDs))
+	for _, id := range collectionMovieTMDBIDs {
+		inCollection[id] = true
+	}
+	better := func(a, b CollectionMatch) bool {
+		if a.SameTMDB != b.SameTMDB {
+			return a.SameTMDB
+		}
+		if a.Overlap != b.Overlap {
+			return a.Overlap > b.Overlap
+		}
+		return a.Others < b.Others
+	}
+
+	var best *CollectionMatch
+	for _, collection := range msc.collections[libraryTitle] {
+		if collection == nil {
+			continue
+		}
+		m := CollectionMatch{Collection: *collection, SameTMDB: collectionTMDBID != "" && collection.TMDB_ID == collectionTMDBID}
+		for _, member := range collection.MediaItems {
+			if inCollection[member.TMDB_ID] {
+				m.Overlap++
+			} else {
+				m.Others++
+			}
+		}
+		if !m.SameTMDB && m.Overlap == 0 {
+			continue
+		}
+		// Ties go to the lowest rating key, so the same collection is always picked
+		if best == nil || better(m, *best) || (!better(*best, m) && m.Collection.RatingKey < best.Collection.RatingKey) {
+			best = &m
+		}
+	}
+	if best == nil {
+		return CollectionMatch{}, false
+	}
+	best.Collection.MediaItems = nil
+	return *best, true
+}
+
+// FindLibraryCollection returns the collection in the library with the rating key, then the TMDB ID, then the title, without its movies
+func (msc *MediaServerCollectionsCache) FindLibraryCollection(libraryTitle, ratingKey, collectionTMDBID, title string) (models.CollectionItem, bool) {
+	msc.mu.RLock()
+	defer msc.mu.RUnlock()
+
+	var byTMDB, byTitle *models.CollectionItem
+	for _, collection := range msc.collections[libraryTitle] {
+		if collection == nil {
+			continue
+		}
+		switch {
+		case ratingKey != "" && collection.RatingKey == ratingKey:
+			found := *collection
+			found.MediaItems = nil
+			return found, true
+		case collectionTMDBID != "" && collection.TMDB_ID == collectionTMDBID:
+			byTMDB = collection
+		case byTitle == nil && strings.EqualFold(collection.Title, title):
+			byTitle = collection
+		}
+	}
+	for _, collection := range []*models.CollectionItem{byTMDB, byTitle} {
+		if collection != nil {
+			found := *collection
+			found.MediaItems = nil
+			return found, true
+		}
+	}
+	return models.CollectionItem{}, false
 }

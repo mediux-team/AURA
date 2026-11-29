@@ -12,7 +12,8 @@ import { TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS } from "@/types/ui-options"
 export interface DownloadCollectionImage_Request {
   collection_item: CollectionItem;
   image_file: CollectionItemImageFile;
-  set?: SetSummary; // The set the image is from, for the statistics
+  set?: SetSummary; // The set the image is from, for the statistics and to save it
+  collection_id?: string; // The TMDB collection, to save the image
 }
 
 export interface DownloadCollectionImage_Response {
@@ -23,7 +24,8 @@ export const DownloadImageFileForCollectionItem = async (
   imageType: TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS,
   collectionItem: CollectionItem,
   imageFile: CollectionItemImageFile,
-  set?: SetSummary
+  set?: SetSummary,
+  collectionID?: string
 ): Promise<APIResponse<DownloadCollectionImage_Response>> => {
   log(
     "INFO",
@@ -36,6 +38,7 @@ export const DownloadImageFileForCollectionItem = async (
       collection_item: collectionItem,
       image_file: imageFile,
       set,
+      collection_id: collectionID,
     };
     const response = await apiClient.post<APIResponse<DownloadCollectionImage_Response>>(
       `/download/image/collection`,

@@ -1,6 +1,7 @@
 "use client";
 
 import { ReturnErrorMessage } from "@/services/api-error-return";
+import { GetSavedCollections } from "@/services/database/saved-collections";
 import { GetMovieCollections } from "@/services/mediaserver/get-movie-collections";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -50,6 +51,9 @@ export default function CollectionsPage() {
 
   const [collectionItems, setCollectionItems] = useState<CollectionItem[]>([]);
 
+  // The collections with saved images, by library and rating key
+  const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
+
   // State to track the CollectionsPageStore values
   const {
     filteredLibraries,
@@ -92,7 +96,16 @@ export default function CollectionsPage() {
       setCollectionItems([]);
     }
     try {
-      const response = await GetMovieCollections();
+      const [response, saved] = await Promise.all([GetMovieCollections(), GetSavedCollections()]);
+      if (saved.status !== "error") {
+        setSavedKeys(
+          new Set(
+            (saved.data?.collections ?? [])
+              .filter((c) => c.collection)
+              .map((c) => `${c.library_title}|${c.collection?.rating_key}`)
+          )
+        );
+      }
       if (response.status === "error") {
         setError(response);
         setFullyLoaded(true);
@@ -213,7 +226,12 @@ export default function CollectionsPage() {
               </div>
             ) : (
               paginatedItems.map((item, index) => (
-                <HomeMediaItemCard key={`${item.library_title}-${item.rating_key}`} item={item} priority={index < 6} />
+                <HomeMediaItemCard
+                  key={`${item.library_title}-${item.rating_key}`}
+                  item={item}
+                  priority={index < 6}
+                  saved={savedKeys.has(`${item.library_title}|${item.rating_key}`)}
+                />
               ))
             )}
           </ResponsiveGrid>

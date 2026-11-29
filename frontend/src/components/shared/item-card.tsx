@@ -34,7 +34,7 @@ export interface ItemCardSet {
   key: string;
   creator: string;
   setID: string;
-  href: string;
+  href?: string; // The set ID isn't a link when it isn't set
   title?: string; // The set's name, shown on hover
 }
 
@@ -162,9 +162,15 @@ export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
         </Link>
       )}
       {set.creator && <span aria-hidden="true">·</span>}
-      <Link href={set.href} title={set.title} className="shrink-0 text-[var(--primary-dynamic)] hover:underline">
-        {set.setID}
-      </Link>
+      {set.href ? (
+        <Link href={set.href} title={set.title} className="shrink-0 text-[var(--primary-dynamic)] hover:underline">
+          {set.setID}
+        </Link>
+      ) : (
+        <span title={set.title} className="shrink-0 text-[var(--primary-dynamic)]">
+          {set.setID}
+        </span>
+      )}
     </div>
   );
 }

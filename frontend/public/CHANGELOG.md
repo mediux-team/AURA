@@ -18,6 +18,7 @@
 - Added an optional External URL to each media server in Settings and onboarding. Links that open an item in your media server use it, for servers aura reaches on a Docker network.
 - The Media Item page now shows the logo of each media server that has the item first, even without a rating, and each opens the item there.
 - Added a Footer to Settings > Notifications, shown at the bottom of every notification. By default it has aura's version, the library and the date and time, and any part can be removed.
+- Added Saved Collections. A collection's poster and backdrop are saved when you download them, show as Saved on their set, and Auto Download keeps them up to date. They're listed on the new Saved Collections tab of the Saved Sets page, and User Preferences has whether a new one has Auto Download on. Collections downloaded before are saved from your download statistics.
 
 ### Fixed
 
@@ -65,6 +66,7 @@
 - Updated the layout and default "Item Missing from Media Server" notification, called "Check For Media Item Changes Job" before.
 - Updated the layout and default "Silo Plugin" notification.
 - Updated the layout and default "Sonarr Webhook" notification, called "Sonarr Notification" before.
+- Downloading a collection's poster or backdrop now sends a notification, like other downloads.
 - Failed downloads are now retried after 10 minutes, 2 hours and 6 hours, instead of 5 minutes, 30 minutes and 2 hours.
 
 ### Removed

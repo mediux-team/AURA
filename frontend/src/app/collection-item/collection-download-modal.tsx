@@ -181,12 +181,13 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
         }
       }, 50);
 
-      const response = await DownloadImageFileForCollectionItem(imageType, collectionItem, imageFile, {
-        id: set.id,
-        title: set.title,
-        type: set.type,
-        creator: set.creator,
-      });
+      const response = await DownloadImageFileForCollectionItem(
+        imageType,
+        collectionItem,
+        imageFile,
+        { id: set.id, title: set.title, type: set.type, creator: set.creator },
+        set.collection_id
+      );
       if (response.status === "error") {
         throw new Error(response.error?.message || `Unknown error downloading ${imageLabel}`);
       }

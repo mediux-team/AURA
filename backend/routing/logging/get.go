@@ -165,6 +165,18 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Stop Notifying on New Sets",
 		Section: "DATABASE",
 	},
+	"GET:/api/db/collections": {
+		Label:   "Get Saved Collections",
+		Section: "DATABASE",
+	},
+	"PATCH:/api/db/collections": {
+		Label:   "Update Saved Collection",
+		Section: "DATABASE",
+	},
+	"DELETE:/api/db/collections": {
+		Label:   "Delete Saved Collection",
+		Section: "DATABASE",
+	},
 	"POST:/api/db/bulk": {
 		Label:   "Bulk Edit Saved Sets",
 		Section: "DATABASE",

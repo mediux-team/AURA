@@ -130,3 +130,32 @@ func TestHasCollections(t *testing.T) {
 		t.Fatal("a cleared store has no collections")
 	}
 }
+
+func TestFindLibraryCollection(t *testing.T) {
+	store := Cache_NewCollectionsCache()
+	store.SetAllCollections([]models.CollectionItem{
+		{RatingKey: "1", Title: "Alien Collection", LibraryTitle: "Movies", MediaItems: []models.MediaItem{{TMDB_ID: "348"}}},
+		{RatingKey: "2", Title: "Aliens", TMDB_ID: "8091", LibraryTitle: "Movies"},
+		{RatingKey: "3", Title: "Alien Collection", LibraryTitle: "4K Movies"},
+	})
+
+	tests := []struct {
+		name, library, ratingKey, tmdbID, title string
+		want                                    string
+	}{
+		{"rating key first", "Movies", "1", "8091", "Aliens", "1"},
+		{"then the TMDB ID", "Movies", "", "8091", "Alien Collection", "2"},
+		{"then the title", "Movies", "", "", "alien collection", "1"},
+		{"only that library", "4K Movies", "1", "", "Alien Collection", "3"},
+		{"not found", "Movies", "", "", "Dune Collection", ""},
+	}
+	for _, tt := range tests {
+		found, ok := store.FindLibraryCollection(tt.library, tt.ratingKey, tt.tmdbID, tt.title)
+		if found.RatingKey != tt.want || ok != (tt.want != "") {
+			t.Errorf("%s: got %q, %v, want %q", tt.name, found.RatingKey, ok, tt.want)
+		}
+		if found.MediaItems != nil {
+			t.Errorf("%s: returned its movies", tt.name)
+		}
+	}
+}

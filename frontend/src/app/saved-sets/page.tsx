@@ -33,12 +33,14 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
 import { ErrorMessage } from "@/components/shared/error-message";
+import { SegmentedControl } from "@/components/shared/filter-panel";
 import { FilterSavedSets } from "@/components/shared/filter-saved-sets";
 import { ITEM_CARD_GRID } from "@/components/shared/item-card";
 import Loader from "@/components/shared/loader";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { RefreshProgress } from "@/components/shared/refresh-progress";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
+import { SavedCollections } from "@/components/shared/saved-collections";
 import SavedSetsCard from "@/components/shared/saved-sets-cards";
 import SavedSetsTableRow from "@/components/shared/saved-sets-table";
 import { ViewControl } from "@/components/shared/select-view";
@@ -72,6 +74,8 @@ import type { DBSavedItem } from "@/types/database/db-poster-set";
 import type { BackgroundTask } from "@/types/tasks";
 
 const SavedSetsPage: React.FC = () => {
+  // Saved sets, or the Saved Collections tab
+  const [tab, setTab] = useState<"sets" | "collections">("sets");
   const [savedSets, setSavedSets] = useState<DBSavedItem[]>([]);
   const [loading, setLoading] = useState(true);
   // After the first load, loading again keeps the page so the filters stay open
@@ -458,540 +462,562 @@ const SavedSetsPage: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full px-4 pt-4 pb-4 sm:px-10 flex flex-col items-center">
-      {refreshing && <RefreshProgress title="Loading the saved sets from the database" />}
+      {/* Saved sets, or the saved collections' own images */}
+      <SegmentedControl
+        ariaLabel="Saved"
+        options={[
+          { value: "sets", label: "Saved Sets" },
+          { value: "collections", label: "Saved Collections" },
+        ]}
+        value={tab}
+        onChange={setTab}
+        className="mb-4 w-80 max-sm:w-full"
+      />
+      {tab === "collections" ? (
+        <SavedCollections />
+      ) : (
+        <>
+          {refreshing && <RefreshProgress title="Loading the saved sets from the database" />}
 
-      {/* Row 1: Filter Icon (left), Autodownload (right) */}
-      {!nothingSavedYet && (
-        <div className="w-full flex items-center justify-between mb-2">
-          <div>
-            <FilterSavedSets
-              getSectionSummaries={getSectionSummaries}
-              librarySectionsLoaded={librarySectionsLoaded}
-              filteredLibraries={filteredLibraries}
-              setFilteredLibraries={setFilteredLibraries}
-              typeOptions={typeOptions}
-              filteredTypes={filteredTypes}
-              setFilteredTypes={setFilteredTypes}
-              filterAutoDownload={filterAutoDownload}
-              setFilterAutoDownload={setFilterAutoDownload}
-              filterCreatorOptions={filterCreatorOptions}
-              filteredCreators={filteredCreators}
-              setFilteredCreators={setFilteredCreators}
-              filterMultiSetOnly={filterMultiSetOnly}
-              setFilterMultiSetOnly={setFilterMultiSetOnly}
-              searchTitle={searchTitle}
-              searchYear={searchYear}
-              searchTMDBID={searchTMDBID}
-              searchLibrary={searchLibrary}
-              sortOption={sortOption}
-              sortOrder={sortOrder}
-              setSortOption={setSortOption}
-              setSortOrder={setSortOrder}
-              setCurrentPage={setCurrentPage}
-              itemsPerPage={itemsPerPage}
-              setItemsPerPage={setItemsPerPage}
-              filterMediaItemOnServer={filterMediaItemOnServer}
-              setFilterMediaItemOnServer={setFilterMediaItemOnServer}
-            />
-          </div>
+          {/* Row 1: Filter Icon (left), Autodownload (right) */}
+          {!nothingSavedYet && (
+            <div className="w-full flex items-center justify-between mb-2">
+              <div>
+                <FilterSavedSets
+                  getSectionSummaries={getSectionSummaries}
+                  librarySectionsLoaded={librarySectionsLoaded}
+                  filteredLibraries={filteredLibraries}
+                  setFilteredLibraries={setFilteredLibraries}
+                  typeOptions={typeOptions}
+                  filteredTypes={filteredTypes}
+                  setFilteredTypes={setFilteredTypes}
+                  filterAutoDownload={filterAutoDownload}
+                  setFilterAutoDownload={setFilterAutoDownload}
+                  filterCreatorOptions={filterCreatorOptions}
+                  filteredCreators={filteredCreators}
+                  setFilteredCreators={setFilteredCreators}
+                  filterMultiSetOnly={filterMultiSetOnly}
+                  setFilterMultiSetOnly={setFilterMultiSetOnly}
+                  searchTitle={searchTitle}
+                  searchYear={searchYear}
+                  searchTMDBID={searchTMDBID}
+                  searchLibrary={searchLibrary}
+                  sortOption={sortOption}
+                  sortOrder={sortOrder}
+                  setSortOption={setSortOption}
+                  setSortOrder={setSortOrder}
+                  setCurrentPage={setCurrentPage}
+                  itemsPerPage={itemsPerPage}
+                  setItemsPerPage={setItemsPerPage}
+                  filterMediaItemOnServer={filterMediaItemOnServer}
+                  setFilterMediaItemOnServer={setFilterMediaItemOnServer}
+                />
+              </div>
 
-          {/* Bulk Edit Mode Button, hidden when there are no sets */}
-          <div className={cn(!bulkEditMode && (!savedSets || savedSets.length === 0) && "hidden")}>
-            <Button
-              variant={bulkEditMode ? "destructive" : "secondary"}
-              onClick={handleBulkEditButtonToggleClick}
+              {/* Bulk Edit Mode Button, hidden when there are no sets */}
+              <div className={cn(!bulkEditMode && (!savedSets || savedSets.length === 0) && "hidden")}>
+                <Button
+                  variant={bulkEditMode ? "destructive" : "secondary"}
+                  onClick={handleBulkEditButtonToggleClick}
+                  className={cn(
+                    "flex items-center gap-1 text-xs sm:text-sm cursor-pointer",
+                    bulkEditMode ? "border-red-600" : "border border-1 border-yellow-500 hover:bg-yellow-800"
+                  )}
+                >
+                  {bulkEditMode ? "Cancel Bulk Edit" : "Bulk Edit"}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Row 2: ViewControl (right) */}
+          {!nothingSavedYet && (
+            <div className="w-full flex items-center justify-end mb-0">
+              {isWideScreen && (
+                <ViewControl
+                  options={[
+                    { value: "card", label: "Card View" },
+                    { value: "table", label: "Table View" },
+                  ]}
+                  viewOption={viewOption}
+                  setViewOption={setViewOption}
+                  label="View:"
+                  showLabel={true}
+                />
+              )}
+            </div>
+          )}
+
+          {!nothingSavedYet && <Separator className="mt-0 my-4 w-full" />}
+
+          {Object.keys(recheckStatus).length > 0 && (
+            <div className="w-full">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-lg font-semibold mb-2 ml-1">Recheck Status:</h3>
+                <span className="text-xs text-muted-foreground">
+                  {Object.keys(recheckStatus).length} {makePlural(Object.keys(recheckStatus).length, "item")}
+                </span>
+                <Badge className="mb-4 bg-blue-100 text-blue-800 px-2 py-1" onClick={() => setRecheckStatus({})}>
+                  Clear All
+                </Badge>
+              </div>
+              <div className="grid grid-cols-1 gap-2">
+                {Object.entries(recheckStatus)
+                  .sort(([, a], [, b]) => a.item.localeCompare(b.item))
+                  .map(([title, result]) => (
+                    <div key={title} className="rounded-md border p-3 flex flex-col gap-2 bg-background">
+                      <div className="flex justify-between items-center">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold">{result.item}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge
+                            className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-sm font-medium", {
+                              "bg-green-300 text-green-900": result.overall_result === "success",
+                              "bg-yellow-300 text-yellow-900": result.overall_result === "warn",
+                              "bg-red-300 text-red-900": result.overall_result === "error",
+                              "bg-gray-300 text-gray-900": result.overall_result === "skipped",
+                            })}
+                          >
+                            {["success", "warn", "error", "skipped"].includes(result.overall_result)
+                              ? result.overall_result
+                              : "unknown"}
+                          </Badge>
+                        </div>
+                      </div>
+                      <p className="text-sm text-muted-foreground">{result.overall_message}</p>
+                      {result.sets &&
+                        result.sets.map((set, index) => {
+                          const setStatus = ["success", "warn", "error", "skipped"].includes(set.result)
+                            ? set.result
+                            : "other";
+
+                          return (
+                            <div key={`${set.id}-${index}`} className="flex items-start gap-2 text-xs pl-2">
+                              <span className="shrink-0 text-muted-foreground mt-1">
+                                Set {set.id} (created by {set.creator}):
+                              </span>
+
+                              <Badge
+                                className={cn(
+                                  "shrink-0 rounded-full px-2",
+                                  setStatus === "success" && "bg-green-500/15 text-green-600",
+                                  setStatus === "error" && "bg-red-500/15 text-red-600",
+                                  setStatus === "skipped" && "bg-muted text-muted-foreground",
+                                  setStatus === "other" && "bg-muted text-muted-foreground"
+                                )}
+                              >
+                                {setStatus}
+                              </Badge>
+
+                              <span className="min-w-0 text-muted-foreground break-words mt-1">{set.reason}</span>
+                            </div>
+                          );
+                        })}
+                      <div className="flex justify-end gap-2 mt-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={async () => {
+                            const item = savedSets.find((set) => set.media_item.title === title);
+                            if (!item) return;
+                            setRecheckStatus((prev) => {
+                              const newStatus = { ...prev };
+                              delete newStatus[title];
+                              return newStatus;
+                            });
+                            await handleRecheckItem(title, item);
+                          }}
+                          className="h-6 w-6 text-muted-foreground hover:text-yellow-500"
+                        >
+                          <RefreshIcon className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            setRecheckStatus((prev) => {
+                              const newStatus = { ...prev };
+                              delete newStatus[title];
+                              return newStatus;
+                            });
+                          }}
+                          className="h-6 w-6 text-muted-foreground hover:text-red-500"
+                        >
+                          <XCircle className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+              <Separator className="my-4 w-full" />
+            </div>
+          )}
+
+          {/* If nothing has been saved yet, explain how to save a set */}
+          {nothingSavedYet && (
+            <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-2 text-center">
+              <BookmarkIcon className="h-10 w-10 text-muted-foreground" />
+              <p className="text-lg font-medium">No saved sets yet</p>
+              <p className="text-sm text-muted-foreground">Once you have saved a set, it will appear here.</p>
+            </div>
+          )}
+
+          {/* If no saved sets match the filters or search */}
+          {(!savedSets || savedSets.length === 0) &&
+            !loading &&
+            !error &&
+            !Object.keys(recheckStatus).length &&
+            hasActiveFilters && (
+              <div className="w-full">
+                <ErrorMessage
+                  error={ReturnErrorMessage<string>(
+                    [
+                      `No ${filterMultiSetOnly ? "Multi-Poster" : ""} Sets found`,
+                      filteredLibraries.length > 0
+                        ? `in ${filteredLibraries.map((lib) => `"${lib}"`).join(", ")}`
+                        : null,
+                      filterAutoDownload === "on"
+                        ? "that are set to Auto Download"
+                        : filterAutoDownload === "off"
+                          ? "that are not set to Auto Download"
+                          : null,
+                      filteredTypes.length > 0
+                        ? `with ${makePlural(filteredTypes.length, "type")} ${filteredTypes
+                            .map((t) => `"${typeOptions.find((opt) => opt.value === t)?.label || t}"`)
+                            .join(", ")}`
+                        : null,
+                      filteredCreators.length > 0
+                        ? `for ${makePlural(filteredCreators.length, "creator")} ${filteredCreators
+                            .map((u) => (u === "|||no-creator|||" ? '"No Creator"' : `"${u}"`))
+                            .join(", ")}`
+                        : null,
+                      searchQuery ? `matching "${searchQuery}"` : null,
+                    ]
+                      .filter(Boolean)
+                      .join("\n")
+                  )}
+                />
+                <div className="text-center text-muted-foreground mt-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setFilteredLibraries([]);
+                      if (setFilterAutoDownload) setFilterAutoDownload("");
+                      setFilteredCreators([]);
+                      setFilteredTypes([]);
+                      setFilterMediaItemOnServer("");
+                      setCurrentPage(1);
+                      if (filterMultiSetOnly) setFilterMultiSetOnly(false);
+                    }}
+                    className="text-sm"
+                  >
+                    <XCircle className="inline mr-1" />
+                    Clear All Filters & Search Query
+                  </Button>
+                </div>
+              </div>
+            )}
+
+          {/* Table View (only available for larger screens) */}
+          {viewOption === "table" && savedSets && savedSets.length > 0 && (
+            <Table
               className={cn(
-                "flex items-center gap-1 text-xs sm:text-sm cursor-pointer",
-                bulkEditMode ? "border-red-600" : "border border-1 border-yellow-500 hover:bg-yellow-800"
+                "border-separate border-spacing-x-0 border-spacing-y-1",
+                loading && "opacity-60 transition-opacity"
               )}
             >
-              {bulkEditMode ? "Cancel Bulk Edit" : "Bulk Edit"}
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Row 2: ViewControl (right) */}
-      {!nothingSavedYet && (
-        <div className="w-full flex items-center justify-end mb-0">
-          {isWideScreen && (
-            <ViewControl
-              options={[
-                { value: "card", label: "Card View" },
-                { value: "table", label: "Table View" },
-              ]}
-              viewOption={viewOption}
-              setViewOption={setViewOption}
-              label="View:"
-              showLabel={true}
-            />
+              <TableHeader className="[&_th]:border-b [&_th]:text-xs [&_th]:font-medium [&_th]:tracking-wider [&_th]:text-muted-foreground [&_th]:uppercase">
+                <TableRow>
+                  <TableHead className="w-[20px]">
+                    {bulkEditMode && (
+                      <Checkbox
+                        checked={bulkEditSelectedItems.size === savedSets.length && savedSets.length > 0}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            // Select all
+                            const allKeys = new Set(
+                              savedSets.map(
+                                (set) => `${set.media_item.tmdb_id}|||${set.media_item.library_title}` // Key format
+                              )
+                            );
+                            setBulkEditSelectedItems(allKeys);
+                          } else {
+                            // Deselect all
+                            setBulkEditSelectedItems(new Set());
+                          }
+                        }}
+                        aria-label="Select All Saved Sets"
+                        className="cursor-pointer border-1 border-primary"
+                      />
+                    )}
+                  </TableHead>
+                  <TableHead className="w-[64px]"></TableHead>
+                  <TableHead
+                    className="w-[300px] group cursor-pointer select-none"
+                    onClick={() => {
+                      if (sortOption === "title") {
+                        // Toggle sort order
+                        setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+                      } else {
+                        setSortOption("title");
+                        setSortOrder("asc");
+                      }
+                    }}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      Title
+                      <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center">
+                        {sortOption === "title" ? (
+                          sortOrder === "asc" ? (
+                            <ArrowDownAZ className="h-4 w-4 ml-1" />
+                          ) : (
+                            <ArrowDownZA className="h-4 w-4 ml-1" />
+                          )
+                        ) : (
+                          <ArrowDownAZ className="h-4 w-4 ml-1" />
+                        )}
+                      </span>
+                    </span>
+                  </TableHead>
+                  <TableHead
+                    className="w-[75px] group cursor-pointer select-none"
+                    onClick={() => {
+                      if (sortOption === "year") {
+                        // Toggle sort order
+                        setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+                      } else {
+                        setSortOption("year");
+                        setSortOrder("desc");
+                      }
+                    }}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      Year
+                      <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center">
+                        {sortOption === "year" ? (
+                          sortOrder === "asc" ? (
+                            <ClockArrowUp className="h-4 w-4 ml-1" />
+                          ) : (
+                            <ClockArrowDown className="h-4 w-4 ml-1" />
+                          )
+                        ) : (
+                          <ClockArrowDown className="h-4 w-4 ml-1" />
+                        )}
+                      </span>
+                    </span>
+                  </TableHead>
+                  <TableHead
+                    className="group cursor-pointer select-none"
+                    onClick={() => {
+                      if (sortOption === "library") {
+                        setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+                      } else {
+                        setSortOption("library");
+                        setSortOrder("asc");
+                      }
+                    }}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      Library
+                      <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center">
+                        {sortOption === "library" ? (
+                          sortOrder === "asc" ? (
+                            <ArrowDownAZ className="h-4 w-4 ml-1" />
+                          ) : (
+                            <ArrowDownZA className="h-4 w-4 ml-1" />
+                          )
+                        ) : (
+                          <ArrowDownAZ className="h-4 w-4 ml-1" />
+                        )}
+                      </span>
+                    </span>
+                  </TableHead>
+                  <TableHead
+                    className="w-[150px] group cursor-pointer select-none"
+                    onClick={() => {
+                      if (sortOption === "date_downloaded") {
+                        setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+                      } else {
+                        setSortOption("date_downloaded");
+                        setSortOrder("desc");
+                      }
+                    }}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      Last Downloaded
+                      <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center">
+                        {sortOption === "date_downloaded" ? (
+                          sortOrder === "asc" ? (
+                            <ClockArrowUp className="h-4 w-4 ml-1" />
+                          ) : (
+                            <ClockArrowDown className="h-4 w-4 ml-1" />
+                          )
+                        ) : (
+                          <ClockArrowDown className="h-4 w-4 ml-1" />
+                        )}
+                      </span>
+                    </span>
+                  </TableHead>
+                  <TableHead>Sets</TableHead>
+                  <TableHead>Types</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {savedSets &&
+                  savedSets.length > 0 &&
+                  savedSets.map((savedSet) => (
+                    <SavedSetsTableRow
+                      key={`${savedSet.media_item.library_title}-${savedSet.media_item.rating_key}`}
+                      savedSet={savedSet}
+                      onUpdate={fetchSavedSets}
+                      handleRecheckItem={handleRecheckItem}
+                      handleRedownloadItem={handleRedownloadItem}
+                      bulkEditMode={bulkEditMode}
+                      bulkEditSelectedItems={bulkEditSelectedItems}
+                      setBulkEditSelectedItems={setBulkEditSelectedItems}
+                    />
+                  ))}
+              </TableBody>
+            </Table>
           )}
-        </div>
-      )}
 
-      {!nothingSavedYet && <Separator className="mt-0 my-4 w-full" />}
-
-      {Object.keys(recheckStatus).length > 0 && (
-        <div className="w-full">
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="text-lg font-semibold mb-2 ml-1">Recheck Status:</h3>
-            <span className="text-xs text-muted-foreground">
-              {Object.keys(recheckStatus).length} {makePlural(Object.keys(recheckStatus).length, "item")}
-            </span>
-            <Badge className="mb-4 bg-blue-100 text-blue-800 px-2 py-1" onClick={() => setRecheckStatus({})}>
-              Clear All
-            </Badge>
-          </div>
-          <div className="grid grid-cols-1 gap-2">
-            {Object.entries(recheckStatus)
-              .sort(([, a], [, b]) => a.item.localeCompare(b.item))
-              .map(([title, result]) => (
-                <div key={title} className="rounded-md border p-3 flex flex-col gap-2 bg-background">
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold">{result.item}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-sm font-medium", {
-                          "bg-green-300 text-green-900": result.overall_result === "success",
-                          "bg-yellow-300 text-yellow-900": result.overall_result === "warn",
-                          "bg-red-300 text-red-900": result.overall_result === "error",
-                          "bg-gray-300 text-gray-900": result.overall_result === "skipped",
-                        })}
-                      >
-                        {["success", "warn", "error", "skipped"].includes(result.overall_result)
-                          ? result.overall_result
-                          : "unknown"}
-                      </Badge>
-                    </div>
-                  </div>
-                  <p className="text-sm text-muted-foreground">{result.overall_message}</p>
-                  {result.sets &&
-                    result.sets.map((set, index) => {
-                      const setStatus = ["success", "warn", "error", "skipped"].includes(set.result)
-                        ? set.result
-                        : "other";
-
-                      return (
-                        <div key={`${set.id}-${index}`} className="flex items-start gap-2 text-xs pl-2">
-                          <span className="shrink-0 text-muted-foreground mt-1">
-                            Set {set.id} (created by {set.creator}):
-                          </span>
-
-                          <Badge
-                            className={cn(
-                              "shrink-0 rounded-full px-2",
-                              setStatus === "success" && "bg-green-500/15 text-green-600",
-                              setStatus === "error" && "bg-red-500/15 text-red-600",
-                              setStatus === "skipped" && "bg-muted text-muted-foreground",
-                              setStatus === "other" && "bg-muted text-muted-foreground"
-                            )}
-                          >
-                            {setStatus}
-                          </Badge>
-
-                          <span className="min-w-0 text-muted-foreground break-words mt-1">{set.reason}</span>
-                        </div>
-                      );
-                    })}
-                  <div className="flex justify-end gap-2 mt-2">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={async () => {
-                        const item = savedSets.find((set) => set.media_item.title === title);
-                        if (!item) return;
-                        setRecheckStatus((prev) => {
-                          const newStatus = { ...prev };
-                          delete newStatus[title];
-                          return newStatus;
-                        });
-                        await handleRecheckItem(title, item);
-                      }}
-                      className="h-6 w-6 text-muted-foreground hover:text-yellow-500"
-                    >
-                      <RefreshIcon className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => {
-                        setRecheckStatus((prev) => {
-                          const newStatus = { ...prev };
-                          delete newStatus[title];
-                          return newStatus;
-                        });
-                      }}
-                      className="h-6 w-6 text-muted-foreground hover:text-red-500"
-                    >
-                      <XCircle className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-          </div>
-          <Separator className="my-4 w-full" />
-        </div>
-      )}
-
-      {/* If nothing has been saved yet, explain how to save a set */}
-      {nothingSavedYet && (
-        <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-2 text-center">
-          <BookmarkIcon className="h-10 w-10 text-muted-foreground" />
-          <p className="text-lg font-medium">No saved sets yet</p>
-          <p className="text-sm text-muted-foreground">Once you have saved a set, it will appear here.</p>
-        </div>
-      )}
-
-      {/* If no saved sets match the filters or search */}
-      {(!savedSets || savedSets.length === 0) &&
-        !loading &&
-        !error &&
-        !Object.keys(recheckStatus).length &&
-        hasActiveFilters && (
-          <div className="w-full">
-            <ErrorMessage
-              error={ReturnErrorMessage<string>(
-                [
-                  `No ${filterMultiSetOnly ? "Multi-Poster" : ""} Sets found`,
-                  filteredLibraries.length > 0 ? `in ${filteredLibraries.map((lib) => `"${lib}"`).join(", ")}` : null,
-                  filterAutoDownload === "on"
-                    ? "that are set to Auto Download"
-                    : filterAutoDownload === "off"
-                      ? "that are not set to Auto Download"
-                      : null,
-                  filteredTypes.length > 0
-                    ? `with ${makePlural(filteredTypes.length, "type")} ${filteredTypes
-                        .map((t) => `"${typeOptions.find((opt) => opt.value === t)?.label || t}"`)
-                        .join(", ")}`
-                    : null,
-                  filteredCreators.length > 0
-                    ? `for ${makePlural(filteredCreators.length, "creator")} ${filteredCreators
-                        .map((u) => (u === "|||no-creator|||" ? '"No Creator"' : `"${u}"`))
-                        .join(", ")}`
-                    : null,
-                  searchQuery ? `matching "${searchQuery}"` : null,
-                ]
-                  .filter(Boolean)
-                  .join("\n")
-              )}
-            />
-            <div className="text-center text-muted-foreground mt-4">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSearchQuery("");
-                  setFilteredLibraries([]);
-                  if (setFilterAutoDownload) setFilterAutoDownload("");
-                  setFilteredCreators([]);
-                  setFilteredTypes([]);
-                  setFilterMediaItemOnServer("");
-                  setCurrentPage(1);
-                  if (filterMultiSetOnly) setFilterMultiSetOnly(false);
-                }}
-                className="text-sm"
-              >
-                <XCircle className="inline mr-1" />
-                Clear All Filters & Search Query
-              </Button>
-            </div>
-          </div>
-        )}
-
-      {/* Table View (only available for larger screens) */}
-      {viewOption === "table" && savedSets && savedSets.length > 0 && (
-        <Table
-          className={cn(
-            "border-separate border-spacing-x-0 border-spacing-y-1",
-            loading && "opacity-60 transition-opacity"
-          )}
-        >
-          <TableHeader className="[&_th]:border-b [&_th]:text-xs [&_th]:font-medium [&_th]:tracking-wider [&_th]:text-muted-foreground [&_th]:uppercase">
-            <TableRow>
-              <TableHead className="w-[20px]">
-                {bulkEditMode && (
+          {/* Card View */}
+          {viewOption === "card" && (
+            <>
+              {/* Add a Select All CheckBox for when in Card View  */}
+              {bulkEditMode && viewOption === "card" && (
+                <div className="flex items-center">
                   <Checkbox
-                    checked={bulkEditSelectedItems.size === savedSets.length && savedSets.length > 0}
+                    className="mr-2 mb-4"
+                    checked={savedSets.length > 0 && bulkEditSelectedItems.size === savedSets.length}
                     onCheckedChange={(checked) => {
                       if (checked) {
-                        // Select all
-                        const allKeys = new Set(
-                          savedSets.map(
-                            (set) => `${set.media_item.tmdb_id}|||${set.media_item.library_title}` // Key format
-                          )
+                        // Select all items
+                        const allKeys = savedSets.map(
+                          (set) => `${set.media_item.tmdb_id}|||${set.media_item.library_title}`
                         );
-                        setBulkEditSelectedItems(allKeys);
+                        setBulkEditSelectedItems(new Set(allKeys));
                       } else {
-                        // Deselect all
+                        // Deselect all items
                         setBulkEditSelectedItems(new Set());
                       }
                     }}
-                    aria-label="Select All Saved Sets"
-                    className="cursor-pointer border-1 border-primary"
                   />
-                )}
-              </TableHead>
-              <TableHead className="w-[64px]"></TableHead>
-              <TableHead
-                className="w-[300px] group cursor-pointer select-none"
-                onClick={() => {
-                  if (sortOption === "title") {
-                    // Toggle sort order
-                    setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-                  } else {
-                    setSortOption("title");
-                    setSortOrder("asc");
-                  }
-                }}
-              >
-                <span className="inline-flex items-center gap-1">
-                  Title
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center">
-                    {sortOption === "title" ? (
-                      sortOrder === "asc" ? (
-                        <ArrowDownAZ className="h-4 w-4 ml-1" />
-                      ) : (
-                        <ArrowDownZA className="h-4 w-4 ml-1" />
-                      )
-                    ) : (
-                      <ArrowDownAZ className="h-4 w-4 ml-1" />
-                    )}
-                  </span>
-                </span>
-              </TableHead>
-              <TableHead
-                className="w-[75px] group cursor-pointer select-none"
-                onClick={() => {
-                  if (sortOption === "year") {
-                    // Toggle sort order
-                    setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-                  } else {
-                    setSortOption("year");
-                    setSortOrder("desc");
-                  }
-                }}
-              >
-                <span className="inline-flex items-center gap-1">
-                  Year
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center">
-                    {sortOption === "year" ? (
-                      sortOrder === "asc" ? (
-                        <ClockArrowUp className="h-4 w-4 ml-1" />
-                      ) : (
-                        <ClockArrowDown className="h-4 w-4 ml-1" />
-                      )
-                    ) : (
-                      <ClockArrowDown className="h-4 w-4 ml-1" />
-                    )}
-                  </span>
-                </span>
-              </TableHead>
-              <TableHead
-                className="group cursor-pointer select-none"
-                onClick={() => {
-                  if (sortOption === "library") {
-                    setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-                  } else {
-                    setSortOption("library");
-                    setSortOrder("asc");
-                  }
-                }}
-              >
-                <span className="inline-flex items-center gap-1">
-                  Library
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center">
-                    {sortOption === "library" ? (
-                      sortOrder === "asc" ? (
-                        <ArrowDownAZ className="h-4 w-4 ml-1" />
-                      ) : (
-                        <ArrowDownZA className="h-4 w-4 ml-1" />
-                      )
-                    ) : (
-                      <ArrowDownAZ className="h-4 w-4 ml-1" />
-                    )}
-                  </span>
-                </span>
-              </TableHead>
-              <TableHead
-                className="w-[150px] group cursor-pointer select-none"
-                onClick={() => {
-                  if (sortOption === "date_downloaded") {
-                    setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-                  } else {
-                    setSortOption("date_downloaded");
-                    setSortOrder("desc");
-                  }
-                }}
-              >
-                <span className="inline-flex items-center gap-1">
-                  Last Downloaded
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center">
-                    {sortOption === "date_downloaded" ? (
-                      sortOrder === "asc" ? (
-                        <ClockArrowUp className="h-4 w-4 ml-1" />
-                      ) : (
-                        <ClockArrowDown className="h-4 w-4 ml-1" />
-                      )
-                    ) : (
-                      <ClockArrowDown className="h-4 w-4 ml-1" />
-                    )}
-                  </span>
-                </span>
-              </TableHead>
-              <TableHead>Sets</TableHead>
-              <TableHead>Types</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {savedSets &&
-              savedSets.length > 0 &&
-              savedSets.map((savedSet) => (
-                <SavedSetsTableRow
-                  key={`${savedSet.media_item.library_title}-${savedSet.media_item.rating_key}`}
-                  savedSet={savedSet}
-                  onUpdate={fetchSavedSets}
-                  handleRecheckItem={handleRecheckItem}
-                  handleRedownloadItem={handleRedownloadItem}
-                  bulkEditMode={bulkEditMode}
-                  bulkEditSelectedItems={bulkEditSelectedItems}
-                  setBulkEditSelectedItems={setBulkEditSelectedItems}
-                />
-              ))}
-          </TableBody>
-        </Table>
-      )}
+                  <Label className="mb-4 ml-1">Select All on Page</Label>
+                </div>
+              )}
 
-      {/* Card View */}
-      {viewOption === "card" && (
-        <>
-          {/* Add a Select All CheckBox for when in Card View  */}
-          {bulkEditMode && viewOption === "card" && (
-            <div className="flex items-center">
-              <Checkbox
-                className="mr-2 mb-4"
-                checked={savedSets.length > 0 && bulkEditSelectedItems.size === savedSets.length}
-                onCheckedChange={(checked) => {
-                  if (checked) {
-                    // Select all items
-                    const allKeys = savedSets.map(
-                      (set) => `${set.media_item.tmdb_id}|||${set.media_item.library_title}`
-                    );
-                    setBulkEditSelectedItems(new Set(allKeys));
-                  } else {
-                    // Deselect all items
-                    setBulkEditSelectedItems(new Set());
-                  }
-                }}
-              />
-              <Label className="mb-4 ml-1">Select All on Page</Label>
+              <ResponsiveGrid size="regular" className={cn(ITEM_CARD_GRID, loading && "opacity-60 transition-opacity")}>
+                {savedSets &&
+                  savedSets.length > 0 &&
+                  savedSets.map((savedSet) => (
+                    <SavedSetsCard
+                      key={`${savedSet.media_item.library_title}-${savedSet.media_item.rating_key}`}
+                      savedSet={savedSet}
+                      onUpdate={fetchSavedSets}
+                      handleRecheckItem={handleRecheckItem}
+                      handleRedownloadItem={handleRedownloadItem}
+                      bulkEditMode={bulkEditMode}
+                      bulkEditSelectedItems={bulkEditSelectedItems}
+                      setBulkEditSelectedItems={setBulkEditSelectedItems}
+                    />
+                  ))}
+              </ResponsiveGrid>
+            </>
+          )}
+
+          {/* Bulk Edit Mode Options */}
+          {bulkEditMode && (
+            <div className="sticky bottom-4 z-101 flex justify-center w-full pointer-events-none mt-2">
+              <div className="pointer-events-auto flex items-center gap-2 rounded-full border bg-background/95 backdrop-blur-md shadow-lg px-2 py-1.5">
+                <Badge
+                  variant="secondary"
+                  className="rounded-full px-2.5 py-1 text-xs font-medium tabular-nums shrink-0"
+                >
+                  {bulkEditSelectedItems.size} selected
+                </Badge>
+
+                <Separator orientation="vertical" className="h-5" />
+
+                <Select value={bulkEditSelectedAction} onValueChange={(value) => setBulkEditSelectedAction(value)}>
+                  <SelectTrigger className="h-8 w-[190px] rounded-full border-0 text-xs shadow-none focus-visible:ring-1">
+                    <SelectValue placeholder="Choose an action" />
+                  </SelectTrigger>
+                  <SelectContent className="z-102">
+                    {bulkEditActionGroups.map((group, index) => (
+                      <React.Fragment key={group.group}>
+                        {index > 0 && <SelectSeparator />}
+                        <SelectGroup>
+                          <SelectLabel>{group.group}</SelectLabel>
+                          {group.actions.map((action) => (
+                            <SelectItem key={action.value} value={action.value}>
+                              {action.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </React.Fragment>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                {bulkEditSelectedAction && bulkEditSelectedAction !== "delete-selected" && (
+                  <Button
+                    size="icon"
+                    className="h-8 w-8 rounded-full shrink-0"
+                    disabled={bulkEditSelectedItems.size === 0 || !bulkEditSelectedAction}
+                    onClick={handleBulkEditButtonRunClick}
+                  >
+                    {bulkEditSelectedAction === "apply-label-tag" && <Tag className="h-4 w-4" />}
+                    {bulkEditSelectedAction === "force-recheck" && <RefreshIcon className="h-4 w-4" />}
+                    {bulkEditSelectedAction === "force-redownload" && <CloudDownload className="h-4 w-4" />}
+                    {bulkEditSelectedAction === "upgrade-sets" && <ArrowBigUpDash className="h-4 w-4" />}
+                    {bulkEditSelectedAction === "enable-autodownload" && <CloudCheck className="h-4 w-4" />}
+                    {bulkEditSelectedAction === "disable-autodownload" && <CloudOff className="h-4 w-4" />}
+                    {bulkEditSelectedAction === "notify-new-sets-on" && <Bell className="h-4 w-4" />}
+                    {bulkEditSelectedAction === "notify-new-sets-off" && <BellOff className="h-4 w-4" />}
+                  </Button>
+                )}
+
+                {bulkEditSelectedAction === "delete-selected" && (
+                  <ConfirmDestructiveDialogActionButton
+                    onConfirm={async () => {
+                      handleBulkEditButtonRunClick();
+                    }}
+                    title="Confirm Bulk Delete"
+                    description={`You are about to delete ${bulkEditSelectedItems.size} ${bulkEditSelectedItems.size === 1 ? "set" : "sets"} from the database. This action cannot be undone.`}
+                    confirmText={`Yes, delete ${bulkEditSelectedItems.size} ${bulkEditSelectedItems.size === 1 ? "set" : "sets"}`}
+                    cancelText="Cancel"
+                    variant="destructive"
+                    disabled={bulkEditSelectedItems.size === 0}
+                    className="h-8 w-8 rounded-full shrink-0 p-0 inline-flex items-center justify-center text-white"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </ConfirmDestructiveDialogActionButton>
+                )}
+              </div>
             </div>
           )}
 
-          <ResponsiveGrid size="regular" className={cn(ITEM_CARD_GRID, loading && "opacity-60 transition-opacity")}>
-            {savedSets &&
-              savedSets.length > 0 &&
-              savedSets.map((savedSet) => (
-                <SavedSetsCard
-                  key={`${savedSet.media_item.library_title}-${savedSet.media_item.rating_key}`}
-                  savedSet={savedSet}
-                  onUpdate={fetchSavedSets}
-                  handleRecheckItem={handleRecheckItem}
-                  handleRedownloadItem={handleRedownloadItem}
-                  bulkEditMode={bulkEditMode}
-                  bulkEditSelectedItems={bulkEditSelectedItems}
-                  setBulkEditSelectedItems={setBulkEditSelectedItems}
-                />
-              ))}
-          </ResponsiveGrid>
+          {/* Pagination */}
+          {itemsPerPage && !nothingSavedYet && (
+            <CustomPagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              setCurrentPage={setCurrentPage}
+              scrollToTop={true}
+              filterItemsLength={totalItems}
+              itemsPerPage={itemsPerPage}
+            />
+          )}
+
+          {/* Refresh Button */}
+          <RefreshButton onClick={() => void handleRefresh()} refreshing={refreshing} />
         </>
       )}
-
-      {/* Bulk Edit Mode Options */}
-      {bulkEditMode && (
-        <div className="sticky bottom-4 z-101 flex justify-center w-full pointer-events-none mt-2">
-          <div className="pointer-events-auto flex items-center gap-2 rounded-full border bg-background/95 backdrop-blur-md shadow-lg px-2 py-1.5">
-            <Badge variant="secondary" className="rounded-full px-2.5 py-1 text-xs font-medium tabular-nums shrink-0">
-              {bulkEditSelectedItems.size} selected
-            </Badge>
-
-            <Separator orientation="vertical" className="h-5" />
-
-            <Select value={bulkEditSelectedAction} onValueChange={(value) => setBulkEditSelectedAction(value)}>
-              <SelectTrigger className="h-8 w-[190px] rounded-full border-0 text-xs shadow-none focus-visible:ring-1">
-                <SelectValue placeholder="Choose an action" />
-              </SelectTrigger>
-              <SelectContent className="z-102">
-                {bulkEditActionGroups.map((group, index) => (
-                  <React.Fragment key={group.group}>
-                    {index > 0 && <SelectSeparator />}
-                    <SelectGroup>
-                      <SelectLabel>{group.group}</SelectLabel>
-                      {group.actions.map((action) => (
-                        <SelectItem key={action.value} value={action.value}>
-                          {action.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </React.Fragment>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {bulkEditSelectedAction && bulkEditSelectedAction !== "delete-selected" && (
-              <Button
-                size="icon"
-                className="h-8 w-8 rounded-full shrink-0"
-                disabled={bulkEditSelectedItems.size === 0 || !bulkEditSelectedAction}
-                onClick={handleBulkEditButtonRunClick}
-              >
-                {bulkEditSelectedAction === "apply-label-tag" && <Tag className="h-4 w-4" />}
-                {bulkEditSelectedAction === "force-recheck" && <RefreshIcon className="h-4 w-4" />}
-                {bulkEditSelectedAction === "force-redownload" && <CloudDownload className="h-4 w-4" />}
-                {bulkEditSelectedAction === "upgrade-sets" && <ArrowBigUpDash className="h-4 w-4" />}
-                {bulkEditSelectedAction === "enable-autodownload" && <CloudCheck className="h-4 w-4" />}
-                {bulkEditSelectedAction === "disable-autodownload" && <CloudOff className="h-4 w-4" />}
-                {bulkEditSelectedAction === "notify-new-sets-on" && <Bell className="h-4 w-4" />}
-                {bulkEditSelectedAction === "notify-new-sets-off" && <BellOff className="h-4 w-4" />}
-              </Button>
-            )}
-
-            {bulkEditSelectedAction === "delete-selected" && (
-              <ConfirmDestructiveDialogActionButton
-                onConfirm={async () => {
-                  handleBulkEditButtonRunClick();
-                }}
-                title="Confirm Bulk Delete"
-                description={`You are about to delete ${bulkEditSelectedItems.size} ${bulkEditSelectedItems.size === 1 ? "set" : "sets"} from the database. This action cannot be undone.`}
-                confirmText={`Yes, delete ${bulkEditSelectedItems.size} ${bulkEditSelectedItems.size === 1 ? "set" : "sets"}`}
-                cancelText="Cancel"
-                variant="destructive"
-                disabled={bulkEditSelectedItems.size === 0}
-                className="h-8 w-8 rounded-full shrink-0 p-0 inline-flex items-center justify-center text-white"
-              >
-                <Trash2 className="h-4 w-4" />
-              </ConfirmDestructiveDialogActionButton>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Pagination */}
-      {itemsPerPage && !nothingSavedYet && (
-        <CustomPagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          setCurrentPage={setCurrentPage}
-          scrollToTop={true}
-          filterItemsLength={totalItems}
-          itemsPerPage={itemsPerPage}
-        />
-      )}
-
-      {/* Refresh Button */}
-      <RefreshButton onClick={() => void handleRefresh()} refreshing={refreshing} />
     </div>
   );
 };

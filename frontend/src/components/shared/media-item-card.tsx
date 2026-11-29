@@ -1,6 +1,7 @@
 "use client";
 
 import type { CollectionItem } from "@/app/collections/page";
+import { makePlural } from "@/helper/make_plural";
 import { Bell, Check, EyeClosedIcon, EyeOffIcon } from "lucide-react";
 
 import React from "react";
@@ -21,6 +22,7 @@ export const HOME_CARD_GRID_GAP = "gap-x-3 gap-y-5 sm:gap-x-4 sm:gap-y-6";
 interface HomeMediaItemCardProps {
   item: MediaItem | CollectionItem;
   priority?: boolean; // Load the poster right away, for the cards at the top of the page
+  saved?: boolean; // A collection with saved images
 }
 
 function isMediaItem(item: MediaItem | CollectionItem): item is MediaItem {
@@ -28,8 +30,14 @@ function isMediaItem(item: MediaItem | CollectionItem): item is MediaItem {
 }
 
 // The item's state, shown on its poster
-const statusBadge = (item: MediaItem | CollectionItem) => {
-  if (!isMediaItem(item)) return null;
+const savedBadge = {
+  label: "Saved",
+  className: "text-green-400",
+  icon: <Check className="h-3.5 w-3.5" strokeWidth={3} />,
+};
+
+const statusBadge = (item: MediaItem | CollectionItem, saved: boolean) => {
+  if (!isMediaItem(item)) return saved ? savedBadge : null;
   if (item.ignored_in_db && item.ignored_mode) {
     const always = item.ignored_mode === "always";
     return {
@@ -43,23 +51,26 @@ const statusBadge = (item: MediaItem | CollectionItem) => {
     };
   }
   if (item.db_saved_sets && item.db_saved_sets.length > 0) {
-    return { label: "Saved", className: "text-green-400", icon: <Check className="h-3.5 w-3.5" strokeWidth={3} /> };
+    return savedBadge;
   }
   return null;
 };
 
-const HomeMediaItemCard: React.FC<HomeMediaItemCardProps> = ({ item, priority = false }) => {
+const HomeMediaItemCard: React.FC<HomeMediaItemCardProps> = ({ item, priority = false, saved = false }) => {
   const { setMediaItem } = useMediaStore();
   const { setCollectionItem } = useCollectionStore();
 
   const mediaItem = isMediaItem(item) ? item : null;
-  const status = statusBadge(item);
+  const status = statusBadge(item, saved);
 
   // The year or item count, the library and the edition, on one line
   const details = (
     mediaItem
       ? [mediaItem.year ? String(mediaItem.year) : "", item.library_title, mediaItem.edition]
-      : [`${(item as CollectionItem).child_count} items`, item.library_title]
+      : [
+          `${(item as CollectionItem).child_count} ${makePlural((item as CollectionItem).child_count, "movie")}`,
+          item.library_title,
+        ]
   ).filter(Boolean);
 
   return (

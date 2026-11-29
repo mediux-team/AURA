@@ -1,0 +1,321 @@
+"use client";
+
+import { formatDateAndTime } from "@/helper/format-date-last-updates";
+import { makePlural } from "@/helper/make_plural";
+import {
+  DeleteSavedCollection,
+  GetSavedCollections,
+  SetSavedCollectionAutoDownload,
+} from "@/services/database/saved-collections";
+import type { SavedCollection } from "@/services/database/saved-collections";
+import { Delete, LayoutGrid, MoreHorizontal, RefreshCcw, RefreshCwOff } from "lucide-react";
+import { toast } from "sonner";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { AssetImage } from "@/components/shared/asset-image";
+import { CustomPagination } from "@/components/shared/custom-pagination";
+import { ConfirmDestructiveDialog } from "@/components/shared/dialog-destructive-action";
+import { ErrorMessage } from "@/components/shared/error-message";
+import { FilterSavedCollections } from "@/components/shared/filter-saved-collections";
+import { ITEM_CARD_GRID, ItemCard } from "@/components/shared/item-card";
+import { ResponsiveGrid } from "@/components/shared/responsive-grid";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Separator } from "@/components/ui/separator";
+
+import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
+import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
+import { useSavedCollectionsPageStore } from "@/lib/stores/page-store-saved-collections";
+
+import { searchItems } from "@/hooks/search-query";
+
+import type { APIResponse } from "@/types/api/api-response";
+import type { ImageFile } from "@/types/media-and-posters/sets";
+
+const IMAGE_LABELS: Record<string, string> = {
+  collection_poster: "Poster",
+  collection_backdrop: "Backdrop",
+};
+
+const sameCollection = (a: SavedCollection, b: SavedCollection) =>
+  a.library_title === b.library_title && a.collection_title === b.collection_title;
+
+// SavedCollections lists the saved collections, a collection's poster and backdrop saved from its collection sets
+export function SavedCollections() {
+  const [collections, setCollections] = useState<SavedCollection[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<APIResponse<unknown> | null>(null);
+
+  const load = useCallback(async () => {
+    const response = await GetSavedCollections();
+    if (response.status === "error") {
+      setError(response);
+    } else {
+      setError(null);
+      setCollections(response.data?.collections ?? []);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const setAutoDownload = async (collection: SavedCollection, on: boolean) => {
+    const response = await SetSavedCollectionAutoDownload(collection, on);
+    if (response.status === "error") {
+      toast.error(response.error?.message || "Couldn't change Auto Download");
+      return;
+    }
+    toast.success(`Auto Download is ${on ? "on" : "off"} for "${collection.collection_title}"`);
+    setCollections((current) => current.map((c) => (sameCollection(c, collection) ? { ...c, auto_download: on } : c)));
+  };
+
+  const remove = async (collection: SavedCollection) => {
+    const response = await DeleteSavedCollection(collection);
+    if (response.status === "error") {
+      toast.error(response.error?.message || "Couldn't delete the saved collection");
+      return;
+    }
+    toast.success(`Deleted "${collection.collection_title}" from your saved collections`);
+    setCollections((current) => current.filter((c) => !sameCollection(c, collection)));
+  };
+
+  const { searchQuery } = useSearchQueryStore();
+  const {
+    sortOption,
+    sortOrder,
+    currentPage,
+    setCurrentPage,
+    itemsPerPage,
+    filteredLibraries,
+    filteredTypes,
+    filterAutoDownload,
+    filterOnServer,
+    filteredCreators,
+  } = useSavedCollectionsPageStore();
+
+  // A new search goes back to the first page
+  const previousSearch = useRef(searchQuery);
+  useEffect(() => {
+    if (searchQuery === previousSearch.current) return;
+    previousSearch.current = searchQuery;
+    setCurrentPage(1);
+  }, [searchQuery, setCurrentPage]);
+
+  const libraries = useMemo(() => [...new Set(collections.map((c) => c.library_title))], [collections]);
+  const creators = useMemo(
+    () => [...new Set(collections.flatMap((c) => c.images.map((image) => image.set_creator)).filter(Boolean))],
+    [collections]
+  );
+
+  // The collections after the filters and search, sorted
+  const shown = useMemo(() => {
+    const filtered = collections.filter(
+      (c) =>
+        (filteredLibraries.length === 0 || filteredLibraries.includes(c.library_title)) &&
+        (filteredTypes.length === 0 || c.images.some((image) => filteredTypes.includes(image.image_type))) &&
+        (filterAutoDownload === "" || c.auto_download === (filterAutoDownload === "on")) &&
+        (filterOnServer === "" || !!c.collection === (filterOnServer === "true")) &&
+        (filteredCreators.length === 0 || c.images.some((image) => filteredCreators.includes(image.set_creator)))
+    );
+    const searched = searchItems(filtered, searchQuery, {
+      getTitle: (c) => c.collection_title,
+      getLibraryTitle: (c) => c.library_title,
+      getID: (c) => c.collection?.rating_key ?? c.collection_tmdb_id,
+    });
+    const byTitle = (a: SavedCollection, b: SavedCollection) => a.collection_title.localeCompare(b.collection_title);
+    const compare = (a: SavedCollection, b: SavedCollection) => {
+      if (sortOption === "title") return byTitle(a, b);
+      if (sortOption === "library") return a.library_title.localeCompare(b.library_title) || byTitle(a, b);
+      return new Date(a.last_downloaded).getTime() - new Date(b.last_downloaded).getTime() || byTitle(a, b);
+    };
+    return [...searched].sort((a, b) => (sortOrder === "desc" ? compare(b, a) : compare(a, b)));
+  }, [
+    collections,
+    searchQuery,
+    sortOption,
+    sortOrder,
+    filteredLibraries,
+    filteredTypes,
+    filterAutoDownload,
+    filterOnServer,
+    filteredCreators,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(shown.length / itemsPerPage));
+  const page = Math.min(currentPage, totalPages);
+  const paginated = shown.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+
+  if (error) return <ErrorMessage error={error} />;
+  if (loading) return null;
+  if (collections.length === 0) {
+    return (
+      <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-2 text-center">
+        <LayoutGrid className="h-10 w-10 text-muted-foreground" />
+        <p className="text-lg font-medium">No saved collections yet</p>
+        <p className="text-sm text-muted-foreground">
+          Download a collection set&apos;s poster or backdrop, and the collection will appear here.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="mb-2 flex w-full items-center">
+        <FilterSavedCollections libraries={libraries} creators={creators} />
+      </div>
+      <Separator className="my-4 mt-0 w-full" />
+
+      {shown.length === 0 ? (
+        <p className="mt-6 text-center text-muted-foreground">
+          No saved collections{searchQuery ? ` matching "${searchQuery}"` : ""} with these filters
+        </p>
+      ) : (
+        <ResponsiveGrid size="regular" className={ITEM_CARD_GRID}>
+          {paginated.map((collection) => (
+            <SavedCollectionCard
+              key={`${collection.library_title}|${collection.collection_title}`}
+              collection={collection}
+              setAutoDownload={setAutoDownload}
+              remove={remove}
+            />
+          ))}
+        </ResponsiveGrid>
+      )}
+
+      <CustomPagination
+        currentPage={page}
+        totalPages={totalPages}
+        setCurrentPage={setCurrentPage}
+        scrollToTop={true}
+        filterItemsLength={shown.length}
+        itemsPerPage={itemsPerPage}
+      />
+    </>
+  );
+}
+
+// SavedCollectionCard is a saved collection, laid out like the Saved Sets cards
+function SavedCollectionCard({
+  collection,
+  setAutoDownload,
+  remove,
+}: {
+  collection: SavedCollection;
+  setAutoDownload: (collection: SavedCollection, on: boolean) => Promise<void>;
+  remove: (collection: SavedCollection) => Promise<void>;
+}) {
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const { setCollectionItem } = useCollectionStore();
+  const server = collection.collection;
+
+  // The media server's poster, or the saved MediUX poster when the collection isn't found
+  const savedPoster = collection.images.find((image) => image.image_type === "collection_poster" && image.image_id);
+  const poster = server ? (
+    <AssetImage image={server} imageType="collection" className="w-full" frame={false} />
+  ) : (
+    <AssetImage
+      image={{ id: savedPoster?.image_id ?? "", modified: savedPoster?.last_downloaded } as ImageFile}
+      imageType="mediux"
+      className="w-full"
+      frame={false}
+    />
+  );
+
+  // Each set once, with the images it gave
+  const sets = collection.images.reduce<{ setID: string; creator: string; title: string; types: string[] }[]>(
+    (list, image) => {
+      const found = list.find((set) => set.setID === image.set_id);
+      if (found) found.types.push(IMAGE_LABELS[image.image_type]);
+      else
+        list.push({
+          setID: image.set_id,
+          creator: image.set_creator,
+          title: image.set_title,
+          types: [IMAGE_LABELS[image.image_type]],
+        });
+      return list;
+    },
+    []
+  );
+
+  return (
+    <ItemCard
+      poster={poster}
+      title={collection.collection_title}
+      titleHref={server ? "/collection-item/" : undefined}
+      onTitleClick={server ? () => setCollectionItem({ ...server, media_items: server.media_items ?? [] }) : undefined}
+      details={[
+        server ? `${server.child_count} ${makePlural(server.child_count, "movie")}` : "",
+        collection.library_title,
+      ].filter(Boolean)}
+      menu={
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Actions"
+              className="h-8 w-8 cursor-pointer hover:bg-muted/50 focus:bg-muted/50"
+            >
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              className="cursor-pointer"
+              onClick={() => void setAutoDownload(collection, !collection.auto_download)}
+            >
+              {collection.auto_download ? <RefreshCwOff className="ml-2" /> : <RefreshCcw className="ml-2" />}
+              {collection.auto_download ? "Turn Auto Download Off" : "Turn Auto Download On"}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setIsDeleteOpen(true)} className="text-destructive cursor-pointer">
+              <Delete className="ml-2" />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      }
+      icons={[
+        collection.auto_download
+          ? {
+              key: "auto-download",
+              icon: RefreshCcw,
+              tone: "green",
+              label: "Auto Download is on, the collection is checked for new images on your Auto Download schedule",
+            }
+          : {
+              key: "auto-download",
+              icon: RefreshCwOff,
+              tone: "muted",
+              label: "Auto Download is off, turn it on from the menu",
+            },
+      ]}
+      sets={sets.map((set) => ({
+        key: set.setID,
+        creator: set.creator,
+        setID: set.setID,
+        title: `${set.title} (${set.types.join(", ")})`,
+      }))}
+      info={[`Downloaded ${formatDateAndTime(collection.last_downloaded)}`]}
+      types={collection.images.map((image) => IMAGE_LABELS[image.image_type])}
+    >
+      <ConfirmDestructiveDialog
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        onConfirm={() => remove(collection)}
+        title={`Delete "${collection.collection_title}"?`}
+        description="Its images stay on your media server, but aura stops keeping them up to date."
+        confirmText="Delete"
+      />
+    </ItemCard>
+  );
+}

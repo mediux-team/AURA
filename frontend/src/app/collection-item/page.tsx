@@ -475,6 +475,12 @@ export default function CollectionItemPage() {
                       <P className="text-primary-dynamic text-sm font-semibold w-full mb-1 truncate pr-10">
                         {set.title}
                       </P>
+                      {/* The collection images saved from this set */}
+                      {(set.saved_collection_types?.length ?? 0) > 0 && (
+                        <span className="mb-1 inline-flex h-5 items-center rounded-full bg-[var(--primary-dynamic)] px-2 text-[11px] font-bold text-primary-foreground">
+                          Saved
+                        </span>
+                      )}
                     </div>
 
                     {/* Set Creator */}

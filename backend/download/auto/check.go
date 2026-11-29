@@ -55,6 +55,9 @@ func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
 		Int("success_count", counts["success"]).
 		Int("skipped_count", counts["skipped"]).
 		Msg("Completed AutoDownload Check for all items")
+
+	// The saved collections' own images
+	CheckSavedCollections(ctx, nil, models.SourceAutoDownload)
 	return logging.LogErrorInfo{}
 }
 
@@ -78,6 +81,8 @@ func CheckItemsWithSets(ctx context.Context, setIDs map[string]bool) (checked in
 			}
 		}
 	}
+	// The saved collections from the sets that changed
+	CheckSavedCollections(ctx, setIDs, models.SourceUpdatedSets)
 	if len(changed) == 0 {
 		return 0, logging.LogErrorInfo{}
 	}

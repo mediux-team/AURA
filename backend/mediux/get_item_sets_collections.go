@@ -121,7 +121,8 @@ func GetMovieItemCollectionSets(ctx context.Context, tmdbID string, itemLibraryT
 				BaseSetInfo: setInfo(body, "collection", body.Collection),
 				Images:      images,
 			},
-			ItemIDs: itemIDs,
+			ItemIDs:      itemIDs,
+			CollectionID: collectionID,
 		}
 		if serverCollection != nil && len(ownImages) > 0 {
 			setRef.Collection = serverCollection
@@ -133,6 +134,7 @@ func GetMovieItemCollectionSets(ctx context.Context, tmdbID string, itemLibraryT
 		}
 		sets = append(sets, setRef)
 	}
+	markSavedCollectionTypes(ctx, sets)
 	logAction.AppendResult("collections_returned", len(sets))
 	return sets, logging.LogErrorInfo{}
 }

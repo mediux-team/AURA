@@ -55,6 +55,7 @@ export interface SetRef extends Omit<BaseSetInfo, "type"> {
   images: ImageFile[];
   item_ids: string[];
   collection_id?: string; // For a collection set, its TMDB collection
+  saved_collection_types?: string[]; // For a collection set, its collection images that are saved
   collection?: CollectionItem; // For a collection set, the media server collection its collection images apply to
   new_collection?: NewCollection; // For a collection set with no media server collection, the one aura can create
 }
@@ -69,6 +70,8 @@ export interface NewCollection {
 
 export interface CollectionItemSetRef extends Omit<BaseSetInfo, "images"> {
   images: CollectionItemImageFile[];
+  collection_id?: string; // The TMDB collection
+  saved_collection_types?: string[]; // Its collection images that are saved
 }
 
 export interface CollectionItemImageFile extends Omit<ImageFile, "type"> {

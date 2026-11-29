@@ -47,10 +47,12 @@ type ImageFile struct {
 
 type SetRef struct {
 	PosterSet
-	ItemIDs       []string        `json:"item_ids"`                 // IDs of items in the set
-	CollectionID  string          `json:"collection_id,omitempty"`  // For a collection set, its TMDB collection
-	Collection    *CollectionItem `json:"collection,omitempty"`     // For a collection set, the media server collection its collection images apply to
-	NewCollection *NewCollection  `json:"new_collection,omitempty"` // For a collection set with no media server collection, the one aura can create
+	ItemIDs      []string `json:"item_ids"`                // IDs of items in the set
+	CollectionID string   `json:"collection_id,omitempty"` // For a collection set, its TMDB collection
+	// For a collection set, its collection images that are saved, for the Saved badge
+	SavedCollectionTypes []string        `json:"saved_collection_types,omitempty"`
+	Collection           *CollectionItem `json:"collection,omitempty"`     // For a collection set, the media server collection its collection images apply to
+	NewCollection        *NewCollection  `json:"new_collection,omitempty"` // For a collection set with no media server collection, the one aura can create
 }
 
 // NewCollection is a media server collection aura can create for a TMDB collection, with the library's movies from it

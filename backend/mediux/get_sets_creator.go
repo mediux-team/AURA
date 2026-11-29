@@ -179,6 +179,7 @@ func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models
 			}
 		}
 	}
+	markSavedCollectionTypes(ctx, creatorSets.CollectionSets)
 	logAction.AppendResult("sets", len(order))
 	logAction.AppendResult("boxsets", len(creatorSets.Boxsets))
 	return creatorSets, logging.LogErrorInfo{}
@@ -199,6 +200,7 @@ func LoadSetImagesWithItems(ctx context.Context, sets []models.SetRef) ([]models
 			fillSetContent(ctx, &items, &loaded[i], *bodies[i])
 		}
 	}
+	markSavedCollectionTypes(ctx, loaded)
 	return loaded, items.IncludedItems, Err
 }
 

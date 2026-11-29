@@ -38,6 +38,10 @@ type QueuedCollectionImages struct {
 	Collection CollectionItem `json:"collection"`
 	Images     []ImageFile    `json:"images"`
 	Set        *BaseSetInfo   `json:"set,omitempty"` // The set the images are from, for the statistics
+	// The TMDB collection, to save the images. Empty for jobs queued before it was sent.
+	CollectionID string `json:"collection_id,omitempty"`
+	// Why each image is downloaded, when Auto Download updates a saved collection
+	OnlyImages []QueuedImage `json:"only_images,omitempty"`
 }
 
 // HasCollectionImages reports whether the item has collection images to apply

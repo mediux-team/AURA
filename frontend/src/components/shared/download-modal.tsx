@@ -251,7 +251,8 @@ const formSchema = z
   );
 
 export interface DownloadModalProps {
-  baseSetInfo: BaseSetInfo;
+  // collection_id is a collection set's TMDB collection, saved_collection_types its collection images that are saved
+  baseSetInfo: BaseSetInfo & { collection_id?: string; saved_collection_types?: string[] };
   formItems: FormItemDisplay[];
   autoDownloadDefault?: boolean;
   onDownloadComplete?: (item: MediaItem) => void;
@@ -1162,7 +1163,8 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         )} (${newCollection.movies.map((movie) => movie.title).join(", ")}) when you download a collection image, and adds the collection's new movies to it as they arrive.`
       : "";
     const collectionImagesHelp =
-      "Applied to the collection on your media server when the Download Queue gets to them. Collection images aren't saved, so Auto Download doesn't update them.";
+      "Applied to the collection on your media server when the Download Queue gets to them, then saved, so Auto Download keeps them up to date. Saved collections are on the Saved Sets page.";
+    const savedCollectionTypes = baseSetInfo.saved_collection_types ?? [];
     const tasks = progress.items[COLLECTION_PROGRESS_KEY]?.tasks ?? [];
     const statusOf = (type: TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS) =>
       tasks.find(
@@ -1187,7 +1189,16 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
             )}
           >
             <div className="flex flex-col">
-              <span className="font-semibold [overflow-wrap:anywhere]">{collection.title}</span>
+              <span className="flex flex-wrap items-center gap-1.5">
+                <span className="font-semibold [overflow-wrap:anywhere]">{collection.title}</span>
+                {/* The collection images saved from this set */}
+                {savedCollectionTypes.length > 0 && (
+                  <span className={cn(statusChipClass, "bg-green-500/15 text-green-400")}>
+                    <Database className="h-3 w-3" />
+                    Saved
+                  </span>
+                )}
+              </span>
               <span className="flex items-center gap-1 text-[13px] text-muted-foreground">
                 {newCollection ? `New collection in ${newCollection.library_title}` : "Collection"}
                 {/* The full explanation opens from an icon */}
@@ -1227,6 +1238,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                     >
                       <TypeChipIcon status={status} checked={checked} />
                       {DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === type)?.label}
+                      {savedCollectionTypes.includes(type) && <span className="text-xs text-green-400">Saved</span>}
                     </button>
                   );
                 })}
@@ -1616,7 +1628,12 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         : [];
       const queuedCollectionImages =
         collectionImages && selectedCollectionImages.length > 0
-          ? { collection: collectionImages.collection, images: selectedCollectionImages, set: setSummary }
+          ? {
+              collection: collectionImages.collection,
+              images: selectedCollectionImages,
+              set: setSummary,
+              collection_id: baseSetInfo.collection_id,
+            }
           : undefined;
 
       // Every item goes to the server in one request. The queue gets each item's latest details when it runs.

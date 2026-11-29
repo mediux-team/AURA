@@ -583,6 +583,10 @@ definitions:
         description: Whether "Auto Upgrade" is checked by default in the Download
           Modal.
         type: boolean
+      default_collection_auto_download:
+        description: Whether a newly saved collection's images have Auto Download
+          on.
+        type: boolean
       download_defaults:
         description: Image types selected by default in the Download Modal.
         items:
@@ -837,6 +841,36 @@ definitions:
       status:
         type: string
       tmdb_id:
+        type: string
+    type: object
+  database.SavedCollection:
+    properties:
+      auto_download:
+        type: boolean
+      collection_title:
+        type: string
+      collection_tmdb_id:
+        description: The TMDB collection, empty until it's looked up on MediUX
+        type: string
+      id:
+        type: integer
+      image_id:
+        type: string
+      image_type:
+        description: collection_poster or collection_backdrop
+        type: string
+      last_downloaded:
+        type: string
+      library_title:
+        type: string
+      server_rating_key:
+        description: The media server collection the image was last applied to
+        type: string
+      set_creator:
+        type: string
+      set_id:
+        type: string
+      set_title:
         type: string
     type: object
   downloadqueue.Status:
@@ -1859,9 +1893,19 @@ definitions:
     properties:
       collection:
         $ref: '#/definitions/models.CollectionItem'
+      collection_id:
+        description: The TMDB collection, to save the images. Empty for jobs queued
+          before it was sent.
+        type: string
       images:
         items:
           $ref: '#/definitions/models.ImageFile'
+        type: array
+      only_images:
+        description: Why each image is downloaded, when Auto Download updates a saved
+          collection
+        items:
+          $ref: '#/definitions/models.QueuedImage'
         type: array
       set:
         allOf:
@@ -1945,6 +1989,12 @@ definitions:
         - $ref: '#/definitions/models.NewCollection'
         description: For a collection set with no media server collection, the one
           aura can create
+      saved_collection_types:
+        description: For a collection set, its collection images that are saved, for
+          the Saved badge
+        items:
+          type: string
+        type: array
       title:
         description: Set Title
         type: string
@@ -2186,6 +2236,28 @@ definitions:
       message:
         type: string
     type: object
+  routes_db.SavedCollectionGroup:
+    properties:
+      auto_download:
+        type: boolean
+      collection:
+        allOf:
+        - $ref: '#/definitions/models.CollectionItem'
+        description: The collection on the media server, when it's found
+      collection_title:
+        type: string
+      collection_tmdb_id:
+        type: string
+      images:
+        description: Its poster and backdrop, each from its set
+        items:
+          $ref: '#/definitions/database.SavedCollection'
+        type: array
+      last_downloaded:
+        type: string
+      library_title:
+        type: string
+    type: object
   routes_db.addItemRequest:
     properties:
       add_to_db_only:
@@ -2316,6 +2388,24 @@ definitions:
       tmdb_id:
         type: string
     type: object
+  routes_db.savedCollectionRequest:
+    properties:
+      auto_download:
+        type: boolean
+      collection_title:
+        type: string
+      collection_tmdb_id:
+        type: string
+      library_title:
+        type: string
+    type: object
+  routes_db.savedCollectionsResponse:
+    properties:
+      collections:
+        items:
+          $ref: '#/definitions/routes_db.SavedCollectionGroup'
+        type: array
+    type: object
   routes_db.updateItemRequest:
     properties:
       complete:
@@ -2351,6 +2441,9 @@ definitions:
     type: object
   routes_download.DownloadCollectionImage_Request:
     properties:
+      collection_id:
+        description: The TMDB collection, to save the image
+        type: string
       collection_item:
         $ref: '#/definitions/models.CollectionItem'
       image_file:
@@ -2358,7 +2451,7 @@ definitions:
       set:
         allOf:
         - $ref: '#/definitions/models.BaseSetInfo'
-        description: The set the image is from, for the statistics
+        description: The set the image is from, for the statistics and to save it
     type: object
   routes_download.DownloadCollectionImage_Response:
     properties:
@@ -4044,6 +4137,112 @@ paths:
       - SessionCookie: []
       - ApiKeyAuth: []
       summary: Bulk Edit Saved Sets
+      tags:
+      - Database
+  /api/db/collections:
+    delete:
+      consumes:
+      - application/json
+      description: Removes a saved collection's images from the database. The images
+        stay on the media server collection.
+      parameters:
+      - description: The saved collection
+        in: body
+        name: collection
+        required: true
+        schema:
+          $ref: '#/definitions/routes_db.savedCollectionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.savedCollectionRequest'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Delete Saved Collection
+      tags:
+      - Database
+    get:
+      description: Every saved collection, with the poster and backdrop saved from
+        its collection sets. A collection's images are saved when the Download Queue
+        applies them, and Auto Download keeps them up to date.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.savedCollectionsResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Get Saved Collections
+      tags:
+      - Database
+    patch:
+      consumes:
+      - application/json
+      description: Turns Auto Download on or off for a saved collection's images.
+      parameters:
+      - description: The saved collection and its Auto Download setting
+        in: body
+        name: collection
+        required: true
+        schema:
+          $ref: '#/definitions/routes_db.savedCollectionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.savedCollectionRequest'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Update Saved Collection
       tags:
       - Database
   /api/db/creators:
