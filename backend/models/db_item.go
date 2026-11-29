@@ -1,6 +1,9 @@
 package models
 
-import "time"
+import (
+	"fmt"
+	"time"
+)
 
 // What is used to save a record into the database
 // This contains the MediaItem details, as well as an array of PosterSets that are associated with it
@@ -12,6 +15,22 @@ type DBSavedItem struct {
 	ReplaceSetIDs []string `json:"replace_set_ids,omitempty"`
 	// A collection's own poster and backdrop, applied to the media server collection after the sets. They aren't saved.
 	CollectionImages *QueuedCollectionImages `json:"collection_images,omitempty"`
+	// Set when the job retries a failed download, Source is still what added the download
+	Retry *RetryInfo `json:"retry,omitempty"`
+}
+
+// RetryInfo is which retry of a failed download a job is
+type RetryInfo struct {
+	Number int  `json:"number"` // 1 for the first retry
+	Manual bool `json:"manual"` // Retry on the Failed tab, otherwise automatic
+}
+
+// Label is the retry's part of the From line, like "Retry 1 of 3"
+func (r RetryInfo) Label(retries int) string {
+	if r.Manual {
+		return "Retried from the Failed tab"
+	}
+	return fmt.Sprintf("Retry %d of %d", r.Number, retries)
 }
 
 // QueuedCollectionImages are a collection's own images, and the media server collection they apply to

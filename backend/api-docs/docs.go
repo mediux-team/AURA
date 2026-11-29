@@ -8178,6 +8178,14 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "retry": {
+                    "description": "Set when the job retries a failed download, Source is still what added the download",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.RetryInfo"
+                        }
+                    ]
+                },
                 "source": {
                     "description": "What added it to the Download Queue, empty when it was the user",
                     "type": "string"
@@ -8692,6 +8700,19 @@ const docTemplate = `{
                 },
                 "type": {
                     "type": "string"
+                }
+            }
+        },
+        "models.RetryInfo": {
+            "type": "object",
+            "properties": {
+                "manual": {
+                    "description": "Retry on the Failed tab, otherwise automatic",
+                    "type": "boolean"
+                },
+                "number": {
+                    "description": "1 for the first retry",
+                    "type": "integer"
                 }
             }
         },

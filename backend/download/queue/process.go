@@ -194,8 +194,8 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 	// What is saved now, so an image that fails keeps what was saved before
 	before := savedBeforeJob(ctx, queueItem.MediaItem)
 
-	// A redownload gets the sets' latest images, as images that failed before weren't saved
-	if queueItem.Source == models.SourceRedownload {
+	// A redownload gets the sets' latest images, as images that failed before weren't saved. A retry already has them.
+	if queueItem.Source == models.SourceRedownload && queueItem.Retry == nil {
 		for i, posterSet := range queueItem.PosterSets {
 			latest, latestErr := getLatestSet(ctx, posterSet.ID, posterSet.Type, queueItem.MediaItem)
 			if latestErr.Message != "" || latest.ID != posterSet.ID {
@@ -234,6 +234,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 				mediuxItemInfo.PosterURL,
 				mediuxItemInfo.BackdropURL,
 				queueItem.Source,
+				queueItem.Retry,
 			)
 			continue
 		}
@@ -253,6 +254,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 				mediuxItemInfo.PosterURL,
 				mediuxItemInfo.BackdropURL,
 				queueItem.Source,
+				queueItem.Retry,
 			)
 			continue
 		}
@@ -345,6 +347,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			mediuxItemInfo.PosterURL,
 			mediuxItemInfo.BackdropURL,
 			queueItem.Source,
+			queueItem.Retry,
 		)
 
 		fileErrors = append(fileErrors, setErrors...)
@@ -418,7 +421,11 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 func setOutcome(ctx context.Context, item models.MediaItem, set models.DBPosterSetDetail, applied, failed []models.ImageFile, errors, warnings []string) utils.DownloadOutcome {
 	outcome := utils.DownloadOutcome{Applied: applied, Failed: failed, Errors: errors, Warnings: warnings}
 	if len(errors) > 0 {
-		outcome.Retrying = database.DownloadRetryScheduled(ctx, item.TMDB_ID, item.LibraryTitle, item.Edition, set.ID)
+		next, retries := database.DownloadRetryState(ctx, item.TMDB_ID, item.LibraryTitle, item.Edition, set.ID)
+		if next != nil {
+			outcome.Retrying, outcome.RetryIn = true, time.Until(*next)
+		}
+		outcome.GaveUp, outcome.Tries = next == nil && retries >= len(database.DownloadRetryDelays), retries
 	}
 	return outcome
 }

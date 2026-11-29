@@ -2,6 +2,7 @@ package downloadqueue
 
 import (
 	"aura/config"
+	"aura/database"
 	"aura/logging"
 	"aura/mediux"
 	"aura/models"
@@ -19,6 +20,7 @@ func SendNotification(
 	itemPoster string,
 	itemBackdrop string,
 	source string,
+	retry *models.RetryInfo,
 ) {
 	// If notifications are disabled, skip
 	if !config.Current.Notifications.Enabled {
@@ -101,8 +103,11 @@ func SendNotification(
 	default:
 		vars = utils.TemplateVars_DownloadQueue(mediaItem, posterSet, outcome)
 	}
-	// What added the set, for the Download Queue notification
+	// What added the set, for the Download Queue notification, and which retry it is
 	vars["Source"] = models.SourceLabel(source)
+	if retry != nil {
+		vars["Source"] += " (" + retry.Label(len(database.DownloadRetryDelays)) + ")"
+	}
 	msg.Title = utils.RenderTemplate(template.Title, vars)
 	// Without the blank lines of an empty {{Note}}
 	msg.Body = strings.TrimSpace(utils.RenderTemplate(template.Message, vars))

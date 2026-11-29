@@ -14,6 +14,7 @@ export interface DBSavedItem {
   source?: string; // What added it to the Download Queue, empty when it was the user
   // A collection's own poster and backdrop, applied to the media server collection by the Download Queue. They aren't saved.
   collection_images?: { collection: CollectionItem; images: CollectionItemImageFile[]; set?: SetSummary };
+  retry?: { number: number; manual: boolean }; // Set when the job retries a failed download, source is still what added it
 }
 
 export interface DBPosterSetDetail extends PosterSet {

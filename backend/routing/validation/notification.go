@@ -2,6 +2,7 @@ package routes_validation
 
 import (
 	"aura/config"
+	"aura/database"
 	"aura/logging"
 	"aura/mediux"
 	"aura/models"
@@ -247,6 +248,9 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 	// failed is an outcome where the images given fail, each with its reason
 	failed := func(applied []models.ImageFile, retrying bool, failures ...any) utils.DownloadOutcome {
 		o := utils.DownloadOutcome{Applied: applied, Retrying: retrying}
+		if retrying {
+			o.RetryIn = database.DownloadRetryDelays[0]
+		}
 		for i := 0; i < len(failures); i += 2 {
 			image, reason := failures[i].(models.ImageFile), failures[i+1].(string)
 			o.Failed = append(o.Failed, image)
@@ -356,7 +360,7 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 			{models.SourceAutoUpgrade, slices.Concat(fromFavorite, addedTypes), []string{"willtong93"}, utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop, season(1), specials}, Warnings: saveWarning}},
 			{models.SourceAutoUpgrade, fromFavorite, nil, failed([]models.ImageFile{poster}, true, backdrop, slowDown)},
 			{models.SourceAutoUpgrade, fromFavorite, nil, failed(nil, false, poster, slowDown, backdrop, badGateway)},
-			{models.SourceAutoUpgrade, fromFavorite, nil, utils.DownloadOutcome{Errors: []string{"MediUX didn't return the set"}, Retrying: true}},
+			{models.SourceAutoUpgrade, fromFavorite, nil, utils.DownloadOutcome{Errors: []string{"MediUX didn't return the set"}, Retrying: true, RetryIn: database.DownloadRetryDelays[0]}},
 			{models.SourceManualUpgrade, fromFavorite, []string{"willtong93"}, utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop}}},
 		} {
 			upgraded.Upgrades, upgraded.RemovedSets = tc.upgrades, tc.removed
@@ -364,8 +368,31 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 			vars["Source"] = models.SourceLabel(tc.source)
 			addSet(vars, tc.o, tc.o.PartialResult())
 		}
-		// Retry and Redownload
-		for _, source := range []string{models.SourceRetry, models.SourceRedownload} {
+		// Retries keep what added the download, with which retry it is on the From line
+		retries := len(database.DownloadRetryDelays)
+		againLater := failed(nil, true, backdrop, slowDown)
+		againLater.RetryIn = database.DownloadRetryDelays[1]
+		gaveUp := failed(nil, false, backdrop, slowDown)
+		gaveUp.GaveUp, gaveUp.Tries = true, retries
+		for _, tc := range []struct {
+			source string
+			retry  models.RetryInfo
+			o      utils.DownloadOutcome
+		}{
+			{models.SourceDownloadWindow, models.RetryInfo{Number: 1}, utils.DownloadOutcome{Applied: []models.ImageFile{backdrop}}},
+			{models.SourceDownloadWindow, models.RetryInfo{Number: 1}, againLater},
+			{models.SourceDownloadWindow, models.RetryInfo{Number: retries}, gaveUp},
+			{models.SourceAutoUpgrade, models.RetryInfo{Number: 2, Manual: true}, utils.DownloadOutcome{Applied: []models.ImageFile{backdrop}}},
+		} {
+			vars := utils.TemplateVars_DownloadWindow(item, set, tc.o)
+			if tc.source == models.SourceAutoUpgrade {
+				vars = utils.TemplateVars_Upgrade(item, set, tc.o)
+			}
+			vars["Source"] = models.SourceLabel(tc.source) + " (" + tc.retry.Label(retries) + ")"
+			addSet(vars, tc.o, tc.o.PartialResult())
+		}
+		// Redownload
+		for _, source := range []string{models.SourceRedownload} {
 			for _, o := range []utils.DownloadOutcome{
 				{Applied: []models.ImageFile{poster}},
 				{Applied: wholeSet},

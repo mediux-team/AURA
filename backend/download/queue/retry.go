@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"time"
 )
 
 // Set in tests
@@ -16,6 +17,8 @@ var (
 	getDueRetries   = database.GetDueDownloadRetries
 	markRetried     = database.MarkDownloadHistoryRetried
 	stopRetries     = database.StopDownloadRetries
+	countRetry      = database.CountDownloadRetry
+	mediuxPaused    = mediux.PausedUntil
 	getSavedSets    = database.GetAllSavedSets
 	getQueueJobs    = database.GetAllDownloadQueueJobs
 	addToQueue      = AddToQueue
@@ -38,7 +41,13 @@ func RetryFailedDownload(ctx context.Context, historyID int64) (title string, Er
 		return "", *logAction.Error
 	}
 
-	alreadyQueued, Err := retryEntry(ctx, entry)
+	// MediUX asked aura to slow down, so the set's latest images can't be got yet
+	if until := mediuxPaused(); !until.IsZero() {
+		logAction.SetError("MediUX asked aura to slow down", fmt.Sprintf("Retry after %s", until.Format(time.Kitchen)), map[string]any{"id": historyID})
+		return entry.MediaItemTitle, *logAction.Error
+	}
+
+	alreadyQueued, Err := retryEntry(ctx, entry, true)
 	if alreadyQueued {
 		logAction.SetError(fmt.Sprintf("%s is already in the Download Queue", entry.MediaItemTitle), "Wait for it to finish", map[string]any{"id": historyID})
 		return entry.MediaItemTitle, *logAction.Error
@@ -56,16 +65,24 @@ func retryDueDownloads(ctx context.Context) {
 	if Err.Message == "" && len(entries) == 0 {
 		return
 	}
+	// MediUX asked aura to slow down, the retries wait until it allows them
+	if until := mediuxPaused(); !until.IsZero() && Err.Message == "" {
+		return
+	}
 	defer ld.Log()
 	defer logAction.Complete()
 
 	for _, entry := range entries {
 		key := fmt.Sprintf("%s (set %s)", entry.MediaItemTitle, entry.SetID)
-		alreadyQueued, Err := retryEntry(ctx, entry)
+		alreadyQueued, Err := retryEntry(ctx, entry, false)
 		switch {
 		case alreadyQueued:
 			// Tried again on the next check
 			logAction.AppendResult(key, "already in the Download Queue")
+		case Err.Message == errNoLatestSet:
+			// Counted as a retry, the next one tries MediUX again
+			_ = countRetry(ctx, entry)
+			logAction.AppendResult(key, "couldn't get the set from MediUX, retrying later")
 		case Err.Message != "":
 			// It can't be retried, like a set that isn't saved anymore
 			_ = stopRetries(ctx, entry.ID)
@@ -75,8 +92,12 @@ func retryDueDownloads(ctx context.Context) {
 	}
 }
 
-// retryEntry queues the failed set again and counts the retry, alreadyQueued is whether the item is waiting in the Download Queue
-func retryEntry(ctx context.Context, entry database.DownloadHistoryEntry) (alreadyQueued bool, Err logging.LogErrorInfo) {
+// errNoLatestSet is the error when MediUX didn't return the set's latest images
+const errNoLatestSet = "Couldn't get the set's latest images from MediUX"
+
+// retryEntry queues the failed set again with what added it, and counts the retry. alreadyQueued is whether the item is waiting in the Download Queue.
+// manual is a retry from the Failed tab.
+func retryEntry(ctx context.Context, entry database.DownloadHistoryEntry, manual bool) (alreadyQueued bool, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Retry %s", entry.MediaItemTitle), logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -114,16 +135,27 @@ func retryEntry(ctx context.Context, entry database.DownloadHistoryEntry) (alrea
 			if set.ID != entry.SetID {
 				continue
 			}
-			// The set's latest images, as images that failed before weren't saved
-			if latest, latestErr := getLatestSet(ctx, set.ID, set.Type, item.MediaItem); latestErr.Message == "" && latest.ID == set.ID {
-				set.PosterSet = latest
-				// Only the images that failed, the others downloaded fine
-				set.OnlyImages = failedImages(latest.Images, entry.FailedImages)
-			} else {
-				logAction.AppendWarning("latest_set", "Couldn't get the set's latest images from MediUX, retrying with the saved images")
+			// The set's latest images, as images that failed before weren't saved. The saved set doesn't have them, so the retry waits.
+			latest, latestErr := getLatestSet(ctx, set.ID, set.Type, item.MediaItem)
+			if latestErr.Message != "" || latest.ID != set.ID {
+				logAction.SetError(errNoLatestSet, "Try again later", map[string]any{"id": entry.ID, "error": latestErr.Message})
+				return false, *logAction.Error
 			}
+			set.PosterSet = latest
+			// Only the images that failed, the others downloaded fine
+			set.OnlyImages = failedImages(latest.Images, entry.FailedImages)
 			// Only the failed set, the item's other saved sets downloaded fine
-			Err = addToQueue(ctx, models.DBSavedItem{MediaItem: item.MediaItem, PosterSets: []models.DBPosterSetDetail{set}, Source: models.SourceRetry})
+			// Failures from before the source was kept said only "retry"
+			source := entry.Source
+			if source == models.SourceRetry {
+				source = ""
+			}
+			Err = addToQueue(ctx, models.DBSavedItem{
+				MediaItem:  item.MediaItem,
+				PosterSets: []models.DBPosterSetDetail{set},
+				Source:     source,
+				Retry:      &models.RetryInfo{Number: entry.RetryCount + 1, Manual: manual},
+			})
 			if Err.Message != "" {
 				return false, Err
 			}

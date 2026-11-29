@@ -4,6 +4,7 @@ import (
 	"aura/config"
 	"aura/models"
 	"testing"
+	"time"
 )
 
 func TestTemplateVarsDownloadWindow(t *testing.T) {
@@ -93,5 +94,24 @@ func TestTemplateVarsUpgrade(t *testing.T) {
 	}
 	if vars := TemplateVars_DownloadWindow(models.MediaItem{}, set, o); vars["Note"] != "" {
 		t.Errorf("the Download Window has no note, got %q", vars["Note"])
+	}
+}
+
+func TestRetryLine(t *testing.T) {
+	config.AppName = "aura"
+	one := []models.ImageFile{{Type: "backdrop"}}
+	for _, tc := range []struct {
+		o    DownloadOutcome
+		want string
+	}{
+		{DownloadOutcome{Failed: one, Retrying: true, RetryIn: 10 * time.Minute}, "aura will try it again in 10 minutes."},
+		{DownloadOutcome{Failed: one, Retrying: true, RetryIn: 2*time.Hour - 20*time.Second}, "aura will try it again in 2 hours."},
+		{DownloadOutcome{Failed: one, Retrying: true, RetryIn: 90 * time.Minute}, "aura will try it again in 1 hour 30 minutes."},
+		{DownloadOutcome{Failed: one, GaveUp: true, Tries: 3}, "aura tried 3 times and won't try again. Retry it from the Failed tab on the Download Queue page."},
+		{DownloadOutcome{Failed: append(one, one...)}, "Retry them from the Failed tab on the Download Queue page."},
+	} {
+		if got := tc.o.retryLine(); got != tc.want {
+			t.Errorf("retryLine = %q, want %q", got, tc.want)
+		}
 	}
 }

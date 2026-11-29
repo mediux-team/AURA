@@ -8,6 +8,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
 )
 
 const LATEST_DB_VERSION = 25
@@ -175,6 +176,8 @@ type DB interface {
 
 	// Whether a set's failed download is tried again automatically
 	DownloadRetryScheduled(ctx context.Context, tmdbID, libraryTitle, edition, setID string) bool
+	DownloadRetryState(ctx context.Context, tmdbID, libraryTitle, edition, setID string) (next *time.Time, retries int)
+	CountDownloadRetry(ctx context.Context, entry DownloadHistoryEntry) (Err logging.LogErrorInfo)
 
 	// Record a set downloaded, updated or applied again, for the statistics
 	InsertDownloadEvent(ctx context.Context, event models.DownloadEvent) (Err logging.LogErrorInfo)
@@ -672,6 +675,20 @@ func DownloadRetryScheduled(ctx context.Context, tmdbID, libraryTitle, edition, 
 		return false
 	}
 	return Client.DownloadRetryScheduled(ctx, tmdbID, libraryTitle, edition, setID)
+}
+
+func DownloadRetryState(ctx context.Context, tmdbID, libraryTitle, edition, setID string) (next *time.Time, retries int) {
+	if Client == nil {
+		return nil, 0
+	}
+	return Client.DownloadRetryState(ctx, tmdbID, libraryTitle, edition, setID)
+}
+
+func CountDownloadRetry(ctx context.Context, entry DownloadHistoryEntry) (Err logging.LogErrorInfo) {
+	if Client == nil {
+		return logging.Error_DBClientNotInitialized()
+	}
+	return Client.CountDownloadRetry(ctx, entry)
 }
 
 func InsertDownloadEvent(ctx context.Context, event models.DownloadEvent) (Err logging.LogErrorInfo) {

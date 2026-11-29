@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 )
 
 // DownloadOutcome is what a Download Queue job did with one set
@@ -15,7 +16,10 @@ type DownloadOutcome struct {
 	FailedReasons []string           // Why each of Failed failed, in the same order
 	Errors        []string           // Why each image failed, or why the set couldn't be downloaded
 	Warnings      []string
-	Retrying      bool // aura tries the failed images again automatically
+	Retrying      bool          // aura tries the failed images again automatically
+	RetryIn       time.Duration // How long until it does
+	GaveUp        bool          // aura retried as many times as it does, and won't again
+	Tries         int           // How many times aura retried it, when it gave up
 }
 
 // Empty is whether nothing was applied and nothing failed, which doesn't send a notification
@@ -85,15 +89,7 @@ func (o DownloadOutcome) failedReason() string {
 	if len(o.Warnings) > 0 {
 		parts = append(parts, "Warnings:\n"+bulletList(o.Warnings))
 	}
-	them := "them"
-	if o.failedCount() == 1 {
-		them = "it"
-	}
-	if o.Retrying {
-		parts = append(parts, fmt.Sprintf("%s will try %s again automatically.", config.AppName, them))
-	} else {
-		parts = append(parts, fmt.Sprintf("Retry %s from the Failed tab on the Download Queue page.", them))
-	}
+	parts = append(parts, o.retryLine())
 	return strings.Join(parts, "\n\n")
 }
 
@@ -368,16 +364,35 @@ func (o DownloadOutcome) failureReasons() string {
 	return "Reasons:\n" + bulletList(lines)
 }
 
-// retryLine says whether aura tries the failures again
+// retryLine says when aura tries the failures again, or that it won't
 func (o DownloadOutcome) retryLine() string {
 	them := "them"
 	if o.failedCount() == 1 {
 		them = "it"
 	}
-	if o.Retrying {
+	switch {
+	case o.Retrying && o.RetryIn > 0:
+		return fmt.Sprintf("%s will try %s again in %s.", config.AppName, them, retryWait(o.RetryIn))
+	case o.Retrying:
 		return fmt.Sprintf("%s will try %s again automatically.", config.AppName, them)
+	case o.GaveUp:
+		return fmt.Sprintf("%s tried %d times and won't try again. Retry %s from the Failed tab on the Download Queue page.", config.AppName, o.Tries, them)
 	}
 	return fmt.Sprintf("Retry %s from the Failed tab on the Download Queue page.", them)
+}
+
+// retryWait is a wait like "10 minutes", "2 hours" or "1 hour 30 minutes"
+func retryWait(d time.Duration) string {
+	minutes := int(d.Round(time.Minute).Minutes())
+	hours, minutes := minutes/60, minutes%60
+	parts := []string{}
+	if hours > 0 {
+		parts = append(parts, countText(hours, "hour", "hours"))
+	}
+	if minutes > 0 || hours == 0 {
+		parts = append(parts, countText(max(minutes, 1), "minute", "minutes"))
+	}
+	return strings.Join(parts, " ")
 }
 
 // TemplateVars_NewItemAutoDownload is the variables of a set applied from a favorite creator

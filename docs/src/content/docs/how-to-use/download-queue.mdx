@@ -46,7 +46,7 @@ Two sets for the same item never download at the same time. The second one waits
 
 Sets that couldn't be downloaded, with the reason. When downloads have failed, the menu icon turns red and shows how many.
 
-aura retries a failed download by itself, up to 3 times, waiting longer each time: 10 minutes, then 2 hours, then 6 hours. Each entry shows when the next retry is, or that there are no more retries.
+aura retries a failed download by itself, up to 3 times, waiting longer each time: 10 minutes, then 2 hours, then 6 hours. Each entry shows when the next retry is, or that there are no more retries. A retry keeps what added the download, like Upgrades, and shows a **Retry** tag in the queue. Its notification says which retry it is, like `From: Upgrades (Retry 1 of 3)`. While MediUX asks aura to slow down, retries wait until it allows them.
 
 Each entry's **⋯** menu has:
 

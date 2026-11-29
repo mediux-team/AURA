@@ -191,6 +191,11 @@ func retryAfter(resp *http.Response) (time.Duration, bool) {
 	return time.Duration(seconds) * time.Second, true
 }
 
+// PausedUntil is when aura asks MediUX again after it asked aura to slow down, zero when it isn't waiting
+func PausedUntil() time.Time {
+	return pausedUntil()
+}
+
 func pausedUntil() time.Time {
 	paused.Lock()
 	defer paused.Unlock()

@@ -302,6 +302,34 @@ func (s *SQliteDB) MarkDownloadHistoryRetried(ctx context.Context, id int64) (Er
 		`UPDATE DownloadHistory SET retry_count = retry_count + 1, next_retry_at = NULL WHERE id = ?;`, id)
 }
 
+// CountDownloadRetry counts a retry that couldn't run, like when MediUX didn't return the set, and schedules the next one
+func (s *SQliteDB) CountDownloadRetry(ctx context.Context, entry DownloadHistoryEntry) (Err logging.LogErrorInfo) {
+	nextRetry := nextRetryModifier(entry.SetID, entry.RetryCount+1)
+	return s.execDownloadHistory(ctx, fmt.Sprintf("Count Download History Entry %d Retry", entry.ID),
+		`UPDATE DownloadHistory SET retry_count = retry_count + 1,
+    next_retry_at = CASE WHEN ? IS NULL THEN NULL ELSE datetime('now', ?) END WHERE id = ?;`, nextRetry, nextRetry, entry.ID)
+}
+
+// DownloadRetryState is when the set's failed download is retried automatically, nil when it isn't, and how many times it was retried
+func (s *SQliteDB) DownloadRetryState(ctx context.Context, tmdbID, libraryTitle, edition, setID string) (next *time.Time, retries int) {
+	if s == nil || s.conn == nil {
+		return nil, 0
+	}
+	var nextAt sql.NullTime
+	err := s.conn.QueryRowContext(ctx, `
+SELECT next_retry_at, retry_count FROM DownloadHistory
+WHERE tmdb_id = ? AND library_title = ? AND edition = ? AND set_id = ?
+ORDER BY id DESC LIMIT 1;
+`, tmdbID, libraryTitle, edition, setID).Scan(&nextAt, &retries)
+	if err != nil {
+		return nil, 0
+	}
+	if nextAt.Valid {
+		next = &nextAt.Time
+	}
+	return next, retries
+}
+
 // StopDownloadRetries stops the automatic retries of a failed download that can't be retried
 func (s *SQliteDB) StopDownloadRetries(ctx context.Context, id int64) (Err logging.LogErrorInfo) {
 	return s.execDownloadHistory(ctx, fmt.Sprintf("Stop Download History Entry %d Retries", id),

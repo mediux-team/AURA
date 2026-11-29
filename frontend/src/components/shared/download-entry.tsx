@@ -248,6 +248,19 @@ const DownloadEntryCard: React.FC<DownloadEntryCardProps> = (props) => {
         ]
       : []),
     ...(source ? [{ key: "source", label: sourceLabel(source), tone: "muted" as const }] : []),
+    // A retry of a failed download
+    ...(isQueue && props.job.item.retry
+      ? [
+          {
+            key: "retry",
+            label: "Retry",
+            tone: "amber" as const,
+            title: props.job.item.retry.manual
+              ? "Retried from the Failed tab"
+              : `Retry ${props.job.item.retry.number} of 3, done automatically`,
+          },
+        ]
+      : []),
   ];
 
   const sets: ItemCardSet[] = isQueue

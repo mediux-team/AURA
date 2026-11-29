@@ -46,8 +46,8 @@ func AddToQueueJob(ctx context.Context, saveItem models.DBSavedItem) (jobID int6
 		},
 	})
 
-	// The download window's jobs go before the jobs that run in the background
-	if saveItem.Source == models.SourceDownloadWindow {
+	// The download window's jobs go before the jobs that run in the background, its retries don't
+	if saveItem.Source == models.SourceDownloadWindow && saveItem.Retry == nil {
 		moved, moveErr := database.MoveDownloadQueueJobAheadOfOthers(ctx, jobID)
 		if moveErr.Message != "" {
 			logAction.AppendWarning("move_ahead", moveErr.Message)
