@@ -164,6 +164,11 @@
 	body {
 		@apply bg-background text-foreground;
 	}
+	/* Only carousels scroll sideways, never the page */
+	html,
+	body {
+		overflow-x: clip;
+	}
 }
 
 .scrollbar-hide {
