@@ -19,6 +19,7 @@ const (
 	discordColorSuccess = 0x2ECC71 // green
 	discordColorWarning = 0xF1C40F // yellow
 	discordColorError   = 0xE74C3C // red
+	discordColorInfo    = 0x3498DB // blue
 )
 
 func discordColor(result string) int {
@@ -29,6 +30,8 @@ func discordColor(result string) int {
 		return discordColorWarning
 	case ResultError:
 		return discordColorError
+	case ResultInfo:
+		return discordColorInfo
 	default:
 		return discordColorDefault
 	}

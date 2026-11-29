@@ -25,3 +25,12 @@ func TestNewWatchedSets(t *testing.T) {
 		t.Errorf("new sets = %+v, known = %v", newSets, again)
 	}
 }
+
+func TestSavedSets(t *testing.T) {
+	item := models.MediaItem{DBSavedSets: []models.DBSavedSet{{ID: "1", Creator: "willtong93"}, {ID: "9", Creator: "gone"}}}
+	sets := []models.SetRef{{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: "1", Title: "GoT Set", Creator: "willtong93"}}}}
+	saved := SavedSets(item, sets)
+	if len(saved) != 2 || saved[0].Title != "GoT Set" || saved[1].Title != "Set 9" || saved[1].Creator != "gone" {
+		t.Errorf("saved = %+v", saved)
+	}
+}

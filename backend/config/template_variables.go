@@ -124,6 +124,7 @@ func AllowedTemplateVariables(templateType string) []string {
 			[]string{
 				"{{SetCount}}",
 				"{{SetCountText}}",
+				"{{ReasonTitle}}",
 				"{{Reason}}",
 			},
 		)

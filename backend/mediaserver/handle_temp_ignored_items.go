@@ -88,7 +88,7 @@ func sendNotification(mediaItem models.MediaItem, sets []models.SetRef, newSets 
 	}
 
 	vars := utils.TemplateVars_NewSetsAvailableForIgnoredItems(mediaItem, sets, newSets)
-	msg := IgnoredItemMessage(mediaItem, sets)
+	msg := NewSetsMessage(mediaItem, sets)
 	msg.Title = utils.RenderTemplate(template.Title, vars)
 	msg.Body = utils.RenderTemplate(template.Message, vars)
 	if template.IncludeImage {
@@ -106,18 +106,18 @@ func sendNotification(mediaItem models.MediaItem, sets []models.SetRef, newSets 
 	notification.SendToAll(ctx, msg)
 }
 
-// ignoredItemSetLinks is how many sets an ignored item's notification links to
-const ignoredItemSetLinks = 3
+// newSetLinks is how many sets a new sets notification links to
+const newSetLinks = 3
 
-// IgnoredItemMessage is an ignored item's notification without its text: the item, a link to each set by its creator, and its other sets
-func IgnoredItemMessage(mediaItem models.MediaItem, sets []models.SetRef) notification.Message {
+// NewSetsMessage is a new sets notification without its text: the item, a link to each set by its creator, and its other sets
+func NewSetsMessage(mediaItem models.MediaItem, sets []models.SetRef) notification.Message {
 	page := mediux.TitlePageURL(mediaItem.Type, mediaItem.TMDB_ID)
 	msg := notification.Message{
 		Item:    notification.ItemName(mediaItem.Title, mediaItem.Year),
 		ItemURL: page,
 		Library: mediaItem.LibraryTitle,
 	}
-	for _, set := range sets[:min(len(sets), ignoredItemSetLinks)] {
+	for _, set := range sets[:min(len(sets), newSetLinks)] {
 		msg.Links = append(msg.Links, notification.Link{Label: set.Creator, URL: mediux.SetPageURL(set.Type, set.ID)})
 	}
 	msg.Links = append(msg.Links, notification.Link{Label: "All Sets", URL: page})

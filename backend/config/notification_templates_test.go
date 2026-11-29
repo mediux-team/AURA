@@ -89,6 +89,14 @@ func TestUpgradeOldDefaultTemplates(t *testing.T) {
 		t.Errorf("Autodownload = %+v, want the new one", templates.Autodownload)
 	}
 
+	// The saved item title before it lost "Saved Item •"
+	templates = current
+	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
+	upgradeOldDefaultTemplates(&templates)
+	if templates.NewSetsAvailableForSavedItems != current.NewSetsAvailableForSavedItems {
+		t.Errorf("NewSetsAvailableForSavedItems = %+v, want the new one", templates.NewSetsAvailableForSavedItems)
+	}
+
 	// The ignored item template before it listed the sets
 	templates = current
 	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage

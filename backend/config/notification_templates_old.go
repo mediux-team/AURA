@@ -123,6 +123,7 @@ func oldDefaultTemplatesV1Beta() Config_NotificationTemplate {
 	templates.Autodownload.Message = "{{SetCreator}} updated this set on MediUX.{{NewLine}}{{NewLine}}{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}"
 	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
 	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
+	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
 	return templates
 }
 
@@ -150,6 +151,7 @@ func oldDefaultTemplatesV1Beta2() Config_NotificationTemplate {
 	templates.Autodownload.Title, templates.Autodownload.Message = oldAutodownloadTitle, oldAutodownloadMessage
 	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
 	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
+	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
 	return templates
 }
 
@@ -163,6 +165,7 @@ func oldDefaultTemplatesV1Beta3() Config_NotificationTemplate {
 	templates.Autodownload.Title, templates.Autodownload.Message = oldAutodownloadTitle, oldAutodownloadMessage
 	templates.NewItemAutoDownload.Title, templates.NewItemAutoDownload.Message = oldFavoriteCreatorsTitle, oldAutodownloadMessage
 	templates.NewSetsAvailableForIgnoredItems.Title, templates.NewSetsAvailableForIgnoredItems.Message = oldIgnoredItemTitle, oldIgnoredItemMessage
+	templates.NewSetsAvailableForSavedItems.Title = "Saved Item • New Sets Available"
 	return templates
 }
 
@@ -182,6 +185,7 @@ func upgradeOldDefaultTemplates(templates *Config_NotificationTemplate) {
 			{&templates.DownloadQueue, &old.DownloadQueue, &current.DownloadQueue},
 			{&templates.NewItemAutoDownload, &old.NewItemAutoDownload, &current.NewItemAutoDownload},
 			{&templates.NewSetsAvailableForIgnoredItems, &old.NewSetsAvailableForIgnoredItems, &current.NewSetsAvailableForIgnoredItems},
+			{&templates.NewSetsAvailableForSavedItems, &old.NewSetsAvailableForSavedItems, &current.NewSetsAvailableForSavedItems},
 			{&templates.CheckForMediaItemChangesJob, &old.CheckForMediaItemChangesJob, &current.CheckForMediaItemChangesJob},
 			{&templates.SonarrNotification, &old.SonarrNotification, &current.SonarrNotification},
 			{&templates.SiloPlugin, &old.SiloPlugin, &current.SiloPlugin},

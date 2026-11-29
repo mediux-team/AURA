@@ -16,6 +16,7 @@ const (
 	ResultSuccess = "success"
 	ResultWarning = "warning"
 	ResultError   = "error"
+	ResultInfo    = "info" // News that isn't a download, blue on Discord
 )
 
 // Message is a notification, sent to every provider

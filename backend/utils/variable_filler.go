@@ -171,11 +171,20 @@ func setList(sets []models.SetRef, limit int) []string {
 	return lines
 }
 
-// TemplateVars_NewSetsAvailableForSavedItems is the variables of a watched saved item's new sets
-func TemplateVars_NewSetsAvailableForSavedItems(mediaItem models.MediaItem, newSets []models.SetRef) map[string]string {
-	lines := []string{}
-	for _, set := range newSets {
-		lines = append(lines, fmt.Sprintf("%s by %s", set.Title, set.Creator))
+// TemplateVars_NewSetsAvailableForSavedItems is the variables of a watched saved item's new sets, and the sets you have saved
+func TemplateVars_NewSetsAvailableForSavedItems(mediaItem models.MediaItem, newSets, saved []models.SetRef) map[string]string {
+	count := countText(len(newSets), "new set", "new sets")
+	listTitle := "New Sets"
+	if len(newSets) == 1 {
+		listTitle = "New Set"
+	}
+	reason := fmt.Sprintf("%s has %s on MediUX since %s last checked.\n\n%s:\n%s", mediaItem.Title, count, config.AppName, listTitle, bulletList(setList(newSets, ignoredItemSetsListed)))
+	switch savedLines := setList(saved, len(saved)); len(savedLines) {
+	case 0:
+	case 1:
+		reason += "\n\nSaved: " + savedLines[0]
+	default:
+		reason += "\n\nSaved:\n" + bulletList(savedLines)
 	}
 	return MergeTemplateVars(
 		BaseTemplateVars(),
@@ -187,8 +196,9 @@ func TemplateVars_NewSetsAvailableForSavedItems(mediaItem models.MediaItem, newS
 			"MediaItemRatingKey":    mediaItem.RatingKey,
 			"MediaItemType":         mediaItem.Type,
 			"SetCount":              fmt.Sprintf("%d", len(newSets)),
-			"SetCountText":          countText(len(newSets), "new set", "new sets"),
-			"Reason":                fmt.Sprintf("%s on MediUX:\n- %s", countText(len(newSets), "new set", "new sets"), strings.Join(lines, "\n- ")),
+			"SetCountText":          count,
+			"ReasonTitle":           "New Sets Available",
+			"Reason":                reason,
 		},
 	)
 }

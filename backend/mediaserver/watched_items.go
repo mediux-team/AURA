@@ -110,33 +110,40 @@ func CheckWatchedItems(ctx context.Context) (Err logging.LogErrorInfo) {
 		notified++
 		logging.LOGGER.Info().Timestamp().Str("tmdb_id", w.TMDB_ID).Str("library_title", w.LibraryTitle).Int("new_sets", len(newSets)).Msgf("%s has new sets on MediUX", item.Title)
 		mediaItem := *item
-		logging.Go("Watched Item Notification", func() { sendWatchedItemNotification(mediaItem, newSets) })
+		saved := SavedSets(mediaItem, sets)
+		logging.Go("Watched Item Notification", func() { sendWatchedItemNotification(mediaItem, newSets, saved) })
 	}
 	logAction.AppendResult("watched_items", len(watched))
 	logAction.AppendResult("notified_items", notified)
 	return logging.LogErrorInfo{}
 }
 
-func sendWatchedItemNotification(mediaItem models.MediaItem, newSets []models.SetRef) {
+// SavedSets is the item's saved sets, with their titles from its sets on MediUX
+func SavedSets(mediaItem models.MediaItem, sets []models.SetRef) []models.SetRef {
+	saved := []models.SetRef{}
+	for _, savedSet := range mediaItem.DBSavedSets {
+		i := slices.IndexFunc(sets, func(set models.SetRef) bool { return set.ID == savedSet.ID })
+		if i >= 0 {
+			saved = append(saved, sets[i])
+			continue
+		}
+		// A set MediUX doesn't list for the item anymore
+		saved = append(saved, models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{ID: savedSet.ID, Title: "Set " + savedSet.ID, Creator: savedSet.Creator}}})
+	}
+	return saved
+}
+
+func sendWatchedItemNotification(mediaItem models.MediaItem, newSets, saved []models.SetRef) {
 	template := config.Current.Notifications.NotificationTemplate.NewSetsAvailableForSavedItems
 	if !config.Current.Notifications.Enabled || len(config.Current.Notifications.Providers) == 0 || !template.Enabled {
 		return
 	}
 
-	vars := utils.TemplateVars_NewSetsAvailableForSavedItems(mediaItem, newSets)
-	page := mediux.TitlePageURL(mediaItem.Type, mediaItem.TMDB_ID)
-	msg := notification.Message{
-		Title:   utils.RenderTemplate(template.Title, vars),
-		Body:    utils.RenderTemplate(template.Message, vars),
-		Item:    notification.ItemName(mediaItem.Title, mediaItem.Year),
-		ItemURL: page,
-		Library: mediaItem.LibraryTitle,
-	}
-	if len(newSets) == 1 {
-		if setPage := mediux.SetPageURL(newSets[0].Type, newSets[0].ID); setPage != "" {
-			msg.Links = append(msg.Links, notification.Link{Label: "New Set", URL: setPage})
-		}
-	}
+	vars := utils.TemplateVars_NewSetsAvailableForSavedItems(mediaItem, newSets, saved)
+	msg := NewSetsMessage(mediaItem, newSets)
+	msg.Title = utils.RenderTemplate(template.Title, vars)
+	msg.Body = utils.RenderTemplate(template.Message, vars)
+	msg.Result = notification.ResultInfo
 	if template.IncludeImage {
 		// A new set's image is a JPG every provider can show, the item's own poster is the fallback
 		if len(newSets[0].Images) > 0 {

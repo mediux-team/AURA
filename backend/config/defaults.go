@@ -41,7 +41,7 @@ func DefaultNotificationTemplates() Config_NotificationTemplate {
 		},
 		NewSetsAvailableForSavedItems: Config_CustomNotification{
 			Enabled:      true,
-			Title:        "Saved Item • New Sets Available",
+			Title:        "{{ReasonTitle}}",
 			Message:      "{{Reason}}",
 			IncludeImage: true,
 		},

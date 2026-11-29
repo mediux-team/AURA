@@ -512,19 +512,24 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 		}
 		for _, newSets := range []bool{false, true} {
 			for _, sets := range [][]models.SetRef{sampleSets[:1], sampleSets} {
-				msg := mediaserver.IgnoredItemMessage(item, sets)
+				msg := mediaserver.NewSetsMessage(item, sets)
 				add(msg, utils.TemplateVars_NewSetsAvailableForIgnoredItems(item, sets, newSets), "", samplePosterID)
 			}
 		}
 	case config.TemplateTypeNewSetsAvailableForSavedItems:
-		other := set.PosterSet
-		other.ID, other.Creator = "8120", "r3draid3r04"
-		for _, newSets := range [][]models.SetRef{{{PosterSet: set.PosterSet}}, {{PosterSet: set.PosterSet}, {PosterSet: other}}} {
-			msg := titleMessage
-			if len(newSets) == 1 {
-				msg.Links = []notification.Link{{Label: "New Set", URL: mediux.SetPageURL(set.Type, set.ID)}}
-			}
-			add(msg, utils.TemplateVars_NewSetsAvailableForSavedItems(item, newSets), "", samplePosterID)
+		// 1 new set and more than are listed, with one saved set, then two
+		newSets := []models.SetRef{}
+		for i, creator := range []string{"r3draid3r04", "bobbyfmt", "Aerianslab", "jxblu", "RoboMx", "solea", "MiniMoose"} {
+			newSets = append(newSets, models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{
+				ID: fmt.Sprintf("%d", 8120+i), Title: "Game of Thrones (2011) Set", Type: "show", Creator: creator,
+			}}})
+		}
+		saved := []models.SetRef{{PosterSet: set.PosterSet}}
+		twoSaved := append(slices.Clone(saved), models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{
+			ID: "7920", Title: "Game of Thrones (2011) Titlecards", Type: "show", Creator: "lizardply",
+		}}})
+		for _, tc := range []struct{ newSets, saved []models.SetRef }{{newSets[:1], saved}, {newSets, saved}, {newSets[:2], twoSaved}} {
+			add(mediaserver.NewSetsMessage(item, tc.newSets), utils.TemplateVars_NewSetsAvailableForSavedItems(item, tc.newSets, tc.saved), notification.ResultInfo, samplePosterID)
 		}
 	case config.TemplateTypeCheckForMediaItemChangesJob:
 		add(titleMessage, utils.TemplateVars_CheckForMediaItemChangesJob(item,

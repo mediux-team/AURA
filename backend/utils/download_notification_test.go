@@ -162,3 +162,22 @@ func TestTemplateVarsNewSetsAvailableForIgnoredItems(t *testing.T) {
 		t.Errorf("until a new set = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}
 }
+
+func TestTemplateVarsNewSetsAvailableForSavedItems(t *testing.T) {
+	config.AppName = "aura"
+	set := func(title, creator string) models.SetRef {
+		return models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{Title: title, Creator: creator}}}
+	}
+	item := models.MediaItem{Title: "Game of Thrones"}
+	newSets := []models.SetRef{set("GoT Set", "r3draid3r04")}
+
+	vars := TemplateVars_NewSetsAvailableForSavedItems(item, newSets, []models.SetRef{set("GoT Set", "willtong93")})
+	want := "Game of Thrones has 1 new set on MediUX since aura last checked.\n\nNew Set:\n- GoT Set by r3draid3r04\n\nSaved: GoT Set by willtong93"
+	if vars["ReasonTitle"] != "New Sets Available" || vars["Reason"] != want {
+		t.Errorf("one saved set = %q, %q", vars["ReasonTitle"], vars["Reason"])
+	}
+	vars = TemplateVars_NewSetsAvailableForSavedItems(item, newSets, []models.SetRef{set("GoT Set", "willtong93"), set("GoT Titlecards", "lizardply")})
+	if !strings.HasSuffix(vars["Reason"], "Saved:\n- GoT Set by willtong93\n- GoT Titlecards by lizardply") {
+		t.Errorf("two saved sets = %q", vars["Reason"])
+	}
+}

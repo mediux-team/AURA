@@ -131,13 +131,3 @@ func TestDownloadOutcomeOnlyImage(t *testing.T) {
 		}
 	}
 }
-
-func TestTemplateVarsNewSetsAvailableForSavedItems(t *testing.T) {
-	set := func(title, creator string) models.SetRef {
-		return models.SetRef{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{Title: title, Creator: creator}}}
-	}
-	vars := TemplateVars_NewSetsAvailableForSavedItems(models.MediaItem{Title: "Show"}, []models.SetRef{set("Show (2020) Set", "a"), set("Show Set", "b")})
-	if vars["SetCount"] != "2" || vars["SetCountText"] != "2 new sets" || vars["Reason"] != "2 new sets on MediUX:\n- Show (2020) Set by a\n- Show Set by b" {
-		t.Errorf("vars = %q, %q, %q", vars["SetCount"], vars["SetCountText"], vars["Reason"])
-	}
-}

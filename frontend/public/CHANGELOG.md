@@ -60,6 +60,7 @@
 - Updated the layout and default "Auto Download" notification.
 - Updated the layout and default "Auto Download from Favorite Creators" notification, called "Auto Download New Item" before.
 - Updated the layout and default "New Sets Available for Ignored Item" notification.
+- Updated the layout and default "New Sets Available for Saved Item" notification.
 - Failed downloads are now retried after 10 minutes, 2 hours and 6 hours, instead of 5 minutes, 30 minutes and 2 hours.
 
 ### Removed
