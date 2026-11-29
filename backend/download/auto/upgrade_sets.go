@@ -42,15 +42,15 @@ func UpgradeSavedSets(ctx context.Context) (result UpgradeSavedSetsResult, Err l
 		logAction.Complete()
 		return result, logging.LogErrorInfo{}
 	}
-	return UpgradeSets(ctx, nil)
+	return UpgradeSets(ctx, nil, models.SourceAutoUpgrade)
 }
 
 // UpgradeSets moves the image types of saved sets to a set from a higher ranked favorite creator, for the items given or every saved item.
 // Any favorite creator ranks above a creator who isn't one. Each image type moves on its own, to the best ranked creator with a set
 // that has it, so the types a creator doesn't have stay with the saved set. A set with Auto Upgrade off keeps its types.
 // The Download Defaults the item doesn't have yet are added too. The new sets have Auto Download on.
-// Saving them clears the types on the other sets, and a set with no types left is removed.
-func UpgradeSets(ctx context.Context, only []UpgradeItem) (result UpgradeSavedSetsResult, Err logging.LogErrorInfo) {
+// Saving them clears the types on the other sets, and a set with no types left is removed. source is what started it.
+func UpgradeSets(ctx context.Context, only []UpgradeItem, source string) (result UpgradeSavedSetsResult, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Upgrading Saved Sets", logging.LevelInfo)
 	defer logAction.Complete()
 
@@ -117,7 +117,7 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem) (result UpgradeSavedSe
 		Err := addToQueue(ctx, models.DBSavedItem{
 			MediaItem:  item.MediaItem,
 			PosterSets: upgrades,
-			Source:     models.SourceAutoUpgrade,
+			Source:     source,
 		})
 		if Err.Message != "" {
 			logAction.AppendWarning(fmt.Sprintf("%s_queue", item.MediaItem.Title), Err.Message)
@@ -204,12 +204,14 @@ func itemSetsByRank(ctx context.Context, logAction *logging.LogAction, favorites
 // A set that's already saved keeps its other types.
 func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, setsByRank []map[string][]models.SetRef,
 	rankOf func(username string) int) []models.DBPosterSetDetail {
-	// The creator rank of each type the item has, and the types of sets with Auto Upgrade off
+	// The creator rank of each type the item has, the set that has it, and the types of sets with Auto Upgrade off
 	heldRank := map[string]int{}
+	heldBy := map[string]int{}
 	kept := map[string]bool{}
-	for _, set := range item.PosterSets {
+	for i, set := range item.PosterSets {
 		for _, imageType := range typeNames(set.SelectedTypes) {
 			heldRank[imageType] = rankOf(set.Creator)
+			heldBy[imageType] = i
 			kept[imageType] = kept[imageType] || set.NoAutoUpgrade
 		}
 	}
@@ -222,6 +224,7 @@ func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, se
 	}
 
 	upgrades := []models.DBPosterSetDetail{}
+	moved := map[int][]string{} // The types moved away from each saved set
 	for _, imageType := range allImageTypes {
 		rank, held := heldRank[imageType]
 		if !held || kept[imageType] {
@@ -246,6 +249,18 @@ func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, se
 			i = len(upgrades) - 1
 		}
 		upgrades[i].SelectedTypes = selectedTypes(append(typeNames(upgrades[i].SelectedTypes), imageType))
+
+		// Why the set got the type, for the notification
+		reason := models.TypeUpgrade{Type: imageType}
+		if from, had := heldBy[imageType]; had {
+			reason.FromCreator = item.PosterSets[from].Creator
+			reason.FromFavorite = rank < rankOf("")
+			moved[from] = append(moved[from], imageType)
+			if len(moved[from]) == len(typeNames(item.PosterSets[from].SelectedTypes)) && item.PosterSets[from].ID != best.ID {
+				upgrades[i].RemovedSets = append(upgrades[i].RemovedSets, reason.FromCreator)
+			}
+		}
+		upgrades[i].Upgrades = append(upgrades[i].Upgrades, reason)
 	}
 	return upgrades
 }

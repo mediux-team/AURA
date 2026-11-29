@@ -87,6 +87,7 @@ func AllowedTemplateVariables(templateType string) []string {
 			DownloadReasonVariables,
 			[]string{
 				"{{Source}}",
+				"{{Note}}",
 			},
 		)
 	case TemplateTypeNewItemAutoDownload, TemplateTypeSiloPlugin:

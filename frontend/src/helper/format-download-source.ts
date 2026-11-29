@@ -5,6 +5,7 @@ const SOURCE_LABELS: Record<string, string> = {
   favorite_creators_new_item: "Favorite creators, new items",
   favorite_creators_all_items: "Favorite creators, all items",
   auto_upgrade: "Upgrades",
+  manual_upgrade: "Upgrade to Favorite Creators",
   silo_plugin: "Silo plugin",
   auto_download: "Auto Download",
   sonarr_webhook: "Sonarr webhook",

@@ -153,6 +153,15 @@ func TestUpgradeSavedSets(t *testing.T) {
 	if got["2"].PosterSets[0].SelectedTypes != posterAndBackdrop {
 		t.Errorf("both types move to the favorite, got %+v", got["2"].PosterSets[0].SelectedTypes)
 	}
+	// Why each type moved, and the saved sets left with no types, for the notification
+	if set := got["1"].PosterSets[0]; !slices.Equal(set.Upgrades, []models.TypeUpgrade{{Type: "poster", FromCreator: "second", FromFavorite: true}, {Type: "backdrop", FromCreator: "second", FromFavorite: true}}) ||
+		!slices.Equal(set.RemovedSets, []string{"second"}) {
+		t.Errorf("item 1 upgrades = %+v, removed %v", set.Upgrades, set.RemovedSets)
+	}
+	if set := got["2"].PosterSets[0]; !slices.Equal(set.Upgrades, []models.TypeUpgrade{{Type: "poster", FromCreator: "someone"}, {Type: "backdrop", FromCreator: "else"}}) ||
+		!slices.Equal(set.RemovedSets, []string{"someone", "else"}) {
+		t.Errorf("item 2 upgrades = %+v, removed %v", set.Upgrades, set.RemovedSets)
+	}
 
 	// Nothing happens while Automatically Upgrade Sets is off
 	config.Current.UserPreferences.AutoUpgradeSets = false
@@ -162,8 +171,8 @@ func TestUpgradeSavedSets(t *testing.T) {
 	}
 
 	// Chosen items are upgraded even with the switch off, and only those
-	result, Err = UpgradeSets(testContext(), []UpgradeItem{{TMDB_ID: "2", LibraryTitle: "Movies"}, {TMDB_ID: "4", LibraryTitle: "Movies"}})
-	if Err.Message != "" || result != (UpgradeSavedSetsResult{Checked: 2, Upgraded: 1}) || len(*queued) != 1 || (*queued)[0].MediaItem.TMDB_ID != "2" {
+	result, Err = UpgradeSets(testContext(), []UpgradeItem{{TMDB_ID: "2", LibraryTitle: "Movies"}, {TMDB_ID: "4", LibraryTitle: "Movies"}}, models.SourceManualUpgrade)
+	if Err.Message != "" || result != (UpgradeSavedSetsResult{Checked: 2, Upgraded: 1}) || len(*queued) != 1 || (*queued)[0].MediaItem.TMDB_ID != "2" || (*queued)[0].Source != models.SourceManualUpgrade {
 		t.Errorf("chosen items: %+v %s, queued %+v", result, Err.Message, *queued)
 	}
 }
@@ -434,7 +443,7 @@ func TestUpgradeChosenItemsLooksUpOnlyTheItems(t *testing.T) {
 	}
 
 	// One item is looked up on its own, without getting every favorite creator's sets
-	result, Err := UpgradeSets(testContext(), []UpgradeItem{{TMDB_ID: "1", LibraryTitle: "Movies"}})
+	result, Err := UpgradeSets(testContext(), []UpgradeItem{{TMDB_ID: "1", LibraryTitle: "Movies"}}, models.SourceManualUpgrade)
 	if Err.Message != "" || result.Upgraded != 1 || len(*queued) != 1 || (*queued)[0].PosterSets[0].ID != "first-1" {
 		t.Fatalf("result %+v %s, queued %+v", result, Err.Message, *queued)
 	}
@@ -450,7 +459,7 @@ func TestUpgradeChosenItemsLooksUpOnlyTheItems(t *testing.T) {
 		saved = append(saved, savedItem(id, "movie", savedSet("old-"+id, "second", "movie", false, models.SelectedTypes{Poster: true})))
 		many = append(many, UpgradeItem{TMDB_ID: id, LibraryTitle: "Movies"})
 	}
-	if _, Err := UpgradeSets(testContext(), many); Err.Message != "" {
+	if _, Err := UpgradeSets(testContext(), many, models.SourceManualUpgrade); Err.Message != "" {
 		t.Fatal(Err.Message)
 	}
 	if n := creatorLookups.Load(); n != 2 {

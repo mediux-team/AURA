@@ -52,6 +52,7 @@
 - Updated backend dependencies to latest versions for better security and performance.
 - Updated the layout and default "Download Window" notification.
 - Updated the layout and default "App Startup" notification.
+- Updated the layout and default "Upgrades" notification.
 
 ### Removed
 

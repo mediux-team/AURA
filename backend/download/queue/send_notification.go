@@ -8,6 +8,7 @@ import (
 	"aura/notification"
 	"aura/utils"
 	"context"
+	"strings"
 )
 
 // SendNotification sends the result of a Download Queue set, sets from other sources use their own notification
@@ -94,13 +95,17 @@ func SendNotification(
 	case source == models.SourceDownloadWindow:
 		vars = utils.TemplateVars_DownloadWindow(mediaItem, posterSet, outcome)
 		msg.Result = outcome.PartialResult()
+	case source == models.SourceAutoUpgrade || source == models.SourceManualUpgrade:
+		vars = utils.TemplateVars_Upgrade(mediaItem, posterSet, outcome)
+		msg.Result = outcome.PartialResult()
 	default:
 		vars = utils.TemplateVars_DownloadQueue(mediaItem, posterSet, outcome)
 	}
 	// What added the set, for the Download Queue notification
 	vars["Source"] = models.SourceLabel(source)
 	msg.Title = utils.RenderTemplate(template.Title, vars)
-	msg.Body = utils.RenderTemplate(template.Message, vars)
+	// Without the blank lines of an empty {{Note}}
+	msg.Body = strings.TrimSpace(utils.RenderTemplate(template.Message, vars))
 	if template.IncludeImage {
 		// One image shows that image, more show the item's
 		if image, ok := outcome.OnlyImage(); ok {

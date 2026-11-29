@@ -8120,6 +8120,13 @@ const docTemplate = `{
                         "$ref": "#/definitions/models.QueuedImage"
                     }
                 },
+                "removed_sets": {
+                    "description": "The creators of the saved sets an upgrade removes, as they have no types left (Not used in DB)",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "selected_types": {
                     "$ref": "#/definitions/models.SelectedTypes"
                 },
@@ -8134,6 +8141,13 @@ const docTemplate = `{
                 "type": {
                     "description": "Set Type (movie, show, collection, boxset)",
                     "type": "string"
+                },
+                "upgrades": {
+                    "description": "Why an upgrade gave this set each of its types (Not used in DB)",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.TypeUpgrade"
+                    }
                 }
             }
         },
@@ -8763,6 +8777,22 @@ const docTemplate = `{
                 },
                 "type": {
                     "description": "Set Type (movie, show, collection, boxset)",
+                    "type": "string"
+                }
+            }
+        },
+        "models.TypeUpgrade": {
+            "type": "object",
+            "properties": {
+                "from_creator": {
+                    "description": "Empty when the item didn't have the type",
+                    "type": "string"
+                },
+                "from_favorite": {
+                    "description": "Whether FromCreator is a favorite creator, who ranks lower",
+                    "type": "boolean"
+                },
+                "type": {
                     "type": "string"
                 }
             }

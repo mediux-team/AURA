@@ -128,12 +128,23 @@ func oldDefaultTemplatesV1Beta2() Config_NotificationTemplate {
 	templates := DefaultNotificationTemplates()
 	templates.AppStartup.Message = "The {{AppName}} server has started.{{NewLine}}Version: {{AppVersion}}{{NewLine}}Media server: {{MediaServerName}}{{NewLine}}Port: {{AppPort}}"
 	templates.DownloadQueue.Title = "Download Queue • {{ReasonTitle}}"
+	templates.DownloadQueue.Message = oldDownloadQueueMessage
+	return templates
+}
+
+// oldDownloadQueueMessage is the Download Queue message before it ended with {{Note}}
+const oldDownloadQueueMessage = "{{Reason}}{{NewLine}}{{NewLine}}Set: {{SetTitle}}{{NewLine}}From: {{Source}}"
+
+// oldDefaultTemplatesV1Beta3 is the built-in templates before the Download Queue message ended with {{Note}}
+func oldDefaultTemplatesV1Beta3() Config_NotificationTemplate {
+	templates := DefaultNotificationTemplates()
+	templates.DownloadQueue.Message = oldDownloadQueueMessage
 	return templates
 }
 
 // oldDefaultNotificationTemplates is every earlier version of the built-in templates
 func oldDefaultNotificationTemplates() []Config_NotificationTemplate {
-	return []Config_NotificationTemplate{oldDefaultTemplatesV0(), oldDefaultTemplatesV1Draft(), oldDefaultTemplatesV1Beta(), oldDefaultTemplatesV1Beta2()}
+	return []Config_NotificationTemplate{oldDefaultTemplatesV0(), oldDefaultTemplatesV1Draft(), oldDefaultTemplatesV1Beta(), oldDefaultTemplatesV1Beta2(), oldDefaultTemplatesV1Beta3()}
 }
 
 // upgradeOldDefaultTemplates gives the templates still on an old built-in title and message the new ones

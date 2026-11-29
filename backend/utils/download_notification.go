@@ -140,6 +140,7 @@ func downloadVars(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, 
 			"SetCreator":            setItem.Creator,
 			"ReasonTitle":           reasonTitle,
 			"Reason":                reason,
+			"Note":                  "",
 		},
 	)
 }
@@ -167,8 +168,75 @@ func TemplateVars_DownloadQueue(mediaItem models.MediaItem, setItem models.DBPos
 
 // TemplateVars_DownloadWindow is the variables of a set from the Download window
 func TemplateVars_DownloadWindow(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
+	return imagesVars(mediaItem, setItem, o, nil)
+}
+
+// TemplateVars_Upgrade is the variables of a set an upgrade moved image types to, with why and the saved sets it removed
+func TemplateVars_Upgrade(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
+	vars := imagesVars(mediaItem, setItem, o, upgradeWhy(mediaItem, setItem))
+	notes := []string{}
+	for _, creator := range setItem.RemovedSets {
+		notes = append(notes, creator+"'s set was removed from your saved sets, as it has no image types left.")
+	}
+	vars["Note"] = strings.Join(notes, "\n")
+	return vars
+}
+
+// upgradeTypeNames is each image type's name in an upgrade's why
+var upgradeTypeNames = map[string]string{
+	"poster":                "Poster",
+	"backdrop":              "Backdrop",
+	"season_poster":         "Season Posters",
+	"special_season_poster": "Specials Poster",
+	"titlecard":             "Titlecards",
+}
+
+// upgradeWhy is a line for each creator the set's types moved from, and one for the types the item didn't have
+func upgradeWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetail) []string {
+	type group struct {
+		from     string
+		favorite bool
+		types    []string
+	}
+	groups := []group{}
+	added := []string{}
+	for _, u := range setItem.Upgrades {
+		name := upgradeTypeNames[u.Type]
+		if name == "" {
+			name = u.Type
+		}
+		if u.FromCreator == "" {
+			added = append(added, name)
+			continue
+		}
+		i := slices.IndexFunc(groups, func(g group) bool { return g.from == u.FromCreator })
+		if i == -1 {
+			groups = append(groups, group{from: u.FromCreator, favorite: u.FromFavorite})
+			i = len(groups) - 1
+		}
+		groups[i].types = append(groups[i].types, name)
+	}
+	lines := []string{}
+	for _, g := range groups {
+		line := fmt.Sprintf("Moved %s from %s to %s", joinNames(g.types), g.from, setItem.Creator)
+		if g.favorite {
+			line += ", who ranks higher in your favorite creators"
+		}
+		lines = append(lines, line+".")
+	}
+	if len(added) > 0 {
+		lines = append(lines, fmt.Sprintf("Added %s, which %s didn't have yet.", joinNames(added), mediaItem.Title))
+	}
+	return lines
+}
+
+// imagesVars is the variables of a set's images: the intro lines, what was downloaded and what failed
+func imagesVars(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome, intro []string) map[string]string {
 	applied, failed := len(o.Applied), len(o.Failed)
 	paragraphs := []string{}
+	if len(intro) > 0 {
+		paragraphs = append(paragraphs, strings.Join(intro, "\n"))
+	}
 	if applied > 0 {
 		paragraphs = append(paragraphs, imageSummary(o.Applied, "was successfully downloaded.", "were successfully downloaded."))
 	}

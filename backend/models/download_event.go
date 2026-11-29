@@ -51,6 +51,7 @@ var sourceLabels = map[string]string{
 	SourceFavoriteCreatorsNewItem:  "Favorite creators, new items",
 	SourceFavoriteCreatorsAllItems: "Favorite creators, all items",
 	SourceAutoUpgrade:              "Upgrades",
+	SourceManualUpgrade:            "Upgrade to Favorite Creators",
 	SourceSiloPlugin:               "Silo plugin",
 	SourceAutoDownload:             "Auto Download",
 	SourceSonarrWebhook:            "Sonarr webhook",

@@ -65,3 +65,33 @@ func TestTemplateVarsAppStartup(t *testing.T) {
 		t.Errorf("more servers = %q, %q", vars["MediaServerLabel"], vars["MediaServers"])
 	}
 }
+
+func TestTemplateVarsUpgrade(t *testing.T) {
+	n := func(v int) *int { return &v }
+	set := models.DBPosterSetDetail{
+		PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{Creator: "r3draid3r04"}},
+		Upgrades: []models.TypeUpgrade{
+			{Type: "poster", FromCreator: "willtong93", FromFavorite: true},
+			{Type: "backdrop", FromCreator: "willtong93", FromFavorite: true},
+			{Type: "season_poster", FromCreator: "someone"},
+			{Type: "titlecard"},
+		},
+		RemovedSets: []string{"willtong93"},
+	}
+	// The added titlecards are downloaded too
+	o := DownloadOutcome{Applied: []models.ImageFile{{Type: "poster"}, {Type: "backdrop"}, {Type: "season_poster", SeasonNumber: n(1)}, {Type: "titlecard", SeasonNumber: n(1), EpisodeNumber: n(1)}, {Type: "titlecard", SeasonNumber: n(1), EpisodeNumber: n(2)}}}
+	vars := TemplateVars_Upgrade(models.MediaItem{Title: "Game of Thrones"}, set, o)
+	want := "Moved Poster and Backdrop from willtong93 to r3draid3r04, who ranks higher in your favorite creators.\n" +
+		"Moved Season Posters from someone to r3draid3r04.\n" +
+		"Added Titlecards, which Game of Thrones didn't have yet.\n\n" +
+		"Poster, Backdrop, Season Poster and 2 Titlecards were successfully downloaded."
+	if vars["ReasonTitle"] != "5 Images Downloaded" || vars["Reason"] != want {
+		t.Errorf("title %q, reason %q", vars["ReasonTitle"], vars["Reason"])
+	}
+	if vars["Note"] != "willtong93's set was removed from your saved sets, as it has no image types left." {
+		t.Errorf("note = %q", vars["Note"])
+	}
+	if vars := TemplateVars_DownloadWindow(models.MediaItem{}, set, o); vars["Note"] != "" {
+		t.Errorf("the Download Window has no note, got %q", vars["Note"])
+	}
+}

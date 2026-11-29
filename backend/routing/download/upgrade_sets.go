@@ -3,6 +3,7 @@ package routes_download
 import (
 	autodownload "aura/download/auto"
 	"aura/logging"
+	"aura/models"
 	"aura/utils/httpx"
 	"net/http"
 )
@@ -37,7 +38,7 @@ func UpgradeSets(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	result, Err := autodownload.UpgradeSets(ctx, req.Items)
+	result, Err := autodownload.UpgradeSets(ctx, req.Items, models.SourceManualUpgrade)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 	}

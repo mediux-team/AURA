@@ -282,7 +282,7 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 		msg := base
 		msg.Result = result
 		msg.Title = utils.RenderTemplate(template.Title, vars)
-		msg.Body = utils.RenderTemplate(template.Message, vars)
+		msg.Body = strings.TrimSpace(utils.RenderTemplate(template.Message, vars))
 		if template.IncludeImage && imageID != "" {
 			msg.ImageURL = mediux.NotificationImageURL(ctx, models.ImageFile{ID: imageID})
 		}
@@ -338,8 +338,34 @@ func sampleNotifications(ctx context.Context, templateType string, template conf
 			vars["Source"] = models.SourceLabel(models.SourceDownloadWindow)
 			addSet(vars, o, o.PartialResult())
 		}
-		// Upgrades, Retry and Redownload
-		for _, source := range []string{models.SourceAutoUpgrade, models.SourceRetry, models.SourceRedownload} {
+		// Upgrades, from a higher ranked favorite, from a creator who isn't a favorite, and types the show didn't have
+		upgraded := set
+		upgraded.Creator = "r3draid3r04"
+		fromFavorite := []models.TypeUpgrade{{Type: "poster", FromCreator: "willtong93", FromFavorite: true}, {Type: "backdrop", FromCreator: "willtong93", FromFavorite: true}}
+		fromOther := []models.TypeUpgrade{{Type: "poster", FromCreator: "some_creator"}}
+		addedTypes := []models.TypeUpgrade{{Type: "season_poster"}, {Type: "special_season_poster"}}
+		for _, tc := range []struct {
+			source   string
+			upgrades []models.TypeUpgrade
+			removed  []string
+			o        utils.DownloadOutcome
+		}{
+			{models.SourceAutoUpgrade, fromOther, []string{"some_creator"}, utils.DownloadOutcome{Applied: []models.ImageFile{poster}}},
+			{models.SourceAutoUpgrade, fromFavorite, []string{"willtong93"}, utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop}}},
+			{models.SourceAutoUpgrade, addedTypes, nil, utils.DownloadOutcome{Applied: []models.ImageFile{season(1), season(2), specials}}},
+			{models.SourceAutoUpgrade, slices.Concat(fromFavorite, addedTypes), []string{"willtong93"}, utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop, season(1), specials}, Warnings: saveWarning}},
+			{models.SourceAutoUpgrade, fromFavorite, nil, failed([]models.ImageFile{poster}, true, backdrop, slowDown)},
+			{models.SourceAutoUpgrade, fromFavorite, nil, failed(nil, false, poster, slowDown, backdrop, badGateway)},
+			{models.SourceAutoUpgrade, fromFavorite, nil, utils.DownloadOutcome{Errors: []string{"MediUX didn't return the set"}, Retrying: true}},
+			{models.SourceManualUpgrade, fromFavorite, []string{"willtong93"}, utils.DownloadOutcome{Applied: []models.ImageFile{poster, backdrop}}},
+		} {
+			upgraded.Upgrades, upgraded.RemovedSets = tc.upgrades, tc.removed
+			vars := utils.TemplateVars_Upgrade(item, upgraded, tc.o)
+			vars["Source"] = models.SourceLabel(tc.source)
+			addSet(vars, tc.o, tc.o.PartialResult())
+		}
+		// Retry and Redownload
+		for _, source := range []string{models.SourceRetry, models.SourceRedownload} {
 			for _, o := range []utils.DownloadOutcome{
 				{Applied: []models.ImageFile{poster}},
 				{Applied: wholeSet},
