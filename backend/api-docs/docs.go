@@ -6728,6 +6728,10 @@ const docTemplate = `{
                     "description": "Whether this notification method is enabled",
                     "type": "boolean"
                 },
+                "footer": {
+                    "description": "The line at the bottom of every notification, empty for none",
+                    "type": "string"
+                },
                 "providers": {
                     "description": "List of notification providers",
                     "type": "array",
@@ -6895,6 +6899,10 @@ const docTemplate = `{
         "config.NotificationTemplateVariableCatalog": {
             "type": "object",
             "properties": {
+                "default_footer": {
+                    "description": "The built-in footer, for Restore Default",
+                    "type": "string"
+                },
                 "default_templates": {
                     "description": "The built-in templates, for Restore Default",
                     "allOf": [
@@ -10042,8 +10050,8 @@ const docTemplate = `{
         "routes_validation.SendTestNotification_Request": {
             "type": "object",
             "properties": {
-                "outcome": {
-                    "description": "error sends the template's failed example, otherwise the successful one",
+                "footer": {
+                    "description": "The footer with unsaved changes, the saved one when not set",
                     "type": "string"
                 },
                 "provider": {

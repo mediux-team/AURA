@@ -500,6 +500,9 @@ definitions:
       enabled:
         description: Whether this notification method is enabled
         type: boolean
+      footer:
+        description: The line at the bottom of every notification, empty for none
+        type: string
       providers:
         description: List of notification providers
         items:
@@ -626,6 +629,9 @@ definitions:
     type: object
   config.NotificationTemplateVariableCatalog:
     properties:
+      default_footer:
+        description: The built-in footer, for Restore Default
+        type: string
       default_templates:
         allOf:
         - $ref: '#/definitions/config.Config_NotificationTemplate'
@@ -2737,9 +2743,8 @@ definitions:
     type: object
   routes_validation.SendTestNotification_Request:
     properties:
-      outcome:
-        description: error sends the template's failed example, otherwise the successful
-          one
+      footer:
+        description: The footer with unsaved changes, the saved one when not set
         type: string
       provider:
         $ref: '#/definitions/config.Config_Notification_Provider'

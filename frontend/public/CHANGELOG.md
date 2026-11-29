@@ -33,6 +33,7 @@
 
 ### Updated
 
+- Test on a notification template now sends every variation of that notification, like a download that worked, one with warnings and one where images failed.
 - Use the new MediUX API endpoint for fetching sets, titles, creators, collections, boxsets and images now.
 - Saved images now keep their file extension when downloaded. This will allow aura to save as any type in the future.
 - Sets are ranked by download count now as opposed to MediUX popularity.

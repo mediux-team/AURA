@@ -11,14 +11,19 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
+	"time"
 )
 
 type SendTestNotification_Request struct {
 	Provider     config.Config_Notification_Provider `json:"provider"`
 	TemplateType string                              `json:"template_type"`
 	Template     config.Config_CustomNotification    `json:"template"`
-	Outcome      string                              `json:"outcome,omitempty"` // error sends the template's failed example, otherwise the successful one
+	Footer       *string                             `json:"footer,omitempty"` // The footer with unsaved changes, the saved one when not set
 }
+
+// testNotificationGap is the wait between the variations of a test, Discord allows about 5 messages every 2 seconds
+const testNotificationGap = 500 * time.Millisecond
 
 type SendTestNotification_Response struct {
 	Message string `json:"message"`
@@ -66,7 +71,7 @@ func SendTestNotification(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	msg, ok := sampleNotification(ctx, req.TemplateType, req.Template, req.Outcome == "error")
+	msgs, ok := sampleNotifications(ctx, req.TemplateType, req.Template)
 	if !ok {
 		logAction.SetError("Unsupported template type", fmt.Sprintf("The template type '%s' is not supported", req.TemplateType), nil)
 		httpx.SendResponse(w, ld, response)
@@ -128,11 +133,18 @@ func SendTestNotification(w http.ResponseWriter, r *http.Request) {
 		httpx.SendResponse(w, ld, response)
 		return
 	}
-	if Err := notification.SendTo(ctx, nProvider, msg); Err.Message != "" {
-		httpx.SendResponse(w, ld, response)
-		return
+	// Every variation of the template, a moment apart so the provider doesn't limit them
+	for i, msg := range msgs {
+		if i > 0 {
+			time.Sleep(testNotificationGap)
+		}
+		msg.FooterTemplate = req.Footer
+		if Err := notification.SendTo(ctx, nProvider, msg); Err.Message != "" {
+			httpx.SendResponse(w, ld, response)
+			return
+		}
 	}
-	response.Message = fmt.Sprintf("Test notification sent successfully via %s", nProvider.Provider)
+	response.Message = fmt.Sprintf("%d test notifications sent successfully via %s", len(msgs), nProvider.Provider)
 	httpx.SendResponse(w, ld, response)
 }
 
@@ -215,31 +227,38 @@ const (
 	sampleTitlecardID    = "87841aed-8f48-43fc-b409-9936b97a915e"
 )
 
-// sampleNotification renders a template with Game of Thrones by willtong93 in 4K Series
-func sampleNotification(ctx context.Context, templateType string, template config.Config_CustomNotification, failed bool) (msg notification.Message, ok bool) {
+// sampleNotifications renders every variation of a template with Game of Thrones by willtong93 in 4K Series
+func sampleNotifications(ctx context.Context, templateType string, template config.Config_CustomNotification) (msgs []notification.Message, ok bool) {
 	item := models.MediaItem{Title: "Game of Thrones", Year: 2011, TMDB_ID: "1399", LibraryTitle: "4K Series", RatingKey: "1234", Type: "show"}
 	set := models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{
 		ID: "7917", Title: "Game of Thrones (2011) Set", Type: "show", Creator: "willtong93",
 	}}}
-	season := func(n int) models.ImageFile {
-		return models.ImageFile{ID: fmt.Sprintf("season-%d", n), Type: "season_poster", SeasonNumber: &n}
+	n := func(v int) *int { return &v }
+	season := func(number int) models.ImageFile {
+		return models.ImageFile{ID: fmt.Sprintf("season-%d", number), Type: "season_poster", SeasonNumber: n(number)}
 	}
-	failure := func(image models.ImageFile) string {
-		return utils.GetFileDownloadName(item.Title, image) + ": Plex Server returned a 502 status code"
-	}
+	poster := models.ImageFile{ID: "poster", Type: "poster"}
+	backdrop := models.ImageFile{ID: "backdrop", Type: "backdrop"}
+	specials := models.ImageFile{ID: "season-0", Type: "season_poster", SeasonNumber: n(0)}
+	titlecard := models.ImageFile{ID: "titlecard", Type: "titlecard", SeasonNumber: n(1), EpisodeNumber: n(1)}
+	const slowDown, badGateway = "MediUX asked aura to slow down", "Plex Server returned a 502 status code"
 
-	// The whole set, three of its season posters fail in the failed example
-	setImages := []models.ImageFile{{ID: "poster", Type: "poster"}, {ID: "backdrop", Type: "backdrop"}}
-	for n := 1; n <= 8; n++ {
-		setImages = append(setImages, season(n))
-	}
-	outcome := utils.DownloadOutcome{Applied: setImages}
-	if failed {
-		outcome = utils.DownloadOutcome{Applied: setImages[:7], Failed: setImages[7:], Retrying: true}
-		for _, image := range outcome.Failed {
-			outcome.Errors = append(outcome.Errors, failure(image))
+	// failed is an outcome where the images given fail, each with its reason
+	failed := func(applied []models.ImageFile, retrying bool, failures ...any) utils.DownloadOutcome {
+		o := utils.DownloadOutcome{Applied: applied, Retrying: retrying}
+		for i := 0; i < len(failures); i += 2 {
+			image, reason := failures[i].(models.ImageFile), failures[i+1].(string)
+			o.Failed = append(o.Failed, image)
+			o.FailedReasons = append(o.FailedReasons, reason)
+			o.Errors = append(o.Errors, utils.GetFileDownloadName(item.Title, image)+": "+reason)
 		}
+		return o
 	}
+	wholeSet := []models.ImageFile{poster, backdrop}
+	for number := 1; number <= 8; number++ {
+		wholeSet = append(wholeSet, season(number))
+	}
+	saveWarning := []string{"The poster was applied, but couldn't be saved locally"}
 
 	// A set's notification links to the set, the show's other sets and the creator, the others to the show
 	setMessage := notification.Message{
@@ -256,64 +275,148 @@ func sampleNotification(ctx context.Context, templateType string, template confi
 		ItemURL: mediux.TitlePageURL(item.Type, item.TMDB_ID),
 		Library: item.LibraryTitle,
 	}
-	imageID := samplePosterID
 
-	var vars map[string]string
+	// add renders one variation, imageID is its thumbnail
+	add := func(base notification.Message, vars map[string]string, result, imageID string) {
+		msg := base
+		msg.Result = result
+		msg.Title = utils.RenderTemplate(template.Title, vars)
+		msg.Body = utils.RenderTemplate(template.Message, vars)
+		if template.IncludeImage && imageID != "" {
+			msg.ImageURL = mediux.NotificationImageURL(ctx, models.ImageFile{ID: imageID})
+		}
+		msgs = append(msgs, msg)
+	}
+	// addSet renders a set's variation, its thumbnail is the only image or the show's poster
+	addSet := func(vars map[string]string, o utils.DownloadOutcome, result string) {
+		imageID := samplePosterID
+		if image, only := o.OnlyImage(); only {
+			switch image.Type {
+			case "season_poster":
+				imageID = sampleSeasonPosterID
+			case "titlecard":
+				imageID = sampleTitlecardID
+			}
+		}
+		add(setMessage, vars, result, imageID)
+	}
+
 	switch templateType {
 	case config.TemplateTypeAppStartup:
-		vars, imageID = utils.TemplateVars_AppStartup(config.AppName, config.AppVersion, config.AppPort), ""
+		add(notification.Message{}, utils.TemplateVars_AppStartup(config.AppName, config.AppVersion, config.AppPort), "", "")
 	case config.TemplateTypeTestNotification:
-		vars, imageID = utils.TemplateVars_TestNotification(), ""
+		add(notification.Message{}, utils.TemplateVars_TestNotification(), "", "")
 	case config.TemplateTypeDownloadQueue:
-		vars, msg = utils.TemplateVars_DownloadQueue(item, set, outcome), setMessage
-		vars["Source"] = models.SourceLabel(models.SourceDownloadWindow)
-		msg.Result = outcome.Result()
+		// The Download window
+		for _, o := range []utils.DownloadOutcome{
+			{Applied: []models.ImageFile{poster}},
+			{Applied: []models.ImageFile{poster, backdrop}},
+			{Applied: []models.ImageFile{poster, backdrop, season(1), season(2)}},
+			{Applied: []models.ImageFile{poster, backdrop, season(1), season(2), specials, titlecard}},
+			{Applied: []models.ImageFile{poster, backdrop}, Warnings: saveWarning},
+			failed([]models.ImageFile{poster}, true, backdrop, slowDown),
+			failed([]models.ImageFile{poster, season(1)}, false, backdrop, slowDown, season(2), badGateway),
+			failed(nil, true, poster, slowDown),
+			failed(nil, true, backdrop, slowDown, season(1), slowDown),
+			failed(nil, false, backdrop, slowDown, season(2), badGateway),
+			{Errors: []string{"MediUX didn't return the set"}},
+		} {
+			vars := utils.TemplateVars_DownloadWindow(item, set, o)
+			vars["Source"] = models.SourceLabel(models.SourceDownloadWindow)
+			addSet(vars, o, o.PartialResult())
+		}
+		// Upgrades, Retry and Redownload
+		for _, source := range []string{models.SourceAutoUpgrade, models.SourceRetry, models.SourceRedownload} {
+			for _, o := range []utils.DownloadOutcome{
+				{Applied: []models.ImageFile{poster}},
+				{Applied: wholeSet},
+				{Applied: wholeSet, Warnings: saveWarning},
+				failed(wholeSet[:7], true, wholeSet[7], badGateway, wholeSet[8], badGateway, wholeSet[9], badGateway),
+				failed(nil, false, backdrop, slowDown),
+			} {
+				vars := utils.TemplateVars_DownloadQueue(item, set, o)
+				vars["Source"] = models.SourceLabel(source)
+				addSet(vars, o, o.Result())
+			}
+		}
 	case config.TemplateTypeNewItemAutoDownload:
-		vars, msg = utils.TemplateVars_NewItemAutoDownload(item, set, outcome, true), setMessage
-		msg.Result = outcome.Result()
+		for _, newItem := range []bool{true, false} {
+			for _, o := range []utils.DownloadOutcome{
+				{Applied: wholeSet},
+				{Applied: wholeSet, Warnings: saveWarning},
+				failed(wholeSet[:7], true, wholeSet[7], badGateway, wholeSet[8], badGateway, wholeSet[9], badGateway),
+			} {
+				addSet(utils.TemplateVars_NewItemAutoDownload(item, set, o, newItem), o, o.Result())
+			}
+		}
 	case config.TemplateTypeSiloPlugin:
-		vars, msg = utils.TemplateVars_SiloPlugin(item, set, outcome), setMessage
-		msg.Result = outcome.Result()
+		for _, o := range []utils.DownloadOutcome{
+			{Applied: wholeSet},
+			{Applied: wholeSet, Warnings: saveWarning},
+			failed(wholeSet[:7], true, wholeSet[7], badGateway, wholeSet[8], badGateway, wholeSet[9], badGateway),
+		} {
+			addSet(utils.TemplateVars_SiloPlugin(item, set, o), o, o.Result())
+		}
 	case config.TemplateTypeAutodownload:
-		// willtong93 added season 2's poster, the failed example also changed the poster and the season poster fails
-		poster, second := models.ImageFile{ID: "poster", Type: "poster"}, season(2)
-		set.OnlyImages = []models.QueuedImage{{ID: second.ID, Type: second.Type, ReasonTitle: "New Image in Set"}}
-		update := utils.DownloadOutcome{Applied: []models.ImageFile{second}}
-		imageID = sampleSeasonPosterID
-		if failed {
-			set.OnlyImages = append(set.OnlyImages, models.QueuedImage{ID: poster.ID, Type: poster.Type, ReasonTitle: "Image Updated"})
-			update, imageID = utils.DownloadOutcome{Applied: []models.ImageFile{poster}, Failed: []models.ImageFile{second}, Errors: []string{failure(second)}, Retrying: true}, samplePosterID
+		// Each reason Auto Download applies an image for
+		for _, reason := range []string{"New Image in Set", "Image Updated", "Image Updated Since Last Download", "New Collection Item", "Plex Refresh", "Season Added", "Episode Added", "Show Info Changed"} {
+			image := season(2)
+			if reason == "Episode Added" {
+				image = titlecard
+			}
+			update := set
+			update.OnlyImages = []models.QueuedImage{{ID: image.ID, Type: image.Type, ReasonTitle: reason}}
+			o := utils.DownloadOutcome{Applied: []models.ImageFile{image}}
+			addSet(utils.TemplateVars_AutodownloadSet(item, update, o), o, o.Result())
 		}
-		vars, msg = utils.TemplateVars_AutodownloadSet(item, set, update), setMessage
-		msg.Result = update.Result()
+		// willtong93 changed the poster and added season 2's poster, with warnings and with the season poster failing
+		update := set
+		update.OnlyImages = []models.QueuedImage{{ID: season(2).ID, Type: "season_poster", ReasonTitle: "New Image in Set"}, {ID: poster.ID, Type: poster.Type, ReasonTitle: "Image Updated"}}
+		for _, o := range []utils.DownloadOutcome{
+			{Applied: []models.ImageFile{poster, season(2)}, Warnings: saveWarning},
+			failed([]models.ImageFile{poster}, true, season(2), badGateway),
+		} {
+			addSet(utils.TemplateVars_AutodownloadSet(item, update, o), o, o.Result())
+		}
 	case config.TemplateTypeSonarrNotification:
-		seasonNumber, episodeNumber := 1, 1
-		titlecard := models.ImageFile{ID: "titlecard", Type: "titlecard", SeasonNumber: &seasonNumber, EpisodeNumber: &episodeNumber}
-		set.OnlyImages = []models.QueuedImage{{ID: titlecard.ID, Type: titlecard.Type, ReasonTitle: "Upgrade", Reason: "Sonarr upgraded the episode file, so aura applied its titlecard again."}}
-		episode := utils.DownloadOutcome{Applied: []models.ImageFile{titlecard}}
-		if failed {
-			episode = utils.DownloadOutcome{Failed: []models.ImageFile{titlecard}, Errors: []string{failure(titlecard)}, Retrying: true}
+		second := models.ImageFile{ID: "titlecard-2", Type: "titlecard", SeasonNumber: n(1), EpisodeNumber: n(2)}
+		for _, tc := range []struct {
+			reasonTitle, reason string
+			o                   utils.DownloadOutcome
+		}{
+			{"Download", "Sonarr downloaded the episode, so aura applied its titlecard.", utils.DownloadOutcome{Applied: []models.ImageFile{titlecard}}},
+			{"Upgrade", "Sonarr upgraded the episode file, so aura applied its titlecard again.", utils.DownloadOutcome{Applied: []models.ImageFile{titlecard}}},
+			{"Upgrade", "Sonarr upgraded the episode file, so aura applied its titlecard again.", utils.DownloadOutcome{Applied: []models.ImageFile{titlecard, second}}},
+			{"Upgrade", "Sonarr upgraded the episode file, so aura applied its titlecard again.", utils.DownloadOutcome{Applied: []models.ImageFile{titlecard}, Warnings: saveWarning}},
+			{"Upgrade", "Sonarr upgraded the episode file, so aura applied its titlecard again.", failed(nil, true, titlecard, badGateway)},
+		} {
+			update := set
+			for _, image := range slices.Concat(tc.o.Applied, tc.o.Failed) {
+				update.OnlyImages = append(update.OnlyImages, models.QueuedImage{ID: image.ID, Type: image.Type, ReasonTitle: tc.reasonTitle, Reason: tc.reason})
+			}
+			add(setMessage, utils.TemplateVars_SonarrSet(item, update, tc.o), tc.o.Result(), sampleTitlecardID)
 		}
-		vars, msg, imageID = utils.TemplateVars_SonarrSet(item, set, episode), setMessage, sampleTitlecardID
-		msg.Result = episode.Result()
 	case config.TemplateTypeNewSetsAvailableForIgnoredItems:
-		vars, msg = utils.TemplateVars_NewSetsAvailableForIgnoredItems(item, 4), titleMessage
+		for _, count := range []int{1, 4} {
+			add(titleMessage, utils.TemplateVars_NewSetsAvailableForIgnoredItems(item, count), "", samplePosterID)
+		}
 	case config.TemplateTypeNewSetsAvailableForSavedItems:
-		newSet := models.SetRef{PosterSet: set.PosterSet}
-		vars, msg = utils.TemplateVars_NewSetsAvailableForSavedItems(item, []models.SetRef{newSet}), titleMessage
-		msg.Links = []notification.Link{{Label: "New Set", URL: mediux.SetPageURL(set.Type, set.ID)}}
+		other := set.PosterSet
+		other.ID, other.Creator = "8120", "r3draid3r04"
+		for _, newSets := range [][]models.SetRef{{{PosterSet: set.PosterSet}}, {{PosterSet: set.PosterSet}, {PosterSet: other}}} {
+			msg := titleMessage
+			if len(newSets) == 1 {
+				msg.Links = []notification.Link{{Label: "New Set", URL: mediux.SetPageURL(set.Type, set.ID)}}
+			}
+			add(msg, utils.TemplateVars_NewSetsAvailableForSavedItems(item, newSets), "", samplePosterID)
+		}
 	case config.TemplateTypeCheckForMediaItemChangesJob:
-		vars, msg, imageID = utils.TemplateVars_CheckForMediaItemChangesJob(item,
+		add(titleMessage, utils.TemplateVars_CheckForMediaItemChangesJob(item,
 			"It wasn't found on the media server, but it has saved sets.",
 			"It has saved sets, so aura is keeping it for now.",
-			"Check that it still exists. If it was removed, delete its saved sets."), titleMessage, ""
+			"Check that it still exists. If it was removed, delete its saved sets."), "", "")
 	default:
-		return msg, false
+		return nil, false
 	}
-	msg.Title = utils.RenderTemplate(template.Title, vars)
-	msg.Body = utils.RenderTemplate(template.Message, vars)
-	if template.IncludeImage && imageID != "" {
-		msg.ImageURL = mediux.NotificationImageURL(ctx, models.ImageFile{ID: imageID})
-	}
-	return msg, true
+	return msgs, true
 }
