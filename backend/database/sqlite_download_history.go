@@ -37,7 +37,7 @@ type DownloadHistoryEntry struct {
 }
 
 // DownloadRetryDelays is how long a failed download waits before each automatic retry, it's retried this many times
-var DownloadRetryDelays = []time.Duration{5 * time.Minute, 30 * time.Minute, 2 * time.Hour}
+var DownloadRetryDelays = []time.Duration{10 * time.Minute, 2 * time.Hour, 6 * time.Hour}
 
 // nextRetryModifier is the SQLite datetime modifier for the next automatic retry, nil when there's none left
 func nextRetryModifier(setID string, retryCount int) any {

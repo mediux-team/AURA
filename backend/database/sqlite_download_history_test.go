@@ -96,7 +96,7 @@ func TestDownloadHistoryRetries(t *testing.T) {
 
 	// Each retry that fails again waits longer, after the last one it isn't retried automatically
 	record(failure)
-	for _, want := range []time.Duration{5 * time.Minute, 30 * time.Minute, 2 * time.Hour, -1} {
+	for _, want := range []time.Duration{10 * time.Minute, 2 * time.Hour, 6 * time.Hour, -1} {
 		if got := waitFor("set"); got != want {
 			t.Fatalf("next retry in %v, want %v", got, want)
 		}

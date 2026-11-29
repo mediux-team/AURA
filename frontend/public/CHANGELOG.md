@@ -53,6 +53,7 @@
 - Updated the layout and default "Download Window" notification.
 - Updated the layout and default "App Startup" notification.
 - Updated the layout and default "Upgrades" notification.
+- Failed downloads are now retried after 10 minutes, 2 hours and 6 hours, instead of 5 minutes, 30 minutes and 2 hours.
 
 ### Removed
 
