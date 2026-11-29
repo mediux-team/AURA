@@ -48,6 +48,7 @@
 - Default templates you haven't changed are updated automatically.
 - Updated frontend dependencies to latest versions for better security and performance.
 - Updated backend dependencies to latest versions for better security and performance.
+- Updated the layout of the "Download Window" notifications.
 
 ### Removed
 

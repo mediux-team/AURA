@@ -34,7 +34,7 @@ func TestDownloadEventCountsImages(t *testing.T) {
 func TestSourceLabel(t *testing.T) {
 	for source, want := range map[string]string{
 		"":                   "Add to Queue",
-		SourceDownloadWindow: "Download window",
+		SourceDownloadWindow: "Download Window",
 		SourceRedownload:     "Redownload",
 		SourceRetry:          "Retry",
 		"something_new":      "something_new",

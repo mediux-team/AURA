@@ -46,7 +46,7 @@ type DownloadEvent struct {
 // NewDownloadEvent starts an event for a set of an item
 // sourceLabels is the name of each source, the same as on the Download Queue page
 var sourceLabels = map[string]string{
-	SourceDownloadWindow:           "Download window",
+	SourceDownloadWindow:           "Download Window",
 	SourceDownloadQueue:            "Add to Queue",
 	SourceFavoriteCreatorsNewItem:  "Favorite creators, new items",
 	SourceFavoriteCreatorsAllItems: "Favorite creators, all items",

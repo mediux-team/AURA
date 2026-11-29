@@ -86,6 +86,9 @@ func SendNotification(
 		vars = utils.TemplateVars_AutodownloadSet(mediaItem, posterSet, outcome)
 	case source == models.SourceSonarrWebhook:
 		vars = utils.TemplateVars_SonarrSet(mediaItem, posterSet, outcome)
+	case source == models.SourceDownloadWindow:
+		vars = utils.TemplateVars_DownloadWindow(mediaItem, posterSet, outcome)
+		msg.Result = outcome.PartialResult()
 	default:
 		vars = utils.TemplateVars_DownloadQueue(mediaItem, posterSet, outcome)
 	}

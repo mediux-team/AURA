@@ -123,9 +123,16 @@ func oldDefaultTemplatesV1Beta() Config_NotificationTemplate {
 	return templates
 }
 
+// oldDefaultTemplatesV1Beta2 is the built-in templates before the Download Queue title lost its "Download Queue •"
+func oldDefaultTemplatesV1Beta2() Config_NotificationTemplate {
+	templates := DefaultNotificationTemplates()
+	templates.DownloadQueue.Title = "Download Queue • {{ReasonTitle}}"
+	return templates
+}
+
 // oldDefaultNotificationTemplates is every earlier version of the built-in templates
 func oldDefaultNotificationTemplates() []Config_NotificationTemplate {
-	return []Config_NotificationTemplate{oldDefaultTemplatesV0(), oldDefaultTemplatesV1Draft(), oldDefaultTemplatesV1Beta()}
+	return []Config_NotificationTemplate{oldDefaultTemplatesV0(), oldDefaultTemplatesV1Draft(), oldDefaultTemplatesV1Beta(), oldDefaultTemplatesV1Beta2()}
 }
 
 // upgradeOldDefaultTemplates gives the templates still on an old built-in title and message the new ones

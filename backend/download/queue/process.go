@@ -296,6 +296,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		wasStopped := false
 		downloaded := []models.ImageFile{}
 		setFailed := []models.ImageFile{}
+		setFailedReasons := []string{}
 		for _, r := range results {
 			if r.Stopped {
 				wasStopped = true
@@ -312,6 +313,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 				result.FailureReason = r.Err.Message
 				failedImages = append(failedImages, r.Image)
 				setFailed = append(setFailed, r.Image)
+				setFailedReasons = append(setFailedReasons, r.Err.Message)
 			} else {
 				downloaded = append(downloaded, r.Image)
 			}
@@ -334,8 +336,10 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		recordDownloadHistory(ctx, queueItem.Source, queueItem.MediaItem, posterSet, imageResults, len(setWarnings))
 
 		// Per-set notification (success/warning/error), after the history says whether the failures are retried
+		outcome := setOutcome(ctx, queueItem.MediaItem, posterSet, downloaded, setFailed, setErrors, setWarnings)
+		outcome.FailedReasons = setFailedReasons
 		SendNotification(
-			setOutcome(ctx, queueItem.MediaItem, posterSet, downloaded, setFailed, setErrors, setWarnings),
+			outcome,
 			queueItem.MediaItem,
 			posterSet,
 			mediuxItemInfo.PosterURL,

@@ -1,6 +1,6 @@
 // Where downloads came from
 const SOURCE_LABELS: Record<string, string> = {
-  download_window: "Download window",
+  download_window: "Download Window",
   download_queue: "Add to Queue",
   favorite_creators_new_item: "Favorite creators, new items",
   favorite_creators_all_items: "Favorite creators, all items",

@@ -10,11 +10,25 @@ import (
 
 // DownloadOutcome is what a Download Queue job did with one set
 type DownloadOutcome struct {
-	Applied  []models.ImageFile // The images that were applied
-	Failed   []models.ImageFile // The images that failed
-	Errors   []string           // Why each image failed, or why the set couldn't be downloaded
-	Warnings []string
-	Retrying bool // aura tries the failed images again automatically
+	Applied       []models.ImageFile // The images that were applied
+	Failed        []models.ImageFile // The images that failed
+	FailedReasons []string           // Why each of Failed failed, in the same order
+	Errors        []string           // Why each image failed, or why the set couldn't be downloaded
+	Warnings      []string
+	Retrying      bool // aura tries the failed images again automatically
+}
+
+// Empty is whether nothing was applied and nothing failed, which doesn't send a notification
+func (o DownloadOutcome) Empty() bool {
+	return len(o.Applied) == 0 && len(o.Failed) == 0 && len(o.Errors) == 0
+}
+
+// PartialResult is a warning when some images were applied and others failed, otherwise the Result
+func (o DownloadOutcome) PartialResult() string {
+	if len(o.Applied) > 0 && len(o.Failed) > 0 {
+		return ResultWarning
+	}
+	return o.Result()
 }
 
 // Results of a download, for the notification's color
@@ -149,6 +163,153 @@ func TemplateVars_DownloadQueue(mediaItem models.MediaItem, setItem models.DBPos
 		success = fmt.Sprintf("All %d images were applied.", len(o.Applied))
 	}
 	return setVars(mediaItem, setItem, o, "Set Applied", success)
+}
+
+// TemplateVars_DownloadWindow is the variables of a set from the Download window
+func TemplateVars_DownloadWindow(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
+	applied, failed := len(o.Applied), len(o.Failed)
+	paragraphs := []string{}
+	if applied > 0 {
+		paragraphs = append(paragraphs, imageSummary(o.Applied, "was successfully downloaded.", "were successfully downloaded."))
+	}
+	if failed > 0 {
+		paragraphs = append(paragraphs, imageSummary(o.Failed, "failed to download.", "failed to download."))
+	}
+	if failed > 0 || len(o.Errors) > 0 {
+		paragraphs = append(paragraphs, o.failureReasons()+"\n"+o.retryLine())
+	}
+	if len(o.Warnings) > 0 {
+		paragraphs = append(paragraphs, "Warnings:\n"+bulletList(o.Warnings))
+	}
+
+	var title string
+	switch {
+	case failed == 0 && len(o.Errors) > 0:
+		title = "Set Failed to Download"
+	case applied > 0 && failed > 0:
+		title = countText(applied, "Image", "Images") + " Downloaded, " + countText(failed, "Image", "Images") + " Failed"
+	case failed > 0:
+		title = countText(failed, "Image", "Images") + " Failed to Download"
+	case len(o.Warnings) > 0:
+		title = countText(applied, "Image", "Images") + " Downloaded With Warnings"
+	default:
+		title = countText(applied, "Image", "Images") + " Downloaded"
+	}
+	return downloadVars(mediaItem, setItem, title, strings.Join(paragraphs, "\n\n"))
+}
+
+// imageKinds is the order images are listed in, with each kind's name for one and for more
+var imageKinds = []struct{ kind, one, many string }{
+	{"poster", "Poster", "Posters"},
+	{"backdrop", "Backdrop", "Backdrops"},
+	{"season_poster", "Season Poster", "Season Posters"},
+	{"special_season_poster", "Specials Poster", "Specials Posters"},
+	{"titlecard", "Titlecard", "Titlecards"},
+	{"collection_poster", "Collection Poster", "Collection Posters"},
+	{"collection_backdrop", "Collection Backdrop", "Collection Backdrops"},
+}
+
+// imageKind is the image's kind, a season 0 poster is a specials poster
+func imageKind(image models.ImageFile) string {
+	if image.Type == "season_poster" && image.SeasonNumber != nil && *image.SeasonNumber == 0 {
+		return "special_season_poster"
+	}
+	return image.Type
+}
+
+// imageSummary lists the images by kind, like "Poster, Backdrop and 2 Season Posters were successfully downloaded."
+func imageSummary(images []models.ImageFile, one, many string) string {
+	counts := map[string]int{}
+	for _, image := range images {
+		counts[imageKind(image)]++
+	}
+	names := []string{}
+	for _, k := range imageKinds {
+		switch n := counts[k.kind]; {
+		case n == 1:
+			names = append(names, k.one)
+		case n > 1:
+			names = append(names, fmt.Sprintf("%d %s", n, k.many))
+		}
+		delete(counts, k.kind)
+	}
+	// Kinds aura doesn't name, by their type
+	for _, image := range images {
+		if n := counts[image.Type]; n > 0 {
+			names = append(names, countText(n, image.Type, image.Type))
+			delete(counts, image.Type)
+		}
+	}
+	verb := many
+	if len(images) == 1 {
+		verb = one
+	}
+	return joinNames(names) + " " + verb
+}
+
+// joinNames is "A", "A and B" or "A, B and C"
+func joinNames(names []string) string {
+	if len(names) <= 1 {
+		return strings.Join(names, "")
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
+}
+
+// imageLabel names one image, like "Season 2 Poster" or "Season 1 Episode 3 Titlecard"
+func imageLabel(image models.ImageFile) string {
+	switch kind := imageKind(image); {
+	case kind == "season_poster" && image.SeasonNumber != nil:
+		return fmt.Sprintf("Season %d Poster", *image.SeasonNumber)
+	case kind == "titlecard" && image.SeasonNumber != nil && image.EpisodeNumber != nil:
+		return fmt.Sprintf("Season %d Episode %d Titlecard", *image.SeasonNumber, *image.EpisodeNumber)
+	default:
+		for _, k := range imageKinds {
+			if k.kind == kind {
+				return k.one
+			}
+		}
+		return image.Type
+	}
+}
+
+// failureReasons is "Reason: …" when every failure has the same reason, or a reason for each image
+func (o DownloadOutcome) failureReasons() string {
+	if len(o.Failed) == 0 || len(o.FailedReasons) != len(o.Failed) {
+		reasons := []string{}
+		for _, reason := range o.Errors {
+			if !slices.Contains(reasons, reason) {
+				reasons = append(reasons, reason)
+			}
+		}
+		if len(reasons) == 1 {
+			return "Reason: " + reasons[0]
+		}
+		return "Reasons:\n" + bulletList(reasons)
+	}
+	same := true
+	for _, reason := range o.FailedReasons {
+		same = same && reason == o.FailedReasons[0]
+	}
+	if same {
+		return "Reason: " + o.FailedReasons[0]
+	}
+	lines := []string{}
+	for i, image := range o.Failed {
+		lines = append(lines, imageLabel(image)+": "+o.FailedReasons[i])
+	}
+	return "Reasons:\n" + bulletList(lines)
+}
+
+// retryLine says whether aura tries the failures again
+func (o DownloadOutcome) retryLine() string {
+	them := "them"
+	if o.failedCount() == 1 {
+		them = "it"
+	}
+	if o.Retrying {
+		return fmt.Sprintf("%s will try %s again automatically.", config.AppName, them)
+	}
+	return fmt.Sprintf("Retry %s from the Failed tab on the Download Queue page.", them)
 }
 
 // TemplateVars_NewItemAutoDownload is the variables of a set applied from a favorite creator

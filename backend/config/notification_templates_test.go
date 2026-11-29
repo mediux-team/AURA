@@ -72,4 +72,11 @@ func TestUpgradeOldDefaultTemplates(t *testing.T) {
 	if templates != current {
 		t.Errorf("Autodownload = %+v, want the new one", templates.Autodownload)
 	}
+	// The Download Queue title before it lost "Download Queue •"
+	templates = current
+	templates.DownloadQueue.Title = "Download Queue • {{ReasonTitle}}"
+	upgradeOldDefaultTemplates(&templates)
+	if templates.DownloadQueue.Title != current.DownloadQueue.Title {
+		t.Errorf("DownloadQueue.Title = %q, want %q", templates.DownloadQueue.Title, current.DownloadQueue.Title)
+	}
 }
