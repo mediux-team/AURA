@@ -69,6 +69,7 @@ export const defaultAppConfig = (): AppConfig =>
       providers: [],
       // The built-in templates come from aura's backend
       templates: {},
+      footer: "{{AppName}} {{AppVersion}} • {{Library}} | {{DateTime}}",
     },
     sonarr_radarr: {
       applications: [{ type: "", library: "", url: "", api_token: "" }],

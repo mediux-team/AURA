@@ -15,6 +15,7 @@ export interface SendTestNotification_Request {
   provider: AppConfigNotificationProviders;
   template_type: keyof AppConfigNotificationTemplate;
   template: AppConfigNotificationCustomNotification;
+  footer?: string;
 }
 export interface SendTestNotification_Response {
   message: string;
@@ -23,7 +24,8 @@ export interface SendTestNotification_Response {
 export async function postSendTestNotification(
   nProvider: AppConfigNotificationProviders,
   template_type: keyof AppConfigNotificationTemplate,
-  template: AppConfigNotificationCustomNotification
+  template: AppConfigNotificationCustomNotification,
+  footer?: string
 ): Promise<APIResponse<SendTestNotification_Response>> {
   log(
     "INFO",
@@ -32,7 +34,7 @@ export async function postSendTestNotification(
     `Posting new ${nProvider.provider} info to check connection status`
   );
   try {
-    const req: SendTestNotification_Request = { provider: nProvider, template_type: template_type, template: template };
+    const req: SendTestNotification_Request = { provider: nProvider, template_type, template, footer };
     const response = await apiClient.post<APIResponse<SendTestNotification_Response>>(`/validate/notifications`, req);
     if (response.data.status === "error") {
       throw new Error(response.data.error?.message || `Unknown error posting ${nProvider.provider} new info`);
@@ -62,10 +64,11 @@ export const SendTestNotification = async (
   nProvider: AppConfigNotificationProviders,
   template_type: keyof AppConfigNotificationTemplate,
   template: AppConfigNotificationCustomNotification,
-  showToast = true
+  showToast = true,
+  footer?: string
 ): Promise<{ ok: boolean; message: string }> => {
   try {
-    const response = await postSendTestNotification(nProvider, template_type, template);
+    const response = await postSendTestNotification(nProvider, template_type, template, footer);
     if (response.status === "error") {
       if (showToast) toast.error(response.error?.message || "Couldn't connect. Check the connection details");
       return { ok: false, message: response.error?.message || "API Key invalid" };

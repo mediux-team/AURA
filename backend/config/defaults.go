@@ -1,5 +1,8 @@
 package config
 
+// DefaultNotificationFooter is the built-in line at the bottom of every notification
+const DefaultNotificationFooter = "{{AppName}} {{AppVersion}} • {{Library}} | {{DateTime}}"
+
 func DefaultNotificationTemplates() Config_NotificationTemplate {
 	return Config_NotificationTemplate{
 		AppStartup: Config_CustomNotification{
@@ -95,6 +98,7 @@ func DefaultConfig() Config {
 			Enabled:              false,
 			Providers:            []Config_Notification_Provider{},
 			NotificationTemplate: DefaultNotificationTemplates(),
+			Footer:               DefaultNotificationFooter,
 		},
 		UserPreferences: DefaultUserPreferences(),
 	}

@@ -135,6 +135,7 @@ export interface AppConfigNotifications {
   enabled: boolean;
   providers: AppConfigNotificationProviders[];
   templates: Partial<AppConfigNotificationTemplate>;
+  footer: string; // The line at the bottom of every notification, empty for none
 }
 
 export interface AppConfigNotificationProviders {
@@ -181,6 +182,7 @@ export interface AppConfigNotificationTemplate {
 export interface NotificationTemplateVariablesCatalog {
   template_variables: Record<string, string[]>;
   default_templates?: AppConfigNotificationTemplate;
+  default_footer?: string;
 }
 
 export interface AppConfigNotificationCustomNotification {

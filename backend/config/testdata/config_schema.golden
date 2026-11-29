@@ -66,6 +66,7 @@ MediaServers[].Type: string
 MediaServers[].URL: string
 Mediux.DownloadQuality: string
 Notifications.Enabled: bool
+Notifications.Footer: string
 Notifications.NotificationTemplate.AppStartup.Enabled: bool
 Notifications.NotificationTemplate.AppStartup.IncludeImage: bool
 Notifications.NotificationTemplate.AppStartup.Message: string

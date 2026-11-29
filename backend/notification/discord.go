@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
-	"time"
 )
 
 const auraLogoURL = "https://raw.githubusercontent.com/mediux-team/aura/master/frontend/public/aura_logo.png"
@@ -54,20 +53,14 @@ func discordBody(msg Message) string {
 }
 
 // discordEmbed is the message's layout on Discord: the title on top, the item linked to MediUX, the body,
-// the image in the corner and the app and library at the bottom
+// the image in the corner and the footer at the bottom
 func discordEmbed(msg Message) map[string]any {
-	footer := config.AppName
-	if config.AppVersion != "" {
-		footer += " " + config.AppVersion
-	}
-	if msg.Library != "" {
-		footer += " • " + msg.Library
-	}
 	embed := map[string]any{
 		"description": discordBody(msg),
 		"color":       discordColor(msg.Result),
-		"footer":      map[string]any{"text": truncate(footer, 2048), "icon_url": auraLogoURL},
-		"timestamp":   time.Now().UTC().Format(time.RFC3339),
+	}
+	if footer := msg.Footer(); footer != "" {
+		embed["footer"] = map[string]any{"text": truncate(footer, 2048), "icon_url": auraLogoURL}
 	}
 	if msg.Title != "" {
 		embed["author"] = map[string]any{"name": truncate(msg.Title, 256)}

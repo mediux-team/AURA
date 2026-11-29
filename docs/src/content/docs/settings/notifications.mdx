@@ -49,7 +49,11 @@ Each kind of notification has a template. Click one to open it. The list shows w
 
 If you change a template and want the original back, click **Restore Default**. Templates you never changed get the new built-in text when aura updates it. **Test** sends every variation of a notification, like a download that worked, one with warnings and one where images failed, so you can see them all.
 
-A download notification lists each image that failed and why, and says whether aura will try them again or you can retry them from the **Failed** tab on the Download Queue page. On Discord, a notification's **Title** is the line at the top, the item it's about is linked to MediUX under it, and its **Message** is the text below. Labels at the start of a line, such as `Set:`, are bold. The image is small in the corner, and the bottom shows aura's version, the library and the time. Download notifications are green when every image was applied, yellow when there were warnings and red when images failed. The others are purple. Pushover, Gotify and webhooks show the item and library above the message.
+A download notification lists each image that failed and why, and says whether aura will try them again or you can retry them from the **Failed** tab on the Download Queue page. On Discord, a notification's **Title** is the line at the top, the item it's about is linked to MediUX under it, and its **Message** is the text below. Labels at the start of a line, such as `Set:`, are bold. The image is small in the corner, and the footer is at the bottom. Download notifications are green when every image was applied, yellow when there were warnings or only some images failed, and red when they all failed. The others are purple. Pushover, Gotify and webhooks show the item above the message and the footer below it.
+
+### Footer
+
+The **Footer** is the line at the bottom of every notification. By default it's `{{AppName}} {{AppVersion}} • {{Library}} | {{DateTime}}`, like `aura v1.0.0 • Movies | 11/28/2026 04:05 AM`. `{{DateTime}}` uses the time zone of aura's server. Remove any part you don't want, or all of it for no footer. A part that's empty, like the library on the App Startup notification, is left out with its `•` or `|`.
 
 | Notification                            | Sent when                                                                                                                                           |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -89,6 +93,7 @@ Notifications:
         URL: https://example.com/webhook
         Headers:
           Authorization: Bearer YOUR_TOKEN
+  Footer: "{{AppName}} {{AppVersion}} • {{Library}} | {{DateTime}}"
   NotificationTemplate:
     AutoDownload:
       Enabled: true

@@ -427,6 +427,14 @@ func ValidateNotifications(ctx context.Context, Notifications *Config_Notificati
 		Notifications.Providers[i] = provider
 	}
 
+	// A footer with a variable that doesn't exist uses the built-in one
+	if !validateTemplateVariables(Notifications.Footer, AllowedTemplateVariables(TemplateTypeFooter)) {
+		message := "Notifications.Footer contains invalid variables, defaulting to the built-in footer"
+		logging.LOGGER.Warn().Timestamp().Msg(message)
+		logAction.AppendWarning("footer", message)
+		Notifications.Footer = DefaultNotificationFooter
+	}
+
 	// If notifications are enabled, validate the templates
 	templates := &Notifications.NotificationTemplate
 	for _, t := range []struct {

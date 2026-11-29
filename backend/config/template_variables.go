@@ -11,6 +11,7 @@ const (
 	TemplateTypeCheckForMediaItemChangesJob     = "check_for_media_item_changes_job"
 	TemplateTypeSonarrNotification              = "sonarr_notification"
 	TemplateTypeSiloPlugin                      = "silo_plugin"
+	TemplateTypeFooter                          = "footer"
 )
 
 var BaseTemplateVariables = []string{
@@ -52,9 +53,16 @@ var DownloadReasonVariables = []string{
 	"{{Reason}}",
 }
 
+// FooterVariables are the footer's own variables
+var FooterVariables = []string{
+	"{{Library}}",
+	"{{DateTime}}",
+}
+
 type NotificationTemplateVariableCatalog struct {
 	TemplateVariables map[string][]string         `json:"template_variables"`
 	DefaultTemplates  Config_NotificationTemplate `json:"default_templates"` // The built-in templates, for Restore Default
+	DefaultFooter     string                      `json:"default_footer"`    // The built-in footer, for Restore Default
 }
 
 func AllowedTemplateVariables(templateType string) []string {
@@ -128,6 +136,8 @@ func AllowedTemplateVariables(templateType string) []string {
 				"{{Result}}",
 			},
 		)
+	case TemplateTypeFooter:
+		return mergeTemplateVariableGroups(BaseTemplateVariables, FooterVariables)
 	default:
 		return []string{}
 	}
@@ -146,8 +156,10 @@ func GetNotificationTemplateVariableCatalog() NotificationTemplateVariableCatalo
 			TemplateTypeCheckForMediaItemChangesJob:     AllowedTemplateVariables(TemplateTypeCheckForMediaItemChangesJob),
 			TemplateTypeSonarrNotification:              AllowedTemplateVariables(TemplateTypeSonarrNotification),
 			TemplateTypeSiloPlugin:                      AllowedTemplateVariables(TemplateTypeSiloPlugin),
+			TemplateTypeFooter:                          AllowedTemplateVariables(TemplateTypeFooter),
 		},
 		DefaultTemplates: DefaultNotificationTemplates(),
+		DefaultFooter:    DefaultNotificationFooter,
 	}
 }
 

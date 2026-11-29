@@ -235,6 +235,13 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
     keywords: ["template", "message", "title"],
     configPath: "templates",
   },
+  {
+    sectionId: "notifications",
+    label: "Notification Footer",
+    description: "The line at the bottom of every notification",
+    keywords: ["footer", "date", "time", "version", "library"],
+    configPath: "footer",
+  },
 
   // Logging
   {

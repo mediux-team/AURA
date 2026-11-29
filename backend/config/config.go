@@ -257,6 +257,7 @@ type Config_Notifications struct {
 	Enabled              bool                           `json:"enabled" yaml:"Enabled"`                                    // Whether this notification method is enabled
 	Providers            []Config_Notification_Provider `json:"providers,omitempty" yaml:"Providers,omitempty"`            // List of notification providers
 	NotificationTemplate Config_NotificationTemplate    `json:"templates,omitempty" yaml:"NotificationTemplate,omitempty"` // Custom notification templates for different events
+	Footer               string                         `json:"footer" yaml:"Footer"`                                      // The line at the bottom of every notification, empty for none
 }
 
 type Config_Notification_Provider struct {

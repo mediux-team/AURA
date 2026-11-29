@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+	"time"
 )
 
 func testContext() context.Context {
@@ -84,8 +85,10 @@ func TestSendDiscordEmbed(t *testing.T) {
 	server, _, body := recordingServer(t, http.StatusNoContent)
 	config.AppName, config.AppVersion = "aura", "1.0.0"
 
+	footer := "{{AppName}} {{AppVersion}} • {{Library}}"
 	msg := Message{
-		Title: "Download Queue • Set Applied", Body: "All 10 images were applied.\n\nSet: Game of Thrones (2011) Set\n- Poster: fine",
+		FooterTemplate: &footer,
+		Title:          "Download Queue • Set Applied", Body: "All 10 images were applied.\n\nSet: Game of Thrones (2011) Set\n- Poster: fine",
 		ImageURL: "https://img", Result: ResultSuccess, Item: "Game of Thrones (2011)", ItemURL: "https://mediux/sets/7917", Library: "4K Series",
 		Links: []Link{{Label: "MediUX", URL: "https://mediux/sets/7917"}, {Label: "willtong93", URL: "https://mediux/users/willtong93"}},
 	}
@@ -113,7 +116,7 @@ func TestSendDiscordEmbed(t *testing.T) {
 	if embed.Author.Name != msg.Title || embed.Title != msg.Item || embed.URL != msg.ItemURL || embed.Description != wantBody {
 		t.Errorf("embed = %+v", embed)
 	}
-	if embed.Color != discordColorSuccess || embed.Thumbnail.URL != "https://img" || embed.Footer.Text != "aura 1.0.0 • 4K Series" || embed.Timestamp == "" {
+	if embed.Color != discordColorSuccess || embed.Thumbnail.URL != "https://img" || embed.Footer.Text != "aura 1.0.0 • 4K Series" || embed.Timestamp != "" {
 		t.Errorf("embed = %+v", embed)
 	}
 
@@ -123,12 +126,40 @@ func TestSendDiscordEmbed(t *testing.T) {
 }
 
 func TestPlainBody(t *testing.T) {
-	msg := Message{Body: "All 10 images were applied.", Item: "Game of Thrones (2011)", Library: "4K Series"}
-	if got := msg.plainBody(); got != "Game of Thrones (2011) in 4K Series\n\nAll 10 images were applied." {
+	config.AppName, config.AppVersion = "aura", "1.0.0"
+	footer, none := "{{AppName}} {{AppVersion}} • {{Library}}", ""
+	msg := Message{Body: "All 10 images were applied.", Item: "Game of Thrones (2011)", Library: "4K Series", FooterTemplate: &footer}
+	if got := msg.plainBody(); got != "Game of Thrones (2011)\n\nAll 10 images were applied.\n\naura 1.0.0 • 4K Series" {
 		t.Errorf("plainBody = %q", got)
 	}
-	if got := (Message{Body: "Started"}).plainBody(); got != "Started" {
-		t.Errorf("plainBody without an item = %q", got)
+	if got := (Message{Body: "Started", FooterTemplate: &none}).plainBody(); got != "Started" {
+		t.Errorf("plainBody without an item or footer = %q", got)
+	}
+}
+
+func TestFooter(t *testing.T) {
+	config.AppName, config.AppVersion = "aura", "1.0.0"
+	footer := config.DefaultNotificationFooter
+
+	// A notification without a library drops it and its separator
+	got := Message{FooterTemplate: &footer}.Footer()
+	if _, err := time.ParseInLocation("aura 1.0.0 | 01/02/2006 03:04 PM", got, time.Local); err != nil {
+		t.Errorf("footer = %q", got)
+	}
+	got = Message{FooterTemplate: &footer, Library: "Movies"}.Footer()
+	if _, err := time.ParseInLocation("aura 1.0.0 • Movies | 01/02/2006 03:04 PM", got, time.Local); err != nil {
+		t.Errorf("footer = %q", got)
+	}
+
+	for in, want := range map[string]string{
+		" • Movies | ":             "Movies",
+		"aura  •  | 11/28/2026":    "aura | 11/28/2026",
+		"aura v1 • Movies | today": "aura v1 • Movies | today",
+		"":                         "",
+	} {
+		if got := tidyFooter(in); got != want {
+			t.Errorf("tidyFooter(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 

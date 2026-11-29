@@ -71,6 +71,7 @@ interface ConfigSectionNotificationsProps {
       >
     >;
     templates?: Partial<Record<keyof AppConfigNotificationTemplate, boolean>>;
+    footer?: boolean;
   };
   onChange: <K extends keyof AppConfigNotifications>(field: K, value: AppConfigNotifications[K]) => void;
   errorsUpdate?: (errors: Record<string, string>) => void;
@@ -168,6 +169,11 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
   );
   const templateVariables = useMemo(() => templateVariablesCatalog, [templateVariablesCatalog]);
 
+  // The footer, shared by every notification
+  const footerRef = useRef<HTMLInputElement | null>(null);
+  const footerVars = templateVariables?.template_variables?.footer || [];
+  const defaultFooter = templateVariables?.default_footer;
+
   const getUsedVars = (text: string) => {
     const set = new Set<string>();
     for (const m of text.matchAll(TEMPLATE_VAR_REGEX)) {
@@ -175,6 +181,9 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
     }
     return [...set];
   };
+  const unknownFooterVars = templateVariables
+    ? getUsedVars(value.footer ?? "").filter((v) => !footerVars.includes(v))
+    : [];
 
   // ----- Validation -----
   const errors = useMemo(() => {
@@ -426,7 +435,8 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
             message: "Notifications from aura are working. Downloads, updates and alerts will show up here.",
             include_image: false,
           },
-          showToast
+          showToast,
+          value.footer
         );
         const elapsed = Date.now() - start;
         const minDelay = 400;
@@ -830,6 +840,53 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
           </>
         }
       >
+        {/* The footer is shared by every notification */}
+        <div className="space-y-1 border-b border-border/50 px-4 py-3.5 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="notification-footer" className="flex items-center gap-2 text-sm font-medium">
+              Footer
+              {dirtyFields.footer && (
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" title="Not saved yet" />
+              )}
+            </label>
+            {editing && defaultFooter !== undefined && (value.footer ?? "") !== defaultFooter && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="cursor-pointer"
+                onClick={() => onChange("footer", defaultFooter)}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Restore Default
+              </Button>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            The line at the bottom of every notification. Remove any part you don&apos;t want, or all of it for no
+            footer.
+          </p>
+          <div className="flex items-center gap-2">
+            <VariablePicker
+              variables={footerVars}
+              disabled={!editing}
+              label="the footer"
+              onPick={(variable) => onChange("footer", insertAtCursor(footerRef.current, value.footer ?? "", variable))}
+            />
+            <Input
+              id="notification-footer"
+              ref={footerRef}
+              disabled={!editing}
+              value={value.footer ?? ""}
+              onChange={(e) => onChange("footer", e.target.value)}
+              placeholder="No footer"
+              className="h-8 text-xs sm:h-9 sm:text-sm"
+            />
+          </div>
+          {unknownFooterVars.length > 0 && (
+            <p className="text-xs text-red-500">Unknown variable(s): {unknownFooterVars.join(", ")}</p>
+          )}
+        </div>
+
         <Accordion type="multiple" className="divide-y divide-border/50">
           {templateKeys.map((key) => {
             const tpl = templates[key] || {
@@ -927,7 +984,7 @@ export const ConfigSectionNotifications: React.FC<ConfigSectionNotificationsProp
                               message: tpl.message || "Test Message",
                             });
                             for (const p of enabledProviders) {
-                              SendTestNotification(p, key, tpl, true);
+                              SendTestNotification(p, key, tpl, true, value.footer);
                             }
                           }}
                         >
