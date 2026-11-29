@@ -31,6 +31,11 @@ func SendNotification(
 		return
 	}
 
+	// Nothing was applied and nothing failed
+	if outcome.Empty() {
+		return
+	}
+
 	fromFavoriteCreator := source == models.SourceFavoriteCreatorsNewItem || source == models.SourceFavoriteCreatorsAllItems
 	template := config.Current.Notifications.NotificationTemplate.DownloadQueue
 	switch {
