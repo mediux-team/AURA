@@ -125,6 +125,7 @@ type Config_MediaServer struct {
 	Enabled                      bool                    `json:"enabled" yaml:"Enabled"`                                                // Whether aura uses this media server. The main server is always enabled.
 	Type                         string                  `json:"type" yaml:"Type"`                                                      // Type of media server (e.g., plex, emby, jellyfin).
 	URL                          string                  `json:"url" yaml:"URL"`                                                        // Base URL of the media server. This is either the IP:Port or the domain name (e.g., plex.domain.com).
+	ExternalURL                  string                  `json:"external_url,omitempty" yaml:"ExternalURL,omitempty"`                   // URL your browser opens the media server at, when URL only works inside aura's network (like a Docker network). Used for links to items.
 	ApiToken                     string                  `json:"api_token" yaml:"ApiToken"`                                             // Authentication token for accessing the media server.
 	Libraries                    []models.LibrarySection `json:"libraries,omitempty" yaml:"Libraries,omitempty"`                        // List of media server libraries to manage.
 	LibraryMap                   map[string]string       `json:"library_map,omitempty" yaml:"LibraryMap,omitempty"`                     // Which main server library each library matches, by title. Not used for the main server.

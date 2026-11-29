@@ -39,6 +39,10 @@ The address of your media server, including `http://` or `https://`. If you use 
 
 For Silo, use the main Silo server URL, not its Jellyfin compatibility URL.
 
+### External URL
+
+Optional. The address your browser opens the media server at, when the URL above only works inside aura's network, like a Docker network. The Media Item page links each item to its page on your media servers, and uses this address for those links. Without it, Plex links open on app.plex.tv and the other servers use the URL above.
+
 ### Token
 
 The API token aura uses to talk to your media server.
@@ -124,7 +128,8 @@ MediaServers:
     Name: Silo
     Enabled: true
     Type: Silo
-    URL: http://192.168.1.10:8090
+    URL: http://silo:8090
+    ExternalURL: https://silo.example.com
     ApiToken: YOUR_SILO_API_KEY
     Libraries:
       - Title: Films

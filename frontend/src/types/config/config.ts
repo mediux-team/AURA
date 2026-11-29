@@ -50,6 +50,7 @@ export interface AppConfigMediaServer {
   enabled?: boolean; // Whether aura uses this media server. The main server is always enabled
   type: string; // Type of media server (e.g., plex, emby, jellyfin)
   url: string; // Base URL of the media server
+  external_url?: string; // URL a browser opens the media server at, when the URL only works inside aura's network. Used for links to items
   api_token: string; // Authentication token for accessing the media server
   libraries: AppConfigMediaServerLibrary[]; // List of media server libraries to manage
   user_id?: string; // User ID for accessing the media server (optional for Emby/Jellyfin)

@@ -57,6 +57,7 @@ MediaServers[].ApiToken: string
 MediaServers[].EnablePlexEventListener: bool
 MediaServers[].EnableSortByEpisodeAddedDate: bool
 MediaServers[].Enabled: bool
+MediaServers[].ExternalURL: string
 MediaServers[].ID: string
 MediaServers[].Libraries: []models.LibrarySection
 MediaServers[].LibraryMap: map[string]string

@@ -160,6 +160,12 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
       if (urlErr) errs.url = urlErr;
     }
 
+    // External URL, optional
+    if (value.external_url?.trim()) {
+      const externalErr = ValidateURL(value.external_url.trim());
+      if (externalErr) errs.external_url = externalErr;
+    }
+
     // Token
     if (!value.api_token.trim()) errs.api_token = "Token is required.";
     if (remoteTokenError) errs.api_token = remoteTokenError;
@@ -189,7 +195,7 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
     }
 
     return errs;
-  }, [typeNormalized, value.url, value.api_token, value.user_id, libraries, remoteTokenError]);
+  }, [typeNormalized, value.url, value.external_url, value.api_token, value.user_id, libraries, remoteTokenError]);
 
   // Errors that turn the card red
   const displayErrors = React.useMemo(
@@ -600,6 +606,31 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
           />
         </PreferenceRow>
       )}
+
+      {/* External URL */}
+      <PreferenceRow
+        label="External URL"
+        help={
+          <>
+            Optional. Where your browser opens {value.type || "the media server"}, when the URL above only works inside
+            aura&apos;s network, like a Docker network. Links to items use it
+            {value.type === "Plex" ? ", and without it they open on app.plex.tv" : ""}.
+          </>
+        }
+        htmlFor={`media-server-external-url-${value.id ?? "new"}`}
+        dirty={dirtyFields.external_url}
+        error={errors.external_url}
+        stacked
+      >
+        <Input
+          id={`media-server-external-url-${value.id ?? "new"}`}
+          disabled={!editing}
+          placeholder="https://server.example.com"
+          value={value.external_url ?? ""}
+          onChange={(e) => onChange("external_url", e.target.value)}
+          className={cn("w-full", dirtyFields.external_url && "border-amber-500")}
+        />
+      </PreferenceRow>
 
       {/* Token */}
       <PreferenceRow

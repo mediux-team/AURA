@@ -226,6 +226,12 @@ func validateMediaServer(ctx context.Context, MediaServer *Config_MediaServer, n
 		isValid = false
 	}
 
+	// The External URL is optional
+	if MediaServer.ExternalURL != "" && !strings.HasPrefix(MediaServer.ExternalURL, "http://") && !strings.HasPrefix(MediaServer.ExternalURL, "https://") {
+		logAction.SetError(fmt.Sprintf("%s: '%s' must start with http:// or https:// ", field("ExternalURL"), MediaServer.ExternalURL), "", nil)
+		isValid = false
+	}
+
 	// Check if MediaServer.ApiToken is set
 	if MediaServer.ApiToken == "" {
 		logAction.SetError(field("ApiToken")+" is not set", "Media server ApiToken must be specified", nil)
@@ -246,6 +252,7 @@ func validateMediaServer(ctx context.Context, MediaServer *Config_MediaServer, n
 	// Now that we know the Media Server config is valid, clean up fields and set defaults
 	// Trim the trailing slash from the URL
 	MediaServer.URL = strings.TrimSuffix(MediaServer.URL, "/")
+	MediaServer.ExternalURL = strings.TrimSuffix(MediaServer.ExternalURL, "/")
 
 	return isValid
 }

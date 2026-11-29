@@ -15,6 +15,7 @@
 - Added downloading a collection set's poster and backdrop from the Creator page, and creating the collection from there when your main media server doesn't have it. The Creator page's Add Collection button creates it without downloading any images.
 - Added ETags in the database to speed up responses across restarts.
 - Added Notify on New Sets to a saved item's Actions menu and the Saved Sets page's Bulk Edit, to be notified about each new set for it on MediUX. These items show a blue bell on the Home page and have their own filter. The Handle Temp Ignored Items job is now Check Items for New Sets.
+- Added an optional External URL to each media server in Settings and onboarding. Links that open an item in your media server use it, for servers aura reaches on a Docker network.
 - The Media Item page now always shows your media server's logo first, even without a rating, and it opens the item in your media server.
 
 ### Fixed

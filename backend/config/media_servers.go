@@ -359,3 +359,11 @@ func mappedLibraryTitles(server Config_MediaServer) []string {
 	sort.Strings(libraries)
 	return libraries
 }
+
+// WebURL is where a browser opens the media server: the External URL, or the URL when there's none
+func (s Config_MediaServer) WebURL() string {
+	if s.ExternalURL != "" {
+		return strings.TrimSuffix(s.ExternalURL, "/")
+	}
+	return strings.TrimSuffix(s.URL, "/")
+}

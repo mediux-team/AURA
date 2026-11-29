@@ -7,7 +7,6 @@ import (
 	"context"
 	"net/url"
 	"path"
-	"strings"
 	"sync"
 )
 
@@ -28,7 +27,7 @@ func (ej *EJ) ItemPageURL(ctx context.Context, item models.MediaItem) (string, l
 		serverIDs.Store(ej.Config.URL, id)
 		serverID = id
 	}
-	base := strings.TrimRight(ej.Config.URL, "/")
+	base := ej.Config.WebURL()
 	query := "id=" + url.QueryEscape(item.RatingKey) + "&serverId=" + url.QueryEscape(serverID.(string))
 	if ej.Config.Type == "Jellyfin" {
 		return base + "/web/#/details?" + query, logging.LogErrorInfo{}

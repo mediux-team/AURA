@@ -11,7 +11,7 @@ import (
 // The Plex server ID of each server URL, it never changes
 var machineIDs sync.Map
 
-// ItemPageURL is the item's page on app.plex.tv, which opens it on this server from anywhere
+// ItemPageURL is the item's page in Plex Web at the External URL, or on app.plex.tv, which opens it on this server from anywhere
 func (p *Plex) ItemPageURL(ctx context.Context, item models.MediaItem) (string, logging.LogErrorInfo) {
 	if item.RatingKey == "" {
 		return "", logging.LogErrorInfo{}
@@ -25,6 +25,9 @@ func (p *Plex) ItemPageURL(ctx context.Context, item models.MediaItem) (string, 
 		machineIDs.Store(p.Config.URL, id)
 		machineID = id
 	}
-	return "https://app.plex.tv/desktop/#!/server/" + machineID.(string) + "/details?key=" +
-		url.QueryEscape("/library/metadata/"+item.RatingKey), logging.LogErrorInfo{}
+	page := "#!/server/" + machineID.(string) + "/details?key=" + url.QueryEscape("/library/metadata/"+item.RatingKey)
+	if p.Config.ExternalURL != "" {
+		return p.Config.WebURL() + "/web/index.html" + page, logging.LogErrorInfo{}
+	}
+	return "https://app.plex.tv/desktop/" + page, logging.LogErrorInfo{}
 }

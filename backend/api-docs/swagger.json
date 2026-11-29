@@ -6484,6 +6484,10 @@
                     "description": "Whether aura uses this media server. The main server is always enabled.",
                     "type": "boolean"
                 },
+                "external_url": {
+                    "description": "URL your browser opens the media server at, when URL only works inside aura's network (like a Docker network). Used for links to items.",
+                    "type": "string"
+                },
                 "id": {
                     "description": "Unique ID of the media server.",
                     "type": "string"
@@ -7681,6 +7685,24 @@
                 "response_bytes": {
                     "description": "Number of bytes written in the response (middleware can capture)",
                     "type": "integer"
+                }
+            }
+        },
+        "mediaserver.ItemPageLink": {
+            "type": "object",
+            "properties": {
+                "main": {
+                    "description": "The main media server",
+                    "type": "boolean"
+                },
+                "server_name": {
+                    "type": "string"
+                },
+                "server_type": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
                 }
             }
         },
@@ -9730,9 +9752,12 @@
                         "$ref": "#/definitions/models.MediuxCreatorInfo"
                     }
                 },
-                "item_page_url": {
-                    "description": "The item's page in the media server's web app",
-                    "type": "string"
+                "item_page_links": {
+                    "description": "The item's page on each media server that has it, the main one first",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/mediaserver.ItemPageLink"
+                    }
                 },
                 "media_item": {
                     "$ref": "#/definitions/models.MediaItem"
