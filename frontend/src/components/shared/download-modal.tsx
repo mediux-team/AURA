@@ -220,6 +220,39 @@ const queuedImageCount = (images: ImageFile[], types: string[], mediaItem: Media
     }
   }).length;
 
+// availableImageCount is how many of the set's images of the type can be downloaded for the item now.
+// Season posters and titlecards need the item's season or episode, when its seasons are loaded.
+const availableImageCount = (images: ImageFile[], type: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS, mediaItem: MediaItem) => {
+  const seasons = mediaItem.series?.seasons;
+  const hasSeason = (n?: number) => !seasons || seasons.some((season) => season.season_number === n);
+  const hasEpisode = (n?: number, e?: number) =>
+    !seasons ||
+    seasons.some((season) => season.season_number === n && season.episodes.some((ep) => ep.episode_number === e));
+  return images.filter((img) => {
+    if (typeof img.item_tmdb_id === "string" && img.item_tmdb_id.trim() && img.item_tmdb_id !== mediaItem.tmdb_id) {
+      return false;
+    }
+    switch (type) {
+      case "poster":
+      case "backdrop":
+        return img.type === type;
+      case "season_poster":
+        return img.type === "season_poster" && img.season_number !== 0 && hasSeason(img.season_number);
+      case "special_season_poster":
+        // Only when the item's seasons are loaded and have the special season
+        return (
+          img.type === "season_poster" &&
+          img.season_number === 0 &&
+          !!seasons?.some((season) => season.season_number === 0)
+        );
+      case "titlecard":
+        return img.type === "titlecard" && hasEpisode(img.season_number, img.episode_number);
+      default:
+        return false;
+    }
+  }).length;
+};
+
 // Unique key for a media item in the form
 // Some media servers (e.g. Silo) use the same rating key for an item in every library it is in,
 // so the library title is part of the key, like it is for the media items in the database
@@ -538,28 +571,17 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   // Function - Handle Link Click
   const getMediuxBaseUrl = () => mediuxSetURL(mediuxSiteLink, baseSetInfo.type, baseSetInfo.id);
 
-  // Compute Asset Types based on what the form item has
+  // The image types the set has images for that can be downloaded for the item now
   const computeAssetTypes = (item: FormItemDisplay): TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[] => {
     if (!item.Set) return [];
-
-    const setHasPoster = item.Set.images.some((img) => img.type === "poster");
-    const setHasBackdrop = item.Set.images.some((img) => img.type === "backdrop");
-    const setHasSeasonPosters = item.Set.images.some((img) => img.type === "season_poster" && img.season_number !== 0);
-    const mediaItemHasSpecialSeason =
-      item.MediaItem.series?.seasons?.some((season) => season.season_number === 0) ?? false;
-    const setHasSpecialSeasonPosters =
-      mediaItemHasSpecialSeason &&
-      item.Set.images.some((img) => img.type === "season_poster" && img.season_number === 0);
-    const setHasTitleCards = item.Set.images.some((img) => img.type === "titlecard");
-    const types: (TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS | null)[] = [
-      setHasPoster ? "poster" : null,
-      setHasBackdrop ? "backdrop" : null,
-      setHasSeasonPosters ? "season_poster" : null,
-      setHasSpecialSeasonPosters ? "special_season_poster" : null,
-      setHasTitleCards ? "titlecard" : null,
+    const types: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[] = [
+      "poster",
+      "backdrop",
+      "season_poster",
+      "special_season_poster",
+      "titlecard",
     ];
-
-    return types.filter((type): type is TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS => type !== null);
+    return types.filter((type) => availableImageCount(item.Set.images, type, item.MediaItem) > 0);
   };
 
   const getPossibleFutureAssetTypes = (item: FormItemDisplay): TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS[] => {
@@ -1082,26 +1104,8 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     );
     const isDownloadedInAnotherSet = Boolean(downloadedSetForType);
 
-    const itemTmdbId = item.MediaItem.tmdb_id;
-    const itemImages = item.Set.images.filter((img) => {
-      if (typeof img.item_tmdb_id !== "string" || !img.item_tmdb_id.trim()) return true;
-      return typeof itemTmdbId === "string" && img.item_tmdb_id === itemTmdbId;
-    });
-
-    const numberOfAssetType = (() => {
-      switch (assetType) {
-        case "poster":
-          return itemImages.filter((img) => img.type === "poster").length;
-        case "backdrop":
-          return itemImages.filter((img) => img.type === "backdrop").length;
-        case "season_poster":
-          return itemImages.filter((img) => img.type === "season_poster" && img.season_number !== 0).length;
-        case "special_season_poster":
-          return itemImages.filter((img) => img.type === "season_poster" && img.season_number === 0).length;
-        case "titlecard":
-          return itemImages.filter((img) => img.type === "titlecard").length;
-      }
-    })();
+    // Only the images that can be downloaded now, none for a possible future type
+    const numberOfAssetType = availableImageCount(item.Set.images, assetType, item.MediaItem);
 
     const label = `${DOWNLOAD_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === assetType)?.label}${numberOfAssetType > 1 ? "s" : ""}`;
 
@@ -1438,8 +1442,9 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                   <div className="flex items-center gap-1">
                     <span className={sectionLabelClass}>Possible future types</span>
                     <HelpIcon label="Possible future types">
-                      These image types aren&apos;t in this set yet. Selecting them saves the type for this set, so Auto
-                      Download can download them when they&apos;re added.
+                      These image types aren&apos;t in this set yet, or your media server doesn&apos;t have their
+                      seasons or episodes yet. Selecting them saves the type for this set, so Auto Download can download
+                      them when they&apos;re added.
                     </HelpIcon>
                   </div>
                   <div className="flex flex-wrap gap-2">
