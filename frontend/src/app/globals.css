@@ -164,8 +164,7 @@
 	body {
 		@apply bg-background text-foreground;
 	}
-	/* Only carousels scroll sideways, never the page */
-	html,
+	/* Only carousels scroll sideways, never the page. On body only, so the menus' scroll lock keeps the navbar sticky */
 	body {
 		overflow-x: clip;
 	}
