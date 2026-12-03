@@ -1,6 +1,7 @@
 import { mediuxTitleURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import type { ItemPageLink } from "@/services/mediaserver/get-media-item-details";
 
+import { cn } from "@/lib/cn";
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 
 import type { Guid } from "@/types/media-and-posters/media-item-and-library";
@@ -53,7 +54,10 @@ type MediaItemRatingsProps = {
   itemPageLinks?: ItemPageLink[]; // The item's page on each media server that has it, the main one first
 };
 
-const RATING = "inline-flex h-8 items-center gap-2";
+// On a phone each logo has its score under it, so they all fit on one row
+const RATING = "inline-flex h-8 items-center gap-2 max-sm:h-auto max-sm:flex-col max-sm:gap-1";
+// The logo's box, the same height on a phone so the scores line up
+const LOGO_BOX = "inline-flex items-center max-sm:h-[22px]";
 
 // How wide each logo's drawing is for its height, the empty space around it in the file is cut off
 const LOGO_RATIOS: { [logoUrl: string]: number } = {
@@ -148,10 +152,10 @@ export function MediaItemRatings({ guids, mediaItemType, title, serverType, item
   });
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 max-sm:flex-nowrap max-sm:items-start max-sm:justify-between max-sm:gap-x-2">
       {/* The media servers, set apart from the ratings on wider screens */}
       {servers.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:border-r sm:border-border/60 sm:pr-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:contents sm:border-r sm:border-border/60 sm:pr-5">
           {servers.map((server) => {
             const name = server.server_name || server.server_type;
             // Two servers of the same type need their names to tell them apart
@@ -170,14 +174,16 @@ export function MediaItemRatings({ guids, mediaItemType, title, serverType, item
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`Open in ${name}`}
-                    className="inline-flex items-center gap-1.5"
+                    className={cn(LOGO_BOX, "gap-1.5")}
                   >
                     {logo}
                   </a>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5">{logo}</span>
+                  <span className={cn(LOGO_BOX, "gap-1.5")}>{logo}</span>
                 )}
-                {server.main && userRating && <span className="text-sm font-semibold">{userRating}</span>}
+                {server.main && userRating && (
+                  <span className="text-sm font-semibold max-sm:text-xs">{userRating}</span>
+                )}
               </div>
             );
           })}
@@ -188,20 +194,20 @@ export function MediaItemRatings({ guids, mediaItemType, title, serverType, item
           {provider === "community" ? (
             <>
               {/* Display a star icon with the rating */}
-              <span className="text-sm flex items-center gap-2">
+              <span className={cn(LOGO_BOX, "text-sm")}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16">
                   <path d="M3.612 15.443c-.396.198-.86-.106-.746-.592l.83-4.73L.173 6.765c-.329-.32-.158-.888.283-.95l4.898-.696 2.189-4.327c.197-.39.73-.39.927 0l2.189 4.327 4.898.696c.441.062.612.63.282.95l-3.522 3.356.83 4.73c.114.486-.35.79-.746.592L8 13.187l-4.389 2.256z" />
                 </svg>
               </span>
-              <span className="text-sm font-semibold">{info.rating}</span>
+              <span className="text-sm font-semibold max-sm:text-xs">{info.rating}</span>
             </>
           ) : (
             <>
-              <a href={info.linkUrl!} target="_blank" rel="noopener noreferrer" className="inline-flex">
+              <a href={info.linkUrl!} target="_blank" rel="noopener noreferrer" className={LOGO_BOX}>
                 <RatingLogo src={info.logoUrl} alt={PROVIDER_NAMES[provider] ?? provider} />
               </a>
               {/* Only display rating if it exists */}
-              {info.rating && <span className="text-sm font-semibold">{info.rating}</span>}
+              {info.rating && <span className="text-sm font-semibold max-sm:text-xs">{info.rating}</span>}
             </>
           )}
         </div>
@@ -209,7 +215,9 @@ export function MediaItemRatings({ guids, mediaItemType, title, serverType, item
 
       {tmdbID && mediuxURL && (
         <a href={mediuxURL} target="_blank" rel="noopener noreferrer" className={RATING}>
-          <RatingLogo src="/mediux_logo.svg" alt="MediUX" />
+          <span className={LOGO_BOX}>
+            <RatingLogo src="/mediux_logo.svg" alt="MediUX" />
+          </span>
         </a>
       )}
     </div>
