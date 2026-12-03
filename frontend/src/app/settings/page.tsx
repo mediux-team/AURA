@@ -7,10 +7,21 @@ import { GetAppConfigStatus } from "@/services/config/status";
 import { GetNotificationTemplateVariables } from "@/services/config/template-variables";
 import type { AppConfigSection } from "@/services/config/update-section";
 import { DownloadDebugBundle } from "@/services/logs/debug-bundle";
-import { Bug, DatabaseBackup, Download, FileCog, Loader2, ShieldCheck, TriangleAlert, Upload } from "lucide-react";
+import {
+  Bug,
+  Check,
+  ChevronDown,
+  DatabaseBackup,
+  Download,
+  FileCog,
+  Loader2,
+  ShieldCheck,
+  TriangleAlert,
+  Upload,
+} from "lucide-react";
 import { toast } from "sonner";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -45,15 +56,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectSeparator,
-  SelectTrigger,
-} from "@/components/ui/select";
 
 import { cn } from "@/lib/cn";
 import { ClearAllStores } from "@/lib/stores/clear-all-stores";
@@ -181,6 +183,7 @@ function SettingsPageContent() {
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const [activeSectionId, setActiveSectionId] = useState(SETTINGS_SECTIONS[0].id);
+  const [, startSectionTransition] = useTransition();
   const [groupSaving, setGroupSaving] = useState(false);
 
   // State - Debug Mode
@@ -333,9 +336,10 @@ function SettingsPageContent() {
   const activeSection = visibleSections.find((section) => section.id === activeSectionId) ?? visibleSections[0];
   const activeConfigSection = activeSection.configSection;
 
+  // The new section renders without holding up the picker closing
   const selectSection = (sectionId: string) => {
-    setActiveSectionId(sectionId);
     window.history.replaceState(null, "", `?section=${sectionId}`);
+    startSectionTransition(() => setActiveSectionId(sectionId));
   };
 
   // Show a dot on sections that need attention
@@ -671,7 +675,6 @@ function SettingsPageContent() {
   };
 
   const groups = Array.from(new Set(visibleSections.map((section) => section.group)));
-  const ActiveIcon = activeSection.icon;
 
   return (
     <div className="container mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
@@ -737,45 +740,13 @@ function SettingsPageContent() {
             <div className="min-w-0">
               {/* Mobile: Section picker */}
               <div className="mb-3 md:hidden">
-                <Select value={activeSection.id} onValueChange={selectSection}>
-                  <SelectTrigger className="h-11 w-full cursor-pointer" aria-label="Settings section">
-                    <span className="flex items-center gap-2">
-                      <ActiveIcon className="h-4 w-4 text-primary" />
-                      <span className="font-medium">{activeSection.label}</span>
-                    </span>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {groups.map((group, groupIndex) => (
-                      <SelectGroup key={group}>
-                        {groupIndex > 0 && <SelectSeparator />}
-                        <SelectLabel>{group}</SelectLabel>
-                        {visibleSections
-                          .filter((section) => section.group === group)
-                          .map((section) => {
-                            const Icon = section.icon;
-                            const indicator = sectionIndicator(section);
-                            return (
-                              <SelectItem key={section.id} value={section.id} className="cursor-pointer">
-                                <span className="flex w-full items-center gap-2">
-                                  <Icon className="h-4 w-4" />
-                                  {section.label}
-                                  {indicator && (
-                                    <span
-                                      className={cn(
-                                        "ml-1 h-2 w-2 rounded-full",
-                                        indicator === "error" ? "bg-red-500" : "bg-amber-500"
-                                      )}
-                                      title={indicator === "error" ? "Needs attention" : "Not saved yet"}
-                                    />
-                                  )}
-                                </span>
-                              </SelectItem>
-                            );
-                          })}
-                      </SelectGroup>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SettingsSectionPicker
+                  sections={visibleSections}
+                  groups={groups}
+                  value={activeSection.id}
+                  onChange={selectSection}
+                  indicator={sectionIndicator}
+                />
               </div>
 
               {/* Section header */}
@@ -937,6 +908,118 @@ function SettingsPageContent() {
 }
 
 // useSearchParams needs a Suspense boundary
+// SettingsSectionPicker is the section picker on a phone. Its dropdown is a plain scrolling list, without a scroll lock,
+// so it scrolls smoothly on iOS. It shows the picked section straight away, and only it renders again until the section changes.
+function SettingsSectionPicker({
+  sections,
+  groups,
+  value,
+  onChange,
+  indicator,
+}: {
+  sections: SettingsSection[];
+  groups: string[];
+  value: string;
+  onChange: (sectionId: string) => void;
+  indicator: (section: SettingsSection) => "error" | "unsaved" | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const [maxHeight, setMaxHeight] = useState(0);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const [picked, setPicked] = useState(value);
+  const [shownValue, setShownValue] = useState(value);
+  if (value !== shownValue) {
+    setShownValue(value);
+    setPicked(value);
+  }
+  const pickedSection = sections.find((section) => section.id === picked) ?? sections[0];
+  const PickedIcon = pickedSection.icon;
+
+  // A tap outside closes the dropdown
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!pickerRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+
+  // The dropdown fits the screen under the picker, and scrolls when it's taller
+  const toggle = () => {
+    if (!open && pickerRef.current) {
+      setMaxHeight(Math.max(200, window.innerHeight - pickerRef.current.getBoundingClientRect().bottom - 16));
+    }
+    setOpen((isOpen) => !isOpen);
+  };
+
+  return (
+    <div ref={pickerRef} className="relative" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+      <button
+        type="button"
+        aria-label="Settings section"
+        aria-expanded={open}
+        aria-controls="settings-section-list"
+        onClick={toggle}
+        className="flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-input bg-input/30 px-3 text-sm shadow-xs outline-none hover:bg-input/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <span className="flex items-center gap-2">
+          <PickedIcon className="h-4 w-4 text-primary" />
+          <span className="font-medium">{pickedSection.label}</span>
+        </span>
+        <ChevronDown className={cn("h-4 w-4 opacity-50 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div
+          id="settings-section-list"
+          style={{ maxHeight }}
+          className="absolute inset-x-0 top-full z-40 mt-1 overflow-y-auto overscroll-contain rounded-md border bg-popover p-1 text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95 slide-in-from-top-2"
+        >
+          {groups.map((group, groupIndex) => (
+            <div key={group} role="group" aria-label={group}>
+              {groupIndex > 0 && <div className="-mx-1 my-1 h-px bg-border" />}
+              <p className="px-2 py-1.5 text-xs text-muted-foreground">{group}</p>
+              {sections
+                .filter((section) => section.group === group)
+                .map((section) => {
+                  const Icon = section.icon;
+                  const dot = indicator(section);
+                  const active = section.id === pickedSection.id;
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => {
+                        setPicked(section.id);
+                        setOpen(false);
+                        onChange(section.id);
+                      }}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent",
+                        active && "bg-accent"
+                      )}
+                    >
+                      <Icon className="h-4 w-4 text-muted-foreground" />
+                      {section.label}
+                      {dot && (
+                        <span
+                          className={cn("ml-1 h-2 w-2 rounded-full", dot === "error" ? "bg-red-500" : "bg-amber-500")}
+                          title={dot === "error" ? "Needs attention" : "Not saved yet"}
+                        />
+                      )}
+                      {active && <Check className="ml-auto h-4 w-4" />}
+                    </button>
+                  );
+                })}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   return (
     <Suspense fallback={<Loader message="Loading configuration..." />}>
