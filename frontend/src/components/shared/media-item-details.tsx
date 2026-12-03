@@ -105,6 +105,9 @@ export function MediaItemDetails({
 
   const [currentPosterIndex, setCurrentPosterIndex] = useState(0);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+  // Whether the summary is cut off at three lines, so More shows
+  const summaryRef = useRef<HTMLParagraphElement>(null);
+  const [isSummaryClamped, setIsSummaryClamped] = useState(false);
 
   // Action Modals
   const [isRefreshMetadataModalOpen, setIsRefreshMetadataModalOpen] = useState(false);
@@ -128,6 +131,17 @@ export function MediaItemDetails({
   const movieSize = mediaItem?.movie?.file?.size || 0;
   const movieDuration = mediaItem?.movie?.file?.duration || 0;
   const guids = mediaItem?.guids || [];
+
+  // More shows when the summary is cut off
+  useEffect(() => {
+    const element = summaryRef.current;
+    if (!element || isSummaryOpen) return;
+    const check = () => setIsSummaryClamped(element.scrollHeight > element.clientHeight + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [summary, isSummaryOpen]);
 
   // Sync when parent prop changes (e.g. route change or external update)
   // The item is in the list too, so the next item doesn't keep this one's local changes
@@ -234,41 +248,55 @@ export function MediaItemDetails({
   };
   const hasPoster = !!posterImageKeys && posterImageKeys.length > 0;
 
-  // The item's details on one line, with dots between them
   const statusLower = status.toLowerCase();
   const statusClass = statusLower.startsWith("returning")
     ? "text-green-400"
     : ["ended", "cancelled", "canceled"].includes(statusLower)
       ? "text-red-400"
       : "";
-  const details: React.ReactNode[] = [];
-  if (year) details.push(<span key="year">{year}</span>);
+
+  // The details in three rows on a phone: year, library and rating, then the status, runtime and edition, then the seasons and episodes
+  const detailRows: React.ReactNode[][] = [[], [], []];
+  if (year) detailRows[0].push(<span key="year">{year}</span>);
+  if (libraryTitle) detailRows[0].push(<span key="library">{libraryTitle}</span>);
   if (contentRating)
-    details.push(
+    detailRows[0].push(
       <span key="content-rating" className="rounded border border-muted-foreground/50 px-1.5 text-xs leading-5">
         {contentRating}
       </span>
     );
   if (status && !(mediaItemType === "movie" && statusLower === "released"))
-    details.push(
+    detailRows[1].push(
       <span key="status" className={statusClass}>
         {statusLower.startsWith("returning") ? "Continuing" : status}
       </span>
     );
   if (mediaItemType === "movie" && movieDuration > 0)
-    details.push(<span key="runtime">{formatRuntime(movieDuration)}</span>);
-  if (mediaItem?.edition) details.push(<span key="edition">{mediaItem.edition}</span>);
+    detailRows[1].push(<span key="runtime">{formatRuntime(movieDuration)}</span>);
+  if (mediaItem?.edition) detailRows[1].push(<span key="edition">{mediaItem.edition}</span>);
   if (seasonCount > 0)
-    details.push(
+    detailRows[2].push(
       <span key="seasons">
         {seasonCount} {seasonCount === 1 ? "season" : "seasons"}
       </span>
     );
   if (episodeCount > 0)
-    details.push(
+    detailRows[2].push(
       <span key="episodes">
         {episodeCount} {episodeCount === 1 ? "episode" : "episodes"}
       </span>
+    );
+  const shownDetailRows = detailRows.filter((row) => row.length > 0);
+  const withDots = (items: React.ReactNode[], key: string) =>
+    items.flatMap((item, index) =>
+      index === 0
+        ? [item]
+        : [
+            <span key={`${key}-dot-${index}`} aria-hidden="true">
+              ·
+            </span>,
+            item,
+          ]
     );
 
   return (
@@ -314,19 +342,20 @@ export function MediaItemDetails({
           <H1 className={cn("mb-0 leading-tight", title.length > 28 ? "text-2xl lg:text-5xl" : "text-3xl lg:text-6xl")}>
             {title}
           </H1>
-          {details.length > 0 && (
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground lg:text-base">
-              {details.flatMap((detail, index) =>
-                index === 0
-                  ? [detail]
-                  : [
-                      <span key={`dot-${index}`} aria-hidden="true">
-                        ·
-                      </span>,
-                      detail,
-                    ]
-              )}
-            </p>
+          {/* One row each on a phone, one line on bigger screens */}
+          {shownDetailRows.length > 0 && (
+            <div className="flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2 lg:text-base">
+              {shownDetailRows.map((row, rowIndex) => (
+                <p key={rowIndex} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {rowIndex > 0 && (
+                    <span className="hidden sm:inline" aria-hidden="true">
+                      ·
+                    </span>
+                  )}
+                  {withDots(row, `row-${rowIndex}`)}
+                </p>
+              ))}
+            </div>
           )}
         </div>
 
@@ -342,10 +371,13 @@ export function MediaItemDetails({
 
           {summary && (
             <div className="flex max-w-[60ch] flex-col items-start gap-1">
-              <p className={cn("text-base leading-relaxed text-foreground/90", !isSummaryOpen && "line-clamp-3")}>
+              <p
+                ref={summaryRef}
+                className={cn("text-base leading-relaxed text-foreground/90", !isSummaryOpen && "line-clamp-3")}
+              >
                 {summary}
               </p>
-              {summary.length > 220 && (
+              {(isSummaryClamped || isSummaryOpen) && (
                 <button
                   type="button"
                   className="text-sm font-semibold text-[var(--primary-dynamic)] hover:underline cursor-pointer"
@@ -359,71 +391,73 @@ export function MediaItemDetails({
 
           {/* Status, library and actions */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {mediaItem && isIgnoredLocal ? (
-              <span
-                className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium",
-                  ignoreModeLocal === "always"
-                    ? "bg-red-500/15 text-red-400"
+            {/* The status badges, on their own line on a phone */}
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full empty:hidden">
+              {mediaItem && isIgnoredLocal ? (
+                <span
+                  className={cn(
+                    "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium",
+                    ignoreModeLocal === "always"
+                      ? "bg-red-500/15 text-red-400"
+                      : ignoreModeLocal === "until-set-available"
+                        ? "bg-orange-500/15 text-orange-400"
+                        : "bg-yellow-500/15 text-yellow-400"
+                  )}
+                >
+                  {ignoreModeLocal === "always" ? <EyeOffIcon size={14} /> : <EyeClosedIcon size={14} />}
+                  {ignoreModeLocal === "always"
+                    ? "Always ignored"
                     : ignoreModeLocal === "until-set-available"
-                      ? "bg-orange-500/15 text-orange-400"
-                      : "bg-yellow-500/15 text-yellow-400"
-                )}
-              >
-                {ignoreModeLocal === "always" ? <EyeOffIcon size={14} /> : <EyeClosedIcon size={14} />}
-                {ignoreModeLocal === "always"
-                  ? "Always ignored"
-                  : ignoreModeLocal === "until-set-available"
-                    ? "Ignored until a set is available"
-                    : "Ignored until a new set is available"}
-              </span>
-            ) : mediaItem && isInDBLocal ? (
-              <button
-                type="button"
-                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-green-500/15 px-3 text-sm font-medium text-green-400 hover:bg-green-500/25 cursor-pointer"
-                onClick={handleSavedSetsPageClick}
-              >
-                <Check size={14} />
-                In database
-              </button>
-            ) : mediaItem ? (
-              <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted px-3 text-sm text-muted-foreground">
-                <Database size={14} />
-                Not in database
-              </span>
-            ) : null}
-            {mediaItem && isWatchingLocal && (
-              <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-sky-500/15 px-3 text-sm font-medium text-sky-400">
-                <Bell size={14} />
-                Notifying on new sets
-              </span>
-            )}
+                      ? "Ignored until a set is available"
+                      : "Ignored until a new set is available"}
+                </span>
+              ) : mediaItem && isInDBLocal ? (
+                <button
+                  type="button"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-green-500/15 px-3 text-sm font-medium text-green-400 hover:bg-green-500/25 cursor-pointer"
+                  onClick={handleSavedSetsPageClick}
+                >
+                  <Check size={14} />
+                  In database
+                </button>
+              ) : mediaItem ? (
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted px-3 text-sm text-muted-foreground">
+                  <Database size={14} />
+                  Not in database
+                </span>
+              ) : null}
+              {mediaItem && isWatchingLocal && (
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-sky-500/15 px-3 text-sm font-medium text-sky-400">
+                  <Bell size={14} />
+                  Notifying on new sets
+                </span>
+              )}
+            </div>
 
-            {libraryTitle && (
+            {otherMediaItem && (
               <span className="text-sm text-muted-foreground">
-                {libraryTitle} library{serverType ? ` · ${serverType}` : ""}
-                {otherMediaItem && (
-                  <>
-                    {" · Also in "}
-                    <Link
-                      href={"/media-item/"}
-                      onClick={() => {
-                        setMediaItem(otherMediaItem);
-                        router.push("/media-item/");
-                      }}
-                      className="text-[var(--primary-dynamic)] hover:underline"
-                    >
-                      {otherMediaItem.library_title}
-                    </Link>
-                  </>
-                )}
+                {"Also in "}
+                <Link
+                  href={"/media-item/"}
+                  onClick={() => {
+                    setMediaItem(otherMediaItem);
+                    router.push("/media-item/");
+                  }}
+                  className="text-[var(--primary-dynamic)] hover:underline"
+                >
+                  {otherMediaItem.library_title}
+                </Link>
               </span>
             )}
 
             {mediaItemType === "movie" && mediaItem?.movie?.file?.path && (
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-muted-foreground cursor-pointer">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 gap-1.5 px-2 text-muted-foreground cursor-pointer max-sm:px-0 max-sm:hover:bg-transparent"
+                  >
                     <FileIcon className="h-4 w-4" />
                     File
                   </Button>
