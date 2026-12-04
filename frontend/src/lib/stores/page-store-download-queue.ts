@@ -11,6 +11,10 @@ interface DownloadQueue_PageStore {
   failedPerPage: number;
   setFailedPerPage: (perPage: number) => void;
 
+  // Goes up when the navbar clears the page's filters, not saved
+  filtersCleared: number;
+  clearFilters: () => void;
+
   // Hydrate and Clear
   hasHydrated: boolean;
   hydrate: () => void;
@@ -24,6 +28,9 @@ export const useDownloadQueuePageStore = create<DownloadQueue_PageStore>()(
       setQueuePerPage: (queuePerPage) => set({ queuePerPage }),
       failedPerPage: 20,
       setFailedPerPage: (failedPerPage) => set({ failedPerPage }),
+
+      filtersCleared: 0,
+      clearFilters: () => set((state) => ({ filtersCleared: state.filtersCleared + 1 })),
 
       hasHydrated: false,
       hydrate: () => set({ hasHydrated: true }),

@@ -7,6 +7,7 @@ import {
   ChartColumn,
   ChevronLeft,
   ChevronRight,
+  Clapperboard,
   Clock,
   FileCog as FileCogIcon,
   FlaskConical,
@@ -47,7 +48,10 @@ import { useHasCollections, useOnboardingStore } from "@/lib/stores/global-store
 import { useQueueWaitingStore } from "@/lib/stores/global-store-queue-waiting";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
+import { useDownloadQueuePageStore } from "@/lib/stores/page-store-download-queue";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
+import { useSavedCollectionsPageStore } from "@/lib/stores/page-store-saved-collections";
+import { useSavedSetsPageStore } from "@/lib/stores/page-store-saved-sets";
 
 import { useAppVersion } from "@/hooks/app-version";
 
@@ -63,7 +67,8 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   const pathName = usePathname();
   // Page Logic
   const isHomePage = pathName === "/";
-  const isMediaPage = pathName.startsWith("/media-item") || pathName.startsWith("/media-item/");
+  const isMediaItemsPage = pathName === "/media-items" || pathName === "/media-items/";
+  const isMediaPage = pathName === "/media-item" || pathName.startsWith("/media-item/");
   const isOnboardingPage = pathName === "/onboarding" || pathName === "/onboarding/";
   const isLoginPage = pathName === "/login" || pathName === "/login/";
   const isLogsPage = pathName === "/logs" || pathName === "/logs/";
@@ -188,22 +193,53 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   }, [pathName, status]);
 
   // When clicking on the logo, navigate to home
-  // If already on homepage, reset home page states
   const handleHomeClick = () => {
     if (!isAuthed) {
       router.push("/login");
       return;
     }
-    if (isHomePage) {
-      setSearchQuery("");
+    router.push("/");
+  };
+
+  // Going to a page from that page clears its search and filters
+  const clearPageFilters: Record<string, () => void> = {
+    "/media-items": () => {
       setCurrentPage(1);
       setFilteredLibraries([]);
       setFilterInDB("");
       setFilterIgnored("");
       setHasSetsAvailableFilter("");
       setFilterWatching(false);
+    },
+    "/saved-sets": () => {
+      useSavedSetsPageStore.setState({
+        currentPage: 1,
+        filteredLibraries: [],
+        filterAutoDownload: "",
+        filteredCreators: [],
+        filteredTypes: [],
+        filterMultiSetOnly: false,
+        filterMediaItemOnServer: "",
+      });
+      useSavedCollectionsPageStore.setState({
+        currentPage: 1,
+        filteredLibraries: [],
+        filteredTypes: [],
+        filterAutoDownload: "",
+        filterOnServer: "",
+        filteredCreators: [],
+      });
+    },
+    "/collections": () => useCollectionsPageStore.setState({ currentPage: 1, filteredLibraries: [] }),
+    "/download-queue": () => useDownloadQueuePageStore.getState().clearFilters(),
+  };
+  const handleNavClick = (href: string) => {
+    const clear = clearPageFilters[href];
+    if (clear && pathName.replace(/\/$/, "") === href) {
+      setSearchQuery("");
+      clear();
     }
-    router.push("/");
+    router.push(href);
   };
 
   // Hide the menu when it would be empty
@@ -286,11 +322,10 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isMediaPage, isCollectionItemPage]);
 
-  // Going Home from Home clears the search and filters, like the logo
-  const handleHomeLinkClick = (e: React.MouseEvent) => {
+  const handleNavLinkClick = (e: React.MouseEvent, href: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
-    handleHomeClick();
+    handleNavClick(href);
   };
 
   // Handle Logout
@@ -309,7 +344,13 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     badge?: number; // Failed downloads
     waiting?: number; // Downloads waiting in the queue
   }[] = [
-    { href: "/", label: "Home", icon: House, active: isHomePage || isMediaPage },
+    { href: "/", label: "Home", icon: House, active: isHomePage },
+    {
+      href: "/media-items",
+      label: "Media Items",
+      icon: Clapperboard,
+      active: isMediaItemsPage || isMediaPage,
+    },
     { href: "/saved-sets", label: "Saved Sets", icon: BookmarkIcon, active: pathName.startsWith("/saved-sets") },
     ...(hasCollections
       ? [
@@ -371,7 +412,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
               <Link
                 key={href}
                 href={href}
-                onClick={href === "/" ? handleHomeLinkClick : undefined}
+                onClick={(e) => handleNavLinkClick(e, href)}
                 aria-current={active ? "page" : undefined}
                 aria-label={label}
                 title={label}
@@ -466,7 +507,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                       <DropdownMenuItem
                         key={href}
                         className="cursor-pointer lg:hidden"
-                        onClick={() => router.push(href)}
+                        onClick={() => handleNavClick(href)}
                       >
                         <Icon />
                         <span className="flex-1">{href === "/download-queue" ? "Download Queue" : label}</span>

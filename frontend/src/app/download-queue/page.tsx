@@ -131,6 +131,15 @@ const DownloadQueuePage: React.FC = () => {
 
   const setFailedCount = useFailedDownloadsStore((state) => state.setFailedCount);
 
+  // The navbar's Queue link, clicked on this page, clears the source filter and goes back to the first pages
+  const filtersCleared = useDownloadQueuePageStore((state) => state.filtersCleared);
+  useEffect(() => {
+    if (filtersCleared === 0) return;
+    setSourceFilter("all");
+    setQueuePage(1);
+    setHistoryPage(1);
+  }, [filtersCleared]);
+
   // Both tabs show only what matches the search bar
   const searchQuery = useSearchQueryStore((state) => state.searchQuery);
   const search = extractInfoFromSearchQuery(searchQuery).searchTitle;
