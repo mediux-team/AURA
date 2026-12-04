@@ -173,7 +173,10 @@ export default function HomePage() {
             ) : (
               <div className="flex gap-2 overflow-hidden">
                 {Array.from({ length: 8 }, (_, i) => (
-                  <Skeleton key={i} className="aspect-[2/3] w-1/2 shrink-0 rounded-xl md:w-1/4 xl:w-1/5 2xl:w-1/6" />
+                  <Skeleton
+                    key={i}
+                    className="aspect-[2/3] w-1/2 shrink-0 rounded-xl sm:w-1/3 md:w-1/4 lg:w-1/5 xl:w-1/6 2xl:w-1/8"
+                  />
                 ))}
               </div>
             )}
@@ -193,7 +196,10 @@ export default function HomePage() {
             ) : (
               <div className="flex gap-2 overflow-hidden">
                 {Array.from({ length: 8 }, (_, i) => (
-                  <Skeleton key={i} className="aspect-[2/3] w-1/2 shrink-0 rounded-xl md:w-1/4 xl:w-1/5 2xl:w-1/6" />
+                  <Skeleton
+                    key={i}
+                    className="aspect-[2/3] w-1/2 shrink-0 rounded-xl sm:w-1/3 md:w-1/4 lg:w-1/5 xl:w-1/6 2xl:w-1/8"
+                  />
                 ))}
               </div>
             )}
