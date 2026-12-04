@@ -97,13 +97,6 @@ export function HomeNewSets({ newSets, setApi }: { newSets: HomeNewSetsData; set
   if (newSets.error) {
     return <p className="text-sm text-muted-foreground">Couldn&apos;t get the new sets from MediUX: {newSets.error}</p>;
   }
-  if (newSets.sets.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No new sets for your items in the last {newSets.days} days. Sets you&apos;ve already saved aren&apos;t shown.
-      </p>
-    );
-  }
   return (
     <HomeCarousel setApi={setApi}>
       {newSets.sets.map((set) => (

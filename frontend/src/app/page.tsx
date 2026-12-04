@@ -161,7 +161,8 @@ export default function HomePage() {
           ))}
 
         {/* New sets for your items */}
-        {shown("new_sets") && (
+        {/* Hidden when MediUX has no new sets for your items */}
+        {shown("new_sets") && (!home || home.new_sets.sets.length > 0 || home.new_sets.error) && (
           <section>
             <SectionHeader
               title="New Sets for Your Items"
