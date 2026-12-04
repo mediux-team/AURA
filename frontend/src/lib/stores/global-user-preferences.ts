@@ -40,6 +40,7 @@ interface UserPreferences {
 // The pages whose sort and filter options are saved, the same as PageViewPages in aura
 export type PageViewPage =
   | "home"
+  | "home_sections"
   | "saved_sets"
   | "saved_collections"
   | "collections"

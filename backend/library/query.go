@@ -10,7 +10,7 @@ import (
 	"golang.org/x/text/language"
 )
 
-// Item is a media item with only what the Home page shows, sorts and filters on
+// Item is a media item with only what the Media Items page shows, sorts and filters on
 type Item struct {
 	RatingKey            string              `json:"rating_key"`
 	TMDB_ID              string              `json:"tmdb_id"`
@@ -30,7 +30,7 @@ type Item struct {
 	LatestEpisodeAddedAt int64               `json:"latest_episode_added_at"`
 }
 
-// Query is what the Home page asks for: which items, in which order, and which page
+// Query is what the Media Items page asks for: which items, in which order, and which page
 type Query struct {
 	Libraries     []string // Only these libraries. Empty is every library.
 	Search        string   // Same as the search bar, e.g. "matrix Y:1999:"
@@ -66,7 +66,7 @@ type Result struct {
 
 const defaultPerPage = 20
 
-// Find returns one page of the library, filtered, searched and sorted like the Home page
+// Find returns one page of the library, filtered, searched and sorted like the Media Items page
 func Find(store *cache.MediaServerLibraryCache, q Query) Result {
 	result := Result{Items: []Item{}, Libraries: []LibrarySummary{}, LastFullUpdate: store.LastFullUpdate}
 	matched := match(store, q, &result)
@@ -92,7 +92,7 @@ func Find(store *cache.MediaServerLibraryCache, q Query) Result {
 	return result
 }
 
-// match returns the items that match the filters and search, in the Home page's order
+// match returns the items that match the filters and search, in the Media Items page's order
 func match(store *cache.MediaServerLibraryCache, q Query, result *Result) []Item {
 	items := snapshot(store, result)
 	s := parseSearch(q.Search)
@@ -106,7 +106,7 @@ func match(store *cache.MediaServerLibraryCache, q Query, result *Result) []Item
 	return matched
 }
 
-// Neighbours returns the items before and after an item in the Home page's order, wrapping around
+// Neighbours returns the items before and after an item in the Media Items page's order, wrapping around
 func Neighbours(store *cache.MediaServerLibraryCache, q Query, libraryTitle, ratingKey string) (previous, next *Item) {
 	matched := match(store, q, &Result{})
 	i := slices.IndexFunc(matched, func(item Item) bool {
@@ -142,6 +142,16 @@ func InOtherLibraries(store *cache.MediaServerLibraryCache, libraryTitle, tmdbID
 	return found
 }
 
+// ItemOf is the media item with only what the Media Items page needs
+func ItemOf(m *models.MediaItem) Item {
+	return Item{
+		RatingKey: m.RatingKey, TMDB_ID: m.TMDB_ID, Type: m.Type, Title: m.Title, Year: m.Year,
+		LibraryTitle: m.LibraryTitle, Edition: m.Edition,
+		DBSavedSets: m.DBSavedSets, IgnoredInDB: m.IgnoredInDB, IgnoredMode: m.IgnoredMode, WatchingNewSets: m.WatchingNewSets, HasMediuxSets: m.HasMediuxSets,
+		UpdatedAt: m.UpdatedAt, AddedAt: m.AddedAt, ReleasedAt: m.ReleasedAt, LatestEpisodeAddedAt: m.LatestEpisodeAddedAt,
+	}
+}
+
 // snapshot copies the items out of the cache, once per item and edition in each library
 func snapshot(store *cache.MediaServerLibraryCache, result *Result) []Item {
 	items := []Item{}
@@ -160,12 +170,7 @@ func snapshot(store *cache.MediaServerLibraryCache, result *Result) []Item {
 			seen[key] = true
 		}
 		counts[section.Title]++
-		items = append(items, Item{
-			RatingKey: m.RatingKey, TMDB_ID: m.TMDB_ID, Type: m.Type, Title: m.Title, Year: m.Year,
-			LibraryTitle: m.LibraryTitle, Edition: m.Edition,
-			DBSavedSets: m.DBSavedSets, IgnoredInDB: m.IgnoredInDB, IgnoredMode: m.IgnoredMode, WatchingNewSets: m.WatchingNewSets, HasMediuxSets: m.HasMediuxSets,
-			UpdatedAt: m.UpdatedAt, AddedAt: m.AddedAt, ReleasedAt: m.ReleasedAt, LatestEpisodeAddedAt: m.LatestEpisodeAddedAt,
-		})
+		items = append(items, ItemOf(m))
 	})
 	for i := range result.Libraries {
 		result.Libraries[i].Count = counts[result.Libraries[i].Title]

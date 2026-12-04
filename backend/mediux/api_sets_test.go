@@ -155,3 +155,31 @@ func TestTooManyRequestsPauses(t *testing.T) {
 		t.Errorf("while paused = %q after %d requests, want no request", Err.Message, requests)
 	}
 }
+
+func TestGetSetCover(t *testing.T) {
+	fakeAPI(t, map[string]string{
+		"/config": testConfig,
+		"/show-set/1": `{"data":{"kind":"showSet","id":1,"title":"Set","creator":{"id":"c1","username":"a"},
+"createdAt":"2026-10-16T09:48:21.000Z","updatedAt":"2026-10-29T21:37:01.000Z",
+"show":{"id":5,"title":"Show","year":2026,"poster":null,"backdrop":null,
+"seasons":[{"id":1,"seasonNumber":1,"poster":{"id":"s1","extension":"png","language":"xx","fileSize":20,"updatedAt":"2026-10-16T09:48:26.000Z"},
+"episodes":[{"id":2,"episodeNumber":1,"title":"One","titlecard":{"id":"t1","extension":"jpg","language":"en","fileSize":30,"updatedAt":"2026-10-22T01:32:37.000Z"}}]}]}}}`,
+		"/movie-set/2": `{"data":{"kind":"movieSet","id":2,"title":"Set","creator":{"id":"c1","username":"a"},
+"createdAt":"2026-10-16T09:48:21.000Z","updatedAt":"2026-10-29T21:37:01.000Z",
+"movie":{"id":6,"title":"Movie","year":2026,"poster":{"id":"p2","extension":"jpg","language":"en","fileSize":10,"updatedAt":"2026-10-16T09:48:24.000Z"},
+"backdrop":{"id":"b2","extension":"jpg","language":"en","fileSize":10,"updatedAt":"2026-10-16T09:48:24.000Z"}}}}`,
+	})
+
+	// No poster or backdrop, so the season poster
+	cover, Err := GetSetCover(testContext(), "show", "1")
+	if Err.Message != "" || cover == nil || cover.ID != "s1" {
+		t.Errorf("show cover = %+v, %s", cover, Err.Message)
+	}
+	cover, Err = GetSetCover(testContext(), "movie", "2")
+	if Err.Message != "" || cover == nil || cover.ID != "p2" {
+		t.Errorf("movie cover = %+v, %s", cover, Err.Message)
+	}
+	if _, Err = GetSetCover(testContext(), "collection", "3"); Err.Message == "" {
+		t.Error("a collection set should have no cover")
+	}
+}

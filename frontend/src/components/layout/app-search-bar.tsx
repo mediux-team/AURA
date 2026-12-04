@@ -122,8 +122,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   const hasCollections = useHasCollections();
   const hints = hasCollections ? PLACEHOLDER_HINTS : PLACEHOLDER_HINTS.filter((hint) => hint !== "Collections");
   const hintIndex = hintTick < 0 ? -1 : hintTick % hints.length;
-  // Phones only cycle on Home, where there's room for it
-  const isHome = pathname === "/";
+  // Phones only cycle on Home and Media Items, where there's room for it
+  const isHome = pathname === "/" || pathname.startsWith("/media-items");
   const reduceMotion = useReducedMotion();
   const showHint = !searchInput && hintIndex >= 0;
   useEffect(() => {
@@ -866,7 +866,7 @@ const FILTER_LABELS: Record<SearchTypeFilter, { label: string; Icon: LucideIcon 
 
 // The page the search bar also filters, if it does
 const pageFilteredBySearch = (pathname: string): string | null => {
-  if (pathname === "/") return "Home";
+  if (pathname.startsWith("/media-items")) return "Media Items";
   if (pathname.startsWith("/saved-sets")) return "Saved Sets";
   if (pathname.startsWith("/collections")) return "Collections";
   if (pathname.startsWith("/creator/")) return "this creator's sets";

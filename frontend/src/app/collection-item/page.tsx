@@ -304,10 +304,10 @@ export default function CollectionItemPage() {
           className="mt-4"
           variant="secondary"
           onClick={() => {
-            router.push("/");
+            router.push("/collections");
           }}
         >
-          Go to Home
+          Go to Collections
         </Button>
       </div>
     );
@@ -329,10 +329,10 @@ export default function CollectionItemPage() {
           className="mt-4"
           variant="secondary"
           onClick={() => {
-            router.push("/");
+            router.push("/collections");
           }}
         >
-          Go to Home
+          Go to Collections
         </Button>
       </div>
     );

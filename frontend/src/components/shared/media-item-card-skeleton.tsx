@@ -6,7 +6,7 @@ import { HOME_CARD_GRID_GAP } from "@/components/shared/media-item-card";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// Single skeleton card, shaped like a Home page card
+// Single skeleton card, shaped like a Media Items page card
 export const HomeMediaItemCardSkeleton: React.FC = () => (
   <div className="flex flex-col gap-2">
     <Skeleton className="aspect-[2/3] w-full rounded-xl" />
@@ -15,7 +15,7 @@ export const HomeMediaItemCardSkeleton: React.FC = () => (
   </div>
 );
 
-// Grid of skeleton cards, laid out like the Home page's cards.
+// Grid of skeleton cards, laid out like the Media Items page's cards.
 // Phones show two rows, wider screens one row of as many cards as fit.
 export const HomeMediaItemCardSkeletonGrid: React.FC = () => {
   const wrapperRef = useRef<HTMLDivElement>(null);

@@ -19,6 +19,7 @@ import {
   ChartBarDecreasing,
   ChartBarIncreasing,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -184,7 +185,7 @@ const MediaItemPage = () => {
     };
   }, [itemTMDBID, itemLibraryTitle, itemRatingKey, itemTitle]);
 
-  // The items before and after this one on the Home page, for the arrows in the navbar
+  // The items before and after this one on the Media Items page, for the arrows in the navbar
   const { setNextMediaItem, setPreviousMediaItem } = useHomePageStore();
 
   // Update the sortOption and sortOrder based on type
@@ -290,7 +291,7 @@ const MediaItemPage = () => {
       }
     };
 
-    // The same item in other libraries, and the items before and after it on the Home page
+    // The same item in other libraries, and the items before and after it on the Media Items page
     const fetchRelatedItems = async (item: MediaItem) => {
       const resp = await GetRelatedLibraryItems(
         item,
@@ -622,6 +623,36 @@ const MediaItemPage = () => {
     return count;
   }, [posterSets, filterByLanguage]);
 
+  // 5. Scroll to the set in the link's #set-<id>, from Home's New Sets
+  const [highlightedSetID, setHighlightedSetID] = useState<string | null>(null);
+  useEffect(() => {
+    if (isLoading || !filteredPosterSets) return;
+    const match = window.location.hash.match(/^#set-(.+)$/);
+    if (!match) return;
+    const setID = decodeURIComponent(match[1]);
+    // Drop the hash so it only scrolls once
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    const element = document.getElementById(`set-${setID}`);
+    if (!element) {
+      toast.info(
+        posterSets?.some((set) => set.id === setID)
+          ? "That set is hidden by your filters"
+          : "That set isn't on MediUX for this item anymore"
+      );
+      return;
+    }
+    element.scrollIntoView({ behavior: "smooth", block: "start" });
+    setHighlightedSetID(setID);
+    setTimeout(() => setHighlightedSetID(null), 3000);
+  }, [isLoading, filteredPosterSets, posterSets]);
+
+  // The set scrolled to is outlined for a moment
+  const setAnchorClass = (setID: string) =>
+    cn(
+      "min-w-0 scroll-mt-32 rounded-xl transition-shadow duration-500",
+      highlightedSetID === setID && "ring-2 ring-[var(--primary-dynamic)] ring-offset-4 ring-offset-background"
+    );
+
   const handleShowSetsWithTitleCardsOnly = () => {
     setShowOnlyTitlecardSets(!showOnlyTitlecardSets);
   };
@@ -682,10 +713,10 @@ const MediaItemPage = () => {
           className="mt-4"
           variant="secondary"
           onClick={() => {
-            router.push("/");
+            router.push("/media-items");
           }}
         >
-          Go to Home
+          Go to Media Items
         </Button>
       </div>
     );
@@ -699,10 +730,10 @@ const MediaItemPage = () => {
           className="mt-4"
           variant="secondary"
           onClick={() => {
-            router.push("/");
+            router.push("/media-items");
           }}
         >
-          Go to Home
+          Go to Media Items
         </Button>
       </div>
     );
@@ -944,7 +975,7 @@ const MediaItemPage = () => {
               {tileSets ? (
                 <ResponsiveGrid size="regular" className="gap-4 max-sm:grid-cols-1">
                   {(filteredPosterSets ?? []).map((set) => (
-                    <div key={set.id} className="min-w-0">
+                    <div key={set.id} id={`set-${set.id}`} className={setAnchorClass(set.id)}>
                       <MediaCarousel
                         set={set}
                         includedItems={posterSetsIncludedItems || undefined}
@@ -961,16 +992,17 @@ const MediaItemPage = () => {
               ) : (
                 <div className="flex flex-col gap-4">
                   {(filteredPosterSets ?? []).map((set) => (
-                    <MediaCarousel
-                      key={set.id}
-                      set={set}
-                      includedItems={posterSetsIncludedItems || undefined}
-                      mediaItem={mediaItem}
-                      onMediaItemChange={handleMediaItemChange}
-                      dimNotFound={true}
-                      otherLibraryMediaItems={otherLibraryMediaItems}
-                      card
-                    />
+                    <div key={set.id} id={`set-${set.id}`} className={setAnchorClass(set.id)}>
+                      <MediaCarousel
+                        set={set}
+                        includedItems={posterSetsIncludedItems || undefined}
+                        mediaItem={mediaItem}
+                        onMediaItemChange={handleMediaItemChange}
+                        dimNotFound={true}
+                        otherLibraryMediaItems={otherLibraryMediaItems}
+                        card
+                      />
+                    </div>
                   ))}
                 </div>
               )}

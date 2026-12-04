@@ -12,6 +12,7 @@ import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
 import { useCreatorPageStore } from "@/lib/stores/page-store-creator";
 import { useDownloadQueuePageStore } from "@/lib/stores/page-store-download-queue";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
+import { useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
 import { useLogsPageStore } from "@/lib/stores/page-store-logs";
 import { useMediaPageStore } from "@/lib/stores/page-store-media";
 import { useSavedCollectionsPageStore } from "@/lib/stores/page-store-saved-collections";
@@ -30,6 +31,7 @@ export const ClearAllStores = async (options?: { deep?: boolean }) => {
   // Page stores, the sort and filter options saved in aura are kept
   withoutPageViewSync(() => {
     useHomePageStore.getState().clear();
+    useHomeSectionsStore.getState().clear();
     useMediaPageStore.getState().clear();
     useSavedSetsPageStore.getState().clear();
     useSavedCollectionsPageStore.getState().clear();

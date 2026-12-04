@@ -207,7 +207,7 @@ type Config_SaveImagesLocally struct {
 }
 
 // PageViewPages are the pages whose sort and filter options are saved in the User Preferences
-var PageViewPages = []string{"home", "saved_sets", "saved_collections", "collections", "logs", "media_item", "download_queue", "statistics", "search"}
+var PageViewPages = []string{"home", "home_sections", "saved_sets", "saved_collections", "collections", "logs", "media_item", "download_queue", "statistics", "search"}
 
 // maxPageViewSize is the most a page's saved options can take, as JSON
 const maxPageViewSize = 16 << 10

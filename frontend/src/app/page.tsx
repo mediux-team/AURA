@@ -1,279 +1,236 @@
 "use client";
 
-import { ReturnErrorMessage } from "@/services/api-error-return";
-import {
-  GetLibraryItems,
-  type LibraryItemsQuery,
-  type LibraryLoad,
-  type LibraryProgress,
-  RefreshLibrary,
-  homeLibraryQuery,
-  subscribeToLibraryProgress,
-} from "@/services/mediaserver/library-items";
+import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
+import { GetHome } from "@/services/home/get";
+import { SlidersHorizontal } from "lucide-react";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 
-import { CustomPagination } from "@/components/shared/custom-pagination";
+import Link from "next/link";
+
+import { AutoDownloadCard, HomeActivityList } from "@/components/home/home-activity";
+import { CarouselArrows } from "@/components/home/home-carousel";
+import { HomeNewSets } from "@/components/home/home-new-sets";
+import { HomeRecentlyAdded } from "@/components/home/home-recently-added";
+import { HomeStats } from "@/components/home/home-stats";
 import { ErrorMessage } from "@/components/shared/error-message";
-import { FilterHome } from "@/components/shared/filter-home";
-import { LoadTimingBadge } from "@/components/shared/load-timing-badge";
-import HomeMediaItemCard, { HOME_CARD_GRID_GAP } from "@/components/shared/media-item-card";
-import { HomeMediaItemCardSkeletonGrid } from "@/components/shared/media-item-card-skeleton";
-import { RefreshButton } from "@/components/shared/refresh-button";
-import { RefreshProgress } from "@/components/shared/refresh-progress";
-import { ResponsiveGrid } from "@/components/shared/responsive-grid";
+import { Button } from "@/components/ui/button";
+import type { CarouselApi } from "@/components/ui/carousel";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 
-import { cn } from "@/lib/cn";
-import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
-import { useHomePageStore } from "@/lib/stores/page-store-home";
+import { type HomeSection, useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
 
-import { useFirstPageOnSearch, usePagedLoad } from "@/hooks/use-paged-load";
+import type { APIResponse } from "@/types/api/api-response";
+import type { Home } from "@/types/home";
 
-import type { LibrarySection, MediaItem } from "@/types/media-and-posters/media-item-and-library";
+// The sections, in the order they're shown
+const SECTIONS: { id: HomeSection; label: string }[] = [
+  { id: "stats", label: "Numbers" },
+  { id: "new_sets", label: "New Sets for Your Items" },
+  { id: "recently_added", label: "Recently Added with No Saved Set" },
+  { id: "activity", label: "Recent Activity" },
+];
 
-// The Home page, filtered, searched, sorted and paged by aura
-export default function Home() {
-  const { searchQuery } = useSearchQueryStore();
-  const {
-    filteredLibraries,
-    setFilteredLibraries,
-    filterInDB,
-    setFilterInDB,
-    filterIgnored,
-    setFilterIgnored,
-    hasSetsAvailableFilter,
-    setHasSetsAvailableFilter,
-    filterWatching,
-    setFilterWatching,
-    currentPage,
-    setCurrentPage,
-    itemsPerPage,
-    setItemsPerPage,
-    sortOption,
-    setSortOption,
-    sortOrder,
-    setSortOrder,
-  } = useHomePageStore();
-  const hasHydrated = useHomePageStore((state) => state.hasHydrated);
+// How long after a download finishes the page loads again, so a burst of downloads loads it once
+const RELOAD_DELAY_MS = 2000;
 
-  const { shown, loading, error, setError, timing, load } = usePagedLoad(
-    GetLibraryItems,
-    "Could not load the library",
-    setCurrentPage
+// A section's title, with what's beside it
+function SectionHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+  return (
+    <div className="mb-3 flex items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      </div>
+      {action}
+    </div>
   );
-  const data = shown?.data ?? null;
-  const [progress, setProgress] = useState<LibraryProgress | null>(null);
-  const refreshing = !!progress?.running;
+}
 
-  const query = useMemo<LibraryItemsQuery>(
-    () =>
-      homeLibraryQuery(
-        {
-          filteredLibraries,
-          filterInDB,
-          filterIgnored,
-          hasSetsAvailableFilter,
-          filterWatching,
-          sortOption,
-          sortOrder,
-          currentPage,
-          itemsPerPage,
-        },
-        searchQuery
-      ),
-    [
-      filteredLibraries,
-      searchQuery,
-      filterInDB,
-      filterIgnored,
-      hasSetsAvailableFilter,
-      filterWatching,
-      sortOption,
-      sortOrder,
-      currentPage,
-      itemsPerPage,
-    ]
-  );
+// The Home page: the numbers, new sets for your items, what was added lately, and what was downloaded lately
+export default function HomePage() {
+  const [home, setHome] = useState<Home | null>(null);
+  const [error, setError] = useState<APIResponse<unknown> | null>(null);
+  const [newSetsApi, setNewSetsApi] = useState<CarouselApi>();
+  const [recentApi, setRecentApi] = useState<CarouselApi>();
 
-  useEffect(() => {
-    if (!hasHydrated) return;
-    void load(query);
-  }, [hasHydrated, query, load]);
+  const hiddenSections = useHomeSectionsStore((state) => state.hiddenSections);
+  const setSectionHidden = useHomeSectionsStore((state) => state.setSectionHidden);
+  const shown = (section: HomeSection) => !hiddenSections.includes(section);
 
-  useFirstPageOnSearch(searchQuery, setCurrentPage);
-
-  // Show the new items when a refresh finishes, including one started somewhere else
-  const queryRef = useRef(query);
-  queryRef.current = query;
-  useEffect(() => {
-    let wasRunning = false;
-    return subscribeToLibraryProgress((next) => {
-      setProgress(next);
-      if (wasRunning && !next.running) {
-        if (next.failed) {
-          setError(ReturnErrorMessage<unknown>("Could not load the libraries from the media server, check the logs"));
-        }
-        void load(queryRef.current);
-      }
-      wasRunning = next.running;
-    });
-  }, [load, setError]);
-
-  // Reload the libraries from the media server, the progress comes from the stream
-  const handleRefresh = async () => {
-    setError(null);
-    const response = await RefreshLibrary();
+  const load = useCallback(async () => {
+    const response = await GetHome();
     if (response.status === "error") {
       setError(response);
       return;
     }
-    if (response.data) setProgress(response.data);
-  };
+    setError(null);
+    if (response.data) setHome(response.data);
+  }, []);
 
-  // Refresh progress by items, each library counts the same until all sizes are known
-  const refreshProgress = useMemo(() => {
-    if (!progress?.running) return null;
-    const libraries = progress.libraries;
-    const loaded = (l: LibraryLoad) => (l.done ? l.total : Math.min(l.loaded, l.total));
-    const totalItems = libraries.reduce((sum, l) => sum + l.total, 0);
-    const sizesKnown = totalItems > 0 && libraries.every((l) => l.done || l.total > 0);
-    const percent = sizesKnown
-      ? (libraries.reduce((sum, l) => sum + loaded(l), 0) / totalItems) * 100
-      : libraries.length > 0
-        ? (libraries.reduce((sum, l) => sum + (l.done ? 1 : l.total > 0 ? loaded(l) / l.total : 0), 0) /
-            libraries.length) *
-          100
-        : 0;
-    const current = libraries.find((l) => !l.done);
-    const done = libraries.filter((l) => l.done).length;
-    return {
-      percent,
-      label: current
-        ? current.total > 0
-          ? `Loading ${current.title} · ${current.loaded.toLocaleString()} of ${current.total.toLocaleString()} items`
-          : `Loading ${current.title}`
-        : undefined,
-      shortLabel: current
-        ? current.total > 0
-          ? `${current.title} · ${current.loaded.toLocaleString()}/${current.total.toLocaleString()}`
-          : current.title
-        : undefined,
-      detail: `${done} of ${libraries.length} ${libraries.length === 1 ? "library" : "libraries"} loaded`,
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // Load again when downloads finish, for Recent Activity and the numbers
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reload = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void load(), RELOAD_DELAY_MS);
     };
-  }, [progress]);
+    const unsubscribe = subscribeToDownloadQueue({ onJobFinished: reload });
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [load]);
 
-  // The filter only needs each library's title and type
-  const librarySections = useMemo(
-    () =>
-      (data?.libraries ?? []).map(
-        (library) =>
-          ({
-            id: library.title,
-            title: library.title,
-            type: library.type,
-            total_size: library.count,
-            media_items: [],
-          }) as LibrarySection
-      ),
-    [data?.libraries]
-  );
-
-  if (error && !data) {
-    return <ErrorMessage error={error} />;
+  if (error && !home) {
+    return (
+      <div className="px-4 pt-4 sm:px-10">
+        <ErrorMessage error={error} />
+      </div>
+    );
   }
 
+  const customize = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" className="h-8">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Customize
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel>Show on Home</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {SECTIONS.map((section) => (
+          <DropdownMenuCheckboxItem
+            key={section.id}
+            checked={shown(section.id)}
+            onCheckedChange={(checked) => setSectionHidden(section.id, !checked)}
+            onSelect={(e) => e.preventDefault()}
+          >
+            {section.label}
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   return (
-    <div className="flex items-center justify-center">
-      <div className="min-h-screen pb-4 px-4 sm:px-10 w-full">
-        {/* Refresh Progress */}
-        {refreshProgress && (
-          <RefreshProgress
-            title="Loading the libraries from the media server"
-            percent={refreshProgress.percent}
-            label={refreshProgress.label}
-            shortLabel={refreshProgress.shortLabel}
-            detail={refreshProgress.detail}
-            className="mt-4"
-          />
-        )}
-        {error && data && <ErrorMessage error={error} />}
-
-        {/* Filter & Sort Controls */}
-        <div className="w-full flex flex-col items-center justify-center gap-2 mb-4 mt-4">
-          <FilterHome
-            librarySections={librarySections}
-            filteredLibraries={filteredLibraries}
-            setFilteredLibraries={setFilteredLibraries}
-            filterInDB={filterInDB}
-            setFilterInDB={setFilterInDB}
-            filterIgnored={filterIgnored}
-            setFilterIgnored={setFilterIgnored}
-            hasSetsAvailableFilter={hasSetsAvailableFilter}
-            setHasSetsAvailableFilter={setHasSetsAvailableFilter}
-            filterWatching={filterWatching}
-            setFilterWatching={setFilterWatching}
-            hasUpdatedAt={data?.has_updated_at ?? false}
-            hasEpisodeAddedAt={data?.has_episode_added_at ?? false}
-            sortOption={sortOption}
-            setSortOption={setSortOption}
-            sortOrder={sortOrder}
-            setSortOrder={setSortOrder}
-            setCurrentPage={setCurrentPage}
-            itemsPerPage={itemsPerPage}
-            setItemsPerPage={setItemsPerPage}
-          />
-          <LoadTimingBadge
-            label="Home"
-            startedAt={timing.startedAt}
-            finishedAt={timing.finishedAt}
-            urlMatch="/api/mediaserver/library/items"
-          />
+    <div className="min-h-screen w-full px-4 pt-4 pb-8 sm:px-10">
+      <div className="flex flex-col gap-8">
+        {/* Title and the sections shown */}
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold">Home</h1>
+          {customize}
         </div>
+        {error && <ErrorMessage error={error} />}
 
-        {!data ? (
-          <HomeMediaItemCardSkeletonGrid />
-        ) : (
-          <>
-            {/* Grid of Cards */}
-            <ResponsiveGrid
-              size="regular"
-              className={cn(HOME_CARD_GRID_GAP, loading && "opacity-60 transition-opacity")}
-            >
-              {data.items.length === 0 ? (
-                <div className="col-span-full text-center text-red-500">
-                  <ErrorMessage
-                    error={ReturnErrorMessage<string>(
-                      `No items found${searchQuery ? ` matching "${searchQuery}"` : ""} in ${
-                        filteredLibraries.length > 0 ? filteredLibraries.join(", ") : "any library"
-                      }`
-                    )}
-                  />
-                </div>
-              ) : (
-                data.items.map((item, index) => (
-                  <HomeMediaItemCard
-                    key={`${item.library_title}-${item.rating_key}`}
-                    item={item as MediaItem}
-                    priority={index < 6}
-                  />
-                ))
-              )}
-            </ResponsiveGrid>
-
-            {/* Pagination */}
-            <CustomPagination
-              currentPage={data.page}
-              totalPages={data.total_pages}
-              setCurrentPage={setCurrentPage}
-              scrollToTop={true}
-              filterItemsLength={data.total}
-              itemsPerPage={data.per_page}
-            />
-          </>
+        {SECTIONS.every((section) => !shown(section.id)) && (
+          <p className="text-sm text-muted-foreground">
+            Every section is hidden. Use <span className="font-medium text-foreground">Customize</span> to show them
+            again, or browse your libraries on{" "}
+            <Link href="/media-items" className="text-primary hover:underline">
+              Media Items
+            </Link>
+            .
+          </p>
         )}
 
-        {/* Refresh Button */}
-        <RefreshButton onClick={() => void handleRefresh()} refreshing={refreshing} />
+        {/* The numbers */}
+        {shown("stats") &&
+          (home ? (
+            <HomeStats stats={home.stats} />
+          ) : (
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} className="h-[92px] rounded-lg" />
+              ))}
+            </div>
+          ))}
+
+        {/* New sets for your items */}
+        {shown("new_sets") && (
+          <section>
+            <SectionHeader
+              title="New Sets for Your Items"
+              description={`Made or updated on MediUX in the last ${home?.new_sets.days ?? 7} days. Favorite creators first.`}
+              action={home && home.new_sets.sets.length > 0 ? <CarouselArrows api={newSetsApi} /> : undefined}
+            />
+            {home ? (
+              <HomeNewSets newSets={home.new_sets} setApi={setNewSetsApi} />
+            ) : (
+              <div className="flex gap-2 overflow-hidden">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <Skeleton key={i} className="aspect-[2/3] w-1/2 shrink-0 rounded-xl md:w-1/4 xl:w-1/5 2xl:w-1/6" />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* What was added to the media server lately */}
+        {shown("recently_added") && (
+          <section>
+            <SectionHeader
+              title="Recently Added with No Saved Set"
+              description="New on your media server, or with new episodes, and with sets on MediUX to choose from."
+              action={home && home.recently_added.length > 0 ? <CarouselArrows api={recentApi} /> : undefined}
+            />
+            {home ? (
+              <HomeRecentlyAdded recentlyAdded={home.recently_added} setApi={setRecentApi} />
+            ) : (
+              <div className="flex gap-2 overflow-hidden">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <Skeleton key={i} className="aspect-[2/3] w-1/2 shrink-0 rounded-xl md:w-1/4 xl:w-1/5 2xl:w-1/6" />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* What was downloaded lately */}
+        {shown("activity") && (
+          <section>
+            <SectionHeader
+              title="Recent Activity"
+              action={
+                <Link
+                  href="/download-queue"
+                  className="text-sm text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  Download Queue
+                </Link>
+              }
+            />
+            {home ? (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <div className="lg:col-span-1">
+                  <AutoDownloadCard autoDownload={home.auto_download} onRan={() => void load()} />
+                </div>
+                <div className="rounded-lg border bg-card px-4 py-1.5 lg:col-span-2">
+                  <HomeActivityList activity={home.activity} />
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <Skeleton className="h-64 rounded-lg" />
+                <Skeleton className="h-64 rounded-lg lg:col-span-2" />
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

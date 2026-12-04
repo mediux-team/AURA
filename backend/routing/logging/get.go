@@ -326,6 +326,12 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Section: "STATISTICS",
 	},
 
+	// Home Route
+	"GET:/api/home": {
+		Label:   "Get Home",
+		Section: "HOME",
+	},
+
 	// Media Server Routes
 	"GET:/api/mediaserver/libraries": {
 		Label:   "Get Media Server Libraries",
@@ -1048,6 +1054,8 @@ func inferRouteSection(path string) string {
 		return "SETUP"
 	case strings.HasPrefix(path, "/api/statistics"):
 		return "STATISTICS"
+	case strings.HasPrefix(path, "/api/home"):
+		return "HOME"
 	case strings.HasPrefix(path, "/api/plugin/silo"):
 		return "SILO PLUGIN"
 	case path == "/api" || path == "/api/" || strings.HasPrefix(path, "/api/health"):

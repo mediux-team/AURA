@@ -76,6 +76,10 @@ import type { BackgroundTask } from "@/types/tasks";
 const SavedSetsPage: React.FC = () => {
   // Saved sets, or the Saved Collections tab
   const [tab, setTab] = useState<"sets" | "collections">("sets");
+  // ?tab=collections opens the Saved Collections tab, like the Home page's Saved Collections link
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("tab") === "collections") setTab("collections");
+  }, []);
   const [savedSets, setSavedSets] = useState<DBSavedItem[]>([]);
   const [loading, setLoading] = useState(true);
   // After the first load, loading again keeps the page so the filters stay open

@@ -9,6 +9,7 @@ import (
 	routes_db "aura/routing/database"
 	routes_download "aura/routing/download"
 	routes_events "aura/routing/events"
+	routes_home "aura/routing/home"
 	routes_images "aura/routing/images"
 	routes_jobs "aura/routing/jobs"
 	routes_labels_tags "aura/routing/labels-tags"
@@ -173,6 +174,9 @@ func AddRoutes(r *chi.Mux) {
 
 		// Statistics Route
 		r.Get("/statistics", routes_statistics.GetStatistics)
+
+		// Home Route
+		r.Get("/home", routes_home.GetHome)
 
 		// Labels & Tags Route
 		r.Post("/labels-tags", routes_labels_tags.ApplyLabelsAndTagsToItem)

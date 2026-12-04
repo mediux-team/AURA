@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
 import type { SelectedTypes } from "@/types/media-and-posters/media-item-and-library";
 
 // The card for an item on the Saved Sets, Download Queue and Failed pages.
-// Nothing covers the poster. Laid out like the Home page cards, and a list on a phone.
+// Nothing covers the poster. Laid out like the Media Items page cards, and a list on a phone.
 
 export interface ItemCardChip {
   key: string;
@@ -175,7 +175,7 @@ export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
   );
 }
 
-// The grid of item cards, the Home page grid and a list on a phone
+// The grid of item cards, the Media Items page grid and a list on a phone
 export const ITEM_CARD_GRID = "gap-x-3 gap-y-5 sm:gap-x-4 sm:gap-y-6 max-sm:grid-cols-1 max-sm:gap-0";
 
 export function ItemCard({

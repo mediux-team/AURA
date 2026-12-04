@@ -117,8 +117,8 @@ export const MakeMainMediaServerDialog: React.FC<MakeMainMediaServerDialogProps>
         <DialogHeader>
           <DialogTitle>Make {name} the main media server?</DialogTitle>
           <DialogDescription>
-            The Home page will show {name}'s items, and only {name} will save images locally. Your saved sets move to
-            the same items on {name}.
+            The Media Items page will show {name}'s items, and only {name} will save images locally. Your saved sets
+            move to the same items on {name}.
           </DialogDescription>
         </DialogHeader>
 

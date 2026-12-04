@@ -14,11 +14,12 @@
 - Added creating a collection when your main media server doesn't have it: from the Download Modal when you download a collection set's poster or backdrop, or from Create Collection in the Media Item page's Actions menu. New movies from the collection are added to it as they arrive.
 - Added downloading a collection set's poster and backdrop from the Creator page, and creating the collection from there when your main media server doesn't have it. The Creator page's Add Collection button creates it without downloading any images.
 - Added ETags in the database to speed up responses across restarts.
-- Added Notify on New Sets to a saved item's Actions menu and the Saved Sets page's Bulk Edit, to be notified about each new set for it on MediUX. These items show a blue bell on the Home page and have their own filter. The Handle Temp Ignored Items job is now Check Items for New Sets.
+- Added Notify on New Sets to a saved item's Actions menu and the Saved Sets page's Bulk Edit, to be notified about each new set for it on MediUX. These items show a blue bell on the Media Items page and have their own filter. The Handle Temp Ignored Items job is now Check Items for New Sets.
 - Added an optional External URL to each media server in Settings and onboarding. Links that open an item in your media server use it, for servers aura reaches on a Docker network.
 - The Media Item page now shows the logo of each media server that has the item first, even without a rating, and each opens the item there.
 - Added a Footer to Settings > Notifications, shown at the bottom of every notification. By default it has aura's version, the library and the date and time, and any part can be removed.
 - Added Saved Collections. A collection's poster and backdrop are saved when you download them, show as Saved on their set, and Auto Download keeps them up to date. They're listed on the new Saved Collections tab of the Saved Sets page, and User Preferences has whether a new one has Auto Download on. Collections downloaded before are saved from your download statistics.
+- Added a new Home page dashboard.
 
 ### Fixed
 
@@ -40,6 +41,7 @@
 
 ### Updated
 
+- Clicking Saved Sets, Collections or Queue in the navbar while on that page now clears its search and filters, like Media Items does.
 - Test on a notification template now sends every variation of that notification, like a download that worked, one with warnings and one where images failed.
 - Use the new MediUX API endpoint for fetching sets, titles, creators, collections, boxsets and images now.
 - Saved images now keep their file extension when downloaded. This will allow aura to save as any type in the future.

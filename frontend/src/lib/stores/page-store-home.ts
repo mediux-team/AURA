@@ -44,7 +44,7 @@ interface Home_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>, Pag
   resetToDefaults: () => void;
 }
 
-// The Home page's default sort and filter options
+// The Media Items page's default sort and filter options
 const homeDefaults = {
   sortOption: "dateAdded",
   sortOrder: "desc" as TYPE_SORT_ORDER_OPTIONS,

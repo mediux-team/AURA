@@ -7,7 +7,7 @@ import { log } from "@/lib/logger";
 import type { APIResponse } from "@/types/api/api-response";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 
-// A media item with only what the Home page shows, sorts and filters on
+// A media item with only what the Media Items page shows, sorts and filters on
 export type LibraryItem = Pick<
   MediaItem,
   | "rating_key"
@@ -47,7 +47,7 @@ export interface LibraryItemsQuery {
   perPage: number;
 }
 
-// The Home page's filters, search, sort and page as a query
+// The Media Items page's filters, search, sort and page as a query
 export const homeLibraryQuery = (
   home: {
     filteredLibraries: string[];
@@ -90,11 +90,11 @@ const errorMessage = (error: unknown) => (error instanceof Error ? error.message
 
 export interface RelatedLibraryItems_Response {
   other_libraries: MediaItem[]; // The same item in other libraries
-  previous: LibraryItem | null; // The item before it on the Home page
-  next: LibraryItem | null; // The item after it on the Home page
+  previous: LibraryItem | null; // The item before it on the Media Items page
+  next: LibraryItem | null; // The item after it on the Media Items page
 }
 
-// The Home page's filters, search and sort as URL params
+// The Media Items page's filters, search and sort as URL params
 const libraryParams = (query: LibraryItemsQuery) => {
   const params = new URLSearchParams();
   for (const library of query.libraries) params.append("library", library);
@@ -145,7 +145,7 @@ export const GetLibrarySummaries = async (): Promise<LibrarySummary[]> => {
   return response.data?.libraries ?? [];
 };
 
-// The same item in other libraries, and the items around it on the Home page
+// The same item in other libraries, and the items around it on the Media Items page
 export const GetRelatedLibraryItems = async (
   item: Pick<MediaItem, "library_title" | "rating_key" | "tmdb_id">,
   home: LibraryItemsQuery

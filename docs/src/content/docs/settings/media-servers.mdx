@@ -11,7 +11,7 @@ import { Aside } from "@astrojs/starlight/components";
 
 aura works with **Plex**, **Emby**, **Jellyfin** and **Silo**. You choose one **main** media server, and can add any number of **other** media servers.
 
-- **The main media server** is the one you browse in aura. Its libraries are shown on the Home page, and your saved sets belong to its items.
+- **The main media server** is the one you browse in aura. Its libraries are shown on the Media Items page, and your saved sets belong to its items.
 - **Other media servers** get the same images. When aura applies an image, it applies it on the main media server first, then on every other media server that has the same movie or show.
 
 ## Main Media Server
@@ -61,7 +61,7 @@ The movie and show libraries aura manages. Only the libraries listed here are sh
 
 ### Enable "Sort by Episode Added Date" (Plex only)
 
-Adds a **New Episode Added** sort to the Home page, which puts the shows with the newest episodes first. It needs an extra request to Plex for every show, which makes loading large libraries noticeably slower, so it's off by default.
+Adds a **New Episode Added** sort to the Media Items page, which puts the shows with the newest episodes first. It needs an extra request to Plex for every show, which makes loading large libraries noticeably slower, so it's off by default.
 
 ### Enable Plex Websocket Listener (Plex only)
 

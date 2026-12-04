@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// libraryQuery reads the Home page's filters, search, sort and page from the URL
+// libraryQuery reads the Media Items page's filters, search, sort and page from the URL
 func libraryQuery(r *http.Request) library.Query {
 	query := r.URL.Query()
 	page, _ := strconv.Atoi(query.Get("page"))
@@ -34,7 +34,7 @@ func libraryQuery(r *http.Request) library.Query {
 
 // GetLibraryItems godoc
 // @Summary      Get Library Items
-// @Description  One page of the main media server's library, filtered, searched and sorted like the Home page. Read from aura's cache, not the media server.
+// @Description  One page of the main media server's library, filtered, searched and sorted like the Media Items page. Read from aura's cache, not the media server.
 // @Tags         MediaServer
 // @Produce      json
 // @Param        library         query  []string  false  "Only these libraries" collectionFormat(multi)
@@ -59,26 +59,26 @@ func GetLibraryItems(w http.ResponseWriter, r *http.Request) {
 
 type GetRelatedLibraryItems_Response struct {
 	OtherLibraries []models.MediaItem `json:"other_libraries"` // The same item in other libraries
-	Previous       *library.Item      `json:"previous"`        // The item before it on the Home page
-	Next           *library.Item      `json:"next"`            // The item after it on the Home page
+	Previous       *library.Item      `json:"previous"`        // The item before it on the Media Items page
+	Next           *library.Item      `json:"next"`            // The item after it on the Media Items page
 }
 
 // GetRelatedLibraryItems godoc
 // @Summary      Get Related Library Items
-// @Description  The same item in the other libraries, and the items before and after it on the Home page with the same filters, search and sort. Read from aura's cache, not the media server.
+// @Description  The same item in the other libraries, and the items before and after it on the Media Items page with the same filters, search and sort. Read from aura's cache, not the media server.
 // @Tags         MediaServer
 // @Produce      json
 // @Param        item_library    query  string    true   "Library of the item"
 // @Param        rating_key      query  string    true   "Rating key of the item"
 // @Param        tmdb_id         query  string    false  "TMDB ID of the item"
-// @Param        library         query  []string  false  "Home page: only these libraries" collectionFormat(multi)
-// @Param        search          query  string    false  "Home page: search"
-// @Param        in_db           query  string    false  "Home page: inDB or notInDB"
-// @Param        ignored         query  string    false  "Home page: ignored filter"
-// @Param        sets_available  query  string    false  "Home page: hasSetsAvailable or noSetsAvailable"
-// @Param        watching        query  bool      false  "Home page: only the items set to Notify on New Sets"
-// @Param        sort            query  string    false  "Home page: sort"
-// @Param        order           query  string    false  "Home page: asc or desc"
+// @Param        library         query  []string  false  "Media Items page: only these libraries" collectionFormat(multi)
+// @Param        search          query  string    false  "Media Items page: search"
+// @Param        in_db           query  string    false  "Media Items page: inDB or notInDB"
+// @Param        ignored         query  string    false  "Media Items page: ignored filter"
+// @Param        sets_available  query  string    false  "Media Items page: hasSetsAvailable or noSetsAvailable"
+// @Param        watching        query  bool      false  "Media Items page: only the items set to Notify on New Sets"
+// @Param        sort            query  string    false  "Media Items page: sort"
+// @Param        order           query  string    false  "Media Items page: asc or desc"
 // @Security     SessionCookie
 // @Security     ApiKeyAuth
 // @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"

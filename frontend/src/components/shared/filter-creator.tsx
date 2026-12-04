@@ -22,7 +22,7 @@ type CreatorFilterProps = {
   setItemsPerPage: (num: number) => void;
 };
 
-// The Sort & Filter panel of a creator's page, like the Home page's
+// The Sort & Filter panel of a creator's page, like the Media Items page's
 export function FilterCreator({
   className,
   libraries,

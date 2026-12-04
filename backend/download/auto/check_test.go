@@ -106,7 +106,7 @@ func TestCheckItemsRunsSeveralAtOnce(t *testing.T) {
 		{MediaItem: models.MediaItem{TMDB_ID: "bad"}},
 		{MediaItem: models.MediaItem{TMDB_ID: "3"}},
 	}
-	counts := checkItems(items, models.SourceAutoDownload)
+	counts, _ := checkItems(items, models.SourceAutoDownload)
 	if counts["success"] != 3 || counts["error"] != 1 || counts["warning"] != 1 {
 		t.Errorf("counts = %v, want 3 success, 1 error and 1 warning", counts)
 	}

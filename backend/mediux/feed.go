@@ -9,16 +9,26 @@ import (
 
 // ChangedSet is a Show, Movie or Collection Set that changed on MediUX
 type ChangedSet struct {
-	ID        string
-	Type      string
-	Title     string
-	Creator   string
-	UpdatedAt time.Time
+	ID            string
+	Type          string
+	Title         string
+	Creator       string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	DownloadCount int
+	ItemTMDB_ID   string // The TMDB ID of the movie, show or collection the set is for
+	ItemTitle     string
+	ItemYear      int
 }
 
 type apiFeedSet struct {
 	apiSetSummary
-	Kind string `json:"kind"`
+	Kind   string `json:"kind"`
+	Entity struct {
+		ID    int    `json:"id"`
+		Title string `json:"title"`
+		Year  int    `json:"year"`
+	} `json:"entity"`
 }
 
 type apiFeedMeta struct {
@@ -54,13 +64,21 @@ func GetChangedSets(ctx context.Context, since time.Time) (sets []ChangedSet, tr
 			if !ok {
 				continue
 			}
-			sets = append(sets, ChangedSet{
-				ID:        strconv.Itoa(set.ID),
-				Type:      setType,
-				Title:     set.Title,
-				Creator:   set.Creator.Username,
-				UpdatedAt: set.UpdatedAt,
-			})
+			changed := ChangedSet{
+				ID:            strconv.Itoa(set.ID),
+				Type:          setType,
+				Title:         set.Title,
+				Creator:       set.Creator.Username,
+				CreatedAt:     set.CreatedAt,
+				UpdatedAt:     set.UpdatedAt,
+				DownloadCount: set.DownloadCount,
+				ItemTitle:     set.Entity.Title,
+				ItemYear:      set.Entity.Year,
+			}
+			if set.Entity.ID != 0 {
+				changed.ItemTMDB_ID = strconv.Itoa(set.Entity.ID)
+			}
+			sets = append(sets, changed)
 		}
 
 		// Days before the one with since don't have anything newer

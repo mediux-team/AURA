@@ -1,55 +1,66 @@
 ---
 title: Home
-description: Browse the movies and shows in your libraries.
+description: What's new for your items, what was added to your media server, and what aura has downloaded lately.
 sidebar:
   order: 1
 ---
 
 import { Aside } from "@astrojs/starlight/components";
 
-![The Home page](../../../assets/screenshots/home_page.png)
+The **Home** page shows what's new and what aura has been doing. Click the aura logo or **Home** in the navbar to open it. To browse your libraries, use [Media Items](/AURA/how-to-use/media-items/).
 
-The Home page shows the movies and shows in your main media server's libraries. Click one to open its [Media Item](/AURA/how-to-use/media-item/) page.
+## Numbers
 
-Each card shows the item's poster, title, year, library and edition. A badge in the corner shows its status:
+Four numbers at the top, each opening the page with more:
 
-- **Green Saved badge**: the item has a saved set.
-- **Red Eye badge**: always ignored.
-- **Orange Eye badge**: ignored until a set is available.
-- **Yellow Eye badge**: ignored until a new set is available.
+- **Items with sets**: how many of your movies and shows have a saved set. Opens [Media Items](/AURA/how-to-use/media-items/).
+- **Images this week**: the images downloaded in the last 7 days. Opens [Statistics](/AURA/how-to-use/statistics/).
+- **Saved sets**: your saved sets, and how many items they're on. Opens [Saved Sets](/AURA/how-to-use/saved-sets/).
+- **Saved collections**: the collections with their own saved images. Opens the Saved Collections tab. Only shown when your media server has collections.
 
-## Sort & Filter
+## New Sets for Your Items
 
-**Sort & Filter** opens a panel on the side. Changes apply straight away, and are remembered on every device. Filters that are on show as chips above the list, click one's **×** to remove it.
+Sets made or updated on MediUX in the last 7 days, for movies and shows on your main media server, each with its own poster. A set without a poster shows its backdrop, a season poster or a titlecard. Sets by your favorite creators come first, then the newest.
 
-### Sort by
+Under each set:
 
-- **Date added**: when the item was added to your library.
-- **Date updated**: when the item was last updated on your media server, if your media server reports it.
-- **New episode added**: shows with the newest episodes first. Only shown when it's turned on in [Media Servers](/AURA/settings/media-servers/#enable-sort-by-episode-added-date-plex-only).
-- **Date released**
-- **Title**
+- **New**: the set was made in the last 7 days.
+- **Updated**: an older set that its creator changed.
+- **Star**: the set is by one of your favorite creators.
 
-Click the arrow to switch between ascending and descending.
-
-### Filters
-
-- **Per page**: how many items to show on each page.
-- **Libraries**: which libraries to show.
-- **In database**: only items **in the database** (with a saved set), or only items **not in the database**.
-- **Sets available**: only items that have, or don't have, sets on MediUX.
-- **Ignored**: only ignored items, by how they're ignored, or only items that aren't ignored. See [Ignoring Items](/AURA/how-to-use/media-item/#ignoring-items).
-
-**Reset to defaults** puts the sort and filters back to how they started.
-
-## Paging
-
-The page buttons are at the bottom, with how many items there are, like **1–20 of 3,743**. To jump to a page, type its number in the current page's box.
-
-**Jump to Top** and **Refresh** float at the bottom right. **Refresh** reloads your libraries from your media server, and shows its progress at the top of the page.
+Click a set to open its item's [Media Item](/AURA/how-to-use/media-item/) page, scrolled to that set. If the page's filters hide the set, a message says so. Sets you've already saved for the item, and items that are always ignored, aren't shown. On bigger screens, the arrows scroll the row.
 
 <Aside>
-  New items appear on their own: the **Check for New Media Items** job adds them every 10 minutes. To reload everything
-  from your media server, run the **Refresh Media Items and Collections** job on the [Jobs](/AURA/how-to-use/jobs/)
-  page.
+  aura reads MediUX's list of changed sets at most every 10 minutes, so a set made a moment ago may take a few minutes
+  to show.
 </Aside>
+
+## Recently Added with No Saved Set
+
+The newest movies and shows on your main media server that have sets on MediUX but no saved set yet, newest first. Items without any sets, and items with a saved set in any library, aren't shown. On Plex, Emby and Jellyfin, a show with a new episode moves to the front with a **New episode** label.
+
+Click an item to open its [Media Item](/AURA/how-to-use/media-item/) page and pick a set. On bigger screens, the arrows scroll the row.
+
+## Recent Activity
+
+### Auto Download
+
+How the last Auto Download check went:
+
+- **Last run**: when it finished, how many saved items it checked, and how many had changes to download.
+- Warnings, and items that couldn't be checked, when there were any.
+- The items it checked that had something to say: items that couldn't be checked first, then warnings, then the items it queued images for, with what it queued. **Show all** lists every one. Click an item to open its [Media Item](/AURA/how-to-use/media-item/) page.
+- **Downloaded since the last run**: the sets Auto Download updated and their images, with any that failed. Before Auto Download first runs, this is the last day.
+- **Next run**: when it runs next, or that it's turned off on the [Jobs](/AURA/how-to-use/jobs/) page.
+
+**Run Now** starts an Auto Download check straight away.
+
+### Downloads
+
+The newest downloads from every source, newest first: the item, the set and its creator, what started it (like the download window, Auto Download or a Plex refresh) and how many images it downloaded. Click an item to open its [Media Item](/AURA/how-to-use/media-item/) page.
+
+Recent Activity updates on its own when a download finishes.
+
+## Customize
+
+**Customize** at the top shows or hides each section. The page remembers your choice on every device.

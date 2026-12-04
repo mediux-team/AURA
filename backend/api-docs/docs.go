@@ -3045,6 +3045,58 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/home": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "The Home page: the numbers at the top, the last Auto Download check and what it downloaded, the newest downloads, and the sets made or updated on MediUX in the last 7 days for items on the main media server.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Home"
+                ],
+                "summary": "Get Home",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/home.Home"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/images/media/collection": {
             "get": {
                 "description": "Get a collection item image (poster or backdrop) from the media server by rating key and image type",
@@ -4130,7 +4182,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "The same item in the other libraries, and the items before and after it on the Home page with the same filters, search and sort. Read from aura's cache, not the media server.",
+                "description": "The same item in the other libraries, and the items before and after it on the Media Items page with the same filters, search and sort. Read from aura's cache, not the media server.",
                 "produces": [
                     "application/json"
                 ],
@@ -4165,49 +4217,49 @@ const docTemplate = `{
                             "type": "string"
                         },
                         "collectionFormat": "multi",
-                        "description": "Home page: only these libraries",
+                        "description": "Media Items page: only these libraries",
                         "name": "library",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Home page: search",
+                        "description": "Media Items page: search",
                         "name": "search",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Home page: inDB or notInDB",
+                        "description": "Media Items page: inDB or notInDB",
                         "name": "in_db",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Home page: ignored filter",
+                        "description": "Media Items page: ignored filter",
                         "name": "ignored",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Home page: hasSetsAvailable or noSetsAvailable",
+                        "description": "Media Items page: hasSetsAvailable or noSetsAvailable",
                         "name": "sets_available",
                         "in": "query"
                     },
                     {
                         "type": "boolean",
-                        "description": "Home page: only the items set to Notify on New Sets",
+                        "description": "Media Items page: only the items set to Notify on New Sets",
                         "name": "watching",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Home page: sort",
+                        "description": "Media Items page: sort",
                         "name": "sort",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Home page: asc or desc",
+                        "description": "Media Items page: asc or desc",
                         "name": "order",
                         "in": "query"
                     }
@@ -4250,7 +4302,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "One page of the main media server's library, filtered, searched and sorted like the Home page. Read from aura's cache, not the media server.",
+                "description": "One page of the main media server's library, filtered, searched and sorted like the Media Items page. Read from aura's cache, not the media server.",
                 "produces": [
                     "application/json"
                 ],
@@ -6183,6 +6235,83 @@ const docTemplate = `{
                 }
             }
         },
+        "autodownload.CheckSummary": {
+            "type": "object",
+            "properties": {
+                "checked": {
+                    "description": "Saved items checked",
+                    "type": "integer"
+                },
+                "errors": {
+                    "description": "Items that couldn't be checked",
+                    "type": "integer"
+                },
+                "finished_at": {
+                    "type": "string"
+                },
+                "items": {
+                    "description": "The items that weren't skipped, errors first",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/autodownload.CheckedItem"
+                    }
+                },
+                "queued": {
+                    "description": "Items with images added to the Download Queue",
+                    "type": "integer"
+                },
+                "skipped": {
+                    "description": "Items with nothing to download",
+                    "type": "integer"
+                },
+                "started_at": {
+                    "type": "string"
+                },
+                "warnings": {
+                    "description": "Items that had a problem, but still queued images",
+                    "type": "integer"
+                }
+            }
+        },
+        "autodownload.CheckedItem": {
+            "type": "object",
+            "properties": {
+                "edition": {
+                    "type": "string"
+                },
+                "library_title": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "rating_key": {
+                    "type": "string"
+                },
+                "result": {
+                    "description": "success, warning or error",
+                    "type": "string"
+                },
+                "sets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/autodownload.AutoDownloadSetResult"
+                    }
+                },
+                "title": {
+                    "type": "string"
+                },
+                "tmdb_id": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "year": {
+                    "type": "integer"
+                }
+            }
+        },
         "autodownload.FavoriteCreatorsResult": {
             "type": "object",
             "properties": {
@@ -7570,6 +7699,281 @@ const docTemplate = `{
                             "$ref": "#/definitions/models.DBSavedItem"
                         }
                     ]
+                }
+            }
+        },
+        "home.Activity": {
+            "type": "object",
+            "properties": {
+                "collection": {
+                    "description": "The collection, for a collection's own images",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.CollectionItem"
+                        }
+                    ]
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "images": {
+                    "type": "integer"
+                },
+                "images_failed": {
+                    "type": "integer"
+                },
+                "item": {
+                    "description": "The item on the main media server, when it's found",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/library.Item"
+                        }
+                    ]
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "library_title": {
+                    "type": "string"
+                },
+                "set_creator": {
+                    "type": "string"
+                },
+                "set_id": {
+                    "type": "string"
+                },
+                "set_title": {
+                    "type": "string"
+                },
+                "set_type": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "home.AutoDownload": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "error": {
+                    "description": "Why the last run failed",
+                    "type": "string"
+                },
+                "images": {
+                    "type": "integer"
+                },
+                "images_failed": {
+                    "type": "integer"
+                },
+                "items": {
+                    "description": "The last check's items that weren't skipped, errors first",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/home.AutoDownloadItem"
+                    }
+                },
+                "last_check": {
+                    "description": "Nil until it first runs",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/autodownload.CheckSummary"
+                        }
+                    ]
+                },
+                "next_run": {
+                    "type": "string"
+                },
+                "running": {
+                    "type": "boolean"
+                },
+                "sets": {
+                    "type": "integer"
+                },
+                "since": {
+                    "description": "The downloads are from since, the last check or the last day",
+                    "type": "string"
+                }
+            }
+        },
+        "home.AutoDownloadItem": {
+            "type": "object",
+            "properties": {
+                "edition": {
+                    "type": "string"
+                },
+                "item": {
+                    "description": "The item on the main media server, when it's found",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/library.Item"
+                        }
+                    ]
+                },
+                "library_title": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "rating_key": {
+                    "type": "string"
+                },
+                "result": {
+                    "description": "success, warning or error",
+                    "type": "string"
+                },
+                "sets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/autodownload.AutoDownloadSetResult"
+                    }
+                },
+                "title": {
+                    "type": "string"
+                },
+                "tmdb_id": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "year": {
+                    "type": "integer"
+                }
+            }
+        },
+        "home.Home": {
+            "type": "object",
+            "properties": {
+                "activity": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/home.Activity"
+                    }
+                },
+                "auto_download": {
+                    "$ref": "#/definitions/home.AutoDownload"
+                },
+                "new_sets": {
+                    "$ref": "#/definitions/home.NewSets"
+                },
+                "recently_added": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/home.RecentItem"
+                    }
+                },
+                "stats": {
+                    "$ref": "#/definitions/home.Stats"
+                }
+            }
+        },
+        "home.NewSet": {
+            "type": "object",
+            "properties": {
+                "download_count": {
+                    "type": "integer"
+                },
+                "favorite_rank": {
+                    "description": "From 1 for the best favorite creator, 0 when the creator isn't one",
+                    "type": "integer"
+                },
+                "image": {
+                    "description": "The set's poster, or another of its images, nil when MediUX couldn't be read",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.ImageFile"
+                        }
+                    ]
+                },
+                "item": {
+                    "$ref": "#/definitions/library.Item"
+                },
+                "new": {
+                    "description": "Made in the last days, not only updated",
+                    "type": "boolean"
+                },
+                "set_creator": {
+                    "type": "string"
+                },
+                "set_id": {
+                    "type": "string"
+                },
+                "set_title": {
+                    "type": "string"
+                },
+                "set_type": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "home.NewSets": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "integer"
+                },
+                "error": {
+                    "description": "Why MediUX's feed couldn't be read",
+                    "type": "string"
+                },
+                "sets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/home.NewSet"
+                    }
+                }
+            }
+        },
+        "home.RecentItem": {
+            "type": "object",
+            "properties": {
+                "added_at": {
+                    "description": "When it was added, or its newest episode was",
+                    "type": "integer"
+                },
+                "item": {
+                    "$ref": "#/definitions/library.Item"
+                },
+                "new_episode": {
+                    "description": "A show already there that has a new episode",
+                    "type": "boolean"
+                }
+            }
+        },
+        "home.Stats": {
+            "type": "object",
+            "properties": {
+                "images_this_week": {
+                    "description": "Images downloaded in the last 7 days",
+                    "type": "integer"
+                },
+                "items": {
+                    "description": "Movies and shows on the main media server",
+                    "type": "integer"
+                },
+                "items_with_sets": {
+                    "description": "Movies and shows with at least one saved set",
+                    "type": "integer"
+                },
+                "saved_collections": {
+                    "type": "integer"
+                },
+                "saved_sets": {
+                    "type": "integer"
                 }
             }
         },
@@ -10221,7 +10625,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "next": {
-                    "description": "The item after it on the Home page",
+                    "description": "The item after it on the Media Items page",
                     "allOf": [
                         {
                             "$ref": "#/definitions/library.Item"
@@ -10236,7 +10640,7 @@ const docTemplate = `{
                     }
                 },
                 "previous": {
-                    "description": "The item before it on the Home page",
+                    "description": "The item before it on the Media Items page",
                     "allOf": [
                         {
                             "$ref": "#/definitions/library.Item"

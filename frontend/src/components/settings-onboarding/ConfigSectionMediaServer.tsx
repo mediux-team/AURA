@@ -729,12 +729,12 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
       </PreferenceRow>
 
       {/* Enable Sort by Episode Added Date */}
-      {/* Only the main media server's items are shown on the Home page */}
+      {/* Only the main media server's items are shown on the Media Items page */}
       {value.type === "Plex" && isMainServer && (
         <PreferenceSwitch
           label='Enable "Sort by Episode Added Date"'
-          description="Adds the New Episode Added sort on the Home page."
-          help="Adds the New Episode Added sort on the Home page. It needs an extra request to Plex for every show, so turning it off makes large libraries load faster."
+          description="Adds the New Episode Added sort on the Media Items page."
+          help="Adds the New Episode Added sort on the Media Items page. It needs an extra request to Plex for every show, so turning it off makes large libraries load faster."
           checked={!!value.enable_sort_by_episode_added_date}
           onCheckedChange={(c) => onChange("enable_sort_by_episode_added_date", c)}
           disabled={!editing}

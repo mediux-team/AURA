@@ -92,7 +92,7 @@ func CreateCollectionForMovie(ctx context.Context, movieTMDBID, libraryTitle, ti
 
 	section, found := cache.LibraryStore.GetSectionByTitle(libraryTitle)
 	if !found {
-		logAction.SetError(fmt.Sprintf("Library '%s' isn't in aura's libraries", libraryTitle), "Refresh the libraries on the Home page", nil)
+		logAction.SetError(fmt.Sprintf("Library '%s' isn't in aura's libraries", libraryTitle), "Refresh the libraries on the Media Items page", nil)
 		return collection, false, *logAction.Error
 	}
 	items := libraryMovies(libraryTitle, movieIDs)

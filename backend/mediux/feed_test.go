@@ -31,6 +31,10 @@ func TestGetChangedSets(t *testing.T) {
 	if sets[0].Creator != "willtong93" || !sets[0].UpdatedAt.Equal(time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)) {
 		t.Errorf("sets[0] = %+v", sets[0])
 	}
+	// The item the set is for
+	if sets[0].ItemTMDB_ID != "1" || sets[1].ItemTMDB_ID != "2" {
+		t.Errorf("item TMDB IDs = %q and %q, want 1 and 2", sets[0].ItemTMDB_ID, sets[1].ItemTMDB_ID)
+	}
 }
 
 func TestGetChangedSetsStopsAtTheOldestDay(t *testing.T) {
