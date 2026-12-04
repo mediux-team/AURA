@@ -1,6 +1,7 @@
 package autodownload
 
 import (
+	"aura/config"
 	"aura/logging"
 	"aura/mediux"
 	"aura/models"
@@ -98,7 +99,9 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 				ratingKeyChanged := episode.RatingKey != dbEpisode.RatingKey
 				pathChanged := episode.File.Path != dbEpisode.File.Path
 				sizeChanged := sizeReallyChanged(episode.File.Size, dbEpisode.File.Size)
-				durationChanged := durationReallyChanged(episode.File.Duration, dbEpisode.File.Duration)
+				// Silo's episode length is the TMDB/TVDB runtime, not the file's
+				durationChanged := config.Current.MediaServer.Type != "Silo" &&
+					durationReallyChanged(episode.File.Duration, dbEpisode.File.Duration)
 				if ratingKeyChanged || pathChanged || sizeChanged || durationChanged {
 					episodeChange := EpisodeChangeDetails{
 						EpisodeRef: EpisodeRef{
