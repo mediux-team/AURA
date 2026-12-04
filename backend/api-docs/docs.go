@@ -7957,10 +7957,6 @@ const docTemplate = `{
         "home.Stats": {
             "type": "object",
             "properties": {
-                "images_this_week": {
-                    "description": "Images downloaded in the last 7 days",
-                    "type": "integer"
-                },
                 "items": {
                     "description": "Movies and shows on the main media server",
                     "type": "integer"

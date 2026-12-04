@@ -1175,9 +1175,6 @@ definitions:
     type: object
   home.Stats:
     properties:
-      images_this_week:
-        description: Images downloaded in the last 7 days
-        type: integer
       items:
         description: Movies and shows on the main media server
         type: integer

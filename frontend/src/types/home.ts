@@ -9,7 +9,6 @@ export interface HomeStats {
   items_with_sets: number;
   saved_sets: number;
   saved_collections: number;
-  images_this_week: number;
 }
 
 // One set the Auto Download check looked at for an item

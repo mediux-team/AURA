@@ -32,7 +32,6 @@ type Stats struct {
 	ItemsWithSets    int `json:"items_with_sets"` // Movies and shows with at least one saved set
 	SavedSets        int `json:"saved_sets"`
 	SavedCollections int `json:"saved_collections"`
-	ImagesThisWeek   int `json:"images_this_week"` // Images downloaded in the last 7 days
 }
 
 // AutoDownload is how the last Auto Download check went, and what it downloaded
@@ -87,11 +86,6 @@ func Get(ctx context.Context) (home Home, Err logging.LogErrorInfo) {
 		return home, Err
 	}
 	home.Stats.SavedCollections = countCollections(collections)
-
-	if home.Stats.ImagesThisWeek, Err = database.GetImagesDownloadedSince(ctx, now.AddDate(0, 0, -7)); Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return home, Err
-	}
 
 	if home.AutoDownload, Err = autoDownload(ctx, now); Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)

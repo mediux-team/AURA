@@ -58,26 +58,6 @@ FROM DownloadEvents WHERE source = ? AND estimated = 0 AND `+where+`;`, append([
 	return sets, images, failed, logging.LogErrorInfo{}
 }
 
-// GetImagesDownloadedSince returns the images downloaded since a time, without the ones counted from the saved sets
-func GetImagesDownloadedSince(ctx context.Context, since time.Time) (images int, Err logging.LogErrorInfo) {
-	where, args := sinceSQL(since)
-	rows, Err := statisticsQuery(ctx, `
-SELECT COALESCE(SUM(images_succeeded), 0) FROM DownloadEvents WHERE estimated = 0 AND `+where+`;`, args...)
-	if Err.Message != "" {
-		return 0, Err
-	}
-	defer rows.Close()
-	if rows.Next() {
-		if err := rows.Scan(&images); err != nil {
-			return 0, logging.LogErrorInfo{Message: "Failed to read the images downloaded", Detail: map[string]any{"error": err.Error()}}
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return 0, logging.LogErrorInfo{Message: "Failed to read the images downloaded", Detail: map[string]any{"error": err.Error()}}
-	}
-	return images, logging.LogErrorInfo{}
-}
-
 // parseEventTime reads a created_at, which is saved in UTC
 func parseEventTime(value string) time.Time {
 	for _, layout := range []string{"2006-01-02 15:04:05", time.RFC3339Nano, "2006-01-02T15:04:05Z"} {
