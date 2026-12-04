@@ -7,6 +7,7 @@ import (
 	"aura/models"
 	"context"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -39,6 +40,24 @@ type NewSet struct {
 	Image         *models.ImageFile `json:"image,omitempty"` // The set's poster, or another of its images, nil when MediUX couldn't be read
 }
 
+// The creators you follow and hide on MediUX, replaced in tests
+var getFollowedAndHidden = mediux.GetFollowedAndHiddenCreators
+
+// hiddenCreators is the creators you hide on MediUX, lowercase, none when aura isn't signed in
+func hiddenCreators(ctx context.Context) map[string]bool {
+	hidden := map[string]bool{}
+	creators, Err := getFollowedAndHidden(ctx)
+	if Err.Message != "" {
+		return hidden
+	}
+	for _, creator := range creators {
+		if creator.Hide {
+			hidden[strings.ToLower(creator.Username)] = true
+		}
+	}
+	return hidden
+}
+
 // The feed, read again once it's older than newSetsCache
 var feedCache struct {
 	sync.Mutex
@@ -62,7 +81,7 @@ func changedSets(ctx context.Context, now time.Time) ([]mediux.ChangedSet, strin
 }
 
 // newSets is the movie and show sets from MediUX's feed for items on the main media server.
-// Sets already saved for the item and items that are always ignored are left out.
+// Sets already saved for the item, sets by creators you hide on MediUX, and items that are always ignored are left out.
 // Favorite creators come first, then the newest.
 func newSets(ctx context.Context, now time.Time) NewSets {
 	result := NewSets{Days: newSetsDays, Sets: []NewSet{}}
@@ -73,9 +92,10 @@ func newSets(ctx context.Context, now time.Time) NewSets {
 	}
 
 	since := now.AddDate(0, 0, -newSetsDays)
+	hidden := hiddenCreators(ctx)
 	seen := map[string]bool{}
 	for _, set := range feed {
-		if (set.Type != "movie" && set.Type != "show") || set.ItemTMDB_ID == "" || seen[set.ID] {
+		if (set.Type != "movie" && set.Type != "show") || set.ItemTMDB_ID == "" || seen[set.ID] || hidden[strings.ToLower(set.Creator)] {
 			continue
 		}
 		for _, item := range cache.LibraryStore.GetMediaItemsByTMDBID(set.ItemTMDB_ID) {

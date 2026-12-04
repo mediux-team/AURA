@@ -4,6 +4,7 @@ import (
 	"aura/cache"
 	"aura/config"
 	"aura/database"
+	"aura/logging"
 	"aura/mediux"
 	"aura/models"
 	"context"
@@ -60,7 +61,13 @@ func TestNewSets(t *testing.T) {
 		{ID: "missing", Type: "movie", ItemTMDB_ID: "999", Creator: "someone", UpdatedAt: now},          // Not on the media server
 		{ID: "wrong-type", Type: "show", ItemTMDB_ID: "603", Creator: "someone", UpdatedAt: now},        // A show with a movie's TMDB ID
 		{ID: "collection", Type: "collection", ItemTMDB_ID: "2344", Creator: "someone", UpdatedAt: now}, // Collections aren't shown
+		{ID: "hidden", Type: "movie", ItemTMDB_ID: "603", Creator: "HiddenOne", UpdatedAt: now},         // By a creator you hide
 	})
+	previousCreators := getFollowedAndHidden
+	t.Cleanup(func() { getFollowedAndHidden = previousCreators })
+	getFollowedAndHidden = func(context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
+		return []models.MediuxCreatorInfo{{Username: "hiddenone", Hide: true}, {Username: "someone", Follow: true}}, logging.LogErrorInfo{}
+	}
 	// Set a's cover is kept, b's can't be read
 	t.Cleanup(func() { coverCache.covers = nil })
 	coverCache.covers = map[string]*models.ImageFile{"a|" + now.Add(-time.Hour).String(): {ID: "cover"}}
