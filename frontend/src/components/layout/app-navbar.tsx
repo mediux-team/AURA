@@ -340,15 +340,17 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     window.location.href = "/login";
   };
 
-  // The main pages, shown in the bar on bigger screens and in the menu on smaller ones
-  const navLinks: {
+  type NavLink = {
     href: string;
     label: string;
     icon: LucideIcon;
     active: boolean;
     badge?: number; // Failed downloads
     waiting?: number; // Downloads waiting in the queue
-  }[] = [
+  };
+
+  // The main pages, shown in the bar on bigger screens and in the menu on smaller ones
+  const navLinks: NavLink[] = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, active: isDashboardPage },
     {
       href: "/media-items",
@@ -377,6 +379,17 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     },
     { href: "/statistics", label: "Statistics", icon: ChartColumn, active: pathName.startsWith("/statistics") },
   ];
+
+  // The pages only in the menu
+  const menuLinks: NavLink[] = [
+    { href: "/settings", label: "Settings", icon: FileCogIcon, active: pathName.startsWith("/settings") },
+    { href: "/logs", label: "Logs", icon: Logs, active: isLogsPage },
+    { href: "/jobs", label: "Jobs", icon: Clock, active: pathName.startsWith("/jobs") },
+  ];
+
+  // The home page is first in the bar, or the menu on smaller screens, even when it's a menu page
+  const homeLink = [...navLinks, ...menuLinks].find(({ href }) => href === homePage.href);
+  const barLinks = homeLink ? [homeLink, ...navLinks.filter((link) => link !== homeLink)] : navLinks;
 
   const changeLogUpdateHref = `/change-log?currentVersion=${encodeURIComponent(version)}&updates=true&latestVersion=${encodeURIComponent(latestVersion ?? "")}`;
 
@@ -413,7 +426,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
         {/* The main pages, with labels when there's room */}
         {appReady && isAuthed && !isLoginPage && !isOnboardingPage && (
           <div className="mr-1 hidden items-center gap-0.5 lg:flex">
-            {navLinks.map(({ href, label, icon: Icon, active, badge, waiting }) => (
+            {barLinks.map(({ href, label, icon: Icon, active, badge, waiting }) => (
               <Link
                 key={href}
                 href={href}
@@ -505,21 +518,19 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
             <DropdownMenuContent className="w-56" side="bottom" align="end">
               {appReady && (
                 <>
-                  {/* The main pages are in the bar on bigger screens, the logo goes to the home page */}
-                  {navLinks
-                    .filter(({ href }) => href !== homePage.href)
-                    .map(({ href, label, icon: Icon, badge, waiting }) => (
-                      <DropdownMenuItem
-                        key={href}
-                        className="cursor-pointer lg:hidden"
-                        onClick={() => handleNavClick(href)}
-                      >
-                        <Icon />
-                        <span className="flex-1">{href === "/download-queue" ? "Download Queue" : label}</span>
-                        {!!waiting && <span className="text-xs font-medium text-primary">{waiting} waiting</span>}
-                        {!!badge && <span className="text-xs font-medium text-red-400">{badge} failed</span>}
-                      </DropdownMenuItem>
-                    ))}
+                  {/* The main pages are in the bar on bigger screens, the home page first */}
+                  {barLinks.map(({ href, label, icon: Icon, badge, waiting }) => (
+                    <DropdownMenuItem
+                      key={href}
+                      className="cursor-pointer lg:hidden"
+                      onClick={() => handleNavClick(href)}
+                    >
+                      <Icon />
+                      <span className="flex-1">{href === "/download-queue" ? "Download Queue" : label}</span>
+                      {!!waiting && <span className="text-xs font-medium text-primary">{waiting} waiting</span>}
+                      {!!badge && <span className="text-xs font-medium text-red-400">{badge} failed</span>}
+                    </DropdownMenuItem>
+                  ))}
                   {IS_DEV_BUILD && (
                     <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/sandbox")}>
                       <FlaskConical />
@@ -527,18 +538,15 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator className="lg:hidden" />
-                  <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/settings")}>
-                    <FileCogIcon />
-                    Settings
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/logs")}>
-                    <Logs />
-                    Logs
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/jobs")}>
-                    <Clock />
-                    Jobs
-                  </DropdownMenuItem>
+                  {/* The home page is with the main pages */}
+                  {menuLinks
+                    .filter(({ href }) => href !== homePage.href)
+                    .map(({ href, label, icon: Icon }) => (
+                      <DropdownMenuItem key={href} className="cursor-pointer" onClick={() => router.push(href)}>
+                        <Icon />
+                        {label}
+                      </DropdownMenuItem>
+                    ))}
                   {isWideScreen && (
                     <>
                       <DropdownMenuSeparator />
