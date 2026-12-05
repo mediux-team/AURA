@@ -159,6 +159,7 @@ type Config_Jobs struct {
 	BackupDatabase                  Config_JobSetting `json:"backup_database" yaml:"BackupDatabase,omitempty"`                                      // Schedule for backing up the database.
 	UpgradeSavedSets                Config_JobSetting `json:"upgrade_saved_sets" yaml:"UpgradeSavedSets,omitempty"`                                 // Schedule for upgrading saved sets to higher ranked favorite creators.
 	CheckMediuxForUpdatedSets       Config_JobSetting `json:"check_mediux_for_updated_sets" yaml:"CheckMediuxForUpdatedSets,omitempty"`             // Schedule for checking MediUX's feed for updated saved sets.
+	KeepMediuxSignedIn              Config_JobSetting `json:"keep_mediux_signed_in" yaml:"KeepMediuxSignedIn,omitempty"`                            // Schedule for refreshing the MediUX sign in.
 }
 
 type Config_Backups struct {

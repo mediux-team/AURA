@@ -34,6 +34,7 @@ Changes save automatically.
 | **Upgrade Saved Sets**                  | Every day at 4:00 AM  | When [Automatically Upgrade Sets](/AURA/settings/user-preferences/#automatically-upgrade-sets) is on, replaces saved sets with sets from higher ranked favorite creators.                                                                                                                                                             |
 | **Backup Database**                     | Every day at 3:00 AM  | Backs up the database. See [Backups](/AURA/settings/backups/).                                                                                                                                                                                                                                                                        |
 | **Refresh MediUX Creators**             | Every 12 hours        | Updates the list of MediUX creators used by search.                                                                                                                                                                                                                                                                                   |
+| **Keep MediUX Signed In**               | Every hour            | Refreshes aura's [sign in to MediUX](/AURA/settings/mediux/), so it doesn't run out while aura isn't using it. Only shown, and only runs, while aura is signed in to MediUX.                                                                                                                                                          |
 
 <Aside>
   The Download Queue isn't listed here. It runs all the time, and starts each download as soon as it's added.
@@ -70,6 +71,9 @@ Jobs:
   RefreshMediuxCreators:
     Enabled: true
     Cron: "0 */12 * * *"
+  KeepMediuxSignedIn:
+    Enabled: true
+    Cron: "0 * * * *"
 ```
 
 Jobs you leave out use their defaults, so you only need to list the ones you change.

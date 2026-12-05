@@ -229,6 +229,7 @@ func connectAccount(ctx context.Context, token tokenResponse) logging.LogErrorIn
 		return Err
 	}
 	clearFollowedAndHidden()
+	go SignInChanged()
 	logging.LOGGER.Info().Timestamp().Str("username", account.Username).Msg("Signed in to MediUX")
 	return logging.LogErrorInfo{}
 }
@@ -289,7 +290,23 @@ func SignOut(ctx context.Context) logging.LogErrorInfo {
 		return *logAction.Error
 	}
 	clearFollowedAndHidden()
+	go SignInChanged()
 	return logging.LogErrorInfo{}
+}
+
+// SignInChanged runs after aura signs in to MediUX, signs out, or MediUX signs aura out. Set by the jobs.
+var SignInChanged = func() {}
+
+// IsSignedIn is whether aura has a MediUX sign in that MediUX still takes
+func IsSignedIn(ctx context.Context) bool {
+	connection, found, Err := getConnection(ctx)
+	return Err.Message == "" && found && !connection.NeedsReconnect
+}
+
+// KeepSignedIn refreshes the sign in, so it doesn't run out while aura isn't using it. signedIn is false without an account.
+func KeepSignedIn(ctx context.Context) (signedIn bool, Err logging.LogErrorInfo) {
+	_, signedIn, Err = accessToken(ctx, true)
+	return signedIn, Err
 }
 
 // accessToken is a working access token for the account, refreshed when it runs out. signedIn is false without an account.
@@ -319,6 +336,7 @@ func accessToken(ctx context.Context, forceRefresh bool) (token string, signedIn
 		if refreshed.Error == "invalid_grant" || refreshed.Error == "invalid_client" || connection.RefreshToken == "" {
 			connection.NeedsReconnect = true
 			_ = saveConnection(ctx, connection)
+			go SignInChanged()
 			logAction.SetError("MediUX signed aura out", "Sign in to MediUX again in Settings", map[string]any{"error": refreshed.Error})
 			return "", true, *logAction.Error
 		}

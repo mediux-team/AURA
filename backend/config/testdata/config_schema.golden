@@ -34,6 +34,8 @@ Jobs.CheckMediuxForUpdatedSets.Cron: string
 Jobs.CheckMediuxForUpdatedSets.Enabled: *bool
 Jobs.HandleTempIgnoredItems.Cron: string
 Jobs.HandleTempIgnoredItems.Enabled: *bool
+Jobs.KeepMediuxSignedIn.Cron: string
+Jobs.KeepMediuxSignedIn.Enabled: *bool
 Jobs.RefreshMediaItemsAndCollections.Cron: string
 Jobs.RefreshMediaItemsAndCollections.Enabled: *bool
 Jobs.RefreshMediuxCreators.Cron: string

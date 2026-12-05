@@ -6738,6 +6738,14 @@
                         }
                     ]
                 },
+                "keep_mediux_signed_in": {
+                    "description": "Schedule for refreshing the MediUX sign in.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/config.Config_JobSetting"
+                        }
+                    ]
+                },
                 "refresh_media_items_and_collections": {
                     "description": "Schedule for refreshing media items and collections from media server.",
                     "allOf": [

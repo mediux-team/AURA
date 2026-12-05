@@ -324,6 +324,10 @@ definitions:
         - $ref: '#/definitions/config.Config_JobSetting'
         description: Schedule for checking if temporarily ignored items now have sets
           on MediUX.
+      keep_mediux_signed_in:
+        allOf:
+        - $ref: '#/definitions/config.Config_JobSetting'
+        description: Schedule for refreshing the MediUX sign in.
       refresh_media_items_and_collections:
         allOf:
         - $ref: '#/definitions/config.Config_JobSetting'

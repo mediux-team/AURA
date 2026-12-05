@@ -24,6 +24,7 @@ const (
 	JobKeyBackupDatabase                  JobKey = "backup_database"
 	JobKeyUpgradeSavedSets                JobKey = "upgrade_saved_sets"
 	JobKeyCheckMediuxForUpdatedSets       JobKey = "check_mediux_for_updated_sets"
+	JobKeyKeepMediuxSignedIn              JobKey = "keep_mediux_signed_in"
 )
 
 type jobDefinition struct {
@@ -34,6 +35,7 @@ type jobDefinition struct {
 	Setting     func() config.Config_JobSetting
 	Default     config.JobSettingDefault
 	Schedules   []config.JobSchedule // The only schedules it can have, any cron when empty
+	Available   func() bool          // Whether it's shown and runs, always when nil
 	Start       func() error
 	RunNow      func()
 }
@@ -88,6 +90,17 @@ var jobDefinitions = []jobDefinition{
 		Default:     config.JobDefaults.RefreshMediuxCreators,
 		Start:       StartRefreshMediuxCreatorsJob,
 		RunNow:      RunRefreshMediuxCreatorsJobNow,
+	},
+	{
+		Key:         JobKeyKeepMediuxSignedIn,
+		Name:        "Keep MediUX Signed In",
+		LogName:     "Keep MediUX Signed In",
+		Description: "Refreshes aura's sign in to MediUX, so it doesn't run out while aura isn't using it. It does nothing when aura isn't signed in to MediUX.",
+		Setting:     func() config.Config_JobSetting { return config.Current.Jobs.KeepMediuxSignedIn },
+		Default:     config.JobDefaults.KeepMediuxSignedIn,
+		Available:   func() bool { return mediuxSignedIn() },
+		Start:       StartKeepMediuxSignedInJob,
+		RunNow:      RunKeepMediuxSignedInJobNow,
 	},
 	{
 		Key:         JobKeyAutoDownload,
@@ -205,6 +218,9 @@ func TriggerJob(key JobKey) error {
 	if !ok {
 		return fmt.Errorf("unknown job: %s", key)
 	}
+	if def.Available != nil && !def.Available() {
+		return fmt.Errorf("%s isn't available", def.Name)
+	}
 	def.RunNow()
 	return nil
 }
@@ -273,6 +289,9 @@ func GetListOfJobs() []JobInfo {
 
 	jobsList := make([]JobInfo, 0, len(jobDefinitions))
 	for _, def := range jobDefinitions {
+		if def.Available != nil && !def.Available() {
+			continue
+		}
 		enabled, cron := def.Setting().Resolve(def.Default)
 
 		info := JobInfo{

@@ -46,6 +46,7 @@ export const defaultAppConfig = (): AppConfig =>
       backup_database: { enabled: true, cron: "0 3 * * *" },
       upgrade_saved_sets: { enabled: true, cron: "0 4 * * *" },
       check_mediux_for_updated_sets: { enabled: true, cron: "0 * * * *" },
+      keep_mediux_signed_in: { enabled: true, cron: "0 * * * *" },
     },
     backups: {
       keep: 7,

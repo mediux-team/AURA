@@ -135,6 +135,7 @@ var JobDefaults = struct {
 	BackupDatabase                  JobSettingDefault
 	UpgradeSavedSets                JobSettingDefault
 	CheckMediuxForUpdatedSets       JobSettingDefault
+	KeepMediuxSignedIn              JobSettingDefault
 }{
 	AutoDownload:                    JobSettingDefault{Enabled: true, Cron: "0 0 * * *"},
 	RefreshMediaItemsAndCollections: JobSettingDefault{Enabled: true, Cron: "0 4 * * *"},
@@ -145,6 +146,7 @@ var JobDefaults = struct {
 	BackupDatabase:                  JobSettingDefault{Enabled: true, Cron: "0 3 * * *"},
 	UpgradeSavedSets:                JobSettingDefault{Enabled: true, Cron: "0 4 * * *"},
 	CheckMediuxForUpdatedSets:       JobSettingDefault{Enabled: true, Cron: UpdatedSetsSchedules[0].Cron},
+	KeepMediuxSignedIn:              JobSettingDefault{Enabled: true, Cron: "0 * * * *"},
 }
 
 // JobSchedule is a schedule a job can be set to
@@ -200,6 +202,10 @@ func DefaultJobsConfig() Config_Jobs {
 		CheckMediuxForUpdatedSets: Config_JobSetting{
 			Enabled: boolPtr(JobDefaults.CheckMediuxForUpdatedSets.Enabled),
 			Cron:    JobDefaults.CheckMediuxForUpdatedSets.Cron,
+		},
+		KeepMediuxSignedIn: Config_JobSetting{
+			Enabled: boolPtr(JobDefaults.KeepMediuxSignedIn.Enabled),
+			Cron:    JobDefaults.KeepMediuxSignedIn.Cron,
 		},
 	}
 }

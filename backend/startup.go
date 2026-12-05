@@ -252,6 +252,12 @@ func runWarmup() (success bool) {
 		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Refresh MediUX Creators cron job")
 	}
 
+	// Cronjob: Keep MediUX Signed In
+	err = jobs.StartKeepMediuxSignedInJob()
+	if err != nil {
+		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Keep MediUX Signed In cron job")
+	}
+
 	// Cronjob: Start Check for Media Item Changes Job
 	err = jobs.StartCheckForMediaItemChangesJob()
 	if err != nil {

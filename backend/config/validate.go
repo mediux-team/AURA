@@ -313,6 +313,9 @@ func ValidateJobs(ctx context.Context, Jobs *Config_Jobs) bool {
 	} else if !validateJobSchedule(ctx, &Jobs.CheckMediuxForUpdatedSets, UpdatedSetsSchedules) {
 		isValid = false
 	}
+	if !ValidateJobSetting(ctx, &Jobs.KeepMediuxSignedIn, JobDefaults.KeepMediuxSignedIn) {
+		isValid = false
+	}
 
 	return isValid
 }
