@@ -22,7 +22,7 @@ function NewSetImage({ set }: { set: HomeNewSet }) {
   if (!image) {
     return <AssetImage image={set.item as MediaItem} imageType="item" className="w-full" frame={false} />;
   }
-  if (image.type === "poster" || image.type === "season_poster") {
+  if (image.type === "poster" || image.type === "season_poster" || image.type === "collection_poster") {
     return <AssetImage image={image} imageType="mediux" className="w-full" frame={false} />;
   }
   // A backdrop or titlecard sits in the middle of the frame
@@ -54,6 +54,11 @@ function NewSetCard({ set }: { set: HomeNewSet }) {
       {/* The set's image */}
       <div className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 transition duration-300 group-hover:-translate-y-1 group-hover:ring-[var(--primary-dynamic)]/60">
         <NewSetImage set={set} />
+        {set.set_type === "collection" && (
+          <span className="absolute top-1.5 left-1.5 inline-flex h-5 items-center rounded-full bg-black/70 px-1.5 text-[11px] font-semibold text-violet-300 backdrop-blur-sm">
+            Collection Set
+          </span>
+        )}
       </div>
 
       {/* Title, new or updated, creator and when */}

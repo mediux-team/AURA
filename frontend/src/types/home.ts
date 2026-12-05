@@ -79,11 +79,12 @@ export interface HomeActivity {
 }
 
 // A set made or updated on MediUX lately, for an item on the main media server
+// A collection set is shown for one of its movies
 export interface HomeNewSet {
   item: LibraryItem;
   set_id: string;
   set_title: string;
-  set_type: string;
+  set_type: string; // movie, show or collection
   set_creator: string;
   new: boolean; // Made in the last days, not only updated
   favorite_rank: number; // From 1 for the best favorite creator, 0 when the creator isn't one
