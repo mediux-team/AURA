@@ -3264,6 +3264,12 @@ const docTemplate = `{
                             "type": "string"
                         }
                     },
+                    "404": {
+                        "description": "The creator has no avatar or isn't on MediUX",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -7960,6 +7966,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "set_type": {
+                    "description": "movie, show or collection",
                     "type": "string"
                 },
                 "updated_at": {

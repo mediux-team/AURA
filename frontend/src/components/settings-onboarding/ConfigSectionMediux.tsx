@@ -174,8 +174,13 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Avatar className="h-8 w-8">
+                {/* The avatar from signing in, as accounts without sets aren't in MediUX's list of creators */}
                 <AvatarImage
-                  src={`/api/images/mediux/avatar?username=${encodeURIComponent(account.username ?? "")}`}
+                  src={
+                    account.avatar_id
+                      ? `/api/images/mediux/avatar?avatar_id=${encodeURIComponent(account.avatar_id)}`
+                      : `/api/images/mediux/avatar?username=${encodeURIComponent(account.username ?? "")}`
+                  }
                   alt=""
                 />
                 <AvatarFallback>{account.username?.slice(0, 1).toUpperCase()}</AvatarFallback>

@@ -1,7 +1,6 @@
 package routes_images
 
 import (
-	"aura/cache"
 	"aura/logging"
 	"aura/mediux"
 	"aura/models"
@@ -81,6 +80,7 @@ func GetMediuxImage(w http.ResponseWriter, r *http.Request) {
 // @Param        avatar_id   query     string  false  "Avatar ID of the creator to fetch the avatar for"
 // @Param        username    query     string  false  "Username of the creator to fetch the avatar for (only used if avatar_id is not provided)"
 // @Success      200  {string}  string "Avatar image data in JPEG format"
+// @Failure      404  {string}  string "The creator has no avatar or isn't on MediUX"
 // @Failure      500           {object}  httpx.JSONResponse "Internal Server Error"
 // @Router       /api/images/mediux/avatar [get]
 func GetMediuxAvatarImage(w http.ResponseWriter, r *http.Request) {
@@ -99,24 +99,20 @@ func GetMediuxAvatarImage(w http.ResponseWriter, r *http.Request) {
 			})
 		httpx.SendResponse(w, ld, nil)
 		return
-	} else if avatarID == "" && username != "" {
-		// Lookup avatar ID from username
-		cachedCreator, found := cache.MediuxCreators.GetMediuxCreatorByUsername(username)
-		if found && cachedCreator.Avatar != "" {
-			avatarID = cachedCreator.Avatar
-		} else if found {
-			// The creator has no avatar, so the browser doesn't ask again for a day
-			w.Header().Set("Cache-Control", fmt.Sprintf("private, max-age=%d", int(mediux.AvatarCacheDuration.Seconds())))
-			w.WriteHeader(http.StatusNotFound)
-			return
-		} else {
-			logAction.SetError("Creator not found", "No creator found with the provided username",
-				map[string]any{
-					"username": username,
-				})
+	} else if avatarID == "" {
+		id, Err := mediux.CreatorAvatarID(ctx, username)
+		if Err.Message != "" {
+			logAction.SetErrorFromInfo(Err)
 			httpx.SendResponse(w, ld, nil)
 			return
 		}
+		if id == "" {
+			// The creator has no avatar or isn't on MediUX, so the browser doesn't ask again for a day
+			w.Header().Set("Cache-Control", fmt.Sprintf("private, max-age=%d", int(mediux.AvatarCacheDuration.Seconds())))
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		avatarID = id
 	}
 
 	imageData, imageType, Err := mediux.GetCachedAvatarImage(ctx, avatarID)

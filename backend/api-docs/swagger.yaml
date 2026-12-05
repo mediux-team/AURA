@@ -1147,6 +1147,7 @@ definitions:
       set_title:
         type: string
       set_type:
+        description: movie, show or collection
         type: string
       updated_at:
         type: string
@@ -5659,6 +5660,10 @@ paths:
       responses:
         "200":
           description: Avatar image data in JPEG format
+          schema:
+            type: string
+        "404":
+          description: The creator has no avatar or isn't on MediUX
           schema:
             type: string
         "500":
