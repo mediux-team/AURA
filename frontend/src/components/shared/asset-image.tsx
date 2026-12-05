@@ -1,20 +1,22 @@
 "use client";
 
 import type { CollectionItem } from "@/app/collections/page";
-import { formatDateAndTime } from "@/helper/format-date-last-updates";
+import { formatDateAndTime, formatLastUpdatedDate } from "@/helper/format-date-last-updates";
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { downloadImageFileForMediaItem } from "@/services/downloads/download-image";
 import { decode, isBlurhashValid } from "blurhash";
-import { Download } from "lucide-react";
+import { Check, Download, Link2, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import Image from "next/image";
 
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/cn";
+import { copyText } from "@/lib/copy-text";
 import { type AspectRatio, getAspectRatioClass, getImageSizes } from "@/lib/image-sizes";
 import { log } from "@/lib/logger";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
@@ -103,6 +105,9 @@ export function AssetImage({
   const showDateModified = useUserPreferencesStore((state) => state.showDateModified);
 
   const [showInfo, setShowInfo] = useState(false);
+  // Small backdrops and titlecards, like on a phone, show the info in a panel under the image
+  const [infoInPanel, setInfoInPanel] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
 
   // Decode blurhash string to data URL client-side
   const blurDataURL = useMemo(() => {
@@ -122,10 +127,10 @@ export function AssetImage({
     imageSrc = `/api/images/media/collection?rating_key=${(image as CollectionItem).rating_key}&image_type=${aspect}&index=${(image as CollectionItem).index}`;
   }
 
-  const handleDoubleClick = () => {
-    if (imageType === "mediux") {
-      setShowInfo((prev) => !prev);
-    }
+  const handleDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (imageType !== "mediux") return;
+    setInfoInPanel(aspect !== "poster" && e.currentTarget.getBoundingClientRect().width < 240);
+    setShowInfo((prev) => !prev);
   };
 
   const handleDownloadClick = async () => {
@@ -133,19 +138,7 @@ export function AssetImage({
     if (!isMediuxImage(image)) return;
     if (!includedItems?.[image.item_tmdb_id]?.media_item?.rating_key) return;
 
-    const downloadName =
-      image.type === "poster"
-        ? includedItems[image.item_tmdb_id].media_item.title + " Poster"
-        : image.type === "backdrop"
-          ? includedItems[image.item_tmdb_id].media_item.title + " Backdrop"
-          : image.type === "season_poster" && image.season_number !== undefined
-            ? includedItems[image.item_tmdb_id].media_item.title + ` Season ${image.season_number} Poster`
-            : image.type === "special_season_poster"
-              ? includedItems[image.item_tmdb_id].media_item.title + " Special Season Poster"
-              : image.type === "titlecard" && image.title
-                ? includedItems[image.item_tmdb_id].media_item.title +
-                  ` S${image.season_number}E${image.episode_number} Titlecard`
-                : `Image_${image.id}`;
+    const downloadName = imageDownloadName(image, includedItems[image.item_tmdb_id].media_item.title);
 
     toast.loading(`Downloading ${downloadName}...`, { id: "download", duration: 4000 });
     try {
@@ -228,80 +221,260 @@ export function AssetImage({
     </>
   );
 
+  const canShowInfo = imageType === "mediux" && isMediuxImage(image) && !!includedItem;
+  const info = (panel: boolean) =>
+    canShowInfo && (
+      <ImageInfo
+        image={image as ImageFile}
+        itemTitle={itemTitle}
+        compact={!panel && aspect !== "poster"}
+        panel={panel}
+        onDownload={itemInLibrary ? () => void handleDownloadClick() : undefined}
+        onClose={() => setShowInfo(false)}
+      />
+    );
+
   return (
     <div className={className}>
-      <div
-        className={cn(
-          "relative overflow-hidden transition-all duration-300 group",
-          frame && "rounded-md border border-primary-dynamic/40 hover:border-primary-dynamic",
-          getAspectRatioClass(aspect)
+      <Popover open={showInfo && infoInPanel} onOpenChange={(open) => !open && setShowInfo(false)}>
+        <PopoverAnchor asChild>
+          <div
+            ref={frameRef}
+            className={cn(
+              "relative overflow-hidden transition-all duration-300 group",
+              frame && "rounded-md border border-primary-dynamic/40 hover:border-primary-dynamic",
+              showInfo && infoInPanel && "ring-2 ring-[var(--primary-dynamic)]",
+              getAspectRatioClass(aspect)
+            )}
+            onDoubleClick={
+              matchedToItem &&
+              imageType === "mediux" &&
+              includedItems &&
+              isMediuxImage(image) &&
+              includedItems[image.item_tmdb_id] &&
+              !image.type.startsWith("collection")
+                ? handleDoubleClick
+                : undefined
+            }
+          >
+            {imageContent}
+            {showInfo && !infoInPanel && info(false)}
+          </div>
+        </PopoverAnchor>
+        {showInfo && infoInPanel && (
+          <PopoverContent
+            side="bottom"
+            align="start"
+            className="w-64 border-white/10 bg-black/90 p-3 text-white backdrop-blur-md"
+            // Tapping the image again is the double click closing it, not a tap outside
+            onInteractOutside={(e) => {
+              if (frameRef.current?.contains(e.target as Node)) e.preventDefault();
+            }}
+          >
+            {info(true)}
+          </PopoverContent>
         )}
-        onDoubleClick={
-          matchedToItem &&
-          imageType === "mediux" &&
-          includedItems &&
-          isMediuxImage(image) &&
-          includedItems[image.item_tmdb_id] &&
-          !image.type.startsWith("collection")
-            ? handleDoubleClick
-            : undefined
-        }
-      >
-        {imageContent}
-
-        {imageType === "mediux" &&
-          showInfo &&
-          isMediuxImage(image) &&
-          includedItems &&
-          includedItems[image.item_tmdb_id] && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/65 text-[10px] leading-snug text-white">
-              <div className="w-full max-w-[90%] max-h-[85%] overflow-y-auto scrollbar-hide rounded-md border border-white/15 bg-black/60 p-2 backdrop-blur-sm">
-                <div className="mb-1 flex items-center justify-between">
-                  <span className="text-[10px] uppercase tracking-widest text-white/70">Image Info</span>
-                  {itemInLibrary && (
-                    <Download
-                      className="h-3 w-3 md:h-4 md:w-4 lg:h-5 lg:w-5"
-                      onClick={() => {
-                        handleDownloadClick();
-                      }}
-                    />
-                  )}
-                </div>
-
-                <div className="space-y-0">
-                  <div className="text-white">
-                    {image.type === "poster"
-                      ? itemTitle + " Poster"
-                      : image.type === "backdrop"
-                        ? itemTitle + " Backdrop"
-                        : ""}
-                  </div>
-
-                  {image.type === "season_poster" && image.season_number !== undefined && (
-                    <div className="text-white">Season {image.season_number} Poster</div>
-                  )}
-                  {image.type === "special_season_poster" && <div className="text-white">Special Season Poster</div>}
-                  {image.type === "titlecard" && image.title ? (
-                    <div className="text-white">
-                      Season {image.season_number} Episode {image.episode_number}: {image.title} Titlecard
-                    </div>
-                  ) : null}
-
-                  <div className="mt-2 text-white/70">Last modified</div>
-                  <div className="text-white">{formatDateAndTime(image.modified) || "Unknown"}</div>
-
-                  <div className="mt-2 text-white/70">File size</div>
-                  <div className="text-white">{image.file_size ? formatDownloadSize(image.file_size) : "Unknown"}</div>
-                </div>
-              </div>
-            </div>
-          )}
-      </div>
+      </Popover>
       {imageType === "mediux" && showDateModified && (
         <div className="mt-1 text-xs text-white/80 text-center w-full">
           {typeof image === "object" && "modified" in image ? formatDateAndTime(image.modified) : ""}
         </div>
       )}
+    </div>
+  );
+}
+
+// What the image is, like Season 2 Poster
+function imageTypeLabel(image: ImageFile) {
+  switch (image.type) {
+    case "poster":
+      return "Poster";
+    case "backdrop":
+      return "Backdrop";
+    case "season_poster":
+      return image.season_number !== undefined ? `Season ${image.season_number} Poster` : "Season Poster";
+    case "special_season_poster":
+      return "Specials Poster";
+    case "titlecard":
+      return `S${image.season_number} · E${image.episode_number} Titlecard`;
+    default:
+      return "Image";
+  }
+}
+
+// The name a downloaded image is saved with
+function imageDownloadName(image: ImageFile, itemTitle: string) {
+  switch (image.type) {
+    case "poster":
+      return `${itemTitle} Poster`;
+    case "backdrop":
+      return `${itemTitle} Backdrop`;
+    case "season_poster":
+      return image.season_number !== undefined
+        ? `${itemTitle} Season ${image.season_number} Poster`
+        : `Image_${image.id}`;
+    case "special_season_poster":
+      return `${itemTitle} Special Season Poster`;
+    case "titlecard":
+      return image.title
+        ? `${itemTitle} S${image.season_number}E${image.episode_number} Titlecard`
+        : `Image_${image.id}`;
+    default:
+      return `Image_${image.id}`;
+  }
+}
+
+// Stops a click or double click inside the info from reaching the image or the card
+const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+
+// The image's details over it, shown by double clicking the image
+function ImageInfo({
+  image,
+  itemTitle,
+  compact,
+  panel = false,
+  onDownload,
+  onClose,
+}: {
+  image: ImageFile;
+  itemTitle: string;
+  compact: boolean; // Backdrops and titlecards are short, so the details take less room
+  panel?: boolean; // In a panel under the image, not over it
+  onDownload?: () => void;
+  onClose: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const title = image.type === "titlecard" && image.title ? image.title : itemTitle;
+  const modified = image.modified ? formatLastUpdatedDate(image.modified, image.modified) : "";
+  // Minor chips are left out on small backdrops and titlecards
+  const chips = [
+    { label: image.width && image.height ? `${image.width} × ${image.height}` : "", minor: false },
+    { label: image.extension ? image.extension.replace(/^\./, "").toUpperCase() : "", minor: true },
+    { label: image.file_size ? formatDownloadSize(image.file_size) : "", minor: false },
+    { label: image.language, minor: true },
+  ].filter((chip) => chip.label);
+
+  const copyURL = async () => {
+    if (!image.original_url) return;
+    try {
+      await copyText(image.original_url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error("Could not copy the image URL");
+    }
+  };
+
+  return (
+    <div
+      className={cn(
+        "@container flex flex-col text-white",
+        !panel &&
+          "absolute inset-0 justify-end overflow-hidden bg-gradient-to-t from-black/95 via-black/70 to-black/20 animate-in fade-in duration-200"
+      )}
+      onClick={stop}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
+    >
+      {/* A panel closes by tapping outside it */}
+      {!panel && (
+        <button
+          type="button"
+          aria-label="Close image info"
+          className="absolute top-1.5 right-1.5 z-10 flex size-6 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white/80 ring-1 ring-white/15 backdrop-blur-sm transition-colors hover:bg-black/70 hover:text-white"
+          onClick={onClose}
+          onDoubleClick={stop}
+        >
+          <X className="size-3.5" />
+        </button>
+      )}
+
+      <div
+        className={cn(
+          "flex flex-col",
+          !panel && "animate-in slide-in-from-bottom-2 duration-300",
+          panel ? "gap-2" : compact ? "gap-1 p-2" : "gap-1.5 p-2.5"
+        )}
+      >
+        {/* Short images put the type and title on one line, clear of the close button */}
+        {compact ? (
+          <div className="flex min-w-0 items-baseline gap-1.5 pr-7 leading-tight">
+            <span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-white/60">
+              {imageTypeLabel(image)}
+            </span>
+            <span className="truncate text-xs font-semibold">{title}</span>
+          </div>
+        ) : (
+          <div className="min-w-0">
+            <div className="text-[10px] font-medium uppercase tracking-wider text-white/60">
+              {imageTypeLabel(image)}
+            </div>
+            <div className="line-clamp-2 text-sm font-semibold leading-tight">{title}</div>
+          </div>
+        )}
+
+        {chips.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {chips.map((chip) => (
+              <span
+                key={chip.label}
+                className={cn(
+                  "rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] leading-none font-medium tabular-nums ring-1 ring-white/15",
+                  compact && chip.minor && "hidden @[240px]:inline-block"
+                )}
+              >
+                {chip.label}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Posters have room for the date on its own line, short images keep it beside the buttons */}
+        <div className={cn("flex gap-2", compact ? "items-center justify-between" : "flex-col items-stretch")}>
+          {modified && (
+            <span
+              className={cn("min-w-0 truncate text-[10px] text-white/60", compact && "hidden @[260px]:block")}
+              title={formatDateAndTime(image.modified)}
+            >
+              Modified {modified.charAt(0).toLowerCase() + modified.slice(1)}
+            </span>
+          )}
+          <div className={cn("flex shrink-0 items-center gap-1", compact && "ml-auto")}>
+            {/* Copies the full quality image on MediUX */}
+            {image.original_url && (
+              <button
+                type="button"
+                aria-label="Copy full quality image URL"
+                title={copied ? "Copied" : "Copy full quality image URL"}
+                className="flex size-6 cursor-pointer items-center justify-center rounded-md bg-white/10 text-white/80 ring-1 ring-white/15 transition-colors hover:bg-white/20 hover:text-white"
+                onClick={() => void copyURL()}
+                onDoubleClick={stop}
+              >
+                {copied ? <Check className="size-3.5" /> : <Link2 className="size-3.5" />}
+              </button>
+            )}
+            {onDownload && (
+              <button
+                type="button"
+                aria-label="Download this image"
+                title="Download this image to your media server"
+                className={cn(
+                  "flex h-6 cursor-pointer items-center justify-center gap-1 rounded-md bg-[var(--primary-dynamic)] px-2 text-[11px] font-semibold text-primary-foreground transition-colors hover:bg-[var(--primary-dynamic)]/90",
+                  !compact && "flex-1"
+                )}
+                onClick={onDownload}
+                onDoubleClick={stop}
+              >
+                <Download className="size-3.5" />
+                <span className={cn(compact && "hidden @[200px]:inline")}>Download</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

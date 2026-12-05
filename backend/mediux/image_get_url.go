@@ -59,6 +59,14 @@ func NotificationImageURL(ctx context.Context, image models.ImageFile) string {
 	return fillImageTemplate(imageTemplatesFor().JPG, "assets", "", image.ID, "")
 }
 
+// originalImageURL is the full quality image on MediUX, whatever the Download Quality. Empty without the file type.
+func originalImageURL(id, extension string) string {
+	if id == "" || extension == "" {
+		return ""
+	}
+	return fillImageTemplate(imageTemplatesFor().Original, "assets", "", id, strings.TrimPrefix(extension, "."))
+}
+
 func fillImageTemplate(template, area, size, id, extension string) string {
 	return strings.NewReplacer("{area}", area, "{size}", size, "{id}", id, "{extension}", extension).Replace(template)
 }

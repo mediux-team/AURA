@@ -35,6 +35,7 @@ type ImageFile struct {
 	Extension     string    `json:"extension,omitempty"`      // File extension of the original, like jpg
 	Width         int       `json:"width,omitempty"`          // Size of the original in pixels, 0 when unknown
 	Height        int       `json:"height,omitempty"`         //
+	OriginalURL   string    `json:"original_url,omitempty"`   // The full quality image on MediUX, empty when its file type isn't known
 	Src           string    `json:"src"`                      // Source URL (ID+Date - calculated by MediUX API)
 	Blurhash      string    `json:"blurhash"`                 // Blurhash string for preview
 	Language      string    `json:"language"`                 // Language Name

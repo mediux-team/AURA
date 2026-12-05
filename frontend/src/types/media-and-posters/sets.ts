@@ -41,6 +41,9 @@ export interface ImageFile {
   modified: string;
   file_size: number;
   extension?: string; // File extension of the original, like jpg
+  width?: number; // Size of the original in pixels, missing when unknown
+  height?: number;
+  original_url?: string; // The full quality image on MediUX, missing when its file type isn't known
   src: string;
   blurhash: string;
   language: string;

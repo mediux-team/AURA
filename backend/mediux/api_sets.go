@@ -126,6 +126,7 @@ func imageFile(ctx context.Context, image *apiImage, imageType string, tmdbID in
 		Height:      image.Height,
 		Language:    languageName(ctx, image.Language),
 		ItemTMDB_ID: strconv.Itoa(tmdbID),
+		OriginalURL: originalImageURL(image.ID, image.Extension),
 	}
 }
 

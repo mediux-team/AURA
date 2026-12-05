@@ -8987,6 +8987,10 @@ const docTemplate = `{
                     "description": "Last modified date",
                     "type": "string"
                 },
+                "original_url": {
+                    "description": "The full quality image on MediUX, empty when its file type isn't known",
+                    "type": "string"
+                },
                 "season_number": {
                     "description": "Present for Season Posters and Titlecards",
                     "type": "integer"
