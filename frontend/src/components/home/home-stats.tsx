@@ -13,16 +13,22 @@ import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
 
 import type { HomeStats as HomeStatsData } from "@/types/home";
-import type { TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS } from "@/types/ui-options";
+import type {
+  TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS,
+  TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS,
+} from "@/types/ui-options";
 
-// Media Items with only the saved set filter on, so its count matches the tile
-function showMediaItems(filterInDB: TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS) {
+// Media Items with only these filters on, so its count matches what was clicked
+export function showMediaItems(
+  filterInDB: TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS,
+  hasSetsAvailable: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS = ""
+) {
   useSearchQueryStore.getState().setSearchQuery("");
   const store = useHomePageStore.getState();
   store.setCurrentPage(1);
   store.setFilteredLibraries([]);
   store.setFilterIgnored("");
-  store.setHasSetsAvailableFilter("");
+  store.setHasSetsAvailableFilter(hasSetsAvailable);
   store.setFilterWatching(false);
   store.setFilterInDB(filterInDB);
 }

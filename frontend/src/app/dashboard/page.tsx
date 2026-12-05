@@ -12,7 +12,7 @@ import { AutoDownloadCard, HomeActivityList } from "@/components/home/home-activ
 import { CarouselArrows } from "@/components/home/home-carousel";
 import { HomeNewSets } from "@/components/home/home-new-sets";
 import { HomeRecentlyAdded } from "@/components/home/home-recently-added";
-import { HomeStats } from "@/components/home/home-stats";
+import { HomeStats, showMediaItems } from "@/components/home/home-stats";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { MediuxLink } from "@/components/shared/mediux-link";
 import { Button } from "@/components/ui/button";
@@ -44,11 +44,31 @@ const SECTIONS: { id: HomeSection; label: string }[] = [
 const RELOAD_DELAY_MS = 2000;
 
 // A section's title, with what's beside it
-function SectionHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
+function SectionHeader({
+  title,
+  href,
+  onClick,
+  description,
+  action,
+}: {
+  title: string;
+  href?: string;
+  onClick?: () => void;
+  description?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-lg font-semibold">
+          {href ? (
+            <Link href={href} onClick={onClick} className="transition-colors hover:text-primary">
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+        </h2>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       {action}
@@ -213,6 +233,8 @@ export default function DashboardPage() {
           <section>
             <SectionHeader
               title="Recently Added with No Saved Set"
+              href="/media-items"
+              onClick={() => showMediaItems("notInDB", "hasSetsAvailable")}
               description={
                 <>
                   New on your media server, or with new episodes, and with sets on <MediuxLink /> to choose from.
