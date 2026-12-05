@@ -20,7 +20,7 @@ import { LoadTimingBadge } from "@/components/shared/load-timing-badge";
 import HomeMediaItemCard, { HOME_CARD_GRID_GAP } from "@/components/shared/media-item-card";
 import { HomeMediaItemCardSkeletonGrid } from "@/components/shared/media-item-card-skeleton";
 import { RefreshButton } from "@/components/shared/refresh-button";
-import { RefreshProgress } from "@/components/shared/refresh-progress";
+import { type RefreshToastState, dismissRefreshToast, showRefreshToast } from "@/components/shared/refresh-toast";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 
 import { cn } from "@/lib/cn";
@@ -30,6 +30,42 @@ import { useHomePageStore } from "@/lib/stores/page-store-home";
 import { useFirstPageOnSearch, usePagedLoad } from "@/hooks/use-paged-load";
 
 import type { LibrarySection, MediaItem } from "@/types/media-and-posters/media-item-and-library";
+
+// The toast showing a library refresh
+const REFRESH_TOAST_ID = "library-refresh";
+
+// A library refresh's progress for its toast, by items. Each library counts the same until all sizes are known.
+function libraryProgressToast(progress: LibraryProgress): RefreshToastState {
+  const libraries = progress.libraries;
+  const loaded = (l: LibraryLoad) => (l.done ? l.total : Math.min(l.loaded, l.total));
+  const totalItems = libraries.reduce((sum, l) => sum + l.total, 0);
+  const sizesKnown = totalItems > 0 && libraries.every((l) => l.done || l.total > 0);
+  const percent = sizesKnown
+    ? (libraries.reduce((sum, l) => sum + loaded(l), 0) / totalItems) * 100
+    : libraries.length > 0
+      ? (libraries.reduce((sum, l) => sum + (l.done ? 1 : l.total > 0 ? loaded(l) / l.total : 0), 0) /
+          libraries.length) *
+        100
+      : 0;
+  const current = libraries.find((l) => !l.done);
+  const done = libraries.filter((l) => l.done).length;
+  return {
+    status: "loading",
+    title: "Loading libraries",
+    percent,
+    label: current
+      ? current.total > 0
+        ? `Loading ${current.title} · ${current.loaded.toLocaleString()} of ${current.total.toLocaleString()} items`
+        : `Loading ${current.title}`
+      : undefined,
+    shortLabel: current
+      ? current.total > 0
+        ? `${current.title} · ${current.loaded.toLocaleString()}/${current.total.toLocaleString()}`
+        : current.title
+      : undefined,
+    detail: `${done} of ${libraries.length} ${libraries.length === 1 ? "library" : "libraries"} loaded`,
+  };
+}
 
 // The Media Items page, filtered, searched, sorted and paged by aura
 export default function MediaItemsPage() {
@@ -109,9 +145,22 @@ export default function MediaItemsPage() {
     let wasRunning = false;
     return subscribeToLibraryProgress((next) => {
       setProgress(next);
+      // The toast is shown from here, so a late progress update can't replace it once it's done
+      if (next.running) showRefreshToast(REFRESH_TOAST_ID, libraryProgressToast(next));
       if (wasRunning && !next.running) {
         if (next.failed) {
           setError(ReturnErrorMessage<unknown>("Could not load the libraries from the media server, check the logs"));
+          showRefreshToast(REFRESH_TOAST_ID, {
+            status: "error",
+            title: "Could not load libraries",
+            detail: "Check the logs",
+          });
+        } else {
+          showRefreshToast(REFRESH_TOAST_ID, {
+            status: "success",
+            title: "Libraries loaded",
+            detail: `${next.libraries.length} of ${next.libraries.length} ${next.libraries.length === 1 ? "library" : "libraries"} loaded`,
+          });
         }
         void load(queryRef.current);
       }
@@ -130,37 +179,8 @@ export default function MediaItemsPage() {
     if (response.data) setProgress(response.data);
   };
 
-  // Refresh progress by items, each library counts the same until all sizes are known
-  const refreshProgress = useMemo(() => {
-    if (!progress?.running) return null;
-    const libraries = progress.libraries;
-    const loaded = (l: LibraryLoad) => (l.done ? l.total : Math.min(l.loaded, l.total));
-    const totalItems = libraries.reduce((sum, l) => sum + l.total, 0);
-    const sizesKnown = totalItems > 0 && libraries.every((l) => l.done || l.total > 0);
-    const percent = sizesKnown
-      ? (libraries.reduce((sum, l) => sum + loaded(l), 0) / totalItems) * 100
-      : libraries.length > 0
-        ? (libraries.reduce((sum, l) => sum + (l.done ? 1 : l.total > 0 ? loaded(l) / l.total : 0), 0) /
-            libraries.length) *
-          100
-        : 0;
-    const current = libraries.find((l) => !l.done);
-    const done = libraries.filter((l) => l.done).length;
-    return {
-      percent,
-      label: current
-        ? current.total > 0
-          ? `Loading ${current.title} · ${current.loaded.toLocaleString()} of ${current.total.toLocaleString()} items`
-          : `Loading ${current.title}`
-        : undefined,
-      shortLabel: current
-        ? current.total > 0
-          ? `${current.title} · ${current.loaded.toLocaleString()}/${current.total.toLocaleString()}`
-          : current.title
-        : undefined,
-      detail: `${done} of ${libraries.length} ${libraries.length === 1 ? "library" : "libraries"} loaded`,
-    };
-  }, [progress]);
+  // Leaving the page takes the toast away, as it stops being updated
+  useEffect(() => () => dismissRefreshToast(REFRESH_TOAST_ID), []);
 
   // The filter only needs each library's title and type
   const librarySections = useMemo(
@@ -185,17 +205,6 @@ export default function MediaItemsPage() {
   return (
     <div className="flex items-center justify-center">
       <div className="min-h-screen pb-4 px-4 sm:px-10 w-full">
-        {/* Refresh Progress */}
-        {refreshProgress && (
-          <RefreshProgress
-            title="Loading the libraries from the media server"
-            percent={refreshProgress.percent}
-            label={refreshProgress.label}
-            shortLabel={refreshProgress.shortLabel}
-            detail={refreshProgress.detail}
-            className="mt-4"
-          />
-        )}
         {error && data && <ErrorMessage error={error} />}
 
         {/* Filter & Sort Controls */}

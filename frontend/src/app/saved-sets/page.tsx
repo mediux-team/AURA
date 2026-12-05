@@ -38,7 +38,6 @@ import { FilterSavedSets } from "@/components/shared/filter-saved-sets";
 import { ITEM_CARD_GRID } from "@/components/shared/item-card";
 import Loader from "@/components/shared/loader";
 import { RefreshButton } from "@/components/shared/refresh-button";
-import { RefreshProgress } from "@/components/shared/refresh-progress";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { SavedCollections } from "@/components/shared/saved-collections";
 import SavedSetsCard from "@/components/shared/saved-sets-cards";
@@ -85,7 +84,12 @@ const SavedSetsPage: React.FC = () => {
   // After the first load, loading again keeps the page so the filters stay open
   const [loadedOnce, setLoadedOnce] = useState(false);
   // A refresh keeps the page showing, with its progress at the top
-  const [refreshing, handleRefresh] = useRefreshing(() => fetchSavedSets());
+  const [refreshing, handleRefresh] = useRefreshing(() => fetchSavedSets(), {
+    title: "Loading saved sets",
+    doneTitle: "Saved sets loaded",
+    errorTitle: "Could not load saved sets",
+    detail: "From the database",
+  });
   const [error, setError] = useState<APIResponse<unknown> | null>(null);
   const isFetchingRef = useRef(false);
   const { searchQuery, setSearchQuery } = useSearchQueryStore();
@@ -222,7 +226,7 @@ const SavedSetsPage: React.FC = () => {
         setSavedSets([]);
         setTotalItems(0);
         setFilterCreatorOptions([]);
-        return;
+        return false;
       }
 
       if (!response.data) {
@@ -244,6 +248,7 @@ const SavedSetsPage: React.FC = () => {
       setSavedSets([]);
       setTotalItems(0);
       setFilterCreatorOptions([]);
+      return false;
     } finally {
       setLoading(false);
       setLoadedOnce(true);
@@ -481,8 +486,6 @@ const SavedSetsPage: React.FC = () => {
         <SavedCollections />
       ) : (
         <>
-          {refreshing && <RefreshProgress title="Loading the saved sets from the database" />}
-
           {/* Row 1: Filter Icon (left), Autodownload (right) */}
           {!nothingSavedYet && (
             <div className="w-full flex items-center justify-between mb-2">

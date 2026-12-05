@@ -74,6 +74,7 @@
 - Updated the layout and default "Item Missing from Media Server" notification, called "Check For Media Item Changes Job" before.
 - Updated the layout and default "Silo Plugin" notification.
 - Updated the layout and default "Sonarr Webhook" notification, called "Sonarr Notification" before.
+- Updated progress bar on all pages to live in toast.
 - Downloading a collection's poster or backdrop now sends a notification, like other downloads.
 - Failed downloads are now retried after 10 minutes, 2 hours and 6 hours, instead of 5 minutes, 30 minutes and 2 hours.
 

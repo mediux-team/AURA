@@ -25,7 +25,6 @@ import { LoadTimingBadge } from "@/components/shared/load-timing-badge";
 import Loader from "@/components/shared/loader";
 import { MediuxLink } from "@/components/shared/mediux-link";
 import { RefreshButton } from "@/components/shared/refresh-button";
-import { RefreshProgress } from "@/components/shared/refresh-progress";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
 
@@ -96,7 +95,12 @@ export default function CreatorPage() {
     true
   );
   // Get the creator's sets from MediUX again
-  const [refreshing, handleRefresh] = useRefreshing(() => load(query, true));
+  const [refreshing, handleRefresh] = useRefreshing(() => load(query, true), {
+    title: `Loading ${username}'s sets`,
+    doneTitle: `${username}'s sets loaded`,
+    errorTitle: `Could not load ${username}'s sets`,
+    detail: "From MediUX",
+  });
   const data = shown?.data ?? null;
 
   // The creator page only sorts by title or date updated
@@ -269,8 +273,6 @@ export default function CreatorPage() {
           />
         </div>
       </div>
-
-      {refreshing && <RefreshProgress title={`Getting the sets for ${username} from MediUX`} className="mb-4" />}
 
       {/* First load, while the sets are fetched from MediUX */}
       {!data && !error && (

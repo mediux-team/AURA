@@ -12,7 +12,6 @@ import { FilterCollections } from "@/components/shared/filter-collections";
 import Loader from "@/components/shared/loader";
 import HomeMediaItemCard, { HOME_CARD_GRID_GAP } from "@/components/shared/media-item-card";
 import { RefreshButton } from "@/components/shared/refresh-button";
-import { RefreshProgress } from "@/components/shared/refresh-progress";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 
 import { log } from "@/lib/logger";
@@ -109,13 +108,13 @@ export default function CollectionsPage() {
       if (response.status === "error") {
         setError(response);
         setFullyLoaded(true);
-        return;
+        return false;
       }
 
       const fetchedCollectionItems = response.data?.collections || [];
       if (fetchedCollectionItems.length === 0) {
         setError(ReturnErrorMessage("No Collection Items found in Media Server"));
-        return;
+        return false;
       }
 
       log("INFO", "Collections Page", "Fetched Collection Items:", `Fetched ${fetchedCollectionItems.length} items`, {
@@ -123,8 +122,10 @@ export default function CollectionsPage() {
       });
       setCollectionItems(fetchedCollectionItems);
       setFullyLoaded(true);
+      return true;
     } catch (error) {
       setError(ReturnErrorMessage<unknown>(error));
+      return false;
     } finally {
       isMounted.current = false;
     }
@@ -135,7 +136,12 @@ export default function CollectionsPage() {
     isMounted.current = true;
   }, [fetchCollections]);
 
-  const [refreshing, handleRefresh] = useRefreshing(() => fetchCollections(true));
+  const [refreshing, handleRefresh] = useRefreshing(() => fetchCollections(true), {
+    title: "Loading collections",
+    doneTitle: "Collections loaded",
+    errorTitle: "Could not load collections",
+    detail: "From the media server",
+  });
 
   useEffect(() => {
     if (searchQuery !== prevSearchQuery.current) {
@@ -194,8 +200,6 @@ export default function CollectionsPage() {
     <div className="flex items-center justify-center">
       {fullyLoaded ? (
         <div className="min-h-screen pb-4 px-4 sm:px-10 w-full">
-          {refreshing && <RefreshProgress title="Loading the collections from the media server" className="mt-4" />}
-
           {/* Filter & Sort Controls */}
           <div className="w-full flex items-center justify-center mb-4 mt-4">
             <FilterCollections

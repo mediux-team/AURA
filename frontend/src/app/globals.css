@@ -38,6 +38,18 @@
 		}
 	}
 
+	/* A refresh toast's border while it runs, fading in and out */
+	--animate-border-pulse: border-pulse 1.6s ease-in-out infinite;
+	@keyframes border-pulse {
+		0%,
+		100% {
+			border-color: color-mix(in oklab, var(--primary) 25%, transparent);
+		}
+		50% {
+			border-color: var(--primary);
+		}
+	}
+
 	/* The floating Saved status shows for a second, then fades */
 	--animate-saved-fade: saved-fade 1.3s ease-in forwards;
 	@keyframes saved-fade {
@@ -198,6 +210,13 @@ html [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
 		0 10px 15px -3px rgb(0 0 0 / 0.25),
 		0 4px 6px -4px rgb(0 0 0 / 0.25);
 	backdrop-filter: blur(8px);
+}
+/* Toasts with their own card, like the refresh toast, are centered too */
+html [data-sonner-toaster] [data-sonner-toast][data-styled="false"] {
+	left: 0;
+	right: 0;
+	margin-inline: auto;
+	width: min(var(--width), 100%);
 }
 /* On phones, keep the toaster inside its side offsets so toasts are centered */
 @media (max-width: 600px) {

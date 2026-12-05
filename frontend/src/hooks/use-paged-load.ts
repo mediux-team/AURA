@@ -60,13 +60,13 @@ export function usePagedLoad<Q extends { page: number }, D extends { page: numbe
       setLoading(false);
       if (response.status === "error" || !response.data) {
         if (!keptPage) setError(response.status === "error" ? response : ReturnErrorMessage<unknown>(errorMessage));
-        return;
+        return false;
       }
 
       if (keepPages) {
         const json = JSON.stringify(response.data);
         // Already shown and nothing changed
-        if (keptPage?.json === json) return;
+        if (keptPage?.json === json) return true;
         keep(key, response.data, json);
       }
       setShown({ query: q, data: response.data });
@@ -75,6 +75,7 @@ export function usePagedLoad<Q extends { page: number }, D extends { page: numbe
 
       // A page past the end shows the last page
       if (hasPages(q) && response.data.page !== q.page) setCurrentPage(response.data.page);
+      return true;
     },
     [fetchPage, errorMessage, setCurrentPage, hasPages, keepPages, keep]
   );
