@@ -1,6 +1,7 @@
 import type { CollectionItem } from "@/app/collections/page";
 import { setRefsToFormItems, sortFormItems } from "@/helper/download-modal/set-to-form-item";
 import { formatLastUpdatedDate } from "@/helper/format-date-last-updates";
+import { makePlural } from "@/helper/make_plural";
 import { setPageHref } from "@/helper/set-page-href";
 import { Check, Download, FolderPlus, User } from "lucide-react";
 
@@ -13,6 +14,7 @@ import { CarouselDisplay } from "@/components/shared/carousel-display";
 import { CreateCollectionDialog } from "@/components/shared/create-collection-dialog";
 import DownloadModal, { type FormItemDisplay } from "@/components/shared/download-modal";
 import { SetFileCounts } from "@/components/shared/set-file-counts";
+import { formatNumber } from "@/components/statistics/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent } from "@/components/ui/carousel";
@@ -37,6 +39,7 @@ type MediaCarouselProps = {
   card?: boolean; // Shown as a card, with a border when it's the saved set
   tile?: boolean; // A card in a grid, its images above its details. A full width card on a phone.
   showAddCollection?: boolean; // Shows Add Collection next to Download when the main media server doesn't have the set's collection
+  showDownloadCount?: boolean; // Shows how many times the set was downloaded on MediUX
 };
 
 // isMovieSet reports whether a set is one movie's
@@ -52,6 +55,7 @@ export function MediaCarousel({
   card = false,
   tile = false,
   showAddCollection = false,
+  showDownloadCount = false,
 }: MediaCarouselProps) {
   const router = useRouter();
 
@@ -247,6 +251,16 @@ export function MediaCarousel({
             <span className={cn(tileCard && "sm:w-full")}>
               Updated {updated.charAt(0).toLowerCase() + updated.slice(1)}
             </span>
+            {showDownloadCount && (
+              <>
+                <span aria-hidden="true" className={cn(tileCard && "sm:hidden")}>
+                  ·
+                </span>
+                <span className={cn(tileCard && "sm:w-full")}>
+                  {formatNumber(set.download_count)} {makePlural(set.download_count, "download")}
+                </span>
+              </>
+            )}
           </div>
 
           {mediaItem && mediaItem.rating_key && mediaItem.title && (

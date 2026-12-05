@@ -50,6 +50,7 @@ import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
 import { useDownloadQueuePageStore } from "@/lib/stores/page-store-download-queue";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
+import { useMediaPageStore } from "@/lib/stores/page-store-media";
 import { useSavedCollectionsPageStore } from "@/lib/stores/page-store-saved-collections";
 import { useSavedSetsPageStore } from "@/lib/stores/page-store-saved-sets";
 
@@ -295,12 +296,20 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   const previousItem = isMediaPage ? previousMediaItem : isCollectionItemPage ? previousCollectionItem : null;
   const nextItem = isMediaPage ? nextMediaItem : isCollectionItemPage ? nextCollectionItem : null;
   const goToPrevious = () => {
-    if (isMediaPage && previousMediaItem) useMediaStore.setState({ mediaItem: previousMediaItem });
+    if (isMediaPage && previousMediaItem) {
+      useMediaStore.setState({ mediaItem: previousMediaItem });
+      // The download counts are hidden again on the next item
+      useMediaPageStore.getState().setShowDownloadCounts(false);
+    }
     if (isCollectionItemPage && previousCollectionItem)
       useCollectionStore.setState({ collectionItem: previousCollectionItem });
   };
   const goToNext = () => {
-    if (isMediaPage && nextMediaItem) useMediaStore.setState({ mediaItem: nextMediaItem });
+    if (isMediaPage && nextMediaItem) {
+      useMediaStore.setState({ mediaItem: nextMediaItem });
+      // The download counts are hidden again on the next item
+      useMediaPageStore.getState().setShowDownloadCounts(false);
+    }
     if (isCollectionItemPage && nextCollectionItem) useCollectionStore.setState({ collectionItem: nextCollectionItem });
   };
 

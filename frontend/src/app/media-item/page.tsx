@@ -101,6 +101,8 @@ const MediaItemPage = () => {
     showOnlyTitlecardSets,
     setShowOnlyTitlecardSets,
     showHiddenCreators,
+    showDownloadCounts,
+    setShowDownloadCounts,
     setShowHiddenCreators,
     filterByLanguage,
     setFilterByLanguage,
@@ -128,6 +130,9 @@ const MediaItemPage = () => {
   const [hasError, setHasError] = useState(false);
   const [error, setError] = useState<APIResponse<unknown> | null>(null);
   const [setsError, setSetsError] = useState<APIResponse<unknown> | null>(null);
+
+  // Leaving the page hides the download counts again
+  useEffect(() => () => setShowDownloadCounts(false), [setShowDownloadCounts]);
 
   // Image Version State (for forcing image reloads)
   const [imageVersion, setImageVersion] = useState(Date.now());
@@ -808,7 +813,11 @@ const MediaItemPage = () => {
                 )}
               >
                 <div className="flex items-center gap-x-2">
-                  <h2 className="min-w-0 truncate text-lg font-semibold sm:text-xl">
+                  {/* Double clicking shows or hides each set's download count */}
+                  <h2
+                    className="min-w-0 truncate text-lg font-semibold select-none sm:text-xl"
+                    onDoubleClick={() => setShowDownloadCounts(!showDownloadCounts)}
+                  >
                     {filteredPosterSets && filteredPosterSets.length !== posterSets.length
                       ? `${filteredPosterSets.length} of ${posterSets.length}`
                       : posterSets.length}{" "}
@@ -977,6 +986,7 @@ const MediaItemPage = () => {
                   {(filteredPosterSets ?? []).map((set) => (
                     <div key={set.id} id={`set-${set.id}`} className={setAnchorClass(set.id)}>
                       <MediaCarousel
+                        showDownloadCount={showDownloadCounts}
                         set={set}
                         includedItems={posterSetsIncludedItems || undefined}
                         mediaItem={mediaItem}
@@ -994,6 +1004,7 @@ const MediaItemPage = () => {
                   {(filteredPosterSets ?? []).map((set) => (
                     <div key={set.id} id={`set-${set.id}`} className={setAnchorClass(set.id)}>
                       <MediaCarousel
+                        showDownloadCount={showDownloadCounts}
                         set={set}
                         includedItems={posterSetsIncludedItems || undefined}
                         mediaItem={mediaItem}

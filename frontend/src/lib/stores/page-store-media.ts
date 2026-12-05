@@ -27,6 +27,10 @@ interface Media_PageStore {
   filterByLanguage: string[];
   setFilterByLanguage: (languages: string[]) => void;
 
+  // Each set's MediUX download count, turned on by double clicking the sets heading, hidden again on leaving the page
+  showDownloadCounts: boolean;
+  setShowDownloadCounts: (show: boolean) => void;
+
   // Hydrate and Clear
   hasHydrated: boolean;
   hydrate: () => void;
@@ -64,6 +68,9 @@ export const useMediaPageStore = create<Media_PageStore>()(
       filterByLanguage: [""],
       setFilterByLanguage: (languages) => set({ filterByLanguage: languages }),
 
+      showDownloadCounts: false,
+      setShowDownloadCounts: (show) => set({ showDownloadCounts: show }),
+
       hasHydrated: false,
       hydrate: () => set({ hasHydrated: true }),
 
@@ -76,6 +83,7 @@ export const useMediaPageStore = create<Media_PageStore>()(
           showHiddenCreators: false,
           showOnlyTitlecardSets: false,
           filterByLanguage: [""],
+          showDownloadCounts: false,
         }),
     }),
     {
