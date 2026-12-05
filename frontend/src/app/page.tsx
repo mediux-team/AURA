@@ -1,7 +1,7 @@
 "use client";
 
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
-import { GetHome } from "@/services/home/get";
+import { GetHome, GetHomeNewSets } from "@/services/home/get";
 import { SlidersHorizontal } from "lucide-react";
 
 import { type ReactNode, useCallback, useEffect, useState } from "react";
@@ -26,10 +26,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { useHomeDataStore } from "@/lib/stores/page-store-home-data";
 import { type HomeSection, useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
 
 import type { APIResponse } from "@/types/api/api-response";
-import type { Home } from "@/types/home";
 
 // The sections, in the order they're shown
 const SECTIONS: { id: HomeSection; label: string }[] = [
@@ -57,7 +57,11 @@ function SectionHeader({ title, description, action }: { title: string; descript
 
 // The Home page: the numbers, new sets for your items, what was added lately, and what was downloaded lately
 export default function HomePage() {
-  const [home, setHome] = useState<Home | null>(null);
+  // The last results are shown right away, and replaced as each request comes back
+  const home = useHomeDataStore((state) => state.home);
+  const setHome = useHomeDataStore((state) => state.setHome);
+  const newSets = useHomeDataStore((state) => state.newSets);
+  const setNewSets = useHomeDataStore((state) => state.setNewSets);
   const [error, setError] = useState<APIResponse<unknown> | null>(null);
   const [newSetsApi, setNewSetsApi] = useState<CarouselApi>();
   const [recentApi, setRecentApi] = useState<CarouselApi>();
@@ -66,7 +70,7 @@ export default function HomePage() {
   const setSectionHidden = useHomeSectionsStore((state) => state.setSectionHidden);
   const shown = (section: HomeSection) => !hiddenSections.includes(section);
 
-  const load = useCallback(async () => {
+  const loadHome = useCallback(async () => {
     const response = await GetHome();
     if (response.status === "error") {
       setError(response);
@@ -74,10 +78,25 @@ export default function HomePage() {
     }
     setError(null);
     if (response.data) setHome(response.data);
-  }, []);
+  }, [setHome]);
+
+  const loadNewSets = useCallback(async () => {
+    const response = await GetHomeNewSets();
+    if (response.status === "error") {
+      setNewSets({ days: 7, sets: [], error: response.error?.message || "Unknown error" });
+      return;
+    }
+    if (response.data) setNewSets(response.data);
+  }, [setNewSets]);
+
+  // Both load at once, each section shows as soon as its request comes back
+  const load = useCallback(() => {
+    void loadHome();
+    void loadNewSets();
+  }, [loadHome, loadNewSets]);
 
   useEffect(() => {
-    void load();
+    load();
   }, [load]);
 
   // Load again when downloads finish, for Recent Activity and the numbers
@@ -85,7 +104,7 @@ export default function HomePage() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const reload = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => void load(), RELOAD_DELAY_MS);
+      timer = setTimeout(load, RELOAD_DELAY_MS);
     };
     const unsubscribe = subscribeToDownloadQueue({ onJobFinished: reload });
     return () => {
@@ -162,15 +181,15 @@ export default function HomePage() {
 
         {/* New sets for your items */}
         {/* Hidden when MediUX has no new sets for your items */}
-        {shown("new_sets") && (!home || home.new_sets.sets.length > 0 || home.new_sets.error) && (
+        {shown("new_sets") && (!newSets || newSets.sets.length > 0 || newSets.error) && (
           <section>
             <SectionHeader
               title="New Sets for Your Items"
-              description={`Made or updated on MediUX in the last ${home?.new_sets.days ?? 7} days. Favorite creators first.`}
-              action={home && home.new_sets.sets.length > 0 ? <CarouselArrows api={newSetsApi} /> : undefined}
+              description={`Made or updated on MediUX in the last ${newSets?.days ?? 7} days. Favorite creators first.`}
+              action={newSets && newSets.sets.length > 0 ? <CarouselArrows api={newSetsApi} /> : undefined}
             />
-            {home ? (
-              <HomeNewSets newSets={home.new_sets} setApi={setNewSetsApi} />
+            {newSets ? (
+              <HomeNewSets newSets={newSets} setApi={setNewSetsApi} />
             ) : (
               <div className="flex gap-2 overflow-hidden">
                 {Array.from({ length: 8 }, (_, i) => (
@@ -224,7 +243,7 @@ export default function HomePage() {
             {home ? (
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 <div className="lg:col-span-1">
-                  <AutoDownloadCard autoDownload={home.auto_download} onRan={() => void load()} />
+                  <AutoDownloadCard autoDownload={home.auto_download} onRan={() => void loadHome()} />
                 </div>
                 <div className="rounded-lg border bg-card px-4 py-1.5 lg:col-span-2">
                   <HomeActivityList activity={home.activity} />

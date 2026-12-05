@@ -3048,7 +3048,7 @@
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "The Home page: the numbers at the top, the last Auto Download check and what it downloaded, the newest downloads, and the sets made or updated on MediUX in the last 7 days for items on the main media server.",
+                "description": "The Home page: the numbers at the top, the last Auto Download check and what it downloaded, the newest downloads, and what was added to the main media server lately. New Sets is its own request.",
                 "produces": [
                     "application/json"
                 ],
@@ -3085,6 +3085,52 @@
                         "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/home/new-sets": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "The sets made or updated on MediUX in the last 7 days for items on the main media server. MediUX's feed is kept and read again in the background every 10 minutes.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Home"
+                ],
+                "summary": "Get Home New Sets",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/home.NewSets"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
                         }
                     }
                 }
@@ -7856,9 +7902,6 @@
                 },
                 "auto_download": {
                     "$ref": "#/definitions/home.AutoDownload"
-                },
-                "new_sets": {
-                    "$ref": "#/definitions/home.NewSets"
                 },
                 "recently_added": {
                     "type": "array",

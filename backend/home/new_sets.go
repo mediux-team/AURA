@@ -3,6 +3,7 @@ package home
 import (
 	"aura/cache"
 	"aura/library"
+	"aura/logging"
 	"aura/mediux"
 	"aura/models"
 	"context"
@@ -15,7 +16,7 @@ import (
 const (
 	newSetsDays  = 7                // How far back New Sets goes
 	newSetsLimit = 24               // How many sets New Sets shows
-	newSetsCache = 10 * time.Minute // How long MediUX's feed is kept before it's read again
+	newSetsCache = 10 * time.Minute // How long MediUX's feed is kept before it's read again in the background
 	coverReads   = 4                // How many set covers are read from MediUX at once
 )
 
@@ -58,26 +59,63 @@ func hiddenCreators(ctx context.Context) map[string]bool {
 	return hidden
 }
 
-// The feed, read again once it's older than newSetsCache
+// The feed and the creators you hide, read again in the background once older than newSetsCache
 var feedCache struct {
 	sync.Mutex
-	sets   []mediux.ChangedSet
-	readAt time.Time
+	sets       []mediux.ChangedSet
+	hidden     map[string]bool
+	readAt     time.Time
+	refreshing bool
 }
 
-// changedSets is MediUX's feed of the sets changed in the last days
-func changedSets(ctx context.Context, now time.Time) ([]mediux.ChangedSet, string) {
+// Reads the feed again without waiting for it, replaced in tests
+var refreshInBackground = func() { go refreshFeed() }
+
+// changedSets is MediUX's feed of the sets changed in the last days, and the creators you hide.
+// Once read, the kept copy is used right away and an old one is read again in the background.
+func changedSets(ctx context.Context, now time.Time) ([]mediux.ChangedSet, map[string]bool, string) {
 	feedCache.Lock()
-	defer feedCache.Unlock()
-	if !feedCache.readAt.IsZero() && now.Sub(feedCache.readAt) < newSetsCache {
-		return feedCache.sets, ""
+	if !feedCache.readAt.IsZero() {
+		sets, hidden := feedCache.sets, feedCache.hidden
+		if now.Sub(feedCache.readAt) >= newSetsCache && !feedCache.refreshing {
+			feedCache.refreshing = true
+			refreshInBackground()
+		}
+		feedCache.Unlock()
+		return sets, hidden, ""
 	}
+	feedCache.Unlock()
+	return readFeed(ctx, now)
+}
+
+// readFeed reads MediUX's feed and the creators you hide, and keeps them
+func readFeed(ctx context.Context, now time.Time) ([]mediux.ChangedSet, map[string]bool, string) {
 	sets, _, Err := mediux.GetChangedSets(ctx, now.AddDate(0, 0, -newSetsDays))
 	if Err.Message != "" {
-		return nil, Err.Message
+		return nil, nil, Err.Message
 	}
-	feedCache.sets, feedCache.readAt = sets, now
-	return sets, ""
+	hidden := hiddenCreators(ctx)
+	feedCache.Lock()
+	feedCache.sets, feedCache.hidden, feedCache.readAt = sets, hidden, now
+	feedCache.Unlock()
+	return sets, hidden, ""
+}
+
+// refreshFeed reads the feed again, the kept copy stays when MediUX can't be read
+func refreshFeed() {
+	ctx, ld := logging.CreateLoggingContext(context.Background(), "Home - Refresh New Sets")
+	logAction := ld.AddAction("Refreshing New Sets from MediUX", logging.LevelDebug)
+	ctx = logging.WithCurrentAction(ctx, logAction)
+	defer func() {
+		feedCache.Lock()
+		feedCache.refreshing = false
+		feedCache.Unlock()
+		logAction.Complete()
+		ld.Log()
+	}()
+	if _, _, errMessage := readFeed(ctx, time.Now()); errMessage != "" {
+		logAction.SetError("Failed to refresh New Sets", "The kept copy is used until MediUX can be read", map[string]any{"error": errMessage})
+	}
 }
 
 // newSets is the movie and show sets from MediUX's feed for items on the main media server.
@@ -85,14 +123,13 @@ func changedSets(ctx context.Context, now time.Time) ([]mediux.ChangedSet, strin
 // Favorite creators come first, then the newest.
 func newSets(ctx context.Context, now time.Time) NewSets {
 	result := NewSets{Days: newSetsDays, Sets: []NewSet{}}
-	feed, errMessage := changedSets(ctx, now)
+	feed, hidden, errMessage := changedSets(ctx, now)
 	if errMessage != "" {
 		result.Error = errMessage
 		return result
 	}
 
 	since := now.AddDate(0, 0, -newSetsDays)
-	hidden := hiddenCreators(ctx)
 	seen := map[string]bool{}
 	for _, set := range feed {
 		if (set.Type != "movie" && set.Type != "show") || set.ItemTMDB_ID == "" || seen[set.ID] || hidden[strings.ToLower(set.Creator)] {

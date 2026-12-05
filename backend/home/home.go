@@ -22,7 +22,6 @@ type Home struct {
 	Stats         Stats        `json:"stats"`
 	AutoDownload  AutoDownload `json:"auto_download"`
 	Activity      []Activity   `json:"activity"`
-	NewSets       NewSets      `json:"new_sets"`
 	RecentlyAdded []RecentItem `json:"recently_added"`
 }
 
@@ -97,9 +96,15 @@ func Get(ctx context.Context) (home Home, Err logging.LogErrorInfo) {
 		return home, Err
 	}
 
-	home.NewSets = newSets(ctx, now)
 	home.RecentlyAdded = recentlyAdded()
 	return home, logging.LogErrorInfo{}
+}
+
+// GetNewSets is the sets made or updated on MediUX lately for items on the main media server, apart from the rest of the Home page as it waits on MediUX
+func GetNewSets(ctx context.Context) NewSets {
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting New Sets for the Home Page", logging.LevelDebug)
+	defer logAction.Complete()
+	return newSets(ctx, time.Now())
 }
 
 // libraryStats counts the movies and shows, once per item and edition in each library, like the Media Items page

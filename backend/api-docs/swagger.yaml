@@ -1112,8 +1112,6 @@ definitions:
         type: array
       auto_download:
         $ref: '#/definitions/home.AutoDownload'
-      new_sets:
-        $ref: '#/definitions/home.NewSets'
       recently_added:
         items:
           $ref: '#/definitions/home.RecentItem'
@@ -5522,8 +5520,8 @@ paths:
   /api/home:
     get:
       description: 'The Home page: the numbers at the top, the last Auto Download
-        check and what it downloaded, the newest downloads, and the sets made or updated
-        on MediUX in the last 7 days for items on the main media server.'
+        check and what it downloaded, the newest downloads, and what was added to
+        the main media server lately. New Sets is its own request.'
       produces:
       - application/json
       responses:
@@ -5548,6 +5546,33 @@ paths:
       - SessionCookie: []
       - ApiKeyAuth: []
       summary: Get Home
+      tags:
+      - Home
+  /api/home/new-sets:
+    get:
+      description: The sets made or updated on MediUX in the last 7 days for items
+        on the main media server. MediUX's feed is kept and read again in the background
+        every 10 minutes.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/home.NewSets'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Get Home New Sets
       tags:
       - Home
   /api/images/media/collection:

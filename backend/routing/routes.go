@@ -177,6 +177,7 @@ func AddRoutes(r *chi.Mux) {
 
 		// Home Route
 		r.Get("/home", routes_home.GetHome)
+		r.Get("/home/new-sets", routes_home.GetHomeNewSets)
 
 		// Labels & Tags Route
 		r.Post("/labels-tags", routes_labels_tags.ApplyLabelsAndTagsToItem)

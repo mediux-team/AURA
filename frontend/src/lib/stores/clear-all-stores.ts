@@ -12,6 +12,7 @@ import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
 import { useCreatorPageStore } from "@/lib/stores/page-store-creator";
 import { useDownloadQueuePageStore } from "@/lib/stores/page-store-download-queue";
 import { useHomePageStore } from "@/lib/stores/page-store-home";
+import { useHomeDataStore } from "@/lib/stores/page-store-home-data";
 import { useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
 import { useLogsPageStore } from "@/lib/stores/page-store-logs";
 import { useMediaPageStore } from "@/lib/stores/page-store-media";
@@ -32,6 +33,7 @@ export const ClearAllStores = async (options?: { deep?: boolean }) => {
   withoutPageViewSync(() => {
     useHomePageStore.getState().clear();
     useHomeSectionsStore.getState().clear();
+    useHomeDataStore.getState().clear();
     useMediaPageStore.getState().clear();
     useSavedSetsPageStore.getState().clear();
     useSavedCollectionsPageStore.getState().clear();

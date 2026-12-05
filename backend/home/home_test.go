@@ -42,7 +42,7 @@ func testLibrary(t *testing.T) {
 
 func testFeed(t *testing.T, now time.Time, sets []mediux.ChangedSet) {
 	t.Helper()
-	t.Cleanup(func() { feedCache.sets, feedCache.readAt = nil, time.Time{} })
+	t.Cleanup(func() { feedCache.sets, feedCache.hidden, feedCache.readAt, feedCache.refreshing = nil, nil, time.Time{}, false })
 	feedCache.sets, feedCache.readAt = sets, now
 }
 
@@ -68,6 +68,7 @@ func TestNewSets(t *testing.T) {
 	getFollowedAndHidden = func(context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
 		return []models.MediuxCreatorInfo{{Username: "hiddenone", Hide: true}, {Username: "someone", Follow: true}}, logging.LogErrorInfo{}
 	}
+	feedCache.hidden = hiddenCreators(context.Background())
 	// Set a's cover is kept, b's can't be read
 	t.Cleanup(func() { coverCache.covers = nil })
 	coverCache.covers = map[string]*models.ImageFile{"a|" + now.Add(-time.Hour).String(): {ID: "cover"}}
@@ -96,12 +97,26 @@ func TestNewSets(t *testing.T) {
 func TestNewSetsCachedFeed(t *testing.T) {
 	testLibrary(t)
 	now := time.Now()
-	t.Cleanup(func() { feedCache.sets, feedCache.readAt = nil, time.Time{} })
+	refreshes := 0
+	previousRefresh := refreshInBackground
+	t.Cleanup(func() { refreshInBackground = previousRefresh })
+	refreshInBackground = func() { refreshes++ }
 
 	// A feed read a minute ago is used without asking MediUX
 	testFeed(t, now.Add(-time.Minute), []mediux.ChangedSet{{ID: "a", Type: "movie", ItemTMDB_ID: "603", UpdatedAt: now}})
-	if result := newSets(context.Background(), now); len(result.Sets) != 1 {
-		t.Fatalf("got %d sets from the cached feed, want 1", len(result.Sets))
+	if result := newSets(context.Background(), now); len(result.Sets) != 1 || refreshes != 0 {
+		t.Fatalf("got %d sets and %d refreshes from the cached feed, want 1 and 0", len(result.Sets), refreshes)
+	}
+
+	// An old feed is still used right away, and read again once in the background
+	feedCache.readAt = now.Add(-newSetsCache - time.Minute)
+	for range 2 {
+		if result := newSets(context.Background(), now); len(result.Sets) != 1 {
+			t.Fatalf("got %d sets from the old feed, want 1", len(result.Sets))
+		}
+	}
+	if refreshes != 1 {
+		t.Errorf("got %d refreshes, want 1", refreshes)
 	}
 }
 

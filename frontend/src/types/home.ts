@@ -109,6 +109,5 @@ export interface Home {
   stats: HomeStats;
   auto_download: HomeAutoDownload;
   activity: HomeActivity[];
-  new_sets: HomeNewSets;
   recently_added: HomeRecentItem[];
 }

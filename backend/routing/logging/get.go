@@ -331,6 +331,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Get Home",
 		Section: "HOME",
 	},
+	"GET:/api/home/new-sets": {
+		Label:   "Get Home New Sets",
+		Section: "HOME",
+	},
 
 	// Media Server Routes
 	"GET:/api/mediaserver/libraries": {
