@@ -192,12 +192,13 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     setIsAuthed(status !== null);
   }, [pathName, status]);
 
-  // When clicking on the logo, navigate to home
+  // When clicking on the logo, clear the search and navigate to home
   const handleHomeClick = () => {
     if (!isAuthed) {
       router.push("/login");
       return;
     }
+    setSearchQuery("");
     router.push("/");
   };
 
