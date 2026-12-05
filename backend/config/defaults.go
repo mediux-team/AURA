@@ -121,6 +121,7 @@ func DefaultUserPreferences() Config_UserPreferences {
 		FavoriteCreators:                 []string{},
 		PageViews:                        map[string]map[string]any{},
 		SimultaneousDownloads:            DefaultSimultaneousDownloads,
+		HomePage:                         HomePages[0],
 	}
 }
 

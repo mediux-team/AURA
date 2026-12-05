@@ -6,8 +6,10 @@ import { FavoriteCreatorsCard } from "@/components/settings-onboarding/FavoriteC
 import { PreferenceCard, PreferenceRow, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
 import { SegmentedControl, ToggleChips } from "@/components/shared/filter-panel";
 import { type DensityStep, useViewDensity } from "@/components/shared/view-density-context";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
+import { HOME_PAGE_OPTIONS, isHomePage } from "@/lib/home-page";
 import { useHasCollections, useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
@@ -51,6 +53,8 @@ export function UserPreferencesCard() {
   const setDefaultAutoUpgrade = useUserPreferencesStore((state) => state.setDefaultAutoUpgrade);
   const defaultCollectionAutoDownload = useUserPreferencesStore((state) => state.defaultCollectionAutoDownload);
   const setDefaultCollectionAutoDownload = useUserPreferencesStore((state) => state.setDefaultCollectionAutoDownload);
+  const homePage = useUserPreferencesStore((state) => state.homePage);
+  const setHomePage = useUserPreferencesStore((state) => state.setHomePage);
 
   // The collection image types only apply to media server collections
   const hasCollections = useHasCollections();
@@ -166,6 +170,26 @@ export function UserPreferencesCard() {
       </PreferenceCard>
 
       <PreferenceCard icon={LayoutGrid} title="Display">
+        <PreferenceRow
+          label="Home Page"
+          description="The page aura opens on, and where the aura logo goes."
+          help="Collections uses the Dashboard when your media server has no collections."
+        >
+          <Select value={homePage} onValueChange={(value) => isHomePage(value) && setHomePage(value)}>
+            <SelectTrigger aria-label="Home Page" className="h-9 w-44 cursor-pointer">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {HOME_PAGE_OPTIONS.filter(
+                (option) => option.value !== "collections" || hasCollections || homePage === "collections"
+              ).map((option) => (
+                <SelectItem key={option.value} value={option.value} className="cursor-pointer">
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </PreferenceRow>
         <PreferenceRow label="View Density" description="How crowded the view is." stackOnPhones>
           <SegmentedControl
             ariaLabel="View Density"

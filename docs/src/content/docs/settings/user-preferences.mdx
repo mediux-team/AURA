@@ -1,6 +1,6 @@
 ---
 title: User Preferences
-description: Download defaults, how many images download at once, display options, and automatic downloads from your favorite creators.
+description: Download defaults, how many images download at once, the page aura opens on, display options, and automatic downloads from your favorite creators.
 sidebar:
   order: 10
 ---
@@ -65,6 +65,10 @@ Whether a collection's poster and backdrop get updates from MediUX once you down
 
 ## Display
 
+### Home Page
+
+The page aura opens on, and where the aura logo goes: **Dashboard**, **Media Items**, **Collections**, **Saved Sets**, **Settings**, **Logs** or **Jobs**. The default is the [Dashboard](/AURA/how-to-use/dashboard/). Collections is only offered when your media server has collections, and uses the Dashboard when it has none.
+
 ### View Density
 
 How many items fit on the screen: **Compact**, **Comfortable** or **Spacious**. It's only saved in this browser.
@@ -127,6 +131,7 @@ UserPreferences:
     4K Movies:
       - poster
   SimultaneousDownloads: 3
+  HomePage: dashboard
   ShowOnlyDownloadDefaults: false
   ShowDateModified: false
   DefaultAddToDBOnly: false
@@ -140,6 +145,7 @@ UserPreferences:
 ```
 
 - **`LibraryDownloadDefaults`** is each library's own image types, by its name on the main media server. Collection images aren't set per library, they always come from `DownloadDefaults`.
+- **`HomePage`** is one of `dashboard`, `media_items`, `collections`, `saved_sets`, `settings`, `logs` or `jobs`.
 - View density is saved in your browser, not the config file.
 
 <Aside>

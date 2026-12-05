@@ -206,6 +206,9 @@ type Config_SaveImagesLocally struct {
 	NameTemplates Config_ImageNameTemplates `json:"name_templates" yaml:"NameTemplates,omitempty"` // File names for each image type, empty uses the standard names
 }
 
+// HomePages are the pages aura can open on, the first is the default
+var HomePages = []string{"dashboard", "media_items", "collections", "saved_sets", "settings", "logs", "jobs"}
+
 // PageViewPages are the pages whose sort and filter options are saved in the User Preferences
 var PageViewPages = []string{"home", "home_sections", "saved_sets", "saved_collections", "collections", "logs", "media_item", "download_queue", "statistics", "search"}
 
@@ -343,4 +346,5 @@ type Config_UserPreferences struct {
 	FavoriteCreators                 []string                  `json:"favorite_creators" yaml:"FavoriteCreators"`                                     // MediUX usernames ranked best first, the first is rank 1.
 	PageViews                        map[string]map[string]any `json:"page_views" yaml:"PageViews,omitempty"`                                         // Each page's sort and filter options, by page, so they're the same on every device.
 	SimultaneousDownloads            int                       `json:"simultaneous_downloads" yaml:"SimultaneousDownloads"`                           // How many images each download gets at once, and how many Download Queue jobs run at once. The settings page offers 1 to 5. Defaults to 3.
+	HomePage                         string                    `json:"home_page" yaml:"HomePage"`                                                     // The page aura opens on, one of HomePages. Defaults to dashboard.
 }

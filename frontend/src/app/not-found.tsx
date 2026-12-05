@@ -13,7 +13,7 @@ export default function Custom404() {
           href="/"
           className="inline-block px-6 py-3 rounded bg-pink-600 text-white font-semibold shadow hover:bg-pink-700 transition"
         >
-          Go Home
+          Go to Home Page
         </Link>
       </div>
     </div>

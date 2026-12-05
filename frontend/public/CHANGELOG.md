@@ -20,6 +20,7 @@
 - Added a Footer to Settings > Notifications, shown at the bottom of every notification. By default it has aura's version, the library and the date and time, and any part can be removed.
 - Added Saved Collections. A collection's poster and backdrop are saved when you download them, show as Saved on their set, and Auto Download keeps them up to date. They're listed on the new Saved Collections tab of the Saved Sets page, and User Preferences has whether a new one has Auto Download on. Collections downloaded before are saved from your download statistics.
 - Added a new Dashboard page.
+- Added a Home Page option to Settings > User Preferences, to open aura on the Dashboard, Media Items, Collections, Saved Sets, Settings, Logs or Jobs. The aura logo goes there and clears the search bar.
 - Clicking on the tab you currently are on in the navbar now clears its search and filters, like Media Items does.
 
 ### Fixed

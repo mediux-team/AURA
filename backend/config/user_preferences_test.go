@@ -78,3 +78,19 @@ func TestDownloadDefaultsFor(t *testing.T) {
 		t.Errorf("Series = %q, want %q", got, prefs.DownloadDefaults)
 	}
 }
+
+func TestValidateUserPreferencesHomePage(t *testing.T) {
+	ctx, ld := logging.CreateLoggingContext(context.Background(), "test")
+	ctx = logging.WithCurrentAction(ctx, ld.AddAction("test", logging.LevelInfo))
+
+	// Missing and unknown pages use the Dashboard, known pages are kept
+	for homePage, want := range map[string]string{"": "dashboard", "home": "dashboard", "jobs": "jobs", "saved_sets": "saved_sets"} {
+		prefs := Config_UserPreferences{HomePage: homePage}
+		if !ValidateUserPreferences(ctx, &prefs) {
+			t.Fatal("the preferences should be valid")
+		}
+		if prefs.HomePage != want {
+			t.Errorf("home page %q = %q, want %q", homePage, prefs.HomePage, want)
+		}
+	}
+}

@@ -87,5 +87,6 @@ export const defaultAppConfig = (): AppConfig =>
       favorite_creators: [],
       page_views: {},
       simultaneous_downloads: 3,
+      home_page: "dashboard",
     },
   }) satisfies AppConfig;

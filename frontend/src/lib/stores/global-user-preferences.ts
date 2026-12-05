@@ -4,6 +4,7 @@ import { persist } from "zustand/middleware";
 
 import { useMemo } from "react";
 
+import { DEFAULT_HOME_PAGE, type HomePage, isHomePage } from "@/lib/home-page";
 import { log } from "@/lib/logger";
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { GlobalStore } from "@/lib/stores/stores";
@@ -35,6 +36,7 @@ interface UserPreferences {
   favoriteCreators: string[]; // MediUX usernames ranked best first
   pageViews: Record<string, PageView>; // Each page's sort and filter options, by page
   simultaneousDownloads: number; // How many images each download gets at once, and how many queue jobs run at once
+  homePage: HomePage; // The page aura opens on
 }
 
 // The pages whose sort and filter options are saved, the same as PageViewPages in aura
@@ -72,6 +74,7 @@ interface UserPreferencesStore extends UserPreferences {
   setFavoriteCreators: (favoriteCreators: string[]) => void;
   setPageView: (page: PageViewPage, view: PageView) => void;
   setSimultaneousDownloads: (simultaneousDownloads: number) => void;
+  setHomePage: (homePage: HomePage) => void;
   // Apply the preferences from the aura config, without saving them again
   applyServerPreferences: (preferences: UserPreferences) => void;
   hasHydrated: boolean;
@@ -93,6 +96,7 @@ const defaultPreferences = (): UserPreferences => ({
   favoriteCreators: [],
   pageViews: {},
   simultaneousDownloads: DEFAULT_SIMULTANEOUS_DOWNLOADS,
+  homePage: DEFAULT_HOME_PAGE,
 });
 
 const toServerPreferences = (preferences: UserPreferences): AppConfigUserPreferences => ({
@@ -109,6 +113,7 @@ const toServerPreferences = (preferences: UserPreferences): AppConfigUserPrefere
   favorite_creators: preferences.favoriteCreators,
   page_views: preferences.pageViews,
   simultaneous_downloads: preferences.simultaneousDownloads,
+  home_page: preferences.homePage,
 });
 
 const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPreferences => ({
@@ -125,6 +130,7 @@ const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPrefe
   favoriteCreators: preferences.favorite_creators ?? [],
   pageViews: preferences.page_views ?? {},
   simultaneousDownloads: preferences.simultaneous_downloads || DEFAULT_SIMULTANEOUS_DOWNLOADS,
+  homePage: isHomePage(preferences.home_page) ? preferences.home_page : DEFAULT_HOME_PAGE,
 });
 
 const preferencesEqual = (a: UserPreferences, b: UserPreferences) =>
@@ -233,6 +239,10 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         set({ simultaneousDownloads });
         queueServerSave();
       },
+      setHomePage: (homePage: HomePage) => {
+        set({ homePage });
+        queueServerSave();
+      },
       applyServerPreferences: (preferences: UserPreferences) => set(preferences),
       saveStatus: "idle",
       saveError: undefined,
@@ -259,6 +269,7 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         favoriteCreators: state.favoriteCreators,
         pageViews: state.pageViews,
         simultaneousDownloads: state.simultaneousDownloads,
+        homePage: state.homePage,
       }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();
@@ -295,6 +306,7 @@ const syncFromServer = () => {
     favoriteCreators: store.favoriteCreators ?? [],
     pageViews: store.pageViews ?? {},
     simultaneousDownloads: store.simultaneousDownloads || DEFAULT_SIMULTANEOUS_DOWNLOADS,
+    homePage: isHomePage(store.homePage) ? store.homePage : DEFAULT_HOME_PAGE,
   };
 
   let synced: boolean;

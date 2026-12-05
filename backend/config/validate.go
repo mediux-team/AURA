@@ -647,6 +647,14 @@ func ValidateUserPreferences(ctx context.Context, UserPreferences *Config_UserPr
 		UserPreferences.SimultaneousDownloads = DefaultSimultaneousDownloads
 	}
 
+	// Older configs don't have it
+	if !slices.Contains(HomePages, UserPreferences.HomePage) {
+		if UserPreferences.HomePage != "" {
+			logAction.AppendWarning("message", fmt.Sprintf("UserPreferences.HomePage: '%s' is not a valid page, defaulting to %s", UserPreferences.HomePage, HomePages[0]))
+		}
+		UserPreferences.HomePage = HomePages[0]
+	}
+
 	// A library's own Download Defaults only have the item image types, as collections aren't in a library
 	for library, types := range UserPreferences.LibraryDownloadDefaults {
 		libraryDefaults := []string{}

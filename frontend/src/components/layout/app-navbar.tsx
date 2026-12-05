@@ -54,6 +54,7 @@ import { useSavedCollectionsPageStore } from "@/lib/stores/page-store-saved-coll
 import { useSavedSetsPageStore } from "@/lib/stores/page-store-saved-sets";
 
 import { useAppVersion } from "@/hooks/app-version";
+import { useHomePage } from "@/hooks/home-page";
 
 type AppNavbarProps = {
   version?: string;
@@ -117,6 +118,9 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
 
   // Collections are hidden when the media server has none
   const hasCollections = useHasCollections();
+
+  // The page chosen in User Preferences, where the logo goes
+  const homePage = useHomePage();
 
   // Fetch onboarding/status on mount, and again whenever the route changes
   useEffect(() => {
@@ -233,14 +237,14 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     router.push(href);
   };
 
-  // When clicking on the logo, clear the search and go to the Dashboard
+  // When clicking on the logo, clear the search and go to the home page
   const handleHomeClick = () => {
     if (!isAuthed) {
       router.push("/login");
       return;
     }
     setSearchQuery("");
-    handleNavClick("/dashboard");
+    handleNavClick(homePage.href);
   };
 
   // Hide the menu when it would be empty
@@ -385,7 +389,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       <button
         type="button"
         onClick={handleHomeClick}
-        aria-label="aura, go to Dashboard"
+        aria-label={`aura, go to ${homePage.label}`}
         className="relative shrink-0 cursor-pointer select-none transition-transform active:scale-95"
         style={{
           width: logoSrc === "/aura_logo.svg" ? "40px" : "120px",
@@ -501,9 +505,9 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
             <DropdownMenuContent className="w-56" side="bottom" align="end">
               {appReady && (
                 <>
-                  {/* The main pages are in the bar on bigger screens, the logo goes to the Dashboard */}
+                  {/* The main pages are in the bar on bigger screens, the logo goes to the home page */}
                   {navLinks
-                    .filter(({ href }) => href !== "/dashboard")
+                    .filter(({ href }) => href !== homePage.href)
                     .map(({ href, label, icon: Icon, badge, waiting }) => (
                       <DropdownMenuItem
                         key={href}

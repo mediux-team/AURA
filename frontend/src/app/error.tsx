@@ -31,7 +31,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             Try Again
           </Button>
           <Button variant="outline" className="shadow transition text-white hover:text-primary">
-            <Link href="/">Go to Home</Link>
+            <Link href="/">Go to Home Page</Link>
           </Button>
         </div>
         <div className="text-gray-500 text-md">If the problem persists, please contact report the issue.</div>

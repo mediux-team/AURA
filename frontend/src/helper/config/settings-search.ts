@@ -288,6 +288,13 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
   // User Preferences
   {
     sectionId: "user-preferences",
+    label: "Home Page",
+    description: "The page aura opens on",
+    keywords: ["home", "start", "landing", "default page", "dashboard", "logo"],
+    configPath: "home_page",
+  },
+  {
+    sectionId: "user-preferences",
     label: "Simultaneous Downloads",
     description: "How many images are downloaded at once",
     keywords: ["parallel", "concurrent", "at once", "speed", "faster", "queue"],
