@@ -8,14 +8,14 @@ import type { Home, HomeNewSets } from "@/types/home";
 
 export const GetHome = async (): Promise<APIResponse<Home>> => {
   try {
-    log("INFO", "API - Home", "Fetch", "Fetching the Home page");
+    log("INFO", "API - Dashboard", "Fetch", "Fetching the Dashboard");
     const response = await apiClient.get<APIResponse<Home>>(`/home`);
     if (response.data.status === "error") {
-      throw new Error(response.data.error?.message || "Unknown error fetching the Home page");
+      throw new Error(response.data.error?.message || "Unknown error fetching the Dashboard");
     }
     return response.data;
   } catch (error) {
-    log("ERROR", "API - Home", "Fetch", "Error fetching the Home page", { error });
+    log("ERROR", "API - Dashboard", "Fetch", "Error fetching the Dashboard", { error });
     return ReturnErrorMessage<Home>(error);
   }
 };
@@ -23,14 +23,14 @@ export const GetHome = async (): Promise<APIResponse<Home>> => {
 // New Sets is its own request, as it waits on MediUX
 export const GetHomeNewSets = async (): Promise<APIResponse<HomeNewSets>> => {
   try {
-    log("INFO", "API - Home", "Fetch", "Fetching New Sets for the Home page");
+    log("INFO", "API - Dashboard", "Fetch", "Fetching New Sets for the Dashboard");
     const response = await apiClient.get<APIResponse<HomeNewSets>>(`/home/new-sets`);
     if (response.data.status === "error") {
       throw new Error(response.data.error?.message || "Unknown error fetching New Sets");
     }
     return response.data;
   } catch (error) {
-    log("ERROR", "API - Home", "Fetch", "Error fetching New Sets", { error });
+    log("ERROR", "API - Dashboard", "Fetch", "Error fetching New Sets", { error });
     return ReturnErrorMessage<HomeNewSets>(error);
   }
 };

@@ -103,7 +103,7 @@ func readFeed(ctx context.Context, now time.Time) ([]mediux.ChangedSet, map[stri
 
 // refreshFeed reads the feed again, the kept copy stays when MediUX can't be read
 func refreshFeed() {
-	ctx, ld := logging.CreateLoggingContext(context.Background(), "Home - Refresh New Sets")
+	ctx, ld := logging.CreateLoggingContext(context.Background(), "Dashboard - Refresh New Sets")
 	logAction := ld.AddAction("Refreshing New Sets from MediUX", logging.LevelDebug)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer func() {

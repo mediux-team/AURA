@@ -3055,14 +3055,14 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "The Home page: the numbers at the top, the last Auto Download check and what it downloaded, the newest downloads, and what was added to the main media server lately. New Sets is its own request.",
+                "description": "The Dashboard: the numbers at the top, the last Auto Download check and what it downloaded, the newest downloads, and what was added to the main media server lately. New Sets is its own request.",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "Home"
+                    "Dashboard"
                 ],
-                "summary": "Get Home",
+                "summary": "Get Dashboard",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -3112,9 +3112,9 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Home"
+                    "Dashboard"
                 ],
-                "summary": "Get Home New Sets",
+                "summary": "Get Dashboard New Sets",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -7211,6 +7211,10 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "home_page": {
+                    "description": "The page aura opens on, one of HomePages. Defaults to dashboard.",
+                    "type": "string"
                 },
                 "library_download_defaults": {
                     "description": "A library's own Download Defaults, by main media server library title. Libraries without one use DownloadDefaults.",

@@ -650,6 +650,9 @@ definitions:
         items:
           type: string
         type: array
+      home_page:
+        description: The page aura opens on, one of HomePages. Defaults to dashboard.
+        type: string
       library_download_defaults:
         additionalProperties:
           items:
@@ -5519,7 +5522,7 @@ paths:
       - Health
   /api/home:
     get:
-      description: 'The Home page: the numbers at the top, the last Auto Download
+      description: 'The Dashboard: the numbers at the top, the last Auto Download
         check and what it downloaded, the newest downloads, and what was added to
         the main media server lately. New Sets is its own request.'
       produces:
@@ -5545,9 +5548,9 @@ paths:
       security:
       - SessionCookie: []
       - ApiKeyAuth: []
-      summary: Get Home
+      summary: Get Dashboard
       tags:
-      - Home
+      - Dashboard
   /api/home/new-sets:
     get:
       description: The sets made or updated on MediUX in the last 7 days for items
@@ -5572,9 +5575,9 @@ paths:
       security:
       - SessionCookie: []
       - ApiKeyAuth: []
-      summary: Get Home New Sets
+      summary: Get Dashboard New Sets
       tags:
-      - Home
+      - Dashboard
   /api/images/media/collection:
     get:
       description: Get a collection item image (poster or backdrop) from the media

@@ -11,7 +11,7 @@ import {
   Clock,
   FileCog as FileCogIcon,
   FlaskConical,
-  House,
+  LayoutDashboard,
   LayoutGrid,
   ListOrdered,
   LogOutIcon,
@@ -66,7 +66,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   // Pathname
   const pathName = usePathname();
   // Page Logic
-  const isHomePage = pathName === "/";
+  const isDashboardPage = pathName === "/dashboard" || pathName === "/dashboard/";
   const isMediaItemsPage = pathName === "/media-items" || pathName === "/media-items/";
   const isMediaPage = pathName === "/media-item" || pathName.startsWith("/media-item/");
   const isOnboardingPage = pathName === "/onboarding" || pathName === "/onboarding/";
@@ -192,16 +192,6 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     setIsAuthed(status !== null);
   }, [pathName, status]);
 
-  // When clicking on the logo, clear the search and navigate to home
-  const handleHomeClick = () => {
-    if (!isAuthed) {
-      router.push("/login");
-      return;
-    }
-    setSearchQuery("");
-    router.push("/");
-  };
-
   // Going to a page from that page clears its search and filters
   const clearPageFilters: Record<string, () => void> = {
     "/media-items": () => {
@@ -241,6 +231,16 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       clear();
     }
     router.push(href);
+  };
+
+  // When clicking on the logo, clear the search and go to the Dashboard
+  const handleHomeClick = () => {
+    if (!isAuthed) {
+      router.push("/login");
+      return;
+    }
+    setSearchQuery("");
+    handleNavClick("/dashboard");
   };
 
   // Hide the menu when it would be empty
@@ -345,7 +345,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     badge?: number; // Failed downloads
     waiting?: number; // Downloads waiting in the queue
   }[] = [
-    { href: "/", label: "Home", icon: House, active: isHomePage },
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, active: isDashboardPage },
     {
       href: "/media-items",
       label: "Media Items",
@@ -385,7 +385,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       <button
         type="button"
         onClick={handleHomeClick}
-        aria-label="aura, go to Home"
+        aria-label="aura, go to Dashboard"
         className="relative shrink-0 cursor-pointer select-none transition-transform active:scale-95"
         style={{
           width: logoSrc === "/aura_logo.svg" ? "40px" : "120px",
@@ -501,9 +501,9 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
             <DropdownMenuContent className="w-56" side="bottom" align="end">
               {appReady && (
                 <>
-                  {/* The main pages are in the bar on bigger screens */}
+                  {/* The main pages are in the bar on bigger screens, the logo goes to the Dashboard */}
                   {navLinks
-                    .filter(({ href }) => href !== "/")
+                    .filter(({ href }) => href !== "/dashboard")
                     .map(({ href, label, icon: Icon, badge, waiting }) => (
                       <DropdownMenuItem
                         key={href}

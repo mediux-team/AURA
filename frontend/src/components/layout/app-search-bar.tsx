@@ -122,8 +122,8 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   const hasCollections = useHasCollections();
   const hints = hasCollections ? PLACEHOLDER_HINTS : PLACEHOLDER_HINTS.filter((hint) => hint !== "Collections");
   const hintIndex = hintTick < 0 ? -1 : hintTick % hints.length;
-  // Phones only cycle on Home and Media Items, where there's room for it
-  const isHome = pathname === "/" || pathname.startsWith("/media-items");
+  // Phones only cycle on the Dashboard and Media Items, where there's room for it
+  const isHome = pathname.startsWith("/dashboard") || pathname.startsWith("/media-items");
   const reduceMotion = useReducedMotion();
   const showHint = !searchInput && hintIndex >= 0;
   useEffect(() => {

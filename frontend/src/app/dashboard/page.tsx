@@ -1,0 +1,263 @@
+"use client";
+
+import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
+import { GetHome, GetHomeNewSets } from "@/services/home/get";
+import { SlidersHorizontal } from "lucide-react";
+
+import { type ReactNode, useCallback, useEffect, useState } from "react";
+
+import Link from "next/link";
+
+import { AutoDownloadCard, HomeActivityList } from "@/components/home/home-activity";
+import { CarouselArrows } from "@/components/home/home-carousel";
+import { HomeNewSets } from "@/components/home/home-new-sets";
+import { HomeRecentlyAdded } from "@/components/home/home-recently-added";
+import { HomeStats } from "@/components/home/home-stats";
+import { ErrorMessage } from "@/components/shared/error-message";
+import { Button } from "@/components/ui/button";
+import type { CarouselApi } from "@/components/ui/carousel";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+
+import { useHomeDataStore } from "@/lib/stores/page-store-home-data";
+import { type HomeSection, useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
+
+import type { APIResponse } from "@/types/api/api-response";
+
+// The sections, in the order they're shown
+const SECTIONS: { id: HomeSection; label: string }[] = [
+  { id: "stats", label: "Numbers" },
+  { id: "new_sets", label: "New Sets for Your Items" },
+  { id: "recently_added", label: "Recently Added with No Saved Set" },
+  { id: "activity", label: "Recent Activity" },
+];
+
+// How long after a download finishes the page loads again, so a burst of downloads loads it once
+const RELOAD_DELAY_MS = 2000;
+
+// A section's title, with what's beside it
+function SectionHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+  return (
+    <div className="mb-3 flex items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+// The Dashboard: the numbers, new sets for your items, what was added lately, and what was downloaded lately
+export default function DashboardPage() {
+  // The last results are shown right away, and replaced as each request comes back
+  const home = useHomeDataStore((state) => state.home);
+  const setHome = useHomeDataStore((state) => state.setHome);
+  const newSets = useHomeDataStore((state) => state.newSets);
+  const setNewSets = useHomeDataStore((state) => state.setNewSets);
+  const [error, setError] = useState<APIResponse<unknown> | null>(null);
+  const [newSetsApi, setNewSetsApi] = useState<CarouselApi>();
+  const [recentApi, setRecentApi] = useState<CarouselApi>();
+
+  const hiddenSections = useHomeSectionsStore((state) => state.hiddenSections);
+  const setSectionHidden = useHomeSectionsStore((state) => state.setSectionHidden);
+  const shown = (section: HomeSection) => !hiddenSections.includes(section);
+
+  const loadHome = useCallback(async () => {
+    const response = await GetHome();
+    if (response.status === "error") {
+      setError(response);
+      return;
+    }
+    setError(null);
+    if (response.data) setHome(response.data);
+  }, [setHome]);
+
+  const loadNewSets = useCallback(async () => {
+    const response = await GetHomeNewSets();
+    if (response.status === "error") {
+      setNewSets({ days: 7, sets: [], error: response.error?.message || "Unknown error" });
+      return;
+    }
+    if (response.data) setNewSets(response.data);
+  }, [setNewSets]);
+
+  // Both load at once, each section shows as soon as its request comes back
+  const load = useCallback(() => {
+    void loadHome();
+    void loadNewSets();
+  }, [loadHome, loadNewSets]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Load again when downloads finish, for Recent Activity and the numbers
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reload = () => {
+      clearTimeout(timer);
+      timer = setTimeout(load, RELOAD_DELAY_MS);
+    };
+    const unsubscribe = subscribeToDownloadQueue({ onJobFinished: reload });
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [load]);
+
+  if (error && !home) {
+    return (
+      <div className="px-4 pt-4 sm:px-10">
+        <ErrorMessage error={error} />
+      </div>
+    );
+  }
+
+  const customize = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" className="h-8">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Customize
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel>Show on Dashboard</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {SECTIONS.map((section) => (
+          <DropdownMenuCheckboxItem
+            key={section.id}
+            checked={shown(section.id)}
+            onCheckedChange={(checked) => setSectionHidden(section.id, !checked)}
+            onSelect={(e) => e.preventDefault()}
+          >
+            {section.label}
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  return (
+    <div className="min-h-screen w-full px-4 pt-4 pb-8 sm:px-10">
+      <div className="flex flex-col gap-8">
+        {/* Title and the sections shown */}
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold">Dashboard</h1>
+          {customize}
+        </div>
+        {error && <ErrorMessage error={error} />}
+
+        {SECTIONS.every((section) => !shown(section.id)) && (
+          <p className="text-sm text-muted-foreground">
+            Every section is hidden. Use <span className="font-medium text-foreground">Customize</span> to show them
+            again, or browse your libraries on{" "}
+            <Link href="/media-items" className="text-primary hover:underline">
+              Media Items
+            </Link>
+            .
+          </p>
+        )}
+
+        {/* The numbers */}
+        {shown("stats") &&
+          (home ? (
+            <HomeStats stats={home.stats} />
+          ) : (
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} className="h-[92px] rounded-lg" />
+              ))}
+            </div>
+          ))}
+
+        {/* New sets for your items */}
+        {/* Hidden when MediUX has no new sets for your items */}
+        {shown("new_sets") && (!newSets || newSets.sets.length > 0 || newSets.error) && (
+          <section>
+            <SectionHeader
+              title="New Sets for Your Items"
+              description={`Made or updated on MediUX in the last ${newSets?.days ?? 7} days. Favorite creators first.`}
+              action={newSets && newSets.sets.length > 0 ? <CarouselArrows api={newSetsApi} /> : undefined}
+            />
+            {newSets ? (
+              <HomeNewSets newSets={newSets} setApi={setNewSetsApi} />
+            ) : (
+              <div className="flex gap-2 overflow-hidden">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <Skeleton
+                    key={i}
+                    className="aspect-[2/3] w-1/2 shrink-0 rounded-xl sm:w-1/3 md:w-1/4 lg:w-1/5 xl:w-1/6 2xl:w-1/8"
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* What was added to the media server lately */}
+        {shown("recently_added") && (
+          <section>
+            <SectionHeader
+              title="Recently Added with No Saved Set"
+              description="New on your media server, or with new episodes, and with sets on MediUX to choose from."
+              action={home && home.recently_added.length > 0 ? <CarouselArrows api={recentApi} /> : undefined}
+            />
+            {home ? (
+              <HomeRecentlyAdded recentlyAdded={home.recently_added} setApi={setRecentApi} />
+            ) : (
+              <div className="flex gap-2 overflow-hidden">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <Skeleton
+                    key={i}
+                    className="aspect-[2/3] w-1/2 shrink-0 rounded-xl sm:w-1/3 md:w-1/4 lg:w-1/5 xl:w-1/6 2xl:w-1/8"
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* What was downloaded lately */}
+        {shown("activity") && (
+          <section>
+            <SectionHeader
+              title="Recent Activity"
+              action={
+                <Link
+                  href="/download-queue"
+                  className="text-sm text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  Download Queue
+                </Link>
+              }
+            />
+            {home ? (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <div className="lg:col-span-1">
+                  <AutoDownloadCard autoDownload={home.auto_download} onRan={() => void loadHome()} />
+                </div>
+                <div className="rounded-lg border bg-card px-4 py-1.5 lg:col-span-2">
+                  <HomeActivityList activity={home.activity} />
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <Skeleton className="h-64 rounded-lg" />
+                <Skeleton className="h-64 rounded-lg lg:col-span-2" />
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
