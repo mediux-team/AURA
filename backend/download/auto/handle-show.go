@@ -179,7 +179,7 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 		mediuxSet, _, Err := mediux.GetShowSetByID(ctx, dbSet.ID, mediaItem.LibraryTitle, mediaItem.Edition)
 		if Err.Message != "" {
 			setResult.Result = "error"
-			setResult.Reason = "Failed to get latest set details from MediUX"
+			setResult.Reason = "Failed to get latest set details from MediUX: " + Err.Message
 			result.Sets = append(result.Sets, setResult)
 			continue
 		}

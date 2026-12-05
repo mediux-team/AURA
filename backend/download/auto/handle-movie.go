@@ -112,7 +112,7 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 			mediuxSet, _, Err = mediux.GetMovieSetByID(ctx, dbSet.ID, mediaItem.LibraryTitle, mediaItem.Edition)
 			if Err.Message != "" {
 				setResult.Result = "error"
-				setResult.Reason = "Failed to get latest set details from MediUX"
+				setResult.Reason = "Failed to get latest set details from MediUX: " + Err.Message
 				result.Sets = append(result.Sets, setResult)
 				continue
 			}
@@ -120,7 +120,7 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 			mediuxSet, includedItems, Err = mediux.GetMovieCollectionSetByID(ctx, dbSet.ID, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, false)
 			if Err.Message != "" {
 				setResult.Result = "error"
-				setResult.Reason = "Failed to get latest set details from MediUX"
+				setResult.Reason = "Failed to get latest set details from MediUX: " + Err.Message
 				result.Sets = append(result.Sets, setResult)
 				continue
 			}
