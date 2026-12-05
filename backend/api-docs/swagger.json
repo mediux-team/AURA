@@ -3100,7 +3100,7 @@
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "The sets made or updated on MediUX in the last 7 days for items on the main media server. MediUX's feed is kept and read again in the background every 10 minutes.",
+                "description": "The sets made or updated on MediUX in the last 7 days for items on the main media server. MediUX's feed is kept and read again in the background every 10 minutes, or right away with refresh.",
                 "produces": [
                     "application/json"
                 ],
@@ -3108,6 +3108,14 @@
                     "Dashboard"
                 ],
                 "summary": "Get Dashboard New Sets",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "description": "Read MediUX's feed now instead of using the kept copy",
+                        "name": "refresh",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",

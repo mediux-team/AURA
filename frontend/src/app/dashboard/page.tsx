@@ -15,6 +15,7 @@ import { HomeRecentlyAdded } from "@/components/home/home-recently-added";
 import { HomeStats, showMediaItems } from "@/components/home/home-stats";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { MediuxLink } from "@/components/shared/mediux-link";
+import { RefreshButton } from "@/components/shared/refresh-button";
 import { Button } from "@/components/ui/button";
 import type { CarouselApi } from "@/components/ui/carousel";
 import {
@@ -29,6 +30,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { useHomeDataStore } from "@/lib/stores/page-store-home-data";
 import { type HomeSection, useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
+
+import { useRefreshing } from "@/hooks/use-refreshing";
 
 import type { APIResponse } from "@/types/api/api-response";
 
@@ -95,20 +98,25 @@ export default function DashboardPage() {
     const response = await GetHome();
     if (response.status === "error") {
       setError(response);
-      return;
+      return false;
     }
     setError(null);
     if (response.data) setHome(response.data);
+    return true;
   }, [setHome]);
 
-  const loadNewSets = useCallback(async () => {
-    const response = await GetHomeNewSets();
-    if (response.status === "error") {
-      setNewSets({ days: 7, sets: [], error: response.error?.message || "Unknown error" });
-      return;
-    }
-    if (response.data) setNewSets(response.data);
-  }, [setNewSets]);
+  const loadNewSets = useCallback(
+    async (refresh = false) => {
+      const response = await GetHomeNewSets(refresh);
+      if (response.status === "error") {
+        setNewSets({ days: 7, sets: [], error: response.error?.message || "Unknown error" });
+        return false;
+      }
+      if (response.data) setNewSets(response.data);
+      return true;
+    },
+    [setNewSets]
+  );
 
   // Both load at once, each section shows as soon as its request comes back
   const load = useCallback(() => {
@@ -119,6 +127,17 @@ export default function DashboardPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Refresh reads New Sets from MediUX now, instead of the copy kept for 10 minutes
+  const [refreshing, refresh] = useRefreshing(
+    async () => (await Promise.all([loadHome(), loadNewSets(true)])).every(Boolean),
+    {
+      title: "Loading the latest",
+      doneTitle: "Dashboard is up to date",
+      errorTitle: "Could not load the latest",
+      detail: "New Sets read from MediUX right away",
+    }
+  );
 
   // Load again when downloads finish, for Recent Activity and the numbers
   useEffect(() => {
@@ -289,6 +308,8 @@ export default function DashboardPage() {
           </section>
         )}
       </div>
+      {/* Gets the latest, with New Sets read from MediUX right away */}
+      <RefreshButton onClick={() => void refresh()} refreshing={refreshing} />
     </div>
   );
 }

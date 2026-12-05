@@ -33,9 +33,10 @@ func GetHome(w http.ResponseWriter, r *http.Request) {
 
 // GetHomeNewSets godoc
 // @Summary      Get Dashboard New Sets
-// @Description  The sets made or updated on MediUX in the last 7 days for items on the main media server. MediUX's feed is kept and read again in the background every 10 minutes.
+// @Description  The sets made or updated on MediUX in the last 7 days for items on the main media server. MediUX's feed is kept and read again in the background every 10 minutes, or right away with refresh.
 // @Tags         Dashboard
 // @Produce      json
+// @Param        refresh  query  bool  false  "Read MediUX's feed now instead of using the kept copy"
 // @Security     SessionCookie
 // @Security     ApiKeyAuth
 // @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"
@@ -46,5 +47,6 @@ func GetHomeNewSets(w http.ResponseWriter, r *http.Request) {
 	logAction := ld.AddAction("Get Dashboard New Sets", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 
-	httpx.SendResponse(w, ld, home.GetNewSets(ctx))
+	refresh := r.URL.Query().Get("refresh") == "true"
+	httpx.SendResponse(w, ld, home.GetNewSets(ctx, refresh))
 }

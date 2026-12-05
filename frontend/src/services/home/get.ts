@@ -20,11 +20,13 @@ export const GetHome = async (): Promise<APIResponse<Home>> => {
   }
 };
 
-// New Sets is its own request, as it waits on MediUX
-export const GetHomeNewSets = async (): Promise<APIResponse<HomeNewSets>> => {
+// New Sets is its own request, as it waits on MediUX. Refresh reads MediUX now instead of the kept copy.
+export const GetHomeNewSets = async (refresh = false): Promise<APIResponse<HomeNewSets>> => {
   try {
     log("INFO", "API - Dashboard", "Fetch", "Fetching New Sets for the Dashboard");
-    const response = await apiClient.get<APIResponse<HomeNewSets>>(`/home/new-sets`);
+    const response = await apiClient.get<APIResponse<HomeNewSets>>(`/home/new-sets`, {
+      params: refresh ? { refresh: true } : undefined,
+    });
     if (response.data.status === "error") {
       throw new Error(response.data.error?.message || "Unknown error fetching New Sets");
     }
