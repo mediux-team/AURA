@@ -19,9 +19,9 @@ func (s *Silo) RateMediaItem(ctx context.Context, item *models.MediaItem, rating
 
 	Err = logging.LogErrorInfo{}
 
-	// The rating is on a scale of 10, but Silo uses whole stars from 1 to 5
-	stars := min(int(math.Round(rating/2)), 5)
-	logAction.AppendResult("silo_stars", stars)
+	// The rating is on a scale of 10, and Silo takes whole numbers from 1 to 10
+	siloRating := min(int(math.Round(rating)), 10)
+	logAction.AppendResult("silo_rating", siloRating)
 
 	// Construct the URL for the Silo server API request
 	u, err := apiURL(s.Config.URL, "ratings", item.RatingKey)
@@ -33,9 +33,9 @@ func (s *Silo) RateMediaItem(ctx context.Context, item *models.MediaItem, rating
 	// A rating of 0 removes the rating from Silo
 	method := "DELETE"
 	var body []byte
-	if stars >= 1 {
+	if siloRating >= 1 {
 		method = "PUT"
-		body, _ = json.Marshal(SiloRatingRequest{Rating: stars})
+		body, _ = json.Marshal(SiloRatingRequest{Rating: siloRating})
 	}
 
 	// Make the HTTP Request to Silo

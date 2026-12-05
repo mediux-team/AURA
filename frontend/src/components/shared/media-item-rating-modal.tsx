@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 import { cn } from "@/lib/cn";
-import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
@@ -23,7 +22,7 @@ export type MediaItemRatingModalProps = {
   onClose: () => void;
 };
 
-// Clamp the rating to 0-5 stars, rounded to the nearest step (0.5 for half stars, 1 for whole stars)
+// Clamp the rating to 0-5 stars, rounded to the nearest half star
 const clampToStep = (value: number, step: number) => {
   const clamped = Math.max(0, Math.min(5, value));
   return Math.round(clamped / step) * step;
@@ -59,9 +58,8 @@ function StarVisual({ fill }: { fill: 0 | 0.5 | 1 }) {
 }
 
 export function MediaItemRatingModal({ mediaItem, isOpen, onClose }: MediaItemRatingModalProps) {
-  // Silo only supports whole star ratings
-  const mediaServerType = useOnboardingStore((state) => state.status?.current_setup?.media_server?.type);
-  const ratingStep = mediaServerType === "Silo" ? 1 : 0.5;
+  // Half stars
+  const ratingStep = 0.5;
 
   const [initialRating, setInitialRating] = useState(0);
   const [rating, setRating] = useState<number>(0);
@@ -124,7 +122,7 @@ export function MediaItemRatingModal({ mediaItem, isOpen, onClose }: MediaItemRa
           <DialogDescription>Your rating is saved on your media server.</DialogDescription>
         </DialogHeader>
 
-        {/* Stars, half stars where the media server has them */}
+        {/* Stars, with half stars */}
         <div className="flex flex-col items-center gap-3 py-4">
           <div
             role="radiogroup"

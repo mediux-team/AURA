@@ -38,6 +38,7 @@
 - Fixed issue where a retry while MediUX asked aura to slow down downloaded nothing and stopped retrying. Retries now wait until MediUX allows them.
 - Fixed issue where the Media Item Missing notification was sent again every time the Check for Media Item Changes job ran, and its link to MediUX didn't work.
 - Fixed issue where the Download Modal counted Season Posters and Title Cards for seasons and episodes the Media Item doesn't have. The count is now only what can be downloaded, and a type with none to download is under Possible Future Types.
+- Fixed issue where a Silo rating showed doubled on the Media Item page, like 12 instead of 6. Silo ratings can now have half stars.
 - Fixed issue where Auto Download downloaded Silo episode titlecards again when TMDB or TVDB changed the episode's runtime. A Silo episode now only counts as changed when its file does.
 
 ### Updated

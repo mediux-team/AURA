@@ -73,11 +73,11 @@ func (s *Silo) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) 
 	item.TMDB_ID = siloResp.TMDB_ID
 
 	// If the item has a user rating from Silo, set the user rating
-	// Silo uses whole stars from 1 to 5, so convert it to a scale of 10 to match Plex
+	// Silo's rating is 1 to 10, the same scale as Plex
 	if siloResp.UserRating > 0 {
 		item.Guids = append(item.Guids, models.MediaItemGuid{
 			Provider: "user",
-			Rating:   strconv.Itoa(siloResp.UserRating * 2),
+			Rating:   strconv.Itoa(siloResp.UserRating),
 		})
 	}
 
