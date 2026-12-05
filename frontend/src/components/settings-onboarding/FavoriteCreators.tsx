@@ -18,6 +18,7 @@ import Link from "next/link";
 import { HelpTip, PreferenceCard, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
 import { CreatorAvatar } from "@/components/shared/creator-avatar";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
+import { MediuxLink } from "@/components/shared/mediux-link";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -211,10 +212,13 @@ export function FavoriteCreatorsCard() {
               </h3>
               <HelpTip label="Your Favorite Creators">
                 <p>
-                  Your favorite MediUX creators, ranked best first. Rank 1 is your top creator. Use the arrows to change
-                  the order.
+                  Your favorite <MediuxLink /> creators, ranked best first. Rank 1 is your top creator. Use the arrows
+                  to change the order.
                 </p>
-                <p>Creators you follow on MediUX are always favorites. To remove one, unfollow them on MediUX.</p>
+                <p>
+                  Creators you follow on <MediuxLink /> are always favorites. To remove one, unfollow them on{" "}
+                  <MediuxLink />.
+                </p>
               </HelpTip>
             </div>
 

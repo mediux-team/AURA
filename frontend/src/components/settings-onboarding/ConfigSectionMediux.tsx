@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { ConnectionStatus, PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
+import { MediuxLink } from "@/components/shared/mediux-link";
 import { MediuxLogoIcon } from "@/components/shared/mediux-logo-icon";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -149,7 +150,12 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
     >
       <PreferenceRow
         label="Account"
-        help="Optional. Sign in to use the creators you follow and hide on MediUX. aura doesn't need an account for anything else."
+        help={
+          <>
+            Optional. Sign in to use the creators you follow and hide on <MediuxLink />. aura doesn&apos;t need an
+            account for anything else.
+          </>
+        }
         stacked
       >
         {pending ? (
@@ -202,7 +208,9 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
         ) : (
           <div className="flex flex-col gap-2">
             {account?.needs_reconnect && (
-              <p className="text-sm text-destructive">MediUX signed aura out of {account.username}. Sign in again.</p>
+              <p className="text-sm text-destructive">
+                <MediuxLink /> signed aura out of {account.username}. Sign in again.
+              </p>
             )}
             {account?.error && <p className="text-sm text-destructive">{account.error}</p>}
             <div>

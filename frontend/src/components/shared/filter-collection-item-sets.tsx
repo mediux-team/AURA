@@ -1,6 +1,7 @@
 "use client";
 
 import { FilterPanel, FilterSection, SwitchRow } from "@/components/shared/filter-panel";
+import { MediuxLink } from "@/components/shared/mediux-link";
 
 type CollectionItemFilterProps = {
   hiddenCount: number;
@@ -33,7 +34,11 @@ export function CollectionItemFilter({
         {hiddenCount > 0 ? (
           <SwitchRow
             label="Show hidden creators"
-            description={`Sets from ${plural(hiddenCount, "creator")} you've hidden on MediUX.`}
+            description={
+              <>
+                Sets from {plural(hiddenCount, "creator")} you&apos;ve hidden on <MediuxLink />.
+              </>
+            }
             checked={showHiddenCreators}
             onCheckedChange={handleShowHiddenCreators}
           />

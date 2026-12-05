@@ -7,6 +7,7 @@ import Link from "next/link";
 
 import { HomeCarousel, HomeCarouselItem } from "@/components/home/home-carousel";
 import { AssetImage } from "@/components/shared/asset-image";
+import { MediuxLink } from "@/components/shared/mediux-link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { CarouselApi } from "@/components/ui/carousel";
 
@@ -100,7 +101,11 @@ function NewSetCard({ set }: { set: HomeNewSet }) {
 // The sets made or updated on MediUX lately for items on the media server, in a carousel
 export function HomeNewSets({ newSets, setApi }: { newSets: HomeNewSetsData; setApi: (api: CarouselApi) => void }) {
   if (newSets.error) {
-    return <p className="text-sm text-muted-foreground">Couldn&apos;t get the new sets from MediUX: {newSets.error}</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        Couldn&apos;t get the new sets from <MediuxLink />: {newSets.error}
+      </p>
+    );
   }
   return (
     <HomeCarousel setApi={setApi}>

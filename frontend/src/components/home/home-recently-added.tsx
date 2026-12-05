@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { HomeCarousel, HomeCarouselItem } from "@/components/home/home-carousel";
 import { AssetImage } from "@/components/shared/asset-image";
+import { MediuxLink } from "@/components/shared/mediux-link";
 import type { CarouselApi } from "@/components/ui/carousel";
 
 import { cn } from "@/lib/cn";
@@ -69,7 +70,7 @@ export function HomeRecentlyAdded({
   if (recentlyAdded.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        No items added lately have sets on MediUX that you haven&apos;t saved.
+        No items added lately have sets on <MediuxLink /> that you haven&apos;t saved.
       </p>
     );
   }

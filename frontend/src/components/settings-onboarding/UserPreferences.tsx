@@ -5,6 +5,7 @@ import React from "react";
 import { FavoriteCreatorsCard } from "@/components/settings-onboarding/FavoriteCreators";
 import { PreferenceCard, PreferenceRow, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
 import { SegmentedControl, ToggleChips } from "@/components/shared/filter-panel";
+import { MediuxLink } from "@/components/shared/mediux-link";
 import { type DensityStep, useViewDensity } from "@/components/shared/view-density-context";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -161,7 +162,11 @@ export function UserPreferencesCard() {
         {hasCollections && (
           <PreferenceSwitch
             label="Auto Download Saved Collections"
-            description="A collection's poster and backdrop get updates from MediUX once you download them."
+            description={
+              <>
+                A collection&apos;s poster and backdrop get updates from <MediuxLink /> once you download them.
+              </>
+            }
             help="Each saved collection can be changed on the Saved Collections tab of the Saved Sets page."
             checked={defaultCollectionAutoDownload}
             onCheckedChange={setDefaultCollectionAutoDownload}
@@ -208,7 +213,11 @@ export function UserPreferencesCard() {
         />
         <PreferenceSwitch
           label="Show Date Modified"
-          description="When each image last changed on MediUX, under the image."
+          description={
+            <>
+              When each image last changed on <MediuxLink />, under the image.
+            </>
+          }
           checked={showDateModified}
           onCheckedChange={setShowDateModified}
         />

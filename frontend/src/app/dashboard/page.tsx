@@ -14,6 +14,7 @@ import { HomeNewSets } from "@/components/home/home-new-sets";
 import { HomeRecentlyAdded } from "@/components/home/home-recently-added";
 import { HomeStats } from "@/components/home/home-stats";
 import { ErrorMessage } from "@/components/shared/error-message";
+import { MediuxLink } from "@/components/shared/mediux-link";
 import { Button } from "@/components/ui/button";
 import type { CarouselApi } from "@/components/ui/carousel";
 import {
@@ -43,7 +44,7 @@ const SECTIONS: { id: HomeSection; label: string }[] = [
 const RELOAD_DELAY_MS = 2000;
 
 // A section's title, with what's beside it
-function SectionHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+function SectionHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
       <div className="min-w-0">
@@ -185,7 +186,11 @@ export default function DashboardPage() {
           <section>
             <SectionHeader
               title="New Sets for Your Items"
-              description={`Made or updated on MediUX in the last ${newSets?.days ?? 7} days. Favorite creators first.`}
+              description={
+                <>
+                  Made or updated on <MediuxLink /> in the last {newSets?.days ?? 7} days. Favorite creators first.
+                </>
+              }
               action={newSets && newSets.sets.length > 0 ? <CarouselArrows api={newSetsApi} /> : undefined}
             />
             {newSets ? (
@@ -208,7 +213,11 @@ export default function DashboardPage() {
           <section>
             <SectionHeader
               title="Recently Added with No Saved Set"
-              description="New on your media server, or with new episodes, and with sets on MediUX to choose from."
+              description={
+                <>
+                  New on your media server, or with new episodes, and with sets on <MediuxLink /> to choose from.
+                </>
+              }
               action={home && home.recently_added.length > 0 ? <CarouselArrows api={recentApi} /> : undefined}
             />
             {home ? (

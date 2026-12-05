@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { ReleaseNotesDialog } from "@/components/layout/app-release-notes";
+import { MediuxLink } from "@/components/shared/mediux-link";
 
 import { BUILD_COMMIT_SHORT, BUILD_INFO } from "@/lib/build-info";
 
@@ -31,7 +32,9 @@ export function AppFooter({ version = "dev" }: AppFooterProps) {
   return (
     <footer className="w-full border-t border-border/60 px-4 py-3 md:px-12">
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground sm:justify-between">
-        <span>© {new Date().getFullYear()} MediUX</span>
+        <span>
+          © {new Date().getFullYear()} <MediuxLink />
+        </span>
 
         <div className="flex items-center gap-3">
           {/* The version, and a newer one when there is one */}

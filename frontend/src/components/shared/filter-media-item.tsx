@@ -11,6 +11,7 @@ import {
   SwitchRow,
   ToggleChips,
 } from "@/components/shared/filter-panel";
+import { MediuxLink } from "@/components/shared/mediux-link";
 
 import { useHasCollections } from "@/lib/stores/global-store-onboarding";
 import { useDownloadDefaults, useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
@@ -166,7 +167,11 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
           {hiddenCount > 0 && (
             <SwitchRow
               label="Show hidden creators"
-              description={`Sets from ${plural(hiddenCount, "creator")} you've hidden on MediUX.`}
+              description={
+                <>
+                  Sets from {plural(hiddenCount, "creator")} you&apos;ve hidden on <MediuxLink />.
+                </>
+              }
               checked={showHiddenCreators}
               onCheckedChange={handleShowHiddenCreators}
             />
@@ -249,7 +254,11 @@ export function MediaItemFilter(props: MediaItemFilterProps) {
       <FilterSection title="Display">
         <SwitchRow
           label="Show date modified"
-          description="When each image last changed on MediUX, under the image."
+          description={
+            <>
+              When each image last changed on <MediuxLink />, under the image.
+            </>
+          }
           checked={showDateModified}
           onCheckedChange={setShowDateModified}
         />

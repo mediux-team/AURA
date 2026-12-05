@@ -40,6 +40,7 @@ import { ConfigSectionSonarrRadarr } from "@/components/settings-onboarding/Conf
 import { ConfigSectionTMDB } from "@/components/settings-onboarding/ConfigSectionTMDB";
 import { NEW_SERVER_PREFIX } from "@/components/settings-onboarding/OtherMediaServerFields";
 import { CONFIG_SECTIONS, type ConfigSectionInfo } from "@/components/settings-onboarding/config-sections";
+import { MediuxLink } from "@/components/shared/mediux-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -474,8 +475,8 @@ const OnboardingPage = () => {
               {status?.config_has_errors && (
                 <span className="text-destructive">Your configuration has some errors. </span>
               )}
-              Start with the required sections (MediUX and your Media Server). The optional sections can be set up now
-              or later in Settings. A check mark shows each section that is done.
+              Start with the required sections (<MediuxLink /> and your Media Server). The optional sections can be set
+              up now or later in Settings. A check mark shows each section that is done.
             </P>
             <Button onClick={next} className="cursor-pointer">
               Get Started

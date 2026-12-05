@@ -23,6 +23,7 @@ import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterCreator } from "@/components/shared/filter-creator";
 import { LoadTimingBadge } from "@/components/shared/load-timing-badge";
 import Loader from "@/components/shared/loader";
+import { MediuxLink } from "@/components/shared/mediux-link";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { RefreshProgress } from "@/components/shared/refresh-progress";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
@@ -247,7 +248,7 @@ export default function CreatorPage() {
             {followState?.hide && (
               <span className="inline-flex h-6 items-center gap-1 rounded-full bg-secondary px-2.5 text-xs font-medium text-muted-foreground">
                 <EyeOff className="h-3 w-3" />
-                Hidden on MediUX
+                Hidden on <MediuxLink />
               </span>
             )}
             <a
