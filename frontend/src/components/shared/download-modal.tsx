@@ -299,6 +299,10 @@ export interface DownloadModalProps {
   trigger?: React.ReactNode;
   // A box set's window opens with the items already saved from the creator hidden
   hideSavedDefault?: boolean;
+  // The creators ranked above the box set's creator, so a box set can hide the items already saved from them
+  higherRankedCreators?: string[];
+  // A box set's window opens with the items already saved from higher ranked creators hidden
+  hideHigherRankedDefault?: boolean;
 }
 
 // The key of the collection images in the download progress
@@ -441,6 +445,8 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   onCollectionCreated,
   trigger,
   hideSavedDefault = false,
+  higherRankedCreators = [],
+  hideHigherRankedDefault = false,
 }) => {
   const router = useRouter();
   const mediuxSiteLink = useMediuxSiteLink();
@@ -455,14 +461,21 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
     !!item.MediaItem.db_saved_sets?.some(
       (set) => set.id === item.Set.id || set.creator?.toLowerCase() === baseSetInfo.creator?.toLowerCase()
     );
+  // It can also hide the items already saved from a creator ranked above this one
+  const [hideHigherRanked, setHideHigherRanked] = useState(false);
+  const [higherRankedAtOpen, setHigherRankedAtOpen] = useState<Set<string>>(new Set());
+  const savedFromHigherRanked = (item: FormItemDisplay) =>
+    !!item.MediaItem.db_saved_sets?.some((set) =>
+      higherRankedCreators.some((name) => name.toLowerCase() === set.creator?.toLowerCase())
+    );
   // The items shown and downloaded
-  const formItems = useMemo(
-    () =>
-      canHideSaved && hideSaved
-        ? allFormItems.filter((item) => !savedAtOpen.has(getItemFormKey(item.MediaItem)))
-        : allFormItems,
-    [allFormItems, canHideSaved, hideSaved, savedAtOpen]
-  );
+  const formItems = useMemo(() => {
+    if (!canHideSaved) return allFormItems;
+    return allFormItems.filter((item) => {
+      const key = getItemFormKey(item.MediaItem);
+      return !(hideSaved && savedAtOpen.has(key)) && !(hideHigherRanked && higherRankedAtOpen.has(key));
+    });
+  }, [allFormItems, canHideSaved, hideSaved, savedAtOpen, hideHigherRanked, higherRankedAtOpen]);
 
   // True when formItems spans more than one library (e.g. the same title also downloading
   // to another library), so each item's card can be labeled with which library it belongs to.
@@ -1817,6 +1830,10 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           setAutoAddNewCollectionItems(defaultAutoAddNewCollectionItems);
           setHideSaved(hideSavedDefault);
           setSavedAtOpen(new Set(allFormItems.filter(savedFromCreator).map((item) => getItemFormKey(item.MediaItem))));
+          setHideHigherRanked(hideHigherRankedDefault);
+          setHigherRankedAtOpen(
+            new Set(allFormItems.filter(savedFromHigherRanked).map((item) => getItemFormKey(item.MediaItem)))
+          );
         } else {
           handleClose();
         }
@@ -1863,21 +1880,33 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           {allFormItems.length > 0 ? (
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3">
-                {/* Hide the items already saved from the creator */}
-                {canHideSaved && savedAtOpen.size > 0 && (
-                  <div className={cn(panelClass, "border-border bg-secondary/30 py-3")}>
-                    <SettingSwitch
-                      label="Hide Already Saved"
-                      description={`Hide the ${savedAtOpen.size} ${makePlural(savedAtOpen.size, "item")} already saved from ${baseSetInfo.creator}'s sets. Hidden items aren't downloaded.`}
-                      checked={hideSaved}
-                      disabled={isMounted}
-                      onCheckedChange={setHideSaved}
-                    />
+                {/* Hide the items already saved from the creator, or from a higher ranked one */}
+                {canHideSaved && (savedAtOpen.size > 0 || higherRankedAtOpen.size > 0) && (
+                  <div className={cn(panelClass, "flex flex-col gap-3 border-border bg-secondary/30 py-3")}>
+                    {savedAtOpen.size > 0 && (
+                      <SettingSwitch
+                        label="Hide Already Saved"
+                        description={`Hide the ${savedAtOpen.size} ${makePlural(savedAtOpen.size, "item")} already saved from ${baseSetInfo.creator}'s sets. Hidden items aren't downloaded.`}
+                        checked={hideSaved}
+                        disabled={isMounted}
+                        onCheckedChange={setHideSaved}
+                      />
+                    )}
+                    {higherRankedAtOpen.size > 0 && (
+                      <SettingSwitch
+                        label="Hide Already Saved from Higher Ranked Creator"
+                        description={`Hide the ${higherRankedAtOpen.size} ${makePlural(higherRankedAtOpen.size, "item")} already saved from a creator ranked above ${baseSetInfo.creator} in your Favorite Creators. Hidden items aren't downloaded.`}
+                        checked={hideHigherRanked}
+                        disabled={isMounted}
+                        onCheckedChange={setHideHigherRanked}
+                      />
+                    )}
                   </div>
                 )}
                 {formItems.length === 0 && (
                   <p className="py-2 text-center text-sm text-muted-foreground">
-                    Everything in this box set is already saved from {baseSetInfo.creator}.
+                    Everything in this box set is already saved from {baseSetInfo.creator}
+                    {hideHigherRanked && higherRankedAtOpen.size > 0 ? " or a higher ranked creator" : ""}.
                   </p>
                 )}
                 {/* The collection's own poster and backdrop */}

@@ -205,6 +205,17 @@ export default function CreatorPage() {
     : favoriteCreators
         .filter((name) => !followedHidden.some((creator) => creator.hide && sameName(creator.username, name)))
         .findIndex((name) => sameName(name, username)) + 1;
+  // The creators ranked above this one, like Auto Upgrade ranks them: favorites, then followed, without hidden ones
+  const higherRankedCreators = useMemo(() => {
+    const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+    const hidden = (name: string) => followedHidden.some((creator) => creator.hide && same(creator.username, name));
+    const ranked = [
+      ...favoriteCreators,
+      ...followedHidden.filter((creator) => creator.follow).map((creator) => creator.username),
+    ].filter((name, i, all) => !hidden(name) && all.findIndex((other) => same(other, name)) === i);
+    const own = ranked.findIndex((name) => same(name, username));
+    return own === -1 ? ranked : ranked.slice(0, own);
+  }, [favoriteCreators, followedHidden, username]);
   const mediuxSiteLink = useMediuxSiteLink();
 
   const totals = data?.totals;
@@ -393,7 +404,12 @@ export default function CreatorPage() {
           ) : (
             <>
               <div className={cn(loading && "opacity-60 transition-opacity")}>
-                <CreatorSetsList data={data} hideSaved={HIDE_SAVED_FILTERS.includes(filterInDB)} />
+                <CreatorSetsList
+                  data={data}
+                  hideSaved={HIDE_SAVED_FILTERS.includes(filterInDB)}
+                  higherRankedCreators={higherRankedCreators}
+                  hideHigherRanked={filterInDB === "upgradeAvailable"}
+                />
               </div>
 
               {/* Pagination */}
@@ -420,9 +436,13 @@ export default function CreatorPage() {
 const CreatorSetsList = memo(function CreatorSetsList({
   data,
   hideSaved,
+  higherRankedCreators,
+  hideHigherRanked,
 }: {
   data: CreatorSets_Response;
   hideSaved: boolean;
+  higherRankedCreators: string[];
+  hideHigherRanked: boolean;
 }) {
   const includedItems = data.included_items ?? {};
   if (data.tab === "movieSets") {
@@ -443,6 +463,8 @@ const CreatorSetsList = memo(function CreatorSetsList({
             includedItems={includedItems}
             set={boxset}
             hideSavedDefault={hideSaved}
+            higherRankedCreators={higherRankedCreators}
+            hideHigherRankedDefault={hideHigherRanked}
           />
         ))}
       </div>

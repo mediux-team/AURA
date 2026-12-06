@@ -149,10 +149,14 @@ export const RenderBoxsetDisplay = ({
   set,
   includedItems,
   hideSavedDefault = false,
+  higherRankedCreators,
+  hideHigherRankedDefault = false,
 }: {
   set: CreatorBoxset;
   includedItems?: { [tmdb_id: string]: IncludedItem };
   hideSavedDefault?: boolean; // The download window opens with the items already saved hidden
+  higherRankedCreators?: string[]; // The creators ranked above the box set's creator
+  hideHigherRankedDefault?: boolean; // The download window opens with the items saved from them hidden
 }) => {
   const [localIncludedItems, setLocalIncludedItems] = useState(includedItems);
   const [isOpen, setIsOpen] = useState(false);
@@ -263,6 +267,8 @@ export const RenderBoxsetDisplay = ({
           baseSetInfo={set}
           formItems={setRefsToFormItems(set.sets || [], localIncludedItems || {})}
           hideSavedDefault={hideSavedDefault}
+          higherRankedCreators={higherRankedCreators}
+          hideHigherRankedDefault={hideHigherRankedDefault}
           trigger={
             <Button className="h-9 gap-2 bg-[var(--primary-dynamic)] font-semibold text-primary-foreground hover:bg-[var(--primary-dynamic)]/90 cursor-pointer max-sm:w-full">
               <Download className="h-4 w-4" />
