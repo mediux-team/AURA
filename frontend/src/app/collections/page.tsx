@@ -199,7 +199,7 @@ export default function CollectionsPage() {
   return (
     <div className="flex items-center justify-center">
       {fullyLoaded ? (
-        <div className="min-h-screen pb-4 px-4 sm:px-10 w-full">
+        <div className="pb-4 px-4 sm:px-10 w-full">
           {/* Filter & Sort Controls */}
           <div className="w-full flex items-center justify-center mb-4 mt-4">
             <FilterCollections

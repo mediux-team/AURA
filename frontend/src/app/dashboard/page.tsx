@@ -187,7 +187,7 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="min-h-screen w-full px-4 pt-4 pb-8 sm:px-10">
+    <div className="w-full px-4 pt-4 pb-8 sm:px-10">
       <div className="flex flex-col gap-8">
         {/* Title and the sections shown */}
         <div className="flex items-center justify-between gap-3">

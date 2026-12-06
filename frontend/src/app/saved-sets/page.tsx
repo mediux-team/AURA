@@ -470,7 +470,7 @@ const SavedSetsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full px-4 pt-4 pb-4 sm:px-10 flex flex-col items-center">
+    <div className="w-full px-4 pt-4 pb-4 sm:px-10 flex flex-col items-center">
       {/* Saved sets, or the saved collections' own images */}
       <SegmentedControl
         ariaLabel="Saved"

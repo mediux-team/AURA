@@ -170,7 +170,7 @@ export default function MediaItemsPage() {
 
   return (
     <div className="flex items-center justify-center">
-      <div className="min-h-screen pb-4 px-4 sm:px-10 w-full">
+      <div className="pb-4 px-4 sm:px-10 w-full">
         {error && data && <ErrorMessage error={error} />}
 
         {/* Filter & Sort Controls */}

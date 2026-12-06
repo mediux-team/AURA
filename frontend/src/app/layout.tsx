@@ -22,13 +22,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" href="/web-app-manifest-padded-192x192.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
       </head>
-      <body className={`${gabarito.className}`}>
+      <body className={`${gabarito.className} flex min-h-dvh flex-col`}>
         <ViewDensityProvider>
           {/* Navbar */}
           <Navbar version={APP_VERSION} />
 
           {/* Main Content */}
-          <main className="min-h-screen"> {children}</main>
+          <main className="flex-1"> {children}</main>
         </ViewDensityProvider>
 
         {/* Footer */}

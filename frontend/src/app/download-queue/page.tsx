@@ -311,7 +311,7 @@ const DownloadQueuePage: React.FC = () => {
   }, [historyPage, historyTotalPages]);
 
   return (
-    <div className="min-h-screen w-full space-y-4 px-4 py-4 sm:px-10">
+    <div className="w-full space-y-4 px-4 py-4 sm:px-10">
       {/* Header */}
       <div className="min-w-0">
         <h1 className="text-2xl font-semibold">Download Queue</h1>
