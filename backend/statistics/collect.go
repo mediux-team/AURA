@@ -20,9 +20,8 @@ import (
 // Creators listed by the most sets
 const topCreatorsLimit = 10
 
-// Get works out the statistics, with the graphs going back a number of days.
-// The image cache is measured again with refresh, as it takes a while with many images.
-func Get(ctx context.Context, days int, refresh bool) (stats Statistics, Err logging.LogErrorInfo) {
+// Get works out the statistics, with the graphs going back a number of days
+func Get(ctx context.Context, days int) (stats Statistics, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting the Statistics", logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -57,7 +56,7 @@ func Get(ctx context.Context, days int, refresh bool) (stats Statistics, Err log
 	stats.Collections.CollectionImages = stats.Downloads.AllTime.CollectionImages
 
 	// The MediUX images cached on disk
-	stats.Data.ImageCacheBytes, stats.Data.ImageCacheFiles = imageCacheSize(ctx, refresh)
+	stats.Data.ImageCacheBytes, stats.Data.ImageCacheFiles = imageCacheSize(ctx)
 
 	// Today's numbers, then the daily numbers of the range
 	RecordSnapshot(ctx, stats.Library.Totals, stats.SetsApplied)
@@ -254,31 +253,15 @@ func creatorStats(creators []database.DownloadEventGroup, favorites []string) (s
 	return stats
 }
 
-// The image cache's size from the last time it was measured
-var (
-	imageCacheMu       sync.Mutex
-	imageCacheMeasured bool
-	imageCacheBytes    int64
-	imageCacheFiles    int
-)
-
-// imageCacheSize is the size and number of the MediUX images cached on disk, measured the first time or with refresh
-func imageCacheSize(ctx context.Context, refresh bool) (bytes int64, files int) {
-	imageCacheMu.Lock()
-	defer imageCacheMu.Unlock()
-	// Its elapsed time is how long measuring took, or nothing when the last size is used
+// imageCacheSize is the size and number of the MediUX images cached on disk
+func imageCacheSize(ctx context.Context) (bytes int64, files int) {
 	_, logAction := logging.AddSubActionToContext(ctx, "Getting the Image Cache Size", logging.LevelInfo)
 	defer logAction.Complete()
-	measure := !imageCacheMeasured || refresh
-	if measure {
-		imageCacheBytes, imageCacheFiles = folderSize(mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder)
-		imageCacheMeasured = true
-		logAction.AppendResult("workers", folderSizeWorkers)
-	}
-	logAction.AppendResult("measured", measure)
-	logAction.AppendResult("files", imageCacheFiles)
-	logAction.AppendResult("bytes", imageCacheBytes)
-	return imageCacheBytes, imageCacheFiles
+	bytes, files = folderSize(mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder)
+	logAction.AppendResult("workers", folderSizeWorkers)
+	logAction.AppendResult("files", files)
+	logAction.AppendResult("bytes", bytes)
+	return bytes, files
 }
 
 // Files looked up at once when measuring folders, as each lookup mostly waits on the disk

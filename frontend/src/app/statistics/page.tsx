@@ -64,23 +64,20 @@ export default function StatisticsPage() {
 
   // Only the newest request is shown, so changing the days quickly doesn't show an older answer
   const latestRequest = useRef(0);
-  const loadStatistics = useCallback(
-    async (refresh = false) => {
-      const request = ++latestRequest.current;
-      setLoading(true);
-      const response = await GetStatistics(days, refresh);
-      if (request !== latestRequest.current) return;
-      setLoading(false);
-      if (response.status === "error" || !response.data) {
-        setError(response);
-        return false;
-      }
-      setStats(response.data);
-      setError(null);
-      return true;
-    },
-    [days]
-  );
+  const loadStatistics = useCallback(async () => {
+    const request = ++latestRequest.current;
+    setLoading(true);
+    const response = await GetStatistics(days);
+    if (request !== latestRequest.current) return;
+    setLoading(false);
+    if (response.status === "error" || !response.data) {
+      setError(response);
+      return false;
+    }
+    setStats(response.data);
+    setError(null);
+    return true;
+  }, [days]);
 
   useEffect(() => {
     // Wait for the saved days, so the statistics aren't loaded twice
@@ -98,7 +95,7 @@ export default function StatisticsPage() {
     const reloadStatistics = async () => {
       setReloading(true);
       showRefreshToast(REFRESH_TOAST_ID, { status: "loading", title: "Loading statistics", detail: STATISTICS_DETAIL });
-      const ok = await loadRef.current(true);
+      const ok = await loadRef.current();
       setReloading(false);
       showRefreshToast(REFRESH_TOAST_ID, {
         status: ok ? "success" : "error",

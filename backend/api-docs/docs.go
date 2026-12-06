@@ -5852,12 +5852,6 @@ const docTemplate = `{
                         "description": "How many days back the graphs go, 1 or more (default 30)",
                         "name": "days",
                         "in": "query"
-                    },
-                    {
-                        "type": "boolean",
-                        "description": "Measure the image cache on disk again instead of using its last size",
-                        "name": "refresh",
-                        "in": "query"
                     }
                 ],
                 "responses": {

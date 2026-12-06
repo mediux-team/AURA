@@ -164,15 +164,13 @@ func TestSiloEpisodesFromTheLibrary(t *testing.T) {
 	}
 }
 
-func TestImageCacheSizeKept(t *testing.T) {
+func TestImageCacheSize(t *testing.T) {
 	folder := t.TempDir()
 	previous := []string{mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder}
 	t.Cleanup(func() {
 		mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder = previous[0], previous[1], previous[2]
-		imageCacheMeasured = false
 	})
 	mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder = folder, filepath.Join(folder, "none"), filepath.Join(folder, "none")
-	imageCacheMeasured = false
 
 	write := func(name string) {
 		if err := os.WriteFile(filepath.Join(folder, name), []byte("12345"), 0o644); err != nil {
@@ -180,15 +178,12 @@ func TestImageCacheSizeKept(t *testing.T) {
 		}
 	}
 	write("a.jpg")
-	if bytes, files := imageCacheSize(context.Background(), false); bytes != 5 || files != 1 {
+	if bytes, files := imageCacheSize(context.Background()); bytes != 5 || files != 1 {
 		t.Fatalf("first size = %d bytes, %d files", bytes, files)
 	}
-	// The last size is kept until a refresh
+	// Measured again every time
 	write("b.jpg")
-	if _, files := imageCacheSize(context.Background(), false); files != 1 {
-		t.Errorf("kept size = %d files", files)
-	}
-	if bytes, files := imageCacheSize(context.Background(), true); bytes != 10 || files != 2 {
-		t.Errorf("refreshed size = %d bytes, %d files", bytes, files)
+	if bytes, files := imageCacheSize(context.Background()); bytes != 10 || files != 2 {
+		t.Errorf("second size = %d bytes, %d files", bytes, files)
 	}
 }
