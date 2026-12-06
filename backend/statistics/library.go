@@ -141,7 +141,13 @@ func growth(items []models.MediaItem, since time.Time, period string, now time.T
 		end := nextPeriod(start, period)
 		points = append(points, GrowthPoint{Date: start.Format("2006-01-02"), Movies: addedBy(movies, end), Shows: addedBy(shows, end)})
 	}
-	return points
+
+	// Start at the first point with items, keeping two for a line
+	first := slices.IndexFunc(points, func(p GrowthPoint) bool { return p.Movies+p.Shows > 0 })
+	if first < 0 || first > len(points)-2 {
+		first = max(len(points)-2, 0)
+	}
+	return points[first:]
 }
 
 // setsApplied counts the items with saved sets, and the image types selected for them

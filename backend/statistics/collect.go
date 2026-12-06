@@ -9,16 +9,20 @@ import (
 	"aura/mediux"
 	"context"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 )
 
 // Creators listed by the most sets
 const topCreatorsLimit = 10
 
-// Get works out the statistics, with the graphs going back a number of days
-func Get(ctx context.Context, days int) (stats Statistics, Err logging.LogErrorInfo) {
+// Get works out the statistics, with the graphs going back a number of days.
+// The image cache is measured again with refresh, as it takes a while with many images.
+func Get(ctx context.Context, days int, refresh bool) (stats Statistics, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting the Statistics", logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -53,7 +57,7 @@ func Get(ctx context.Context, days int) (stats Statistics, Err logging.LogErrorI
 	stats.Collections.CollectionImages = stats.Downloads.AllTime.CollectionImages
 
 	// The MediUX images cached on disk
-	stats.Data.ImageCacheBytes, stats.Data.ImageCacheFiles = folderSize(mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder)
+	stats.Data.ImageCacheBytes, stats.Data.ImageCacheFiles = imageCacheSize(ctx, refresh)
 
 	// Today's numbers, then the daily numbers of the range
 	RecordSnapshot(ctx, stats.Library.Totals, stats.SetsApplied)
@@ -250,21 +254,56 @@ func creatorStats(creators []database.DownloadEventGroup, favorites []string) (s
 	return stats
 }
 
+// The image cache's size from the last time it was measured
+var (
+	imageCacheMu       sync.Mutex
+	imageCacheMeasured bool
+	imageCacheBytes    int64
+	imageCacheFiles    int
+)
+
+// imageCacheSize is the size and number of the MediUX images cached on disk, measured the first time or with refresh
+func imageCacheSize(ctx context.Context, refresh bool) (bytes int64, files int) {
+	imageCacheMu.Lock()
+	defer imageCacheMu.Unlock()
+	if !imageCacheMeasured || refresh {
+		_, logAction := logging.AddSubActionToContext(ctx, "Measuring the Image Cache", logging.LevelDebug)
+		imageCacheBytes, imageCacheFiles = folderSize(mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder)
+		imageCacheMeasured = true
+		logAction.Complete()
+	}
+	return imageCacheBytes, imageCacheFiles
+}
+
+// Files looked up at once when measuring folders, as each lookup mostly waits on the disk
+const folderSizeWorkers = 16
+
 // folderSize is the size and number of the files in folders
 func folderSize(folders ...string) (bytes int64, files int) {
-	for _, folder := range folders {
-		_ = filepath.WalkDir(folder, func(path string, entry fs.DirEntry, err error) error {
-			if err != nil || entry.IsDir() {
-				return nil
+	paths := make(chan string, 256)
+	var total, count atomic.Int64
+	var wg sync.WaitGroup
+	for range folderSizeWorkers {
+		wg.Go(func() {
+			for filePath := range paths {
+				if info, err := os.Lstat(filePath); err == nil && !info.IsDir() {
+					total.Add(info.Size())
+					count.Add(1)
+				}
 			}
-			if info, err := entry.Info(); err == nil {
-				bytes += info.Size()
-				files++
+		})
+	}
+	for _, folder := range folders {
+		_ = filepath.WalkDir(folder, func(filePath string, entry fs.DirEntry, err error) error {
+			if err == nil && !entry.IsDir() {
+				paths <- filePath
 			}
 			return nil
 		})
 	}
-	return bytes, files
+	close(paths)
+	wg.Wait()
+	return total.Load(), int(count.Load())
 }
 
 // Asks Silo for a show library's episodes. Replaced in tests.

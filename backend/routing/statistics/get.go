@@ -13,7 +13,8 @@ import (
 // @Description  The media server libraries, how the media servers compare, the sets applied, and the downloads over time, for the Statistics page.
 // @Tags         Statistics
 // @Produce      json
-// @Param        days  query     int  false  "How many days back the graphs go, 1 or more (default 30)"
+// @Param        days     query     int   false  "How many days back the graphs go, 1 or more (default 30)"
+// @Param        refresh  query     bool  false  "Measure the image cache on disk again instead of using its last size"
 // @Security     SessionCookie
 // @Security     ApiKeyAuth
 // @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"
@@ -27,7 +28,8 @@ func GetStatistics(w http.ResponseWriter, r *http.Request) {
 
 	// Days that aren't a number use the default
 	days, _ := strconv.Atoi(r.URL.Query().Get("days"))
-	stats, Err := statistics.Get(ctx, days)
+	refresh := r.URL.Query().Get("refresh") == "true"
+	stats, Err := statistics.Get(ctx, days, refresh)
 	if Err.Message != "" {
 		httpx.SendResponse(w, ld, nil)
 		return

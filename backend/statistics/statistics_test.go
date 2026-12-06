@@ -4,8 +4,11 @@ import (
 	"aura/config"
 	"aura/database"
 	"aura/logging"
+	"aura/mediux"
 	"aura/models"
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -124,6 +127,17 @@ func TestPeriods(t *testing.T) {
 	if points := growth([]models.MediaItem{movie("1", sunday)}, startOfDay(sunday), "day", sunday); len(points) != 2 || points[0].Movies != 0 || points[1].Movies != 1 {
 		t.Errorf("one day growth = %+v", points)
 	}
+
+	// The weeks before the first item is added are left out
+	items := []models.MediaItem{movie("1", sunday.AddDate(0, 0, -14)), movie("2", sunday)}
+	since, _ := rangeStart(90, sunday)
+	if points := growth(items, since, "week", sunday); len(points) != 3 || points[0].Movies != 1 || points[2].Movies != 2 {
+		t.Errorf("growth from the first item = %+v", points)
+	}
+	// Only the last week has items, so the line starts the week before
+	if points := growth([]models.MediaItem{movie("1", sunday)}, since, "week", sunday); len(points) != 2 || points[0].Movies != 0 || points[1].Movies != 1 {
+		t.Errorf("growth in the last week = %+v", points)
+	}
 }
 
 func TestSiloEpisodesFromTheLibrary(t *testing.T) {
@@ -147,5 +161,34 @@ func TestSiloEpisodesFromTheLibrary(t *testing.T) {
 	}
 	if counts := librariesCounts(libraries); counts.Episodes != 120 || counts.Seasons != 3 {
 		t.Errorf("counts = %+v", counts)
+	}
+}
+
+func TestImageCacheSizeKept(t *testing.T) {
+	folder := t.TempDir()
+	previous := []string{mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder}
+	t.Cleanup(func() {
+		mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder = previous[0], previous[1], previous[2]
+		imageCacheMeasured = false
+	})
+	mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder = folder, filepath.Join(folder, "none"), filepath.Join(folder, "none")
+	imageCacheMeasured = false
+
+	write := func(name string) {
+		if err := os.WriteFile(filepath.Join(folder, name), []byte("12345"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("a.jpg")
+	if bytes, files := imageCacheSize(context.Background(), false); bytes != 5 || files != 1 {
+		t.Fatalf("first size = %d bytes, %d files", bytes, files)
+	}
+	// The last size is kept until a refresh
+	write("b.jpg")
+	if _, files := imageCacheSize(context.Background(), false); files != 1 {
+		t.Errorf("kept size = %d files", files)
+	}
+	if bytes, files := imageCacheSize(context.Background(), true); bytes != 10 || files != 2 {
+		t.Errorf("refreshed size = %d bytes, %d files", bytes, files)
 	}
 }

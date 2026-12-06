@@ -101,7 +101,7 @@ const axisTicks = (low: number, high: number) => {
 };
 
 // GrowthChart is how many movies and shows the libraries had, by when they were added.
-// Movies and shows each have their own axis, from the first day of the chart to today.
+// Movies and shows each have their own axis, from their first point with items to today.
 export function GrowthChart({
   growth,
   period,
@@ -109,18 +109,31 @@ export function GrowthChart({
   growth: { date: string; movies: number; shows: number }[];
   period: StatisticsPeriod;
 }) {
-  const first = growth[0];
   const last = growth[growth.length - 1];
   // A series without any items isn't shown
   const series = (["movies", "shows"] as const).filter((key) => last && last[key] > 0);
 
+  // Each line starts at its first point with items, and its axis from there.
+  // A line with items only in its last point keeps the point before, so it can be drawn.
+  const starts = Object.fromEntries(
+    series.map((key) => {
+      const start = growth.findIndex((point) => point[key] > 0);
+      return [key, Math.max(Math.min(start, growth.length - 2), 0)];
+    })
+  ) as Record<(typeof series)[number], number>;
+  const data = growth.map((point, index) => ({
+    date: point.date,
+    movies: index < (starts.movies ?? 0) ? null : point.movies,
+    shows: index < (starts.shows ?? 0) ? null : point.shows,
+  }));
+
   return (
     <ChartContainer config={growthConfig} className={CHART_CLASS}>
-      <LineChart data={growth} margin={{ left: 0, right: 0 }}>
+      <LineChart data={data} margin={{ left: 0, right: 0 }}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="date" {...axisProps} tickFormatter={(date: string) => formatPeriodDate(date, period)} />
         {series.map((key, index) => {
-          const low = first[key];
+          const low = growth[starts[key]][key];
           const high = last[key];
           return (
             <YAxis

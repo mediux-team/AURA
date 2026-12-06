@@ -7305,6 +7305,11 @@ paths:
         in: query
         name: days
         type: integer
+      - description: Measure the image cache on disk again instead of using its last
+          size
+        in: query
+        name: refresh
+        type: boolean
       produces:
       - application/json
       responses:
