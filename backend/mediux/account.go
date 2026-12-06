@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// The app aura signs in to MediUX as, the preview's until the new API is live
+// The app aura signs in to MediUX as
 const ClientID = "H7VBpWvsKYOcRZwQqoHbQqPhgOCYk5x7"
 
 // What aura asks to see on the MediUX account

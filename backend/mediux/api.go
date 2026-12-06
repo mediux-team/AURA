@@ -13,11 +13,11 @@ import (
 	"time"
 )
 
-// The new MediUX URLs
+// The MediUX URLs
 var (
-	APIURL    = "https://api-next.mediux.io" // The MediUX API host
-	ImagesURL = "https://img.mediux.io"      // The MediUX image host
-	SiteURL   = "https://preview.mediux.io"  // The MediUX site
+	APIURL    = "https://api.mediux.io" // The MediUX API host
+	ImagesURL = "https://img.mediux.io" // The MediUX image host
+	SiteURL   = "https://mediux.io"     // The MediUX site
 )
 
 // How long to wait when MediUX is too busy and doesn't say how long

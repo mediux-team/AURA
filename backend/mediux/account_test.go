@@ -35,8 +35,8 @@ func useFakeAccount(t *testing.T, fake *fakeAccount) {
 				w.WriteHeader(http.StatusBadRequest)
 				return
 			}
-			_, _ = w.Write([]byte(`{"device_code":"device","user_code":"ABCD-EFGH","verification_uri":"https://preview.mediux.io/link",
-"verification_uri_complete":"https://preview.mediux.io/link?code=ABCD-EFGH","expires_in":600,"interval":0}`))
+			_, _ = w.Write([]byte(`{"device_code":"device","user_code":"ABCD-EFGH","verification_uri":"https://mediux.io/link",
+"verification_uri_complete":"https://mediux.io/link?code=ABCD-EFGH","expires_in":600,"interval":0}`))
 		case r.URL.Path == "/api/auth/oauth2/token" && r.Form.Get("grant_type") == "urn:ietf:params:oauth:grant-type:device_code":
 			if fake.pendingPolls > 0 {
 				fake.pendingPolls--
@@ -126,7 +126,7 @@ func TestSignIn(t *testing.T) {
 		t.Fatal(Err.Message)
 	}
 	if status.Connected || status.Pending == nil || status.Pending.UserCode != "ABCD-EFGH" ||
-		status.Pending.VerificationURIComplete != "https://preview.mediux.io/link?code=ABCD-EFGH" {
+		status.Pending.VerificationURIComplete != "https://mediux.io/link?code=ABCD-EFGH" {
 		t.Fatalf("status = %+v, want the code to approve", status)
 	}
 
