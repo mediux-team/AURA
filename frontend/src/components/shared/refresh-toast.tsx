@@ -1,5 +1,6 @@
 "use client";
 
+import type { LibraryLoad, LibraryProgress } from "@/services/mediaserver/library-items";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -101,4 +102,37 @@ export function dismissRefreshToast(id: string) {
 // refreshToastShowing reports whether a refresh's toast is still showing it running
 export function refreshToastShowing(id: string) {
   return running.has(id);
+}
+
+// A library refresh's progress for its toast, by items. Each library counts the same until all sizes are known.
+export function libraryProgressToast(progress: LibraryProgress): RefreshToastState {
+  const libraries = progress.libraries;
+  const loaded = (l: LibraryLoad) => (l.done ? l.total : Math.min(l.loaded, l.total));
+  const totalItems = libraries.reduce((sum, l) => sum + l.total, 0);
+  const sizesKnown = totalItems > 0 && libraries.every((l) => l.done || l.total > 0);
+  const percent = sizesKnown
+    ? (libraries.reduce((sum, l) => sum + loaded(l), 0) / totalItems) * 100
+    : libraries.length > 0
+      ? (libraries.reduce((sum, l) => sum + (l.done ? 1 : l.total > 0 ? loaded(l) / l.total : 0), 0) /
+          libraries.length) *
+        100
+      : 0;
+  const current = libraries.find((l) => !l.done);
+  const done = libraries.filter((l) => l.done).length;
+  return {
+    status: "loading",
+    title: "Loading libraries",
+    percent,
+    label: current
+      ? current.total > 0
+        ? `Loading ${current.title} · ${current.loaded.toLocaleString()} of ${current.total.toLocaleString()} items`
+        : `Loading ${current.title}`
+      : undefined,
+    shortLabel: current
+      ? current.total > 0
+        ? `${current.title} · ${current.loaded.toLocaleString()}/${current.total.toLocaleString()}`
+        : current.title
+      : undefined,
+    detail: `${done} of ${libraries.length} ${libraries.length === 1 ? "library" : "libraries"} loaded`,
+  };
 }

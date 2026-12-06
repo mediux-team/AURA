@@ -1,20 +1,23 @@
 "use client";
 
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
+import { ReturnErrorMessage } from "@/services/api-error-return";
+import { RefreshLibrary, subscribeToLibraryProgress } from "@/services/mediaserver/library-items";
 import { GetStatistics } from "@/services/statistics/get";
-import { Crown, RefreshCcw } from "lucide-react";
+import { Crown } from "lucide-react";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
 import { ErrorMessage } from "@/components/shared/error-message";
 import Loader from "@/components/shared/loader";
+import { RefreshButton } from "@/components/shared/refresh-button";
+import { dismissRefreshToast, libraryProgressToast, showRefreshToast } from "@/components/shared/refresh-toast";
 import { DownloadsChart, type DownloadsMetric, GrowthChart, HistoryChart } from "@/components/statistics/charts";
 import { formatBytes, formatNumber, formatPercent, imageTypeLabel, sourceLabel } from "@/components/statistics/format";
 import { BarRow, CoverageRow, MediaServerCard, Section, StatTile, countsText } from "@/components/statistics/sections";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -24,6 +27,10 @@ import { STATISTICS_DEFAULT_DAYS, useStatisticsPageStore } from "@/lib/stores/pa
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { Statistics } from "@/types/statistics";
+
+// The toast showing a refresh
+const REFRESH_TOAST_ID = "statistics-refresh";
+const STATISTICS_DETAIL = "Libraries, media servers and downloads";
 
 const METRIC_OPTIONS: { value: DownloadsMetric; label: string }[] = [
   { value: "sets", label: "Sets" },
@@ -38,7 +45,6 @@ export default function StatisticsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<APIResponse<Statistics> | null>(null);
   const [metric, setMetric] = useState<DownloadsMetric>("sets");
-  const [reload, setReload] = useState(0);
 
   // The days typed. A number of 1 or more is used once typing stops, anything else becomes the default when leaving the box.
   const [daysText, setDaysText] = useState(String(days));
@@ -56,27 +62,85 @@ export default function StatisticsPage() {
     setDays(next);
   };
 
+  // Only the newest request is shown, so changing the days quickly doesn't show an older answer
+  const latestRequest = useRef(0);
+  const loadStatistics = useCallback(async () => {
+    const request = ++latestRequest.current;
+    setLoading(true);
+    const response = await GetStatistics(days);
+    if (request !== latestRequest.current) return;
+    setLoading(false);
+    if (response.status === "error" || !response.data) {
+      setError(response);
+      return false;
+    }
+    setStats(response.data);
+    setError(null);
+    return true;
+  }, [days]);
+
   useEffect(() => {
     // Wait for the saved days, so the statistics aren't loaded twice
     if (!hasHydrated) return;
-    let cancelled = false;
-    const fetchStatistics = async () => {
-      setLoading(true);
-      const response = await GetStatistics(days);
-      if (cancelled) return;
-      if (response.status === "error" || !response.data) {
-        setError(response);
-      } else {
-        setStats(response.data);
-        setError(null);
+    void loadStatistics();
+  }, [hasHydrated, loadStatistics]);
+
+  // Refresh loads the libraries from the media servers again, then the statistics
+  const [libraryRunning, setLibraryRunning] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  const loadRef = useRef(loadStatistics);
+  loadRef.current = loadStatistics;
+  useEffect(() => {
+    // The statistics from the libraries just loaded
+    const reloadStatistics = async () => {
+      setReloading(true);
+      showRefreshToast(REFRESH_TOAST_ID, { status: "loading", title: "Loading statistics", detail: STATISTICS_DETAIL });
+      const ok = await loadRef.current();
+      setReloading(false);
+      showRefreshToast(REFRESH_TOAST_ID, {
+        status: ok ? "success" : "error",
+        title: ok ? "Statistics loaded" : "Could not load statistics",
+        detail: ok ? STATISTICS_DETAIL : "The error is shown on the page",
+      });
+    };
+
+    let wasRunning = false;
+    return subscribeToLibraryProgress((next) => {
+      setLibraryRunning(next.running);
+      // The toast is shown from here, so a late progress update can't replace it once it's done
+      if (next.running) showRefreshToast(REFRESH_TOAST_ID, libraryProgressToast(next));
+      if (wasRunning && !next.running) {
+        if (next.failed) {
+          setError(
+            ReturnErrorMessage<Statistics>("Could not load the libraries from the media server, check the logs")
+          );
+          showRefreshToast(REFRESH_TOAST_ID, {
+            status: "error",
+            title: "Could not load libraries",
+            detail: "Check the logs",
+          });
+        } else {
+          void reloadStatistics();
+        }
       }
-      setLoading(false);
-    };
-    void fetchStatistics();
-    return () => {
-      cancelled = true;
-    };
-  }, [days, hasHydrated, reload]);
+      wasRunning = next.running;
+    });
+  }, []);
+
+  const handleRefresh = async () => {
+    const response = await RefreshLibrary();
+    if (response.status === "error") {
+      setError(ReturnErrorMessage<Statistics>(response.error?.message ?? "Could not refresh the libraries"));
+      showRefreshToast(REFRESH_TOAST_ID, {
+        status: "error",
+        title: "Could not load libraries",
+        detail: "The error is shown on the page",
+      });
+    }
+  };
+
+  // Leaving the page takes the toast away, as it stops being updated
+  useEffect(() => () => dismissRefreshToast(REFRESH_TOAST_ID), []);
 
   const rangeText = days === 1 ? "today" : `the last ${formatNumber(days)} days`;
 
@@ -108,16 +172,6 @@ export default function StatisticsPage() {
             aria-label="How many days back the graphs go"
           />
           <span className="text-sm text-muted-foreground">{days === 1 ? "day" : "days"}</span>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-8 w-8 shrink-0"
-            onClick={() => setReload((n) => n + 1)}
-            disabled={loading}
-            aria-label="Refresh the statistics"
-          >
-            <RefreshCcw className={loading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
-          </Button>
         </div>
       </div>
 
@@ -435,6 +489,7 @@ export default function StatisticsPage() {
           <p className="text-center text-xs text-muted-foreground">Updated {formatDateAndTime(stats.generated_at)}</p>
         </>
       )}
+      <RefreshButton onClick={() => void handleRefresh()} refreshing={libraryRunning || reloading || loading} />
     </div>
   );
 }

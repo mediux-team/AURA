@@ -4,7 +4,6 @@ import { ReturnErrorMessage } from "@/services/api-error-return";
 import {
   GetLibraryItems,
   type LibraryItemsQuery,
-  type LibraryLoad,
   type LibraryProgress,
   RefreshLibrary,
   homeLibraryQuery,
@@ -20,7 +19,7 @@ import { LoadTimingBadge } from "@/components/shared/load-timing-badge";
 import HomeMediaItemCard, { HOME_CARD_GRID_GAP } from "@/components/shared/media-item-card";
 import { HomeMediaItemCardSkeletonGrid } from "@/components/shared/media-item-card-skeleton";
 import { RefreshButton } from "@/components/shared/refresh-button";
-import { type RefreshToastState, dismissRefreshToast, showRefreshToast } from "@/components/shared/refresh-toast";
+import { dismissRefreshToast, libraryProgressToast, showRefreshToast } from "@/components/shared/refresh-toast";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 
 import { cn } from "@/lib/cn";
@@ -33,39 +32,6 @@ import type { LibrarySection, MediaItem } from "@/types/media-and-posters/media-
 
 // The toast showing a library refresh
 const REFRESH_TOAST_ID = "library-refresh";
-
-// A library refresh's progress for its toast, by items. Each library counts the same until all sizes are known.
-function libraryProgressToast(progress: LibraryProgress): RefreshToastState {
-  const libraries = progress.libraries;
-  const loaded = (l: LibraryLoad) => (l.done ? l.total : Math.min(l.loaded, l.total));
-  const totalItems = libraries.reduce((sum, l) => sum + l.total, 0);
-  const sizesKnown = totalItems > 0 && libraries.every((l) => l.done || l.total > 0);
-  const percent = sizesKnown
-    ? (libraries.reduce((sum, l) => sum + loaded(l), 0) / totalItems) * 100
-    : libraries.length > 0
-      ? (libraries.reduce((sum, l) => sum + (l.done ? 1 : l.total > 0 ? loaded(l) / l.total : 0), 0) /
-          libraries.length) *
-        100
-      : 0;
-  const current = libraries.find((l) => !l.done);
-  const done = libraries.filter((l) => l.done).length;
-  return {
-    status: "loading",
-    title: "Loading libraries",
-    percent,
-    label: current
-      ? current.total > 0
-        ? `Loading ${current.title} · ${current.loaded.toLocaleString()} of ${current.total.toLocaleString()} items`
-        : `Loading ${current.title}`
-      : undefined,
-    shortLabel: current
-      ? current.total > 0
-        ? `${current.title} · ${current.loaded.toLocaleString()}/${current.total.toLocaleString()}`
-        : current.title
-      : undefined,
-    detail: `${done} of ${libraries.length} ${libraries.length === 1 ? "library" : "libraries"} loaded`,
-  };
-}
 
 // The Media Items page, filtered, searched, sorted and paged by aura
 export default function MediaItemsPage() {
