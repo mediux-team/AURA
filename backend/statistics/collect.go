@@ -266,12 +266,18 @@ var (
 func imageCacheSize(ctx context.Context, refresh bool) (bytes int64, files int) {
 	imageCacheMu.Lock()
 	defer imageCacheMu.Unlock()
-	if !imageCacheMeasured || refresh {
-		_, logAction := logging.AddSubActionToContext(ctx, "Measuring the Image Cache", logging.LevelDebug)
+	// Its elapsed time is how long measuring took, or nothing when the last size is used
+	_, logAction := logging.AddSubActionToContext(ctx, "Getting the Image Cache Size", logging.LevelInfo)
+	defer logAction.Complete()
+	measure := !imageCacheMeasured || refresh
+	if measure {
 		imageCacheBytes, imageCacheFiles = folderSize(mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder)
 		imageCacheMeasured = true
-		logAction.Complete()
+		logAction.AppendResult("workers", folderSizeWorkers)
 	}
+	logAction.AppendResult("measured", measure)
+	logAction.AppendResult("files", imageCacheFiles)
+	logAction.AppendResult("bytes", imageCacheBytes)
 	return imageCacheBytes, imageCacheFiles
 }
 
