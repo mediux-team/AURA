@@ -24,7 +24,7 @@ type FailureRule struct {
 	Edition      string   `json:"edition"`
 	Title        string   `json:"title"`
 	Types        []string `json:"types"`     // The image types that fail, every type when empty
-	Remaining    int      `json:"remaining"` // How many more downloads fail, until it's cleared when 0
+	Remaining    int      `json:"remaining"` // How many more downloads fail, until it's cleared when 0. A download is one set's images for the item.
 	Reason       string   `json:"reason"`
 }
 
@@ -86,24 +86,68 @@ func BeforeApplyImage(ctx context.Context, item models.MediaItem, image models.I
 		}
 	}
 
+	// A set's download already picked its failures
+	if rules, ok := ctx.Value(downloadRulesKey{}).([]FailureRule); ok {
+		return failImage(rules, image)
+	}
+
+	// An image downloaded on its own is a download
 	mu.Lock()
 	defer mu.Unlock()
 	for i, rule := range state.Failures {
-		if rule.TMDB_ID != item.TMDB_ID || rule.LibraryTitle != item.LibraryTitle || rule.Edition != item.Edition {
-			continue
+		if rule.matches(item, image) {
+			useDownload(i)
+			return failImage([]FailureRule{rule}, image)
 		}
-		if len(rule.Types) > 0 && !slices.Contains(rule.Types, imageTypeName(image)) {
-			continue
-		}
-		if rule.Remaining > 0 {
-			state.Failures[i].Remaining--
-			if state.Failures[i].Remaining == 0 {
-				state.Failures = slices.Delete(state.Failures, i, i+1)
-			}
-		}
-		return logging.LogErrorInfo{Message: rule.Reason, Help: "This failure is from the test sandbox", Detail: map[string]any{"image_id": image.ID, "image_type": image.Type}}
 	}
 	return logging.LogErrorInfo{}
+}
+
+type downloadRulesKey struct{}
+
+// BeforeApplyImages counts a set's download against each rule it matches, and returns the context its images fail with.
+// It's set as mediaserver.BeforeApplyImages in dev builds.
+func BeforeApplyImages(ctx context.Context, item models.MediaItem, images []models.ImageFile) context.Context {
+	mu.Lock()
+	defer mu.Unlock()
+	rules := []FailureRule{}
+	for i := len(state.Failures) - 1; i >= 0; i-- {
+		rule := state.Failures[i]
+		if slices.ContainsFunc(images, func(image models.ImageFile) bool { return rule.matches(item, image) }) {
+			rules = append([]FailureRule{rule}, rules...)
+			useDownload(i)
+		}
+	}
+	return context.WithValue(ctx, downloadRulesKey{}, rules)
+}
+
+// useDownload counts a download against a rule, and removes it once it's used up
+func useDownload(i int) {
+	if state.Failures[i].Remaining <= 0 {
+		return
+	}
+	state.Failures[i].Remaining--
+	if state.Failures[i].Remaining == 0 {
+		state.Failures = slices.Delete(state.Failures, i, i+1)
+	}
+}
+
+// failImage fails the image with the first rule for its type
+func failImage(rules []FailureRule, image models.ImageFile) logging.LogErrorInfo {
+	for _, rule := range rules {
+		if len(rule.Types) == 0 || slices.Contains(rule.Types, imageTypeName(image)) {
+			return logging.LogErrorInfo{Message: rule.Reason, Help: "This failure is from the test sandbox", Detail: map[string]any{"image_id": image.ID, "image_type": image.Type}}
+		}
+	}
+	return logging.LogErrorInfo{}
+}
+
+// matches is whether the rule fails this image of the item
+func (rule FailureRule) matches(item models.MediaItem, image models.ImageFile) bool {
+	if rule.TMDB_ID != item.TMDB_ID || rule.LibraryTitle != item.LibraryTitle || rule.Edition != item.Edition {
+		return false
+	}
+	return len(rule.Types) == 0 || slices.Contains(rule.Types, imageTypeName(image))
 }
 
 // imageTypeName is the image's type, with the special season poster on its own like the selected types

@@ -46,3 +46,40 @@ func TestBeforeApplyImage(t *testing.T) {
 		t.Error("another library shouldn't fail")
 	}
 }
+
+func TestBeforeApplyImagesCountsDownloads(t *testing.T) {
+	t.Cleanup(ClearFailures)
+	season := func(n int) *int { return &n }
+	item := models.MediaItem{TMDB_ID: "1", LibraryTitle: "Series", Title: "Show"}
+	poster := models.ImageFile{ID: "p", Type: "poster"}
+	backdrop := models.ImageFile{ID: "b", Type: "backdrop"}
+	seasonPoster := models.ImageFile{ID: "s", Type: "season_poster", SeasonNumber: season(1)}
+	set := []models.ImageFile{poster, backdrop, seasonPoster}
+
+	// Every selected type fails for the next download, then the rule is used up
+	AddFailure(FailureRule{TMDB_ID: "1", LibraryTitle: "Series", Types: []string{"poster", "season_poster"}, Remaining: 1})
+	ctx := BeforeApplyImages(context.Background(), item, set)
+	if len(GetState().Failures) != 0 {
+		t.Errorf("failures = %+v, want the rule used up by one download", GetState().Failures)
+	}
+	for _, image := range set {
+		failed := BeforeApplyImage(ctx, item, image).Message != ""
+		if want := image.Type != "backdrop"; failed != want {
+			t.Errorf("%s failed = %v, want %v", image.Type, failed, want)
+		}
+	}
+	next := BeforeApplyImages(context.Background(), item, set)
+	if Err := BeforeApplyImage(next, item, poster); Err.Message != "" {
+		t.Error("the next download shouldn't fail")
+	}
+
+	// A download without the rule's types doesn't use it up
+	AddFailure(FailureRule{TMDB_ID: "1", LibraryTitle: "Series", Types: []string{"titlecard"}, Remaining: 1})
+	ctx = BeforeApplyImages(context.Background(), item, set)
+	if Err := BeforeApplyImage(ctx, item, poster); Err.Message != "" {
+		t.Error("a poster shouldn't fail for a title card rule")
+	}
+	if len(GetState().Failures) != 1 {
+		t.Errorf("failures = %+v, want the title card rule kept", GetState().Failures)
+	}
+}

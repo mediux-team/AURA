@@ -24,6 +24,9 @@ type ImageUpdate struct {
 	Failed   bool
 }
 
+// BeforeApplyImages runs once before a set's images are applied, set by the test sandbox in dev builds
+var BeforeApplyImages func(ctx context.Context, item models.MediaItem, images []models.ImageFile) context.Context
+
 type applyImageFunc func(ctx context.Context, item *models.MediaItem, image models.ImageFile) logging.LogErrorInfo
 
 // ApplyImages downloads up to the simultaneous downloads of the images at once, starting in the order given, and returns a result for each in the same order.
@@ -69,6 +72,9 @@ func applyImages(ctx, stop context.Context, item models.MediaItem, images []mode
 	updated = item
 	if len(images) == 0 {
 		return results, updated
+	}
+	if BeforeApplyImages != nil {
+		ctx = BeforeApplyImages(ctx, item, images)
 	}
 
 	// Images for the same item, season or episode are applied one after another, as media servers can lose one otherwise

@@ -192,6 +192,7 @@ func runWarmup() (success bool) {
 	// The test sandbox, only in dev builds
 	if sandbox.Enabled() {
 		mediaserver.BeforeApplyImage = sandbox.BeforeApplyImage
+		mediaserver.BeforeApplyImages = sandbox.BeforeApplyImages
 		logging.LOGGER.Info().Timestamp().Msg("The test sandbox is on, as this is a dev build")
 	}
 

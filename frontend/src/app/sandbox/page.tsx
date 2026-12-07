@@ -369,7 +369,9 @@ export default function SandboxPage() {
                         </span>
                         <span className="block text-muted-foreground">
                           {rule.types.length > 0 ? rule.types.join(", ") : "Every image"},{" "}
-                          {rule.remaining > 0 ? `${rule.remaining} more` : "until cleared"}
+                          {rule.remaining > 0
+                            ? `${rule.remaining} more ${rule.remaining === 1 ? "download" : "downloads"}`
+                            : "until cleared"}
                         </span>
                         {rule.reason && <span className="block text-muted-foreground italic">{rule.reason}</span>}
                       </li>
@@ -610,7 +612,8 @@ export default function SandboxPage() {
                     <CardHeader>
                       <CardTitle className="text-base">Make downloads fail</CardTitle>
                       <CardDescription>
-                        The item&apos;s next downloads fail, of every image type unless some are picked.
+                        The item&apos;s next downloads fail, of every image type unless some are picked. Each set
+                        downloaded counts as one download.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -637,7 +640,7 @@ export default function SandboxPage() {
                       </div>
                       <div className="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-end">
                         <div className="space-y-1.5">
-                          <Label>How many (0 until cleared)</Label>
+                          <Label>Downloads that fail (0 until cleared)</Label>
                           <Input
                             type="number"
                             min={0}
