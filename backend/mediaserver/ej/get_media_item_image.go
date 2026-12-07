@@ -58,10 +58,12 @@ func GetImageFromEJ(ctx context.Context, msConfig config.Config_MediaServer, rat
 		imageType = "Primary"
 	case "backdrop":
 		imageType = "Backdrop"
+	case "logo":
+		imageType = "Logo"
 	default:
 		return imageData, logging.LogErrorInfo{
 			Message: "Invalid image type requested",
-			Help:    "Valid types are 'poster' and 'backdrop'",
+			Help:    "Valid types are 'poster', 'backdrop' and 'logo'",
 			Detail:  map[string]any{"requested_type": imageType},
 		}
 	}

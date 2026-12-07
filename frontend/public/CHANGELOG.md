@@ -23,6 +23,7 @@
 - Added a Keep MediUX Signed In job, which refreshes the MediUX sign in every hour so it doesn't run out. It's only shown on the Jobs page, and only runs, while aura is signed in to MediUX.
 - Added a Home Page option to Settings > User Preferences, to open aura on the Dashboard, Media Items, Collections, Saved Sets, Settings, Logs or Jobs. The aura logo goes there and clears the search bar.
 - Clicking on the tab you currently are on in the navbar now clears its search and filters, like Media Items does.
+- The Media Item page now shows the movie or show's logo in place of its title, when your main media server has one.
 
 ### Fixed
 

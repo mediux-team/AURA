@@ -23,6 +23,7 @@ import { toast } from "sonner";
 
 import { useEffect, useRef, useState } from "react";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -114,6 +115,10 @@ export function MediaItemDetails({
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
   const [isViewCurrentImagesModalOpen, setIsViewCurrentImagesModalOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
+
+  // The item whose logo loaded, and whose logo the media server doesn't have
+  const [logoLoadedKey, setLogoLoadedKey] = useState("");
+  const [logoFailedKey, setLogoFailedKey] = useState("");
 
   const touchStartXRef = useRef<number | undefined>(undefined);
   const mouseStartXRef = useRef<number | undefined>(undefined);
@@ -339,7 +344,31 @@ export function MediaItemDetails({
 
         {/* Title and details */}
         <div className="flex min-w-0 flex-col gap-2 self-end lg:gap-3">
-          <H1 className={cn("mb-0 leading-tight", title.length > 28 ? "text-2xl lg:text-5xl" : "text-3xl lg:text-6xl")}>
+          {/* The logo replaces the title once it loads */}
+          {mediaItem?.rating_key && logoFailedKey !== mediaItem.rating_key && (
+            <Image
+              key={mediaItem.rating_key}
+              src={`/api/images/media/item?rating_key=${mediaItem.rating_key}&image_type=logo`}
+              alt={title}
+              width={800}
+              height={400}
+              unoptimized
+              loading="eager"
+              className={cn(
+                "h-auto max-h-24 w-auto max-w-full object-contain object-left drop-shadow-lg sm:max-h-28 lg:max-h-24 lg:max-w-sm",
+                logoLoadedKey !== mediaItem.rating_key && "hidden"
+              )}
+              onLoad={() => setLogoLoadedKey(mediaItem.rating_key)}
+              onError={() => setLogoFailedKey(mediaItem.rating_key)}
+            />
+          )}
+          <H1
+            className={cn(
+              "mb-0 leading-tight",
+              title.length > 28 ? "text-2xl lg:text-5xl" : "text-3xl lg:text-6xl",
+              logoLoadedKey === mediaItem?.rating_key && "sr-only"
+            )}
+          >
             {title}
           </H1>
           {/* One row each on a phone, one line on bigger screens */}

@@ -10,13 +10,14 @@ import (
 
 // GetMediaItemImage godoc
 // @Summary      Get Media Item Image
-// @Description  Get a media item image (poster, backdrop or thumb) from the media server by rating key and image type
+// @Description  Get a media item image (poster, backdrop, thumb or logo) from the media server by rating key and image type
 // @Tags         Images
 // @Produce      image/jpeg
+// @Produce      image/png
 // @Param        rating_key   query     string  true  "Rating Key of the media item"
 // @Param        image_rating_key   query     string  false  "Rating Key of the specific image to fetch (if different from the media item rating key)"
-// @Param        image_type   query     string  true  "Type of image to fetch (poster, backdrop or thumb)"
-// @Success      200  {string}  string "Image data in JPEG format"
+// @Param        image_type   query     string  true  "Type of image to fetch (poster, backdrop, thumb or logo)"
+// @Success      200  {string}  string "Image data, JPEG or PNG"
 // @Failure      500           {object}  httpx.JSONResponse "Internal Server Error"
 // @Router       /api/images/media/item [get]
 func GetMediaItemImage(w http.ResponseWriter, r *http.Request) {
@@ -37,8 +38,8 @@ func GetMediaItemImage(w http.ResponseWriter, r *http.Request) {
 			})
 		httpx.SendResponse(w, ld, nil)
 		return
-	} else if imageType != "poster" && imageType != "backdrop" && imageType != "thumb" {
-		actionGetQueryParams.SetError("Invalid Query Parameters", "Image type must be either 'poster', 'backdrop', or 'thumb'",
+	} else if imageType != "poster" && imageType != "backdrop" && imageType != "thumb" && imageType != "logo" {
+		actionGetQueryParams.SetError("Invalid Query Parameters", "Image type must be 'poster', 'backdrop', 'thumb' or 'logo'",
 			map[string]any{
 				"rating_key":       ratingKey,
 				"image_rating_key": imageRatingKey,
@@ -72,8 +73,8 @@ func GetMediaItemImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Set the content type for the response
-	w.Header().Set("Content-Type", "image/jpeg")
+	// Logos are often PNG
+	w.Header().Set("Content-Type", http.DetectContentType(imageData))
 	// Write the image data to the response
 	w.WriteHeader(http.StatusOK)
 	w.Write(imageData)

@@ -43,14 +43,14 @@ func (s *Silo) GetMediaItemImage(ctx context.Context, item *models.MediaItem, im
 func GetImageFromSilo(ctx context.Context, msConfig config.Config_MediaServer, ratingKey string, imageType string) (imageData []byte, Err logging.LogErrorInfo) {
 	var imageSize string
 	switch imageType {
-	case "poster", "backdrop":
+	case "poster", "backdrop", "logo":
 		imageSize = "large"
 	case "thumb":
 		imageSize = "medium"
 	default:
 		return imageData, logging.LogErrorInfo{
 			Message: "Invalid image type requested",
-			Help:    "Valid types are 'poster', 'backdrop' and 'thumb'",
+			Help:    "Valid types are 'poster', 'backdrop', 'thumb' and 'logo'",
 			Detail:  map[string]any{"requested_type": imageType},
 		}
 	}
@@ -63,8 +63,11 @@ func GetImageFromSilo(ctx context.Context, msConfig config.Config_MediaServer, r
 
 	// Episodes return their still image as the poster
 	artworkPath := siloResp.PosterURL
-	if imageType == "backdrop" {
+	switch imageType {
+	case "backdrop":
 		artworkPath = siloResp.BackdropURL
+	case "logo":
+		artworkPath = siloResp.LogoURL
 	}
 	if artworkPath == "" {
 		return imageData, logging.LogErrorInfo{

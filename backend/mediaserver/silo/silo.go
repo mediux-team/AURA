@@ -80,6 +80,7 @@ type SiloCatalogItemDetailResponse struct {
 	EpisodeCount  int      `json:"episode_count"`
 	PosterURL     string   `json:"poster_url"`
 	BackdropURL   string   `json:"backdrop_url"`
+	LogoURL       string   `json:"logo_url"` // Signed path, empty when none
 	FolderPaths   []string `json:"folder_paths"`
 	UserRating    int      `json:"user_rating"`
 	Ratings       []struct {

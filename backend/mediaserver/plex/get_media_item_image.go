@@ -53,6 +53,7 @@ func (p *Plex) GetCollectionItemImage(ctx context.Context, collection *models.Co
 func GetImageFromPlex(ctx context.Context, msConfig config.Config_MediaServer, ratingKey string, imageType string) (imageData []byte, Err logging.LogErrorInfo) {
 	width := "600"
 	height := "900"
+	format := ""
 	switch imageType {
 	case "backdrop":
 		imageType = "art"
@@ -61,6 +62,12 @@ func GetImageFromPlex(ctx context.Context, msConfig config.Config_MediaServer, r
 	case "thumb":
 		width = "400"
 		height = "225"
+	case "logo":
+		// PNG keeps the logo's see-through background
+		imageType = "clearLogo"
+		width = "800"
+		height = "400"
+		format = "png"
 	}
 
 	// Construct the URL for the Plex Image request
@@ -78,6 +85,9 @@ func GetImageFromPlex(ctx context.Context, msConfig config.Config_MediaServer, r
 	query := u.Query()
 	query.Set("width", width)
 	query.Set("height", height)
+	if format != "" {
+		query.Set("format", format)
+	}
 	u.RawQuery = query.Encode()
 	URL := u.String()
 	URL = fmt.Sprintf("%s&url=%s", URL, encodedPhotoPath)

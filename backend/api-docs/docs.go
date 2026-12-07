@@ -3195,9 +3195,10 @@ const docTemplate = `{
         },
         "/api/images/media/item": {
             "get": {
-                "description": "Get a media item image (poster, backdrop or thumb) from the media server by rating key and image type",
+                "description": "Get a media item image (poster, backdrop, thumb or logo) from the media server by rating key and image type",
                 "produces": [
-                    "image/jpeg"
+                    "image/jpeg",
+                    "image/png"
                 ],
                 "tags": [
                     "Images"
@@ -3219,7 +3220,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Type of image to fetch (poster, backdrop or thumb)",
+                        "description": "Type of image to fetch (poster, backdrop, thumb or logo)",
                         "name": "image_type",
                         "in": "query",
                         "required": true
@@ -3227,7 +3228,7 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Image data in JPEG format",
+                        "description": "Image data, JPEG or PNG",
                         "schema": {
                             "type": "string"
                         }
