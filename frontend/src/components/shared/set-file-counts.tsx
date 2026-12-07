@@ -9,6 +9,7 @@ interface SetFileCountsProps {
   mediaItem: MediaItem;
   set: SetRef;
   includedItems?: { [tmdb_id: string]: IncludedItem };
+  belowCounts?: React.ReactNode; // Shown on the line under the image counts
 }
 
 type EpisodeInfo = {
@@ -29,8 +30,8 @@ type SeasonInfo = {
 
 type SeasonsAndEpisodesMap = Map<number, SeasonInfo>;
 
-export function SetFileCounts({ mediaItem, set, includedItems }: SetFileCountsProps) {
-  if (!set || !set.images || set.images.length === 0) return null;
+export function SetFileCounts({ mediaItem, set, includedItems, belowCounts }: SetFileCountsProps) {
+  if (!set || !set.images || set.images.length === 0) return belowCounts ?? null;
 
   // aura only adds the library's item to an included item when it is in the library
   const inLibrary = (tmdbID: string) => !!includedItems?.[tmdbID]?.media_item?.rating_key;
@@ -338,7 +339,12 @@ export function SetFileCounts({ mediaItem, set, includedItems }: SetFileCountsPr
 
   return (
     <div className="flex flex-col gap-2">
-      {countsLine && <p className="text-sm text-muted-foreground">{countsLine}</p>}
+      {(countsLine || belowCounts) && (
+        <div className="flex flex-col gap-1">
+          {countsLine && <p className="text-sm text-muted-foreground">{countsLine}</p>}
+          {belowCounts}
+        </div>
+      )}
 
       {mediaItem.type === "movie" && movieResult?.secondary && (
         <Popover>

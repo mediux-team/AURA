@@ -130,6 +130,12 @@ export function MediaCarousel({
   const savedCollectionTypes = set.saved_collection_types ?? [];
   const isSavedCollection = savedCollectionTypes.length > 0;
   const updated = formatLastUpdatedDate(set.date_updated, set.date_created);
+  // How many times the set was downloaded on MediUX, on its own line under the image counts
+  const downloadCountLine = showDownloadCount ? (
+    <p className="text-sm text-muted-foreground">
+      {formatNumber(set.download_count)} {makePlural(set.download_count, "download")}
+    </p>
+  ) : null;
 
   // A tile shows its images above its details
   const tileCard = card && tile;
@@ -251,20 +257,17 @@ export function MediaCarousel({
             <span className={cn(tileCard && "sm:w-full")}>
               Updated {updated.charAt(0).toLowerCase() + updated.slice(1)}
             </span>
-            {showDownloadCount && (
-              <>
-                <span aria-hidden="true" className={cn(tileCard && "sm:hidden")}>
-                  ·
-                </span>
-                <span className={cn(tileCard && "sm:w-full")}>
-                  {formatNumber(set.download_count)} {makePlural(set.download_count, "download")}
-                </span>
-              </>
-            )}
           </div>
 
-          {mediaItem && mediaItem.rating_key && mediaItem.title && (
-            <SetFileCounts mediaItem={mediaItem} set={set} includedItems={includedItems || {}} />
+          {mediaItem && mediaItem.rating_key && mediaItem.title ? (
+            <SetFileCounts
+              mediaItem={mediaItem}
+              set={set}
+              includedItems={includedItems || {}}
+              belowCounts={downloadCountLine}
+            />
+          ) : (
+            downloadCountLine
           )}
         </div>
 
