@@ -1,3 +1,11 @@
+## [1.0.1] - 2026-12-07
+
+### Fixed
+
+- Fixed issue where a Plex movie replaced by another edition (for example Radarr upgrading to a Director's Cut) was treated as a new movie. Its saved sets now move to the new edition and their images are applied to it again.
+
+---
+
 ## [1.0.0] - 2026-12-07
 
 ### Added

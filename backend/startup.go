@@ -184,6 +184,11 @@ func runWarmup() (success bool) {
 		_, _ = autodownload.DownloadFromFavoriteCreators(ctx, items, models.SourceFavoriteCreatorsNewItem)
 	}
 
+	// A movie replaced by another edition gets its saved sets applied again
+	mediaserver.OnEditionChanged = func(ctx context.Context, item models.MediaItem, oldEdition string) {
+		_ = autodownload.ReapplyToNewEdition(ctx, item, oldEdition)
+	}
+
 	// The test sandbox, only in dev builds
 	if sandbox.Enabled() {
 		mediaserver.BeforeApplyImage = sandbox.BeforeApplyImage

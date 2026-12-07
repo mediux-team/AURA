@@ -59,3 +59,23 @@ func TestSectionSummaries(t *testing.T) {
 		t.Errorf("summaries = %+v, want Movies then Series, without paths", summaries)
 	}
 }
+
+func TestMediaItemEditions(t *testing.T) {
+	store := Cache_NewLibraryCache()
+	store.UpdateSection(&models.LibrarySection{
+		LibrarySectionBase: models.LibrarySectionBase{Title: "Movies"},
+		MediaItems:         []models.MediaItem{{TMDB_ID: "1"}, {TMDB_ID: "1", Edition: "Directors Cut"}, {TMDB_ID: "2"}},
+	})
+	if editions := store.GetMediaItemEditionsFromSection("Movies", "1"); len(editions) != 2 {
+		t.Fatalf("editions = %d, want 2", len(editions))
+	}
+
+	store.RemoveMediaItem("Movies", "1", "")
+	editions := store.GetMediaItemEditionsFromSection("Movies", "1")
+	if len(editions) != 1 || editions[0].Edition != "Directors Cut" || store.GetItemsCount() != 2 {
+		t.Errorf("editions = %+v with %d items, want only the Directors Cut left", editions, store.GetItemsCount())
+	}
+	if editions := store.GetMediaItemEditionsFromSection("Series", "1"); len(editions) != 0 {
+		t.Errorf("a library that isn't cached has %d editions", len(editions))
+	}
+}

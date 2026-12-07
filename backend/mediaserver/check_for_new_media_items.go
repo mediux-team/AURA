@@ -92,6 +92,7 @@ func CheckForNewMediaItems(ctx context.Context) (added int, Err logging.LogError
 
 	if added > 0 {
 		logging.LOGGER.Info().Timestamp().Int("added", added).Msg("Added new media items from the media server")
+		carryOverToNewItems(ctx, allNewItems, msClient.GetMediaItemDetails)
 		if OnNewItems != nil {
 			OnNewItems(ctx, allNewItems)
 		}

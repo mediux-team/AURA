@@ -219,6 +219,10 @@ func loadLibrariesIntoCache(ctx context.Context, server config.Config_MediaServe
 		if collectionsLoaded {
 			finishCollectionsLoad(ctx, msClient, server, loadedCollections)
 		}
+		// A saved movie replaced by another edition moves to it, before Favorite Creators sees the new items
+		if dbItems, Err := database.GetAllMediaItemsWithFlags(ctx); Err.Message == "" {
+			withSavedSets(newItems, carryOverEditionChanges(ctx, dbItems))
+		}
 		if len(newItems) > 0 && OnNewItems != nil {
 			logAction.AppendResult("new_items", len(newItems))
 			OnNewItems(ctx, newItems)

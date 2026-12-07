@@ -138,7 +138,7 @@ type DB interface {
 	// Count the download queue jobs that are waiting or running
 	CountActiveDownloadQueueJobs(ctx context.Context) (count int, Err logging.LogErrorInfo)
 
-	// Reconcile a Media Item whose Edition changed
+	// Move a movie's saved sets to its new edition in the same library
 	ReconcileMediaItemEdition(ctx context.Context, tmdbID, libraryTitle, oldEdition string, updatedItem models.MediaItem) (Err logging.LogErrorInfo)
 
 	// Enqueue a new Download Queue Job
@@ -590,7 +590,11 @@ func ReconcileMediaItemEdition(ctx context.Context, tmdbID, libraryTitle, oldEdi
 	if Client == nil {
 		return logging.Error_DBClientNotInitialized()
 	}
-	return Client.ReconcileMediaItemEdition(ctx, tmdbID, libraryTitle, oldEdition, updatedItem)
+	if Err = Client.ReconcileMediaItemEdition(ctx, tmdbID, libraryTitle, oldEdition, updatedItem); Err.Message != "" {
+		return Err
+	}
+	syncLibraryCache(ctx, tmdbID, updatedItem.Edition, libraryTitle)
+	return Err
 }
 
 func EnqueueDownloadQueueJob(ctx context.Context, item models.DBSavedItem) (jobID int64, Err logging.LogErrorInfo) {

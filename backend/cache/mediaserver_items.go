@@ -2,6 +2,7 @@ package cache
 
 import (
 	"aura/models"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -382,6 +383,39 @@ func (c *MediaServerLibraryCache) GetMediaItemFromSectionByTMDBIDAndEdition(sect
 	}
 
 	return &models.MediaItem{}, false
+}
+
+// GetMediaItemEditionsFromSection returns every edition of the TMDB ID in a section
+func (c *MediaServerLibraryCache) GetMediaItemEditionsFromSection(sectionTitle, tmdbID string) []models.MediaItem {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+
+	items := []models.MediaItem{}
+	section, exists := c.sections[sectionTitle]
+	if !exists || tmdbID == "" {
+		return items
+	}
+	for _, item := range section.MediaItems {
+		if item.TMDB_ID == tmdbID {
+			items = append(items, item)
+		}
+	}
+	return items
+}
+
+// RemoveMediaItem removes one edition of an item from a section
+func (c *MediaServerLibraryCache) RemoveMediaItem(sectionTitle, tmdbID, edition string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	section, exists := c.sections[sectionTitle]
+	if !exists {
+		return
+	}
+	section.MediaItems = slices.DeleteFunc(section.MediaItems, func(item models.MediaItem) bool {
+		return item.TMDB_ID == tmdbID && item.Edition == edition
+	})
+	section.TotalSize = len(section.MediaItems)
 }
 
 // GetMediaItemsByTMDBID returns the items with the TMDB ID in every library
