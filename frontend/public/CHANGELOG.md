@@ -39,6 +39,7 @@
 - Fixed issue where ignoring an item on the Media Item page and then moving to the next item with the arrows showed the next item as ignored too, until a refresh.
 - Fixed issue where a download that applied no images sent a notification saying all 0 images were applied. It no longer sends a notification.
 - Fixed issue where a retry while MediUX asked aura to slow down downloaded nothing and stopped retrying. Retries now wait until MediUX allows them.
+- Fixed issue where rating an item on the Media Item page didn't show the new rating until the page was reloaded.
 - Fixed issue where the Media Item Missing notification was sent again every time the Check for Media Item Changes job ran, and its link to MediUX didn't work.
 - Fixed issue where the Download Modal counted Season Posters and Title Cards for seasons and episodes the Media Item doesn't have. The count is now only what can be downloaded, and a type with none to download is under Possible Future Types.
 - Fixed issue where a Silo rating showed doubled on the Media Item page, like 12 instead of 6. Silo ratings can now have half stars.

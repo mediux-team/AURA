@@ -20,6 +20,7 @@ export type MediaItemRatingModalProps = {
   mediaItem: MediaItem;
   isOpen: boolean;
   onClose: () => void;
+  onSaved?: (rating: number) => void; // The saved rating out of 5, 0 when cleared
 };
 
 // Clamp the rating to 0-5 stars, rounded to the nearest half star
@@ -57,7 +58,7 @@ function StarVisual({ fill }: { fill: 0 | 0.5 | 1 }) {
   );
 }
 
-export function MediaItemRatingModal({ mediaItem, isOpen, onClose }: MediaItemRatingModalProps) {
+export function MediaItemRatingModal({ mediaItem, isOpen, onClose, onSaved }: MediaItemRatingModalProps) {
   // Half stars
   const ratingStep = 0.5;
 
@@ -99,6 +100,7 @@ export function MediaItemRatingModal({ mediaItem, isOpen, onClose }: MediaItemRa
         throw new Error(response.error?.message || "Unknown error rating media item");
       }
       toast.success(`Rated '${mediaItem.title}' ${formatStars(rating)} / 5`);
+      onSaved?.(rating);
       onClose();
     } catch (error) {
       setError(ReturnErrorMessage<unknown>(error));

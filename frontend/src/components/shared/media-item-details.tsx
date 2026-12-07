@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -135,7 +135,22 @@ export function MediaItemDetails({
   const moviePath = mediaItem?.movie?.file?.path || "N/A";
   const movieSize = mediaItem?.movie?.file?.size || 0;
   const movieDuration = mediaItem?.movie?.file?.duration || 0;
-  const guids = mediaItem?.guids || [];
+  // The rating just saved, shown until the item is loaded again
+  const [savedRating, setSavedRating] = useState<{ ratingKey: string; rating: string } | null>(null);
+  const ratedHere = savedRating && savedRating.ratingKey === mediaItem?.rating_key ? savedRating.rating : null;
+  const itemGuids = mediaItem?.guids;
+  const guids = useMemo(
+    () =>
+      ratedHere === null
+        ? itemGuids || []
+        : [
+            ...(itemGuids || []).filter((guid) => guid.provider !== "user"),
+            ...(ratedHere ? [{ provider: "user", rating: ratedHere }] : []),
+          ],
+    [itemGuids, ratedHere]
+  );
+  // The same object while nothing changes, so the open rating modal keeps its stars
+  const ratingItem = useMemo(() => (mediaItem ? { ...mediaItem, guids } : null), [mediaItem, guids]);
 
   // More shows when the summary is cut off
   useEffect(() => {
@@ -633,9 +648,13 @@ export function MediaItemDetails({
       {/* Rating Modal */}
       {mediaItem && (
         <MediaItemRatingModal
-          mediaItem={mediaItem}
+          mediaItem={ratingItem ?? mediaItem}
           isOpen={isRatingModalOpen}
           onClose={() => setIsRatingModalOpen(false)}
+          onSaved={(rating) =>
+            // Media servers keep ratings out of 10
+            setSavedRating({ ratingKey: mediaItem.rating_key, rating: rating > 0 ? String(rating * 2) : "" })
+          }
         />
       )}
 
