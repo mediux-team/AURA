@@ -9,8 +9,6 @@
 
 **aura** (Automated Utility for Retrieval of Assets) is a visual tool for managing MediUX image assets for your media server. It provides a sleek and intuitive interface to browse, preview, and apply image sets to your library content across platforms like Plex, Emby, and Jellyfin.
 
-> **Note:** This tool is currently in beta. While it has been tested locally, please use it at your own risk.
-
 ---
 
 ## Key Features
