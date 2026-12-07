@@ -24,7 +24,7 @@ func GetAllCreators(ctx context.Context) (creators []models.MediuxCreatorInfo, E
 	defer logAction.Complete()
 
 	creators = []models.MediuxCreatorInfo{}
-	Err = readIndex(ctx, "/users", func(chunk []apiDirectoryCreator) {
+	_, Err = readIndex(ctx, "/users", func(chunk []apiDirectoryCreator) {
 		for _, creator := range chunk {
 			if creator.Username == "" || creator.ContentCounts.Sets == 0 {
 				continue

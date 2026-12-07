@@ -42,8 +42,8 @@ func TestIndexSkipsChunksThatCantBeRead(t *testing.T) {
 	ctx := logging.WithCurrentAction(context.Background(), action)
 
 	var read []string
-	if Err := readIndex(ctx, "/users", func(entries []string) { read = append(read, entries...) }); Err.Message != "" {
-		t.Fatalf("error = %s, want the missing chunk skipped", Err.Message)
+	if skipped, Err := readIndex(ctx, "/users", func(entries []string) { read = append(read, entries...) }); Err.Message != "" || skipped != 1 {
+		t.Fatalf("error = %q, %d skipped, want the missing chunk skipped", Err.Message, skipped)
 	}
 	if strings.Join(read, ",") != "a,c" {
 		t.Errorf("read = %v, want a and c", read)
@@ -56,7 +56,7 @@ func TestIndexSkipsChunksThatCantBeRead(t *testing.T) {
 
 func TestIndexFailsWhenNoChunkCanBeRead(t *testing.T) {
 	indexServer(t, "a", "b", "c")
-	if Err := readIndex(context.Background(), "/users", func([]string) {}); Err.Message == "" {
+	if _, Err := readIndex(context.Background(), "/users", func([]string) {}); Err.Message == "" {
 		t.Error("no error, want one when every chunk is missing")
 	}
 }

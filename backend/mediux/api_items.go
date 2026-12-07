@@ -4,6 +4,7 @@ import (
 	"aura/logging"
 	"aura/models"
 	"context"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -83,6 +84,12 @@ func getTitleInfo(ctx context.Context, family, tmdbID string) (info apiTitleInfo
 func getTitleSets(ctx context.Context, family, tmdbID string) (summaries []apiSetSummary, Err logging.LogErrorInfo) {
 	if _, err := strconv.Atoi(tmdbID); err != nil {
 		return nil, logging.LogErrorInfo{Message: "'" + tmdbID + "' isn't a TMDB ID"}
+	}
+	if hasNoSets(family, tmdbID) {
+		_, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: Skipped GET /%s/%s/sets", family, tmdbID), logging.LevelTrace)
+		logAction.AppendResult("reason", "no sets in the MediUX title index")
+		logAction.Complete()
+		return nil, logging.LogErrorInfo{}
 	}
 	status, Err := getAPI(ctx, "/"+family+"/"+tmdbID+"/sets", &summaries, nil)
 	if status == http.StatusNotFound {

@@ -17,15 +17,15 @@ type apiManifestEntry struct {
 
 // readIndex reads every chunk of an index, like /shows or /users, a few at a time.
 // read decodes one chunk, and is called one chunk at a time.
-// A chunk that can't be read is skipped with a warning, unless none of them can be.
-func readIndex[T any](ctx context.Context, indexPath string, read func(entries []T)) logging.LogErrorInfo {
+// A chunk that can't be read is skipped with a warning, unless none of them can be. It returns how many were skipped.
+func readIndex[T any](ctx context.Context, indexPath string, read func(entries []T)) (skipped int, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Reading the MediUX %s Index", indexPath), logging.LevelDebug)
 	defer logAction.Complete()
 
 	var manifest []apiManifestEntry
 	if _, Err := getAPI(ctx, indexPath, &manifest, nil); Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
-		return *logAction.Error
+		return 0, *logAction.Error
 	}
 
 	// Each chunk logs on its own, so a skipped one isn't an error
@@ -38,7 +38,7 @@ func readIndex[T any](ctx context.Context, indexPath string, read func(entries [
 		_, errs[i] = getAPIVersion(chunkCtx, manifest[i].Path, manifest[i].UpdatedAt, &chunks[i], nil)
 	})
 
-	readCount, skipped := 0, 0
+	readCount := 0
 	for i, Err := range errs {
 		if Err.Message != "" {
 			skipped++
@@ -55,7 +55,7 @@ func readIndex[T any](ctx context.Context, indexPath string, read func(entries [
 	}
 	if readCount == 0 && skipped > 0 {
 		logAction.SetErrorFromInfo(errs[0])
-		return *logAction.Error
+		return skipped, *logAction.Error
 	}
-	return logging.LogErrorInfo{}
+	return skipped, logging.LogErrorInfo{}
 }
