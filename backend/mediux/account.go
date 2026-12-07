@@ -378,6 +378,10 @@ func accountRequest(ctx context.Context, method, apiPath, token string, data any
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: %s %s", method, apiPath), logging.LevelTrace)
 	defer logAction.Complete()
 
+	if Err := waitForPause(ctx); Err.Message != "" {
+		logAction.SetErrorFromInfo(Err)
+		return http.StatusTooManyRequests, *logAction.Error
+	}
 	resp, body, Err := httpx.MakeHTTPRequest(ctx, APIURL+apiPath, method, map[string]string{
 		"Accept":        "application/json",
 		"User-Agent":    "aura/" + config.AppVersion,
@@ -386,6 +390,11 @@ func accountRequest(ctx context.Context, method, apiPath, token string, data any
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return 0, *logAction.Error
+	}
+	// Not tried again, but every request waits as long as MediUX asks
+	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusServiceUnavailable {
+		logAction.SetErrorFromInfo(slowDownError(slowDown(resp)))
+		return resp.StatusCode, *logAction.Error
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		Err = apiErrorInfo(apiPath, resp.StatusCode, body)

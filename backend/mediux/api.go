@@ -20,10 +20,16 @@ var (
 	SiteURL   = "https://mediux.io"     // The MediUX site
 )
 
-// How long to wait when MediUX is too busy and doesn't say how long
+// How long to wait after a 429 that doesn't say how long
 const floodPause = 10 * time.Minute
 
-// The longest Retry-After a request waits for, longer ones pause every request instead
+// How long to wait after a 503 that doesn't say how long
+const busyPause = 30 * time.Second
+
+// The shortest wait before asking MediUX again
+const minRetryWait = time.Second
+
+// The longest pause a request waits out, during longer ones requests fail
 const maxRetryAfterWait = 60 * time.Second
 
 // apiError is the error MediUX sends with a failed request
@@ -99,14 +105,10 @@ func getAPIBody(ctx context.Context, apiPath, version string) (body []byte, stat
 		return cached.body, http.StatusOK, logging.LogErrorInfo{}
 	}
 
-	if until := pausedUntil(); !until.IsZero() {
-		return nil, http.StatusTooManyRequests, logging.LogErrorInfo{
-			Message: "MediUX asked aura to slow down",
-			Help:    fmt.Sprintf("aura tries MediUX again after %s", until.Format(time.Kitchen)),
-		}
-	}
-
 	for attempt := 0; ; attempt++ {
+		if Err := waitForPause(ctx); Err.Message != "" {
+			return nil, http.StatusTooManyRequests, Err
+		}
 		headers := map[string]string{
 			"Accept":     "application/json",
 			"User-Agent": "aura/" + config.AppVersion,
@@ -135,25 +137,13 @@ func getAPIBody(ctx context.Context, apiPath, version string) (body []byte, stat
 				cacheResponse(apiPath, cachedResponse{etag: etag, body: respBody, version: version})
 			}
 			return respBody, status, logging.LogErrorInfo{}
-		case status == http.StatusTooManyRequests:
-			wait, hasRetryAfter := retryAfter(resp)
-			if hasRetryAfter && wait <= maxRetryAfterWait && attempt == 0 {
-				select {
-				case <-time.After(wait):
-					continue
-				case <-ctx.Done():
-					return nil, status, logging.LogErrorInfo{Message: "Stopped waiting for MediUX"}
-				}
+		case status == http.StatusTooManyRequests || status == http.StatusServiceUnavailable:
+			// Every request waits as long as MediUX asks, this one tries once more
+			until := slowDown(resp)
+			if attempt == 0 && time.Until(until) <= maxRetryAfterWait {
+				continue
 			}
-			if !hasRetryAfter {
-				wait = floodPause
-			}
-			pauseUntil(time.Now().Add(wait))
-			return nil, status, logging.LogErrorInfo{
-				Message: "MediUX asked aura to slow down",
-				Help:    fmt.Sprintf("aura tries MediUX again after %s", time.Now().Add(wait).Format(time.Kitchen)),
-				Detail:  map[string]any{"path": apiPath},
-			}
+			return nil, status, slowDownError(until)
 		default:
 			return nil, status, apiErrorInfo(apiPath, status, respBody)
 		}
@@ -182,13 +172,56 @@ func apiErrorInfo(apiPath string, status int, body []byte) logging.LogErrorInfo 
 	return info
 }
 
-// retryAfter is how long MediUX asked to wait, in seconds
+// retryAfter is how long MediUX asked to wait, in seconds or until a date
 func retryAfter(resp *http.Response) (time.Duration, bool) {
-	seconds, err := strconv.Atoi(resp.Header.Get("Retry-After"))
-	if err != nil || seconds < 0 {
-		return 0, false
+	value := resp.Header.Get("Retry-After")
+	if seconds, err := strconv.Atoi(value); err == nil && seconds >= 0 {
+		return max(time.Duration(seconds)*time.Second, minRetryWait), true
 	}
-	return time.Duration(seconds) * time.Second, true
+	if date, err := http.ParseTime(value); err == nil {
+		return max(time.Until(date), minRetryWait), true
+	}
+	return 0, false
+}
+
+// slowDown pauses every MediUX request for as long as a 429 or 503 asks, and returns when they start again
+func slowDown(resp *http.Response) time.Time {
+	wait, found := retryAfter(resp)
+	switch {
+	case found:
+	case resp.StatusCode == http.StatusServiceUnavailable:
+		wait = busyPause
+	default:
+		wait = floodPause
+	}
+	pauseUntil(time.Now().Add(wait))
+	return pausedUntil()
+}
+
+// waitForPause waits out a short pause, a long one fails the request
+func waitForPause(ctx context.Context) logging.LogErrorInfo {
+	for {
+		until := pausedUntil()
+		if until.IsZero() {
+			return logging.LogErrorInfo{}
+		}
+		if time.Until(until) > maxRetryAfterWait {
+			return slowDownError(until)
+		}
+		select {
+		case <-time.After(time.Until(until)):
+		case <-ctx.Done():
+			return logging.LogErrorInfo{Message: "Stopped waiting for MediUX"}
+		}
+	}
+}
+
+// slowDownError is the error while MediUX asks aura to wait
+func slowDownError(until time.Time) logging.LogErrorInfo {
+	return logging.LogErrorInfo{
+		Message: "MediUX asked aura to slow down",
+		Help:    fmt.Sprintf("aura tries MediUX again after %s", until.Format(time.Kitchen)),
+	}
 }
 
 // PausedUntil is when aura asks MediUX again after it asked aura to slow down, zero when it isn't waiting
