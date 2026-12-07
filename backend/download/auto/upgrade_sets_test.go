@@ -66,6 +66,7 @@ func setupUpgradeTest(t *testing.T, creatorSets map[string]models.CreatorSetsRes
 	getFollowing = func(ctx context.Context) ([]models.MediuxCreatorInfo, logging.LogErrorInfo) {
 		return nil, logging.LogErrorInfo{}
 	}
+	refreshIndex = func(ctx context.Context) logging.LogErrorInfo { return logging.LogErrorInfo{} }
 	getQueueJobs = func(ctx context.Context) ([]database.DownloadQueueJob, logging.LogErrorInfo) {
 		return []database.DownloadQueueJob{{TMDB_ID: "5", LibraryTitle: "Movies", Status: "pending"}}, logging.LogErrorInfo{}
 	}

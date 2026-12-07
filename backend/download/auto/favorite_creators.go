@@ -23,6 +23,7 @@ var (
 	getQueueJobs    = database.GetAllDownloadQueueJobs
 	addToQueue      = downloadqueue.AddToQueue
 	appliedRecently = downloadqueue.AppliedRecently
+	refreshIndex    = mediux.RefreshTitleIndex
 )
 
 // FavoriteCreatorsResult is what a run did

@@ -1,22 +1,27 @@
 package cache
 
 import (
-	"aura/models"
 	"sync"
 )
 
 var MediuxItems *MediuxItemCache
 
+// MediuxTitle is a title with sets in MediUX's title index, with when it last changed
+type MediuxTitle struct {
+	UpdatedAt        string // Its details
+	ArtworkUpdatedAt string // Its sets and their images
+}
+
 // MediuxItemCache is the movies, shows and collections that have sets on MediUX
 type MediuxItemCache struct {
-	items    map[string]map[string]struct{} // Key: ItemType, Value: the TMDB IDs
-	complete bool                           // Every chunk of the index was read, so a title that isn't here has no sets
+	items    map[string]map[string]MediuxTitle // Key: ItemType, then TMDB ID
+	complete bool                              // Every chunk of the index was read, so a title that isn't here has no sets
 	mu       sync.RWMutex
 }
 
 func NewMediuxItemCache() *MediuxItemCache {
 	return &MediuxItemCache{
-		items: make(map[string]map[string]struct{}),
+		items: make(map[string]map[string]MediuxTitle),
 	}
 }
 
@@ -24,14 +29,14 @@ func init() {
 	MediuxItems = NewMediuxItemCache()
 }
 
-// StoreMediuxItems replaces the titles that have sets, by item type (movie, show or collection)
-func (c *MediuxItemCache) StoreMediuxItems(withSets map[string][]models.MediuxContentID, complete bool) {
-	items := map[string]map[string]struct{}{}
-	for itemType, list := range withSets {
-		items[itemType] = map[string]struct{}{}
-		for _, value := range list {
-			if value.ID != "" {
-				items[itemType][value.ID] = struct{}{}
+// StoreMediuxItems replaces the titles that have sets, by item type (movie, show or collection) and TMDB ID
+func (c *MediuxItemCache) StoreMediuxItems(withSets map[string]map[string]MediuxTitle, complete bool) {
+	items := map[string]map[string]MediuxTitle{}
+	for itemType, titles := range withSets {
+		items[itemType] = map[string]MediuxTitle{}
+		for id, title := range titles {
+			if id != "" {
+				items[itemType][id] = title
 			}
 		}
 	}
@@ -65,4 +70,12 @@ func (c *MediuxItemCache) HasNoSets(itemType string, tmdbID string) bool {
 	}
 	_, found := ids[tmdbID]
 	return !found
+}
+
+// Title is a title with sets, with when it last changed
+func (c *MediuxItemCache) Title(itemType string, tmdbID string) (MediuxTitle, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	title, found := c.items[itemType][tmdbID]
+	return title, found
 }

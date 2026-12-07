@@ -4,6 +4,7 @@ import (
 	"aura/logging"
 	"context"
 	"fmt"
+	"strconv"
 )
 
 // How many index chunks are read at once
@@ -12,7 +13,8 @@ const chunkReadsAtOnce = 8
 // apiManifestEntry is one chunk of an index
 type apiManifestEntry struct {
 	Path      string `json:"path"`
-	UpdatedAt string `json:"updatedAt"` // A chunk with the same updatedAt hasn't changed
+	UpdatedAt string `json:"updatedAt"` // A chunk with the same updatedAt and itemCount hasn't changed
+	ItemCount int    `json:"itemCount"`
 }
 
 // readIndex reads every chunk of an index, like /shows or /users, a few at a time.
@@ -35,7 +37,7 @@ func readIndex[T any](ctx context.Context, indexPath string, read func(entries [
 	forEachLimited(len(manifest), chunkReadsAtOnce, func(i int) {
 		chunkLogs[i] = &logging.LogAction{Level: logging.LevelDebug}
 		chunkCtx := logging.WithCurrentAction(ctx, chunkLogs[i])
-		_, errs[i] = getAPIVersion(chunkCtx, manifest[i].Path, manifest[i].UpdatedAt, &chunks[i], nil)
+		_, errs[i] = getAPIVersion(chunkCtx, manifest[i].Path, manifest[i].UpdatedAt+"|"+strconv.Itoa(manifest[i].ItemCount), &chunks[i], nil)
 	})
 
 	readCount := 0

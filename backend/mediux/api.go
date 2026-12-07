@@ -100,6 +100,16 @@ func decodeAPIResponse(apiPath string, body []byte, data any, meta any) logging.
 // With a version, a kept copy of the same version is used without asking MediUX.
 func getAPIBody(ctx context.Context, apiPath, version string) (body []byte, status int, Err logging.LogErrorInfo) {
 	cached, isCached := cachedFor(ctx, apiPath)
+	// A background job uses a title's kept copy while the title index says it hasn't changed
+	if version == "" && isCached && reusesUnchanged(ctx) {
+		if stamp := titleVersion(apiPath, cached.body); stamp != "" && stamp == cached.version {
+			_, logAction := logging.AddSubActionToContext(ctx, "Used the kept copy", logging.LevelTrace)
+			logAction.AppendResult("reason", "unchanged in the MediUX title index")
+			logAction.Complete()
+			markUsed(apiPath)
+			return cached.body, http.StatusOK, logging.LogErrorInfo{}
+		}
+	}
 	if isCached && version != "" && cached.version == version {
 		markUsed(apiPath)
 		return cached.body, http.StatusOK, logging.LogErrorInfo{}
@@ -125,8 +135,13 @@ func getAPIBody(ctx context.Context, apiPath, version string) (body []byte, stat
 
 		switch {
 		case status == http.StatusNotModified && isCached:
-			if cached.version != version && version != "" {
-				cached.version = version
+			// Stamped with the index chunk's updatedAt, or the title's date in the title index
+			stamp := version
+			if stamp == "" {
+				stamp = titleVersion(apiPath, cached.body)
+			}
+			if cached.version != stamp {
+				cached.version = stamp
 				cacheResponse(apiPath, cached)
 			} else {
 				markUsed(apiPath)
@@ -134,7 +149,11 @@ func getAPIBody(ctx context.Context, apiPath, version string) (body []byte, stat
 			return cached.body, http.StatusOK, logging.LogErrorInfo{}
 		case status >= 200 && status < 300:
 			if etag := resp.Header.Get("ETag"); etag != "" {
-				cacheResponse(apiPath, cachedResponse{etag: etag, body: respBody, version: version})
+				stamp := version
+				if stamp == "" {
+					stamp = titleVersion(apiPath, respBody)
+				}
+				cacheResponse(apiPath, cachedResponse{etag: etag, body: respBody, version: stamp})
 			}
 			return respBody, status, logging.LogErrorInfo{}
 		case status == http.StatusTooManyRequests || status == http.StatusServiceUnavailable:

@@ -42,7 +42,9 @@ func UpgradeSavedSets(ctx context.Context) (result UpgradeSavedSetsResult, Err l
 		logAction.Complete()
 		return result, logging.LogErrorInfo{}
 	}
-	return UpgradeSets(ctx, nil, models.SourceAutoUpgrade)
+	// Sets whose show, movie or collection hasn't changed on MediUX use their kept copies
+	refreshIndex(ctx)
+	return UpgradeSets(mediux.ReuseUnchanged(ctx), nil, models.SourceAutoUpgrade)
 }
 
 // UpgradeSets moves the image types of saved sets to a set from a higher ranked favorite creator, for the items given or every saved item.

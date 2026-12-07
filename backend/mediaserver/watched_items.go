@@ -75,6 +75,10 @@ func CheckWatchedItems(ctx context.Context) (Err logging.LogErrorInfo) {
 		return logging.LogErrorInfo{}
 	}
 
+	// Items whose sets haven't changed on MediUX use their kept copies
+	mediux.RefreshTitleIndex(ctx)
+	ctx = mediux.ReuseUnchanged(ctx)
+
 	// Sets by creators you hide on MediUX aren't new sets to you
 	hidden := map[string]bool{}
 	if creators, Err := mediux.GetFollowedAndHiddenCreators(ctx); Err.Message == "" {

@@ -3,7 +3,6 @@ package mediux
 import (
 	"aura/cache"
 	"aura/logging"
-	"aura/models"
 	"context"
 	"strconv"
 	"sync"
@@ -12,8 +11,10 @@ import (
 
 // apiIndexTitle is a show, movie or collection in the title index
 type apiIndexTitle struct {
-	ID      int  `json:"id"`
-	HasSets bool `json:"hasSets"`
+	ID               int    `json:"id"`
+	HasSets          bool   `json:"hasSets"`
+	UpdatedAt        string `json:"updatedAt"`        // Its details changed
+	ArtworkUpdatedAt string `json:"artworkUpdatedAt"` // Its sets or their images changed
 }
 
 // The title indexes, and the item type of their titles
@@ -25,10 +26,14 @@ const titleIndexMaxAge = time.Hour
 // How long to wait before reading the title index again after it failed
 const titleIndexRetry = 10 * time.Minute
 
+// How old the title index can be for background jobs to trust that unchanged titles haven't changed
+const titleIndexTrusted = 2 * time.Hour
+
 // When the title index is read again, zero until aura reads it at startup
 var titleIndex = struct {
 	sync.Mutex
 	nextRead time.Time
+	lastRead time.Time // The last read that worked
 	reading  bool
 }{}
 
@@ -56,14 +61,14 @@ func loadTitleIndex(ctx context.Context) (counts map[string]int, Err logging.Log
 	titleIndex.nextRead = time.Now().Add(titleIndexRetry)
 	titleIndex.Unlock()
 
-	withSets := map[string][]models.MediuxContentID{}
+	withSets := map[string]map[string]cache.MediuxTitle{}
 	complete := true
 	for _, index := range titleIndexes {
-		withSets[index.itemType] = []models.MediuxContentID{}
+		withSets[index.itemType] = map[string]cache.MediuxTitle{}
 		skipped, Err := readIndex(ctx, index.path, func(titles []apiIndexTitle) {
 			for _, title := range titles {
 				if title.HasSets {
-					withSets[index.itemType] = append(withSets[index.itemType], models.MediuxContentID{ID: strconv.Itoa(title.ID)})
+					withSets[index.itemType][strconv.Itoa(title.ID)] = cache.MediuxTitle{UpdatedAt: title.UpdatedAt, ArtworkUpdatedAt: title.ArtworkUpdatedAt}
 				}
 			}
 		})
@@ -76,6 +81,7 @@ func loadTitleIndex(ctx context.Context) (counts map[string]int, Err logging.Log
 
 	titleIndex.Lock()
 	titleIndex.nextRead = time.Now().Add(titleIndexMaxAge)
+	titleIndex.lastRead = time.Now()
 	titleIndex.Unlock()
 
 	counts = map[string]int{}
@@ -117,4 +123,22 @@ var familyItemTypes = map[string]string{"movies": "movie", "shows": "show", "col
 func hasNoSets(family, tmdbID string) bool {
 	refreshTitleIndexWhenOld()
 	return cache.MediuxItems.HasNoSets(familyItemTypes[family], tmdbID)
+}
+
+// RefreshTitleIndex reads the title index now, before a background job that reuses unchanged titles
+func RefreshTitleIndex(ctx context.Context) logging.LogErrorInfo {
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Refreshing the MediUX Title Index", logging.LevelDebug)
+	defer logAction.Complete()
+	if _, Err := loadTitleIndex(ctx); Err.Message != "" {
+		logAction.SetErrorFromInfo(Err)
+		return Err
+	}
+	return logging.LogErrorInfo{}
+}
+
+// titleIndexIsTrusted is whether the title index was read recently enough to reuse unchanged titles
+func titleIndexIsTrusted() bool {
+	titleIndex.Lock()
+	defer titleIndex.Unlock()
+	return !titleIndex.lastRead.IsZero() && time.Since(titleIndex.lastRead) < titleIndexTrusted
 }

@@ -2,7 +2,6 @@ package mediux
 
 import (
 	"aura/cache"
-	"aura/models"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -88,7 +87,7 @@ func TestSkippedChunkAsksForEveryTitle(t *testing.T) {
 
 func TestHasNoSetsOnlyWithTheWholeIndex(t *testing.T) {
 	t.Cleanup(func() { cache.MediuxItems.StoreMediuxItems(nil, false) })
-	withSets := map[string][]models.MediuxContentID{"movie": {{ID: "1"}}}
+	withSets := map[string]map[string]cache.MediuxTitle{"movie": {"1": {}}}
 
 	cache.MediuxItems.StoreMediuxItems(withSets, false)
 	if cache.MediuxItems.HasNoSets("movie", "2") {

@@ -6,6 +6,7 @@ import (
 	"aura/database"
 	"aura/logging"
 	"aura/mediaserver"
+	"aura/mediux"
 	"aura/models"
 	"aura/utils"
 	"context"
@@ -48,6 +49,9 @@ func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
 	getAllItemAction.Complete()
 
 	mediaserver.GetAllLibrarySectionsAndItems(ctx, true)
+
+	// Items whose sets haven't changed on MediUX use their kept copies
+	refreshIndex(ctx)
 
 	startedAt := time.Now()
 	counts, outcomes := checkSavedItems(out.Items, models.SourceAutoDownload)
@@ -144,6 +148,9 @@ func checkItems(items []models.DBSavedItem, source string) (map[string]int, []Ch
 				itemCtx, ld := logging.CreateLoggingContext(context.Background(), "AutoDownload - Check For Updates")
 				itemAction := ld.AddAction(fmt.Sprintf("Checking Item %s", utils.MediaItemInfo(item.MediaItem)), logging.LevelInfo)
 				itemCtx = WithSource(logging.WithCurrentAction(itemCtx, itemAction), source)
+				if source == models.SourceAutoDownload {
+					itemCtx = mediux.ReuseUnchanged(itemCtx)
+				}
 				result := checkItem(itemCtx, item)
 				itemAction.AppendResult("outcomes", result)
 				ld.Log()
