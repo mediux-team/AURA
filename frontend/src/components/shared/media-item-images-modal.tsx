@@ -1,12 +1,23 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+
+import Image from "next/image";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { cn } from "@/lib/cn";
+
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
+
+// An image opened larger, on top of the window
+interface LargeImage {
+  src: string;
+  title: string;
+  wide: boolean;
+}
 
 interface ViewCurrentImagesModalProps {
   mediaItem: MediaItem;
@@ -18,6 +29,7 @@ export function ViewCurrentImagesModal({ mediaItem, isOpen, onClose }: ViewCurre
   // The images are loaded again each time the window opens, not on every redraw
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const cacheBust = useMemo(() => Date.now(), [isOpen]);
+  const [largeImage, setLargeImage] = useState<LargeImage | null>(null);
 
   if (!mediaItem || !mediaItem.series || !mediaItem.series.seasons) return null;
 
@@ -52,7 +64,14 @@ export function ViewCurrentImagesModal({ mediaItem, isOpen, onClose }: ViewCurre
           <TabsContent value="season-posters" className="mt-4">
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
               {seasons.map((season) => (
-                <figure key={season.rating_key} className="flex min-w-0 flex-col gap-1.5">
+                <figure
+                  key={season.rating_key}
+                  className="flex min-w-0 cursor-zoom-in flex-col gap-1.5"
+                  title="View larger"
+                  onClick={() =>
+                    setLargeImage({ src: imageURL(season.rating_key, "poster"), title: season.title, wide: false })
+                  }
+                >
                   <AssetImage image={imageURL(season.rating_key, "poster")} imageType="url" aspect="poster" />
                   <figcaption className="truncate text-xs text-muted-foreground">{season.title}</figcaption>
                 </figure>
@@ -76,7 +95,18 @@ export function ViewCurrentImagesModal({ mediaItem, isOpen, onClose }: ViewCurre
                     {[...season.episodes]
                       .sort((a, b) => a.episode_number - b.episode_number)
                       .map((episode) => (
-                        <figure key={episode.rating_key} className="flex min-w-0 flex-col gap-1.5">
+                        <figure
+                          key={episode.rating_key}
+                          className="flex min-w-0 cursor-zoom-in flex-col gap-1.5"
+                          title="View larger"
+                          onClick={() =>
+                            setLargeImage({
+                              src: imageURL(episode.rating_key, "thumb"),
+                              title: `${season.title}, ${episode.episode_number}. ${episode.title}`,
+                              wide: true,
+                            })
+                          }
+                        >
                           <AssetImage
                             image={imageURL(episode.rating_key, "thumb")}
                             imageType="url"
@@ -93,6 +123,27 @@ export function ViewCurrentImagesModal({ mediaItem, isOpen, onClose }: ViewCurre
           </TabsContent>
         </Tabs>
       </DialogContent>
+
+      {/* The image nearly full size, on top of the window */}
+      <Dialog open={largeImage !== null} onOpenChange={(open) => !open && setLargeImage(null)}>
+        <DialogContent className="flex w-auto max-w-[96vw] flex-col gap-3 p-3 sm:max-w-[96vw] sm:p-4">
+          <DialogTitle className="truncate pr-8 text-sm font-medium sm:text-base">{largeImage?.title}</DialogTitle>
+          <DialogDescription className="sr-only">The image on your media server now</DialogDescription>
+          {largeImage && (
+            <Image
+              src={largeImage.src}
+              alt={largeImage.title}
+              width={largeImage.wide ? 1600 : 1000}
+              height={largeImage.wide ? 900 : 1500}
+              unoptimized
+              className={cn(
+                "h-auto w-auto rounded-md object-contain",
+                largeImage.wide ? "max-h-[80vh] max-w-[calc(96vw-2rem)]" : "max-h-[82vh] max-w-[calc(96vw-2rem)]"
+              )}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }

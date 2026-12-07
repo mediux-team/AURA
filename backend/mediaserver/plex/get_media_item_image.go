@@ -60,8 +60,9 @@ func GetImageFromPlex(ctx context.Context, msConfig config.Config_MediaServer, r
 		width = "1280"
 		height = "720"
 	case "thumb":
-		width = "400"
-		height = "225"
+		// Big enough to view nearly full size in View Current Images
+		width = "1280"
+		height = "720"
 	case "logo":
 		// PNG keeps the logo's see-through background
 		imageType = "clearLogo"
