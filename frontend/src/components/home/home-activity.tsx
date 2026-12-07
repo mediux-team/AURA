@@ -256,7 +256,14 @@ function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
         </div>
         <div className="truncate text-xs text-muted-foreground">
           {KIND_LABELS[entry.kind] ?? entry.kind} {entry.set_title || "a set"}
-          {entry.set_creator && ` by ${entry.set_creator}`}
+          {entry.set_creator && (
+            <>
+              {" by "}
+              <Link href={`/creator/${entry.set_creator}`} className="hover:text-foreground hover:underline">
+                {entry.set_creator}
+              </Link>
+            </>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
           <span>{sourceLabel(entry.source)}</span>
