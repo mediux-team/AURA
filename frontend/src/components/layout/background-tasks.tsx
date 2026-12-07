@@ -10,7 +10,7 @@ import { useTasksStore } from "@/lib/stores/global-store-tasks";
 import type { BackgroundTask } from "@/types/tasks";
 
 // The kinds of tasks with no window of their own, so their progress shows in a notification
-const PROGRESS_TOAST_KINDS: BackgroundTask["kind"][] = ["saved_sets_bulk"];
+const PROGRESS_TOAST_KINDS: BackgroundTask["kind"][] = ["saved_sets_bulk", "retry_all_failed"];
 
 // The kinds of tasks that run after each download, so only an error is notified
 const QUIET_KINDS: BackgroundTask["kind"][] = ["silo_plugin_refresh"];

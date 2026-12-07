@@ -102,21 +102,59 @@ func retryEntry(ctx context.Context, entry database.DownloadHistoryEntry, manual
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Retry %s", entry.MediaItemTitle), logging.LevelDebug)
 	defer logAction.Complete()
 
-	// A failure from before a set was downloaded has nothing to retry
-	if entry.SetID == "" {
-		logAction.SetError(fmt.Sprintf("%s has no set to retry", entry.MediaItemTitle), "Download a set from the item's page", map[string]any{"id": entry.ID})
-		return false, *logAction.Error
-	}
-
 	jobs, Err := getQueueJobs(ctx)
 	if Err.Message != "" {
 		return false, Err
 	}
-	for _, job := range jobs {
-		if job.TMDB_ID == entry.TMDB_ID && job.LibraryTitle == entry.LibraryTitle && job.Edition == entry.Edition &&
-			(job.Status == "pending" || job.Status == "processing") {
-			return true, logging.LogErrorInfo{}
-		}
+	if itemQueued(jobs, entry) {
+		return true, logging.LogErrorInfo{}
+	}
+
+	item, set, Err := retrySet(ctx, entry)
+	if Err.Message != "" {
+		return false, Err
+	}
+	Err = addToQueue(ctx, models.DBSavedItem{
+		MediaItem:  item,
+		PosterSets: []models.DBPosterSetDetail{set},
+		Source:     retrySource(entry),
+		Retry:      &models.RetryInfo{Number: entry.RetryCount + 1, Manual: manual},
+	})
+	if Err.Message != "" {
+		return false, Err
+	}
+	if Err = markRetried(ctx, entry.ID); Err.Message != "" {
+		return false, Err
+	}
+	logAction.AppendResult("queued", fmt.Sprintf("%s set %s", entry.MediaItemTitle, set.ID))
+	return false, logging.LogErrorInfo{}
+}
+
+// itemQueued is whether the failed download's item is waiting in the Download Queue
+func itemQueued(jobs []database.DownloadQueueJob, entry database.DownloadHistoryEntry) bool {
+	return slices.ContainsFunc(jobs, func(job database.DownloadQueueJob) bool {
+		return job.TMDB_ID == entry.TMDB_ID && job.LibraryTitle == entry.LibraryTitle && job.Edition == entry.Edition &&
+			(job.Status == "pending" || job.Status == "processing")
+	})
+}
+
+// retrySource is what added the failed set. Failures from before the source was kept said only "retry", they're from the Download Window like the ones without a source.
+func retrySource(entry database.DownloadHistoryEntry) string {
+	if entry.Source == models.SourceRetry {
+		return models.SourceDownloadWindow
+	}
+	return entry.Source
+}
+
+// retrySet is the failed download's saved set with its latest images, downloading only the ones that failed, and the item it's saved for
+func retrySet(ctx context.Context, entry database.DownloadHistoryEntry) (item models.MediaItem, set models.DBPosterSetDetail, Err logging.LogErrorInfo) {
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Get the failed set of %s", entry.MediaItemTitle), logging.LevelDebug)
+	defer logAction.Complete()
+
+	// A failure from before a set was downloaded has nothing to retry
+	if entry.SetID == "" {
+		logAction.SetError(fmt.Sprintf("%s has no set to retry", entry.MediaItemTitle), "Download a set from the item's page", map[string]any{"id": entry.ID})
+		return item, set, *logAction.Error
 	}
 
 	saved, Err := getSavedSets(ctx, models.DBFilter{
@@ -126,50 +164,31 @@ func retryEntry(ctx context.Context, entry database.DownloadHistoryEntry, manual
 		ItemsPerPage:     -1,
 	})
 	if Err.Message != "" {
-		return false, Err
+		return item, set, Err
 	}
-	for _, item := range saved.Items {
-		if item.MediaItem.Edition != entry.Edition {
+	for _, savedItem := range saved.Items {
+		if savedItem.MediaItem.Edition != entry.Edition {
 			continue
 		}
-		for _, set := range item.PosterSets {
-			if set.ID != entry.SetID {
+		for _, savedSet := range savedItem.PosterSets {
+			if savedSet.ID != entry.SetID {
 				continue
 			}
 			// The set's latest images, as images that failed before weren't saved. The saved set doesn't have them, so the retry waits.
-			latest, latestErr := getLatestSet(ctx, set.ID, set.Type, item.MediaItem)
-			if latestErr.Message != "" || latest.ID != set.ID {
+			latest, latestErr := getLatestSet(ctx, savedSet.ID, savedSet.Type, savedItem.MediaItem)
+			if latestErr.Message != "" || latest.ID != savedSet.ID {
 				logAction.SetError(errNoLatestSet, "Try again later", map[string]any{"id": entry.ID, "error": latestErr.Message})
-				return false, *logAction.Error
+				return item, set, *logAction.Error
 			}
-			set.PosterSet = latest
+			savedSet.PosterSet = latest
 			// Only the images that failed, the others downloaded fine
-			set.OnlyImages = failedImages(latest.Images, entry.FailedImages)
-			// Only the failed set, the item's other saved sets downloaded fine
-			// Failures from before the source was kept said only "retry", they're from the Download Window like the ones without a source
-			source := entry.Source
-			if source == models.SourceRetry {
-				source = models.SourceDownloadWindow
-			}
-			Err = addToQueue(ctx, models.DBSavedItem{
-				MediaItem:  item.MediaItem,
-				PosterSets: []models.DBPosterSetDetail{set},
-				Source:     source,
-				Retry:      &models.RetryInfo{Number: entry.RetryCount + 1, Manual: manual},
-			})
-			if Err.Message != "" {
-				return false, Err
-			}
-			if Err = markRetried(ctx, entry.ID); Err.Message != "" {
-				return false, Err
-			}
-			logAction.AppendResult("queued", fmt.Sprintf("%s set %s", entry.MediaItemTitle, set.ID))
-			return false, logging.LogErrorInfo{}
+			savedSet.OnlyImages = failedImages(latest.Images, entry.FailedImages)
+			return savedItem.MediaItem, savedSet, logging.LogErrorInfo{}
 		}
 	}
 
 	logAction.SetError(fmt.Sprintf("Set %s isn't saved for %s", entry.SetID, entry.MediaItemTitle), "Download the set again from the item's page", map[string]any{"id": entry.ID})
-	return false, *logAction.Error
+	return item, set, *logAction.Error
 }
 
 // failedImages is the set's images that failed, or nil to download the whole set when a failure isn't for one of its images

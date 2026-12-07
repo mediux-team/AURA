@@ -1,6 +1,11 @@
 // The kinds of background tasks
 export type BackgroundTaskKind =
-  "main_media_server_switch" | "media_server_sync" | "saved_sets_bulk" | "refresh_metadata" | "silo_plugin_refresh";
+  | "main_media_server_switch"
+  | "media_server_sync"
+  | "saved_sets_bulk"
+  | "refresh_metadata"
+  | "silo_plugin_refresh"
+  | "retry_all_failed";
 
 // A piece of work aura runs in the background, so it doesn't depend on a request staying open
 export interface BackgroundTask<Result = unknown> {

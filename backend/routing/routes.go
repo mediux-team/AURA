@@ -154,6 +154,7 @@ func AddRoutes(r *chi.Mux) {
 				r.Delete("/", routes_download.RemoveAllDownloadHistory)
 				r.Delete("/item", routes_download.RemoveDownloadHistoryEntry)
 				r.Post("/retry", routes_download.RetryDownloadHistoryEntry)
+				r.Post("/retry-all", routes_download.RetryAllDownloadHistory)
 			})
 		})
 

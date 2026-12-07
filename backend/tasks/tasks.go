@@ -21,6 +21,7 @@ const (
 	KindSavedSetsBulk         = "saved_sets_bulk"
 	KindRefreshMetadata       = "refresh_metadata"
 	KindSiloPluginRefresh     = "silo_plugin_refresh"
+	KindRetryAllFailed        = "retry_all_failed"
 )
 
 // maxTaskErrors is how many errors a task keeps, the rest are in the log

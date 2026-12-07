@@ -3,6 +3,7 @@
 ### Added
 
 - Tap a season poster or title card in View Current Images on the Media Item page to view it nearly full size.
+- Added a Retry All button next on the Download Queue's Failed tab. Each item's failed sets are retried together in one job. [#158](https://github.com/mediux-team/AURA/issues/158)
 
 ### Fixed
 

@@ -2810,6 +2810,13 @@ definitions:
       result:
         type: string
     type: object
+  routes_download.RetryAllDownloadHistory_Response:
+    properties:
+      task:
+        allOf:
+        - $ref: '#/definitions/tasks.Task'
+        description: Follow it with the app's events stream. Its result is a downloadqueue.RetryAllResult.
+    type: object
   routes_download.RetryDownloadHistoryEntry_Request:
     properties:
       id:
@@ -3218,7 +3225,8 @@ definitions:
       reason:
         type: string
       remaining:
-        description: How many more downloads fail, until it's cleared when 0
+        description: How many more downloads fail, until it's cleared when 0. A download
+          is one set's images for the item.
         type: integer
       title:
         type: string
@@ -5091,6 +5099,37 @@ paths:
       - SessionCookie: []
       - ApiKeyAuth: []
       summary: Download History - Retry Entry
+      tags:
+      - Download
+  /api/download/history/retry-all:
+    post:
+      description: Add every failed download back to the Download Queue as one background
+        task, with each item's failed sets in one job. Follow it with GET /api/events.
+        Each entry is cleared once its set downloads without failures.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_download.RetryAllDownloadHistory_Response'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Download History - Retry All
       tags:
       - Download
   /api/download/image/collection:

@@ -2337,6 +2337,58 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/download/history/retry-all": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Add every failed download back to the Download Queue as one background task, with each item's failed sets in one job. Follow it with GET /api/events. Each entry is cleared once its set downloads without failures.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Download"
+                ],
+                "summary": "Download History - Retry All",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_download.RetryAllDownloadHistory_Response"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/download/image/collection": {
             "post": {
                 "security": [
@@ -10443,6 +10495,19 @@ const docTemplate = `{
                 }
             }
         },
+        "routes_download.RetryAllDownloadHistory_Response": {
+            "type": "object",
+            "properties": {
+                "task": {
+                    "description": "Follow it with the app's events stream. Its result is a downloadqueue.RetryAllResult.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/tasks.Task"
+                        }
+                    ]
+                }
+            }
+        },
         "routes_download.RetryDownloadHistoryEntry_Request": {
             "type": "object",
             "properties": {
@@ -11082,7 +11147,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "remaining": {
-                    "description": "How many more downloads fail, until it's cleared when 0",
+                    "description": "How many more downloads fail, until it's cleared when 0. A download is one set's images for the item.",
                     "type": "integer"
                 },
                 "title": {

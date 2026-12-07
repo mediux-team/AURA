@@ -3,9 +3,11 @@
 import { sourceLabel } from "@/helper/format-download-source";
 import { GetDownloadHistory } from "@/services/downloads/history-get";
 import { RemoveAllDownloadHistory } from "@/services/downloads/history-remove";
+import { RetryAllDownloadHistory, type RetryAllDownloadHistory_Result } from "@/services/downloads/history-retry";
 import { GetAllDownloadQueueItems } from "@/services/downloads/queue-get";
 import { RemoveAllFromQueue } from "@/services/downloads/queue-remove";
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
+import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -20,11 +22,13 @@ import { ErrorMessage } from "@/components/shared/error-message";
 import { ITEM_CARD_GRID } from "@/components/shared/item-card";
 import Loader from "@/components/shared/loader";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { useFailedDownloadsStore } from "@/lib/stores/global-store-failed-downloads";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
+import { useTask, useTasksStore } from "@/lib/stores/global-store-tasks";
 import { useDownloadQueuePageStore } from "@/lib/stores/page-store-download-queue";
 
 import { extractInfoFromSearchQuery } from "@/hooks/search-query";
@@ -36,6 +40,7 @@ import type {
   DownloadQueueProgress,
   DownloadQueuePage as QueuePage,
 } from "@/types/database/download-queue";
+import type { BackgroundTask } from "@/types/tasks";
 import { ITEMS_PER_PAGE_OPTIONS } from "@/types/ui-options";
 
 // PerPageSelect picks how many cards each page shows
@@ -121,6 +126,7 @@ const DownloadQueuePage: React.FC = () => {
   const [maxRetries, setMaxRetries] = useState(0);
 
   // States - Pages, each tab has its own
+  const [tab, setTab] = useState<"queue" | "history">("queue");
   const [queuePage, setQueuePage] = useState(1);
   const [sourceFilter, setSourceFilter] = useState("all");
   const queuePerPage = useDownloadQueuePageStore((state) => state.queuePerPage);
@@ -277,6 +283,26 @@ const DownloadQueuePage: React.FC = () => {
     }
   };
 
+  // Retry All, followed until it finishes
+  const [retryAllTaskID, setRetryAllTaskID] = useState<string | null>(null);
+  const retryAllTask = useTask(retryAllTaskID) as BackgroundTask<RetryAllDownloadHistory_Result> | undefined;
+  const retryingAll = retryAllTask?.running ?? false;
+  useEffect(() => {
+    if (!retryAllTask || retryAllTask.running) return;
+    setRetryAllTaskID(null);
+    fetchHistory(true);
+  }, [retryAllTask, fetchHistory]);
+
+  const onRetryAll = async () => {
+    const response = await RetryAllDownloadHistory();
+    if (response.status === "error" || !response.data) {
+      toast.error(`Error retrying the failed downloads: ${response.error?.message || "Unknown error occurred."}`);
+      return;
+    }
+    useTasksStore.getState().setTask(response.data.task);
+    setRetryAllTaskID(response.data.task.id);
+  };
+
   const onClearHistory = async () => {
     const response = await RemoveAllDownloadHistory();
     if (response.status === "error") {
@@ -322,11 +348,36 @@ const DownloadQueuePage: React.FC = () => {
         </p>
       </div>
 
-      <Tabs defaultValue="queue" className="w-full gap-3">
-        <TabsList>
-          <TabsTrigger value="queue">Queue</TabsTrigger>
-          <TabsTrigger value="history">Failed</TabsTrigger>
-        </TabsList>
+      <Tabs value={tab} onValueChange={(value) => setTab(value as "queue" | "history")} className="w-full gap-3">
+        <div className="flex w-full items-center gap-2">
+          <TabsList>
+            <TabsTrigger value="queue">Queue</TabsTrigger>
+            <TabsTrigger value="history">Failed</TabsTrigger>
+          </TabsList>
+          {/* The open tab's cards per page */}
+          {tab === "queue" && allTotal > 0 && (
+            <div className="ml-auto">
+              <PerPageSelect
+                value={queuePerPage}
+                onChange={(value) => {
+                  setQueuePerPage(value);
+                  setQueuePage(1);
+                }}
+              />
+            </div>
+          )}
+          {tab === "history" && historyAllTotal > 0 && (
+            <div className="ml-auto">
+              <PerPageSelect
+                value={historyPerPage}
+                onChange={(value) => {
+                  setHistoryPerPage(value);
+                  setHistoryPage(1);
+                }}
+              />
+            </div>
+          )}
+        </div>
 
         <TabsContent value="queue" className="w-full">
           {queueLoading ? (
@@ -344,15 +395,6 @@ const DownloadQueuePage: React.FC = () => {
                     sources={sources}
                     onChange={(value) => {
                       setSourceFilter(value);
-                      setQueuePage(1);
-                    }}
-                  />
-                )}
-                {allTotal > 0 && (
-                  <PerPageSelect
-                    value={queuePerPage}
-                    onChange={(value) => {
-                      setQueuePerPage(value);
                       setQueuePage(1);
                     }}
                   />
@@ -433,15 +475,15 @@ const DownloadQueuePage: React.FC = () => {
                   page.
                 </p>
                 <div className="flex items-center gap-2 ml-auto">
-                  {historyAllTotal > 0 && (
-                    <PerPageSelect
-                      value={historyPerPage}
-                      onChange={(value) => {
-                        setHistoryPerPage(value);
-                        setHistoryPage(1);
-                      }}
-                    />
-                  )}
+                  <Button
+                    variant="outline"
+                    className="h-8 cursor-pointer border-1 text-green-500 shadow-none hover:text-green-400"
+                    onClick={onRetryAll}
+                    disabled={historyAllTotal === 0 || retryingAll}
+                  >
+                    <RotateCcw className={retryingAll ? "animate-spin [animation-direction:reverse]" : undefined} />
+                    Retry All
+                  </Button>
                   <ConfirmDestructiveDialogActionButton
                     variant="outline"
                     className="h-8 cursor-pointer border-1 text-destructive shadow-none hover:text-red-500"

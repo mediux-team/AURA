@@ -277,6 +277,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Retry Failed Download",
 		Section: "DOWNLOAD",
 	},
+	"POST:/api/download/history/retry-all": {
+		Label:   "Retry All Failed Downloads",
+		Section: "DOWNLOAD",
+	},
 
 	// Image Routes
 	"GET:/api/images/media/item": {

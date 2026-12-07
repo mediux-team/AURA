@@ -21,7 +21,7 @@ has_docs_changes() {
 
 # Only run swagger generation when swagger-relevant backend files changed
 needs_swagger_regen() {
-  echo "$STAGED_FILES" | grep -Eq '^backend/(main\.go|startup\.go|routing/|models/|api-docs/|mediaserver/|config/)'
+  echo "$STAGED_FILES" | grep -Eq '^backend/'
 }
 
 if has_non_release_frontend_changes; then
