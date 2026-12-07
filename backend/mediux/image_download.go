@@ -1,6 +1,7 @@
 package mediux
 
 import (
+	"aura/cache"
 	"aura/config"
 	"aura/logging"
 	"aura/models"
@@ -10,13 +11,15 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"slices"
+	"strings"
 
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 )
 
-// GetImage gets an image from MediUX, or the cache folder
-func GetImage(ctx context.Context, image models.ImageFile, imageQuality ImageQuality) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
+// GetImage gets an image from MediUX, or the cache folder. itemLabel names the item and image in the cache log.
+func GetImage(ctx context.Context, image models.ImageFile, imageQuality ImageQuality, itemLabel string) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: Getting %s Image for Asset ID '%s'",
 		cases.Title(language.English).String(string(imageQuality)), image.ID), logging.LevelDebug)
 	defer logAction.Complete()
@@ -96,7 +99,7 @@ func GetImage(ctx context.Context, image models.ImageFile, imageQuality ImageQua
 	// Save it to the cache folder in the background
 	if config.Current.Images.CacheImages.Enabled {
 		fileName := fileNameBase + utils.GetExtensionFromContentType(imageType)
-		logging.Go("Cache Image", func() { cacheImage(folderPath, fileName, imageData) })
+		logging.Go("Cache Image", func() { cacheImage(folderPath, fileName, imageData, itemLabel) })
 	}
 
 	return imageData, imageType, Err
@@ -123,11 +126,14 @@ func readCachedImage(folderPath, fileNameBase string) (imageData []byte, imageTy
 }
 
 // cacheImage saves an image to the cache folder
-func cacheImage(folderPath, fileName string, imageData []byte) {
+func cacheImage(folderPath, fileName string, imageData []byte, itemLabel string) {
 	ctx, ld := logging.CreateLoggingContext(context.Background(), "Caching - MediUX Image")
 	logAction := ld.AddAction("Caching MediUX Image", logging.LevelDebug)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer ld.Log()
+	if itemLabel != "" {
+		logAction.AppendResult("item", itemLabel)
+	}
 
 	if Err := utils.CreateFolderIfNotExists(ctx, folderPath); Err.Message != "" {
 		return
@@ -213,4 +219,46 @@ func writeFileAtomic(filePath string, data []byte) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), filePath)
+}
+
+// ItemImageLabel names an image by its item in aura's libraries, like "Star Wars (1977) - Movies - Poster".
+// itemType and library narrow it down when given. An item that isn't in a library is named by its TMDB ID.
+func ItemImageLabel(tmdbID, itemType, library string, image models.ImageFile) string {
+	if itemType == "" && (image.Type == "season_poster" || image.Type == "special_season_poster" || image.Type == "titlecard") {
+		itemType = "show"
+	}
+	var title string
+	var year int
+	libraries := []string{}
+	add := func(itemTitle string, itemYear int, itemLibrary string) {
+		if (library != "" && itemLibrary != library) || slices.Contains(libraries, itemLibrary) {
+			return
+		}
+		title, year = itemTitle, itemYear
+		libraries = append(libraries, itemLibrary)
+	}
+	// A collection image's TMDB ID is the collection's
+	if strings.HasPrefix(image.Type, "collection") {
+		for _, collection := range cache.CollectionsStore.GetAllCollections() {
+			if collection.TMDB_ID == tmdbID && tmdbID != "" {
+				add(collection.Title, 0, collection.LibraryTitle)
+			}
+		}
+	} else {
+		for _, item := range cache.LibraryStore.GetMediaItemsByTMDBID(tmdbID) {
+			if itemType == "" || item.Type == itemType {
+				add(item.Title, item.Year, item.LibraryTitle)
+			}
+		}
+	}
+	if title == "" {
+		if tmdbID == "" && image.Type == "" {
+			return ""
+		}
+		if tmdbID == "" {
+			return utils.ImageName(image)
+		}
+		title = "TMDB " + tmdbID
+	}
+	return utils.ImageLabel(title, year, strings.Join(libraries, ", "), image)
 }

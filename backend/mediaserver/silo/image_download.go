@@ -32,7 +32,7 @@ func (s *Silo) DownloadApplyImageToMediaItem(ctx context.Context, item *models.M
 	if config.Current.Images.SaveImagesLocally.Enabled && s.Config.IsMain() {
 		// Get the Image from MediUX
 		// mediux.GetImage will handle checking the temp folder and caching based on config
-		imageData, imageType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal)
+		imageData, imageType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal, utils.ImageLabel(item.Title, item.Year, item.LibraryTitle, imageFile))
 		if Err.Message != "" {
 			return Err
 		}

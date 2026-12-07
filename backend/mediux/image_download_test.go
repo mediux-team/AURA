@@ -13,7 +13,7 @@ func TestImageCache(t *testing.T) {
 		t.Fatal("an image that was never cached should not be found")
 	}
 
-	cacheImage(folder, "asset_20260101000000.png", []byte("png data"))
+	cacheImage(folder, "asset_20260101000000.png", []byte("png data"), "")
 	data, imageType, found := readCachedImage(folder, "asset_20260101000000")
 	if !found || imageType != "image/png" || !bytes.Equal(data, []byte("png data")) {
 		t.Errorf("cached image = %q, %q, found %v", data, imageType, found)

@@ -20,7 +20,8 @@ func (ej *EJ) ApplyCollectionImage(ctx context.Context, collectionItem *models.C
 	defer logAction.Complete()
 
 	// Get the MediUX Image Data
-	imageData, imageType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal)
+	imageData, imageType, Err := mediux.GetImage(ctx, imageFile, mediux.ImageQualityOriginal,
+		utils.ImageLabel(collectionItem.Title, 0, collectionItem.LibraryTitle, imageFile))
 	if Err.Message != "" {
 		return Err
 	}

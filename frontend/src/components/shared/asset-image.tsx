@@ -19,6 +19,7 @@ import { cn } from "@/lib/cn";
 import { copyText } from "@/lib/copy-text";
 import { type AspectRatio, getAspectRatioClass, getImageSizes } from "@/lib/image-sizes";
 import { log } from "@/lib/logger";
+import { mediuxImageURL } from "@/lib/mediux-image-url";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
@@ -120,7 +121,12 @@ export function AssetImage({
   if (imageType === "url") {
     imageSrc = image as string;
   } else if (imageType === "mediux") {
-    imageSrc = `/api/images/mediux/item?asset_id=${(image as ImageFile).id}&modified_date=${(image as ImageFile).modified}`;
+    const mediuxImage = image as ImageFile;
+    imageSrc = mediuxImageURL(
+      mediuxImage,
+      undefined,
+      includedItems?.[mediuxImage.item_tmdb_id]?.media_item?.library_title
+    );
   } else if (imageType === "item") {
     imageSrc = `/api/images/media/item?rating_key=${(image as MediaItem).rating_key}&image_type=${aspect}`;
   } else if (imageType === "collection") {

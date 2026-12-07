@@ -5705,6 +5705,26 @@ paths:
         in: query
         name: quality
         type: string
+      - description: The image's type, like poster, for the logs
+        in: query
+        name: type
+        type: string
+      - description: The TMDB ID of the image's item, for the logs
+        in: query
+        name: item_tmdb_id
+        type: string
+      - description: The library of the image's item, for the logs
+        in: query
+        name: library_title
+        type: string
+      - description: The image's season, for the logs
+        in: query
+        name: season_number
+        type: integer
+      - description: The image's episode, for the logs
+        in: query
+        name: episode_number
+        type: integer
       produces:
       - image/jpeg
       responses:

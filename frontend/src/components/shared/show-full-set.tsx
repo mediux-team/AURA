@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { H1, Lead } from "@/components/ui/typography";
 
 import { log } from "@/lib/logger";
+import { mediuxImageURL } from "@/lib/mediux-image-url";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { BaseSetInfo, ImageFile, IncludedItem, SetRef } from "@/types/media-and-posters/sets";
@@ -455,7 +456,7 @@ const ShowFullSetDetails: React.FC<{
     if (allBackdrops.length > 0) {
       // Randomly select one of the backdrops from the sets
       const randomIndex = Math.floor(Math.random() * allBackdrops.length);
-      selectedBackdropURL = `/api/images/mediux/item?asset_id=${allBackdrops[randomIndex].id}&modified_date=${allBackdrops[randomIndex].modified}&quality=optimized`;
+      selectedBackdropURL = mediuxImageURL(allBackdrops[randomIndex], "optimized");
     } else {
       // No backdrops in the sets -> pick a TMDB backdrop for ANY unique item_tmdb_id found in posterSets images
       const tmdbIDs = new Set<string>();

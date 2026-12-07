@@ -3310,6 +3310,36 @@
                         "description": "Quality of the image to fetch (thumb, optimized, original). Default is thumb.",
                         "name": "quality",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "The image's type, like poster, for the logs",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "The TMDB ID of the image's item, for the logs",
+                        "name": "item_tmdb_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "The library of the image's item, for the logs",
+                        "name": "library_title",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "The image's season, for the logs",
+                        "name": "season_number",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "The image's episode, for the logs",
+                        "name": "episode_number",
+                        "in": "query"
                     }
                 ],
                 "responses": {

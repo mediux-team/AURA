@@ -8,6 +8,7 @@ import (
 	"aura/utils/httpx"
 	"fmt"
 	"net/http"
+	"strconv"
 )
 
 // GetMediuxImage godoc
@@ -18,6 +19,11 @@ import (
 // @Param        asset_id   query     string  true  "Asset ID of the image to fetch"
 // @Param        modified_date   query     string  true  "Modified date of the image in ISO format (e.g. 2024-01-01T12:00:00Z)"
 // @Param        quality   query     string  false  "Quality of the image to fetch (thumb, optimized, original). Default is thumb."
+// @Param        type   query     string  false  "The image's type, like poster, for the logs"
+// @Param        item_tmdb_id   query     string  false  "The TMDB ID of the image's item, for the logs"
+// @Param        library_title   query     string  false  "The library of the image's item, for the logs"
+// @Param        season_number   query     int  false  "The image's season, for the logs"
+// @Param        episode_number   query     int  false  "The image's episode, for the logs"
 // @Success      200  {string}  string "Image data in JPEG format"
 // @Failure      500           {object}  httpx.JSONResponse "Internal Server Error"
 // @Router       /api/images/mediux/item [get]
@@ -51,8 +57,12 @@ func GetMediuxImage(w http.ResponseWriter, r *http.Request) {
 		imageQuality = mediux.ImageQualityOriginal
 	}
 
-	image := models.ImageFile{ID: assetID, Modified: utils.ConvertDateStringToTime(modifiedDate)}
-	imageData, imageType, Err := mediux.GetImage(ctx, image, imageQuality)
+	// The item and image, for the cache log
+	query := r.URL.Query()
+	image := models.ImageFile{ID: assetID, Modified: utils.ConvertDateStringToTime(modifiedDate), Type: query.Get("type"),
+		SeasonNumber: queryInt(query.Get("season_number")), EpisodeNumber: queryInt(query.Get("episode_number"))}
+	itemLabel := mediux.ItemImageLabel(query.Get("item_tmdb_id"), "", query.Get("library_title"), image)
+	imageData, imageType, Err := mediux.GetImage(ctx, image, imageQuality, itemLabel)
 	if Err.Message != "" {
 		httpx.SendResponse(w, ld, nil)
 		return
@@ -133,4 +143,13 @@ func GetMediuxAvatarImage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", fmt.Sprintf("private, max-age=%d", int(mediux.AvatarCacheDuration.Seconds())))
 	w.WriteHeader(http.StatusOK)
 	w.Write(imageData)
+}
+
+// queryInt is a query value as a number, nil when it isn't one
+func queryInt(value string) *int {
+	n, err := strconv.Atoi(value)
+	if err != nil {
+		return nil
+	}
+	return &n
 }

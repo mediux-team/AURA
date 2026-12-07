@@ -31,7 +31,8 @@ type QueueOptions struct {
 
 // Download returns the original image for a token, then queues its set in the background
 func Download(ctx context.Context, token DownloadToken, options QueueOptions) (imageData []byte, imageType string, Err logging.LogErrorInfo) {
-	imageData, imageType, Err = getImage(ctx, models.ImageFile{ID: token.ImageID, Modified: token.Modified}, mediux.ImageQualityOriginal)
+	image := models.ImageFile{ID: token.ImageID, Modified: token.Modified, Type: token.ImageType, SeasonNumber: token.SeasonNumber, EpisodeNumber: token.EpisodeNumber}
+	imageData, imageType, Err = getImage(ctx, image, mediux.ImageQualityOriginal, mediux.ItemImageLabel(token.TMDB_ID, token.ItemType, "", image))
 	if Err.Message != "" {
 		return nil, "", Err
 	}

@@ -66,3 +66,34 @@ func CollectionItemInfo(item models.CollectionItem) string {
 		title, libraryTitle, ratingKey,
 	)
 }
+
+// ImageLabel names an item's image for the logs, like "Star Wars (1977) - Movies - Poster"
+func ImageLabel(title string, year int, library string, imageFile models.ImageFile) string {
+	if m := titleYearSuffixRe.FindStringSubmatch(title); len(m) == 2 {
+		title = strings.TrimSpace(titleYearSuffixRe.ReplaceAllString(title, ""))
+		year, _ = strconv.Atoi(m[1])
+	}
+	parts := []string{title}
+	if year > 0 {
+		parts[0] = fmt.Sprintf("%s (%d)", title, year)
+	}
+	if library != "" {
+		parts = append(parts, library)
+	}
+	return strings.Join(append(parts, ImageName(imageFile)), " - ")
+}
+
+// ImageName is an image's type for people, like "Poster" or "S01E02 Titlecard"
+func ImageName(imageFile models.ImageFile) string {
+	switch imageFile.Type {
+	case "poster", "backdrop", "season_poster", "special_season_poster", "titlecard":
+		return GetFileDownloadName("", imageFile)
+	case "":
+		return "Image"
+	}
+	words := strings.Fields(strings.ReplaceAll(imageFile.Type, "_", " "))
+	for i, word := range words {
+		words[i] = strings.ToUpper(word[:1]) + word[1:]
+	}
+	return strings.Join(words, " ")
+}
