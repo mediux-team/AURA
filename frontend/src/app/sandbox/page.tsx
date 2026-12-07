@@ -258,7 +258,7 @@ export default function SandboxPage() {
                   <ul className="list-disc pl-5 text-muted-foreground">
                     {(recheck.sets ?? []).map((set) => (
                       <li key={set.id}>
-                        {set.title}: {set.result}, {set.reason}
+                        {set.title} (#{set.id} by {set.creator}): {set.result}, {set.reason}
                       </li>
                     ))}
                   </ul>
@@ -416,7 +416,7 @@ export default function SandboxPage() {
                 {item.poster_sets.map((set) => (
                   <AccordionItem key={set.id} value={`set-${set.id}`}>
                     <AccordionTrigger>
-                      Set {set.title} · {set.images?.length ?? 0} saved images
+                      Set {set.title} · #{set.id} by {set.creator} · {set.images?.length ?? 0} saved images
                     </AccordionTrigger>
                     <AccordionContent>
                       <ul className="grid gap-1 text-sm sm:grid-cols-2 xl:grid-cols-3">
