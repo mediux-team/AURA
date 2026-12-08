@@ -1,5 +1,9 @@
 ## [1.0.2] - 2026-12-07
 
+### Added
+
+- Settings > MediUX now lists the creators you follow and hide on MediUX, once you're signed in.
+
 ### Changed
 
 - Scheduled jobs, other than Backup Database, now start up to 15 minutes after their time. Each aura install starts them at a different few minutes past, so they don't all ask MediUX at the same moment. The Jobs page shows the real next run.

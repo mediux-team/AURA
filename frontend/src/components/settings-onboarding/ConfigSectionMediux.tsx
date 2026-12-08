@@ -7,12 +7,16 @@ import {
   SignOutOfMediux,
   StartMediuxSignIn,
 } from "@/services/mediux/account";
-import { ExternalLink } from "lucide-react";
+import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
+import { ExternalLink, EyeOff, Heart } from "lucide-react";
 import { toast } from "sonner";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
+import Link from "next/link";
+
 import { ConnectionStatus, PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
+import { CreatorAvatar } from "@/components/shared/creator-avatar";
 import { MediuxLink } from "@/components/shared/mediux-link";
 import { MediuxLogoIcon } from "@/components/shared/mediux-logo-icon";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -22,6 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/cn";
 
 import type { AppConfigMediux } from "@/types/config/config";
+import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
 
 interface ConfigSectionMediuxProps {
   value: AppConfigMediux;
@@ -96,6 +101,26 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
   useEffect(() => {
     onConnectionVerifiedChange?.(account !== null, account === null);
   }, [account, onConnectionVerifiedChange]);
+
+  // The creators followed and hidden on MediUX, once signed in
+  const connected = account?.connected === true;
+  const [creators, setCreators] = useState<MediuxCreatorInfo[] | null>(null);
+  useEffect(() => {
+    if (!connected) {
+      setCreators(null);
+      return;
+    }
+    let cancelled = false;
+    void GetFollowedAndHiddenCreators().then((resp) => {
+      if (!cancelled) setCreators(resp.status === "success" ? (resp.data?.creators ?? []) : []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [connected]);
+  const byName = (a: MediuxCreatorInfo, b: MediuxCreatorInfo) => a.username.localeCompare(b.username);
+  const following = creators?.filter((creator) => creator.follow).sort(byName) ?? null;
+  const hidden = creators?.filter((creator) => creator.hide).sort(byName) ?? null;
 
   // Ask until the code is approved, denied or runs out
   const pending = account?.pending;
@@ -222,6 +247,45 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
         )}
       </PreferenceRow>
 
+      {connected && (
+        <>
+          <PreferenceRow
+            label="Following"
+            help={
+              <>
+                Creators you follow on <MediuxLink />. They&apos;re always favorite creators. Changes on MediUX show
+                here within 5 minutes.
+              </>
+            }
+            stacked
+          >
+            <CreatorList
+              creators={following}
+              icon={<Heart className="h-4 w-4 fill-pink-500 text-pink-500" aria-hidden />}
+              empty="You don't follow any creators on MediUX."
+            />
+          </PreferenceRow>
+
+          <PreferenceRow
+            label="Hidden"
+            help={
+              <>
+                Creators you hide on <MediuxLink />. Their sets are hidden on the Media Item and Collection pages and
+                left out of new set alerts, and they&apos;re never used as favorite creators. Changes on MediUX show
+                here within 5 minutes.
+              </>
+            }
+            stacked
+          >
+            <CreatorList
+              creators={hidden}
+              icon={<EyeOff className="h-4 w-4 text-muted-foreground" aria-hidden />}
+              empty="You don't hide any creators on MediUX."
+            />
+          </PreferenceRow>
+        </>
+      )}
+
       <PreferenceRow
         label="Download Quality"
         help="Optimized images are smaller. Original images are the full quality, and the largest."
@@ -253,3 +317,33 @@ export const ConfigSectionMediux: React.FC<ConfigSectionMediuxProps> = ({
     </PreferenceCard>
   );
 };
+
+// The creators in a list from MediUX, each linking to their page
+function CreatorList({
+  creators,
+  icon,
+  empty,
+}: {
+  creators: MediuxCreatorInfo[] | null;
+  icon: React.ReactNode;
+  empty: string;
+}) {
+  if (creators === null) return <p className="text-sm text-muted-foreground">Loading...</p>;
+  if (creators.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {creators.map((creator) => (
+        <li key={creator.id || creator.username}>
+          <Link
+            href={`/creator/${creator.username}`}
+            className="flex items-center gap-2 rounded-md py-1 pr-2.5 pl-1 text-sm ring-1 ring-border/60 ring-inset hover:text-primary hover:ring-primary/50"
+          >
+            <CreatorAvatar username={creator.username} className="h-6 w-6 shrink-0" iconClassName="h-3.5 w-3.5" />
+            <span className="max-w-40 truncate">{creator.username}</span>
+            {icon}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
