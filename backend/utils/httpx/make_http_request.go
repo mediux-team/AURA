@@ -50,7 +50,7 @@ func MakeHTTPRequest(ctx context.Context, url, method string, headers map[string
 	}
 
 	// Add a User-Agent header to the request
-	req.Header.Set("User-Agent", "aura/1.0")
+	req.Header.Set("User-Agent", "aura/"+config.AppVersion)
 	req.Header.Set("X-Request", "mediux-aura")
 
 	possibleSensitiveHeaders := []string{

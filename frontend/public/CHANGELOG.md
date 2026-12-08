@@ -7,6 +7,7 @@
 ### Fixed
 
 - Fixed issue where aura kept trying to refresh a MediUX sign in that MediUX had stopped taking. aura now asks you to sign in again in Settings > MediUX.
+- Fixed issue where aura told MediUX and other services it was version 1.0 on every request. It now sends its real version.
 
 ---
 
