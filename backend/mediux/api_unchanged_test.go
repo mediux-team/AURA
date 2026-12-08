@@ -167,3 +167,38 @@ func TestChunkWithNewItemCountIsReadAgain(t *testing.T) {
 		t.Errorf("chunk read %d times, want again only when itemCount changed", chunkReads.Load())
 	}
 }
+
+func TestChunkKeptBeforeTheIndexFixIsReadAgainOnce(t *testing.T) {
+	useKeptResponses(t)
+	resetResponseCache()
+	t.Cleanup(resetResponseCache)
+	var chunkReads, notModified atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/users" {
+			_, _ = w.Write([]byte(`{"data":[{"path":"/users/chunks/a","updatedAt":"1","itemCount":2}]}`))
+			return
+		}
+		chunkReads.Add(1)
+		w.Header().Set("ETag", `"a"`)
+		if r.Header.Get("If-None-Match") == `"a"` {
+			notModified.Add(1)
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":["a"]}`))
+	}))
+	t.Cleanup(server.Close)
+	previousURL := APIURL
+	APIURL = server.URL
+	t.Cleanup(func() { APIURL = previousURL })
+
+	// Kept with the same updatedAt and itemCount, before MediUX fixed the index
+	cacheResponse("/users/chunks/a", cachedResponse{etag: `"a"`, body: []byte(`{"data":["a"]}`), version: "1|2"})
+
+	read := func() { _, _ = readIndex(testContext(), "/users", func([]string) {}) }
+	read()
+	read()
+	if chunkReads.Load() != 1 || notModified.Load() != 1 {
+		t.Errorf("chunk read %d times (%d not modified), want once with its ETag", chunkReads.Load(), notModified.Load())
+	}
+}

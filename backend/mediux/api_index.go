@@ -17,6 +17,9 @@ type apiManifestEntry struct {
 	ItemCount int    `json:"itemCount"`
 }
 
+// Chunks kept before MediUX fixed an index are read again once, as the fix didn't change every chunk's updatedAt
+var indexFixedOn = map[string]string{"/users": "2026-12-08"}
+
 // readIndex reads every chunk of an index, like /shows or /users, a few at a time.
 // read decodes one chunk, and is called one chunk at a time.
 // A chunk that can't be read is skipped with a warning, unless none of them can be. It returns how many were skipped.
@@ -37,7 +40,11 @@ func readIndex[T any](ctx context.Context, indexPath string, read func(entries [
 	forEachLimited(len(manifest), chunkReadsAtOnce, func(i int) {
 		chunkLogs[i] = &logging.LogAction{Level: logging.LevelDebug}
 		chunkCtx := logging.WithCurrentAction(ctx, chunkLogs[i])
-		_, errs[i] = getAPIVersion(chunkCtx, manifest[i].Path, manifest[i].UpdatedAt+"|"+strconv.Itoa(manifest[i].ItemCount), &chunks[i], nil)
+		version := manifest[i].UpdatedAt + "|" + strconv.Itoa(manifest[i].ItemCount)
+		if fixedOn := indexFixedOn[indexPath]; fixedOn != "" {
+			version += "|" + fixedOn
+		}
+		_, errs[i] = getAPIVersion(chunkCtx, manifest[i].Path, version, &chunks[i], nil)
 	})
 
 	readCount := 0
