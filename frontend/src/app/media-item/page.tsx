@@ -26,6 +26,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import type { CollectionToAddTo } from "@/components/shared/add-to-collection-dialog";
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { MediaItemFilter } from "@/components/shared/filter-media-item";
@@ -756,6 +757,13 @@ const MediaItemPage = () => {
   // A movie with only movie sets shows them in a grid
   const tileSets = (posterSets ?? []).length > 0 && (posterSets ?? []).every(isMovieSet);
 
+  // The collections you have for the movie's TMDB collection that don't have the movie
+  const collectionSet = posterSets?.find((set) => set.collection_missing_movies && set.collection_options);
+  const collectionsToAddTo: CollectionToAddTo[] = (collectionSet?.collection_options ?? []).flatMap((collection) => {
+    const movies = collectionSet?.collection_missing_movies?.[collection.rating_key] ?? [];
+    return movies.some((movie) => movie.tmdb_id === String(mediaItem.tmdb_id)) ? [{ collection, movies }] : [];
+  });
+
   return (
     <>
       <DimmedBackground
@@ -787,6 +795,19 @@ const MediaItemPage = () => {
                 (prev) =>
                   prev?.map((set) => (set.new_collection ? { ...set, collection, new_collection: undefined } : set)) ??
                   prev
+              )
+            }
+            collectionsToAddTo={collectionsToAddTo}
+            onAddedToCollection={(collection) =>
+              // The collection has the movies now
+              setPosterSets(
+                (prev) =>
+                  prev?.map((set) => {
+                    if (!set.collection_missing_movies?.[collection.rating_key]) return set;
+                    const missing = { ...set.collection_missing_movies };
+                    delete missing[collection.rating_key];
+                    return { ...set, collection_missing_movies: missing };
+                  }) ?? prev
               )
             }
           />

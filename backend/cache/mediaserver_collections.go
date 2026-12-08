@@ -2,6 +2,7 @@ package cache
 
 import (
 	"aura/models"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -265,10 +266,37 @@ func (msc *MediaServerCollectionsCache) SetAllCollections(collections []models.C
 }
 
 // FindCollectionForMovie returns the media server collection that a MediUX collection's images apply to, for a movie in it.
-// Only collections with the movie, or with the same TMDB ID, are used. The best one has the same TMDB ID, then the most
-// of the MediUX collection's movies, then is in the movie's library, then has the fewest other movies.
-// It's returned without its movies.
-func (msc *MediaServerCollectionsCache) FindCollectionForMovie(collectionTMDBID, libraryTitle, movieTMDBID string, collectionMovieTMDBIDs []string) (models.CollectionItem, bool) {
+// It's the best of CollectionsForMovie that matches: it has the same TMDB ID or title, or most of its movies are in the
+// MediUX collection. It's returned without its movies.
+func (msc *MediaServerCollectionsCache) FindCollectionForMovie(collectionTMDBID, collectionTitle, libraryTitle, movieTMDBID string, collectionMovieTMDBIDs []string) (models.CollectionItem, bool) {
+	for _, ranked := range msc.rankCollectionsForMovie(collectionTMDBID, collectionTitle, libraryTitle, movieTMDBID, collectionMovieTMDBIDs) {
+		if ranked.match {
+			return ranked.collection, true
+		}
+	}
+	return models.CollectionItem{}, false
+}
+
+// CollectionsForMovie are the media server collections a MediUX collection's images can apply to, for a movie in it.
+// They have the movie or the same TMDB ID. In the movie's library, a collection without the movie is used too when it
+// matches, like one with the MediUX collection's other movies. The ones that match come first, then the same TMDB ID, then
+// the most of the MediUX collection's movies, then in the movie's library, then the fewest other movies.
+// They're returned without their movies.
+func (msc *MediaServerCollectionsCache) CollectionsForMovie(collectionTMDBID, collectionTitle, libraryTitle, movieTMDBID string, collectionMovieTMDBIDs []string) []models.CollectionItem {
+	ranked := msc.rankCollectionsForMovie(collectionTMDBID, collectionTitle, libraryTitle, movieTMDBID, collectionMovieTMDBIDs)
+	collections := make([]models.CollectionItem, 0, len(ranked))
+	for _, r := range ranked {
+		collections = append(collections, r.collection)
+	}
+	return collections
+}
+
+type rankedCollection struct {
+	collection models.CollectionItem
+	match      bool
+}
+
+func (msc *MediaServerCollectionsCache) rankCollectionsForMovie(collectionTMDBID, collectionTitle, libraryTitle, movieTMDBID string, collectionMovieTMDBIDs []string) []rankedCollection {
 	msc.mu.RLock()
 	defer msc.mu.RUnlock()
 
@@ -278,9 +306,12 @@ func (msc *MediaServerCollectionsCache) FindCollectionForMovie(collectionTMDBID,
 	}
 
 	type score struct {
-		sameTMDB, overlap, sameLibrary, others int
+		match, sameTMDB, overlap, sameLibrary, others int
 	}
 	better := func(a, b score) bool {
+		if a.match != b.match {
+			return a.match > b.match
+		}
 		if a.sameTMDB != b.sameTMDB {
 			return a.sameTMDB > b.sameTMDB
 		}
@@ -293,8 +324,11 @@ func (msc *MediaServerCollectionsCache) FindCollectionForMovie(collectionTMDBID,
 		return a.others < b.others
 	}
 
-	var best *models.CollectionItem
-	var bestScore score
+	type candidate struct {
+		collection *models.CollectionItem
+		score      score
+	}
+	candidates := []candidate{}
 	for _, lib := range msc.collections {
 		for _, collection := range lib {
 			if collection == nil {
@@ -315,24 +349,74 @@ func (msc *MediaServerCollectionsCache) FindCollectionForMovie(collectionTMDBID,
 			if collectionTMDBID != "" && collection.TMDB_ID == collectionTMDBID {
 				s.sameTMDB = 1
 			}
-			if !hasMovie && s.sameTMDB == 0 {
-				continue
+			sameTitle := collectionTitle != "" && strings.EqualFold(strings.TrimSpace(collection.Title), strings.TrimSpace(collectionTitle))
+			// A bigger collection like a franchise box set only has a few of the MediUX collection's movies
+			if s.sameTMDB == 1 || sameTitle || s.overlap >= s.others {
+				s.match = 1
 			}
 			if collection.LibraryTitle == libraryTitle {
 				s.sameLibrary = 1
 			}
-			// Ties go to the lowest rating key, so the same collection is always picked
-			if best == nil || better(s, bestScore) || (!better(bestScore, s) && collection.RatingKey < best.RatingKey) {
-				best, bestScore = collection, s
+			// Without the movie, it's a collection in its library with the same title or the MediUX collection's other movies
+			if !hasMovie && s.sameTMDB == 0 && (s.sameLibrary == 0 || s.match == 0 || (!sameTitle && s.overlap < 2)) {
+				continue
 			}
+			candidates = append(candidates, candidate{collection, s})
 		}
 	}
-	if best == nil {
-		return models.CollectionItem{}, false
+	// Ties go to the lowest rating key, so the same collection is always picked
+	slices.SortFunc(candidates, func(a, b candidate) int {
+		switch {
+		case better(a.score, b.score):
+			return -1
+		case better(b.score, a.score):
+			return 1
+		}
+		return strings.Compare(a.collection.RatingKey, b.collection.RatingKey)
+	})
+
+	ranked := make([]rankedCollection, 0, len(candidates))
+	for _, c := range candidates {
+		collection := *c.collection
+		collection.MediaItems = nil
+		ranked = append(ranked, rankedCollection{collection: collection, match: c.score.match == 1})
 	}
-	match := *best
-	match.MediaItems = nil
-	return match, true
+	return ranked
+}
+
+// MissingMovies are the TMDB IDs of the TMDB collection's movies that the collection doesn't have. It's none for a collection
+// that isn't the TMDB collection's, like a franchise box set: one without its TMDB ID and with more other movies than its movies.
+func (msc *MediaServerCollectionsCache) MissingMovies(ratingKey, collectionTMDBID string, collectionMovieTMDBIDs []string) []string {
+	msc.mu.RLock()
+	defer msc.mu.RUnlock()
+
+	for _, lib := range msc.collections {
+		collection, found := lib[ratingKey]
+		if !found || collection == nil {
+			continue
+		}
+		has := map[string]bool{}
+		for _, member := range collection.MediaItems {
+			has[member.TMDB_ID] = true
+		}
+		overlap := 0
+		for _, id := range collectionMovieTMDBIDs {
+			if has[id] {
+				overlap++
+			}
+		}
+		if (collectionTMDBID == "" || collection.TMDB_ID != collectionTMDBID) && overlap < len(has)-overlap {
+			return nil
+		}
+		missing := []string{}
+		for _, id := range collectionMovieTMDBIDs {
+			if !has[id] {
+				missing = append(missing, id)
+			}
+		}
+		return missing
+	}
+	return nil
 }
 
 // CollectionMatch is how well a media server collection matches a TMDB collection
@@ -408,7 +492,7 @@ func (msc *MediaServerCollectionsCache) FindLibraryCollection(libraryTitle, rati
 			return found, true
 		case collectionTMDBID != "" && collection.TMDB_ID == collectionTMDBID:
 			byTMDB = collection
-		case byTitle == nil && strings.EqualFold(collection.Title, title):
+		case byTitle == nil && title != "" && strings.EqualFold(collection.Title, title):
 			byTitle = collection
 		}
 	}

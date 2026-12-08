@@ -284,7 +284,13 @@ export function MediaCarousel({
               collectionImages.length === 0
                 ? undefined
                 : set.collection
-                  ? { collection: set.collection, images: collectionImages }
+                  ? {
+                      collection: set.collection,
+                      images: collectionImages,
+                      newCollection: set.new_collection,
+                      options: set.collection_options,
+                      missingMovies: set.collection_missing_movies,
+                    }
                   : set.new_collection
                     ? {
                         // The collection aura creates on download, it has no key yet
@@ -298,6 +304,8 @@ export function MediaCarousel({
                         },
                         images: collectionImages,
                         newCollection: set.new_collection,
+                        options: set.collection_options,
+                        missingMovies: set.collection_missing_movies,
                       }
                     : undefined
             }

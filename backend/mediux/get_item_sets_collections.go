@@ -73,14 +73,39 @@ func GetMovieItemCollectionSets(ctx context.Context, tmdbID string, itemLibraryT
 		(*setItems)[movieID] = includedItem
 	}
 
-	// The media server collection the collection images apply to
+	// The media server collections the collection images can apply to, and the one they apply to
+	collectionTitle := ""
+	for _, body := range bodies {
+		if body.Collection != nil && body.Collection.Title != "" {
+			collectionTitle = body.Collection.Title
+			break
+		}
+	}
+	collectionOptions := cache.CollectionsStore.CollectionsForMovie(collectionID, collectionTitle, itemLibraryTitle, tmdbID, collectionMovieIDs)
 	var serverCollection *models.CollectionItem
-	if match, found := cache.CollectionsStore.FindCollectionForMovie(collectionID, itemLibraryTitle, tmdbID, collectionMovieIDs); found {
+	if match, found := cache.CollectionsStore.FindCollectionForMovie(collectionID, collectionTitle, itemLibraryTitle, tmdbID, collectionMovieIDs); found {
 		serverCollection = &match
 		logAction.AppendResult("server_collection", match.Title)
 	}
 
-	// Without one, the collection aura can create, with the library's movies from it
+	// The library's movies each collection in the library doesn't have
+	missingMovies := map[string][]models.NewCollectionMovie{}
+	for _, option := range collectionOptions {
+		if option.LibraryTitle != itemLibraryTitle {
+			continue
+		}
+		for _, movieID := range cache.CollectionsStore.MissingMovies(option.RatingKey, collectionID, collectionMovieIDs) {
+			item := (*setItems)[movieID].MediaItem
+			if item.RatingKey != "" && item.LibraryTitle == itemLibraryTitle {
+				missingMovies[option.RatingKey] = append(missingMovies[option.RatingKey], models.NewCollectionMovie{TMDB_ID: movieID, RatingKey: item.RatingKey, Title: item.Title, Year: item.Year})
+			}
+		}
+	}
+	if len(missingMovies) == 0 {
+		missingMovies = nil
+	}
+
+	// Without a match, the collection aura can create, with the library's movies from it
 	var newCollection *models.NewCollection
 	if serverCollection == nil {
 		movies := []models.NewCollectionMovie{}
@@ -132,9 +157,14 @@ func GetMovieItemCollectionSets(ctx context.Context, tmdbID string, itemLibraryT
 			created.Title = body.Collection.Title
 			setRef.NewCollection = &created
 		}
+		if len(collectionOptions) > 0 && len(ownImages) > 0 {
+			setRef.CollectionOptions = collectionOptions
+			setRef.CollectionMissingMovies = missingMovies
+		}
 		sets = append(sets, setRef)
 	}
 	markSavedCollectionTypes(ctx, sets)
+	PickSavedCollections(ctx, sets)
 	logAction.AppendResult("collections_returned", len(sets))
 	return sets, logging.LogErrorInfo{}
 }

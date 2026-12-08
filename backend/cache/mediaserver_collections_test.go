@@ -106,13 +106,74 @@ func TestFindCollectionForMovie(t *testing.T) {
 		{"no collection with the movie", "", "Movies", "999", []string{"999"}, ""},
 	}
 	for _, tt := range tests {
-		got, found := store.FindCollectionForMovie(tt.collectionTMDBID, tt.library, tt.movie, tt.collectionMovies)
+		got, found := store.FindCollectionForMovie(tt.collectionTMDBID, "", tt.library, tt.movie, tt.collectionMovies)
 		if got.RatingKey != tt.want || found != (tt.want != "") {
 			t.Errorf("%s: got %q, %v, want %q", tt.name, got.RatingKey, found, tt.want)
 		}
 		if found && got.MediaItems != nil {
 			t.Errorf("%s: the collection should be returned without its movies", tt.name)
 		}
+	}
+}
+
+func TestCollectionsForMovie(t *testing.T) {
+	store := Cache_NewCollectionsCache()
+	members := func(tmdbIDs ...string) []models.MediaItem {
+		items := []models.MediaItem{}
+		for _, id := range tmdbIDs {
+			items = append(items, models.MediaItem{RatingKey: id, TMDB_ID: id, LibraryTitle: "Movies"})
+		}
+		return items
+	}
+	antManMovies := []string{"102899", "363088", "640146"}
+	// A franchise box set with the Ant-Man movies and many others
+	store.SetAllCollections([]models.CollectionItem{
+		{RatingKey: "1", Title: "Marvel Cinematic Universe", LibraryTitle: "Movies", MediaItems: members("102899", "363088", "640146", "1726", "10138", "1724", "10195", "24428")},
+	})
+
+	if got, found := store.FindCollectionForMovie("422834", "Ant-Man Collection", "Movies", "102899", antManMovies); found {
+		t.Errorf("the box set has only a few of the collection's movies, got %q", got.Title)
+	}
+	options := store.CollectionsForMovie("422834", "Ant-Man Collection", "Movies", "102899", antManMovies)
+	if len(options) != 1 || options[0].RatingKey != "1" || options[0].MediaItems != nil {
+		t.Fatalf("the box set can still be picked, got %+v", options)
+	}
+
+	// A list with one of the other movies isn't used, the collection with the other movies is
+	store.UpsertCollection(&models.CollectionItem{RatingKey: "3", Title: "Favorites", LibraryTitle: "Movies", MediaItems: members("363088")})
+	store.UpsertCollection(&models.CollectionItem{RatingKey: "4", Title: "Ant-Man Movies", LibraryTitle: "Movies", MediaItems: members("363088", "640146")})
+	if got, found := store.FindCollectionForMovie("422834", "Ant-Man Collection", "Movies", "102899", antManMovies); !found || got.RatingKey != "4" {
+		t.Errorf("got %q, %v, want the collection with the other movies", got.RatingKey, found)
+	}
+	// So is an empty one with the same title
+	store.UpsertCollection(&models.CollectionItem{RatingKey: "5", Title: "ant-man collection", LibraryTitle: "Movies"})
+	options = store.CollectionsForMovie("422834", "Ant-Man Collection", "Movies", "102899", antManMovies)
+	if len(options) != 3 || options[0].RatingKey != "4" || options[1].RatingKey != "5" || options[2].RatingKey != "1" {
+		t.Errorf("got %+v, want the other movies, the same title, then the box set", options)
+	}
+	// Not in another library
+	if options = store.CollectionsForMovie("422834", "Ant-Man Collection", "4K Movies", "102899", antManMovies); len(options) != 1 {
+		t.Errorf("got %+v, want only the box set with the movie", options)
+	}
+	// The collection with the other movies is missing Ant-Man, the box set is left as it is
+	if missing := store.MissingMovies("4", "422834", antManMovies); len(missing) != 1 || missing[0] != "102899" {
+		t.Errorf("missing = %v, want Ant-Man", missing)
+	}
+	if missing := store.MissingMovies("1", "422834", antManMovies); missing != nil {
+		t.Errorf("box set missing = %v, want none", missing)
+	}
+	store.RemoveCollection("3")
+	store.RemoveCollection("4")
+	store.RemoveCollection("5")
+
+	// Its own collection is the match, and comes first
+	store.UpsertCollection(&models.CollectionItem{RatingKey: "2", Title: "Ant-Man Collection", LibraryTitle: "Movies", MediaItems: members(antManMovies...)})
+	if got, found := store.FindCollectionForMovie("422834", "Ant-Man Collection", "Movies", "102899", antManMovies); !found || got.RatingKey != "2" {
+		t.Errorf("got %q, %v, want the Ant-Man Collection", got.RatingKey, found)
+	}
+	options = store.CollectionsForMovie("422834", "Ant-Man Collection", "Movies", "102899", antManMovies)
+	if len(options) != 2 || options[0].RatingKey != "2" || options[1].RatingKey != "1" {
+		t.Errorf("got %+v, want the Ant-Man Collection then the box set", options)
 	}
 }
 

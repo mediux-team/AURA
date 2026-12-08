@@ -34,12 +34,13 @@ func TestCheckSavedCollections(t *testing.T) {
 		get    func(context.Context, string) (mediux.CollectionSet, logging.LogErrorInfo)
 		movies func(context.Context, string) ([]string, logging.LogErrorInfo)
 		find   func(string, string, []string) (cache.CollectionMatch, bool)
+		byKey  func(string, string) (models.CollectionItem, bool)
 		skip   func(context.Context, *savedCollection, collectionUpdate, string)
 		add    func(context.Context, models.DBSavedItem) logging.LogErrorInfo
-	}{listSavedCollections, setSavedCollection, getCollectionSet, getCollectionMovieIDs, findSavedCollection, sendSkippedCollection, addToQueue}
+	}{listSavedCollections, setSavedCollection, getCollectionSet, getCollectionMovieIDs, findSavedCollection, findCollectionByKey, sendSkippedCollection, addToQueue}
 	t.Cleanup(func() {
 		listSavedCollections, setSavedCollection, getCollectionSet, getCollectionMovieIDs = previous.list, previous.set, previous.get, previous.movies
-		findSavedCollection, sendSkippedCollection, addToQueue = previous.find, previous.skip, previous.add
+		findSavedCollection, findCollectionByKey, sendSkippedCollection, addToQueue = previous.find, previous.byKey, previous.skip, previous.add
 	})
 	listSavedCollections = func(context.Context) ([]database.SavedCollection, logging.LogErrorInfo) {
 		return saved, logging.LogErrorInfo{}
@@ -55,6 +56,11 @@ func TestCheckSavedCollections(t *testing.T) {
 		return []string{"438631", "693134"}, logging.LogErrorInfo{}
 	}
 	findSavedCollection = func(string, string, []string) (cache.CollectionMatch, bool) { return match, true }
+	picked := map[string]models.CollectionItem{}
+	findCollectionByKey = func(_, ratingKey string) (models.CollectionItem, bool) {
+		collection, found := picked[ratingKey]
+		return collection, found
+	}
 	sendSkippedCollection = func(context.Context, *savedCollection, collectionUpdate, string) { skipped++ }
 	addToQueue = func(_ context.Context, item models.DBSavedItem) logging.LogErrorInfo {
 		queued = append(queued, item)
@@ -89,5 +95,15 @@ func TestCheckSavedCollections(t *testing.T) {
 	queued = nil
 	if n := CheckSavedCollections(testContext(), nil, models.SourceAutoDownload); n != 0 || skipped != 1 {
 		t.Errorf("different collection: queued %d, skipped %d, want 0 and 1", n, skipped)
+	}
+
+	// The collection the images were applied to, like a box set picked in the Download Modal, is kept while the library has it
+	picked["55"] = models.CollectionItem{RatingKey: "55", Title: "Sci-Fi Box Set", LibraryTitle: "Movies"}
+	queued, matched = nil, nil
+	if n := CheckSavedCollections(testContext(), nil, models.SourceAutoDownload); n != 1 || queued[0].CollectionImages.Collection.Title != "Sci-Fi Box Set" {
+		t.Errorf("picked collection: queued %+v, want the Sci-Fi Box Set", queued)
+	}
+	if len(matched) != 1 || matched[0] != "726871|55" {
+		t.Errorf("matched = %v, want the picked collection kept", matched)
 	}
 }

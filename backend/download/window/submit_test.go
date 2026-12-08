@@ -18,10 +18,15 @@ func movie(tmdbID string) models.DBSavedItem {
 }
 
 func TestSubmitQueuesAndSavesEachEntry(t *testing.T) {
-	previousQueue, previousDetails, previousUpsert := addToQueue, getMediaItemDetails, upsertSavedItem
+	previousQueue, previousDetails, previousUpsert, previousFill := addToQueue, getMediaItemDetails, upsertSavedItem, fillCollection
 	t.Cleanup(func() {
-		addToQueue, getMediaItemDetails, upsertSavedItem = previousQueue, previousDetails, previousUpsert
+		addToQueue, getMediaItemDetails, upsertSavedItem, fillCollection = previousQueue, previousDetails, previousUpsert, previousFill
 	})
+	filled := []string{}
+	fillCollection = func(_ context.Context, movieTMDBID string, collection models.CollectionItem) (int, logging.LogErrorInfo) {
+		filled = append(filled, movieTMDBID+"|"+collection.RatingKey)
+		return 1, logging.LogErrorInfo{}
+	}
 	queued := []models.DBSavedItem{}
 	addToQueue = func(ctx context.Context, item models.DBSavedItem) (int64, logging.LogErrorInfo) {
 		queued = append(queued, item)
@@ -42,7 +47,7 @@ func TestSubmitQueuesAndSavesEachEntry(t *testing.T) {
 
 	invalid := movie("3")
 	invalid.MediaItem.RatingKey = ""
-	collection := &models.DBSavedItem{CollectionImages: &models.QueuedCollectionImages{Collection: models.CollectionItem{RatingKey: "c", LibraryTitle: "Movies"}, Images: []models.ImageFile{{ID: "cp", Type: "collection_poster"}}}}
+	collection := &models.DBSavedItem{MediaItem: models.MediaItem{TMDB_ID: "1"}, CollectionImages: &models.QueuedCollectionImages{Collection: models.CollectionItem{RatingKey: "c", LibraryTitle: "Movies"}, Images: []models.ImageFile{{ID: "cp", Type: "collection_poster"}}}}
 	response := Submit(context.Background(), SubmitRequest{
 		Entries: []SubmitEntry{
 			{Item: movie("1")},
@@ -73,11 +78,19 @@ func TestSubmitQueuesAndSavesEachEntry(t *testing.T) {
 	if response.Collection == nil || response.Collection.JobID != 2 || queued[1].Source != models.SourceDownloadWindow {
 		t.Errorf("collection = %+v", response.Collection)
 	}
+	// The collection gets the movies it's missing
+	if len(filled) != 1 || filled[0] != "1|c" {
+		t.Errorf("filled = %v, want the movie's collection", filled)
+	}
 }
 
 func TestSubmitCreatesTheCollectionFirst(t *testing.T) {
-	previousQueue, previousCreate := addToQueue, createCollection
-	t.Cleanup(func() { addToQueue, createCollection = previousQueue, previousCreate })
+	previousQueue, previousCreate, previousFill := addToQueue, createCollection, fillCollection
+	t.Cleanup(func() { addToQueue, createCollection, fillCollection = previousQueue, previousCreate, previousFill })
+	fillCollection = func(context.Context, string, models.CollectionItem) (int, logging.LogErrorInfo) {
+		t.Error("a created collection already has the movies")
+		return 0, logging.LogErrorInfo{}
+	}
 	queued := []models.DBSavedItem{}
 	addToQueue = func(ctx context.Context, item models.DBSavedItem) (int64, logging.LogErrorInfo) {
 		queued = append(queued, item)

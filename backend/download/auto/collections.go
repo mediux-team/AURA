@@ -25,6 +25,9 @@ var (
 	findSavedCollection   = func(tmdbID, library string, movieIDs []string) (cache.CollectionMatch, bool) {
 		return cache.CollectionsStore.FindSavedCollection(tmdbID, library, movieIDs)
 	}
+	findCollectionByKey = func(library, ratingKey string) (models.CollectionItem, bool) {
+		return cache.CollectionsStore.FindLibraryCollection(library, ratingKey, "", "")
+	}
 	sendSkippedCollection = sendCollectionSkippedNotification
 )
 
@@ -151,10 +154,17 @@ func checkSavedCollection(ctx context.Context, logAction *logging.LogAction, gro
 	return queued
 }
 
-// matchSavedCollection is the media server collection a saved collection's images go to. When it's a different collection than
-// the one they were applied to before, like one that was recreated, it's only used when it's clearly the same collection.
+// matchSavedCollection is the media server collection a saved collection's images go to. It's the one they were applied to
+// before, like the one picked in the Download Modal, while the library has it. When it's a different collection, like one that
+// was recreated, it's only used when it's clearly the same collection.
 // reason says why there's none, empty when the collection isn't in the library.
 func matchSavedCollection(ctx context.Context, group *savedCollection, setMovieIDs []string) (collection models.CollectionItem, ok bool, reason string) {
+	before := group.images[0].ServerRatingKey
+	if before != "" {
+		if collection, found := findCollectionByKey(group.library, before); found {
+			return collection, true, ""
+		}
+	}
 	movieIDs := setMovieIDs
 	if group.tmdbID != "" {
 		if ids, Err := getCollectionMovieIDs(ctx, group.tmdbID); Err.Message == "" && len(ids) > 0 {
@@ -165,7 +175,6 @@ func matchSavedCollection(ctx context.Context, group *savedCollection, setMovieI
 	if !found {
 		return collection, false, ""
 	}
-	before := group.images[0].ServerRatingKey
 	if before == "" || before == match.Collection.RatingKey || match.SameTMDB {
 		return match.Collection, true, ""
 	}

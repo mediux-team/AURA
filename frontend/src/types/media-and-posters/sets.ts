@@ -61,6 +61,8 @@ export interface SetRef extends Omit<BaseSetInfo, "type"> {
   saved_collection_types?: string[]; // For a collection set, its collection images that are saved
   collection?: CollectionItem; // For a collection set, the media server collection its collection images apply to
   new_collection?: NewCollection; // For a collection set with no media server collection, the one aura can create
+  collection_options?: CollectionItem[]; // For a collection set, every media server collection its collection images can apply to, best first
+  collection_missing_movies?: Record<string, NewCollection["movies"]>; // For a collection set, the library's movies each of those collections doesn't have, by rating key, added on download
 }
 
 // A media server collection aura can create for a TMDB collection, with the library's movies from it

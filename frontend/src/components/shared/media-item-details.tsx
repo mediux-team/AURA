@@ -13,6 +13,7 @@ import {
   EyeClosedIcon,
   EyeOffIcon,
   FileIcon,
+  FolderInput,
   FolderPlus,
   ImageIcon,
   RefreshCcw,
@@ -27,6 +28,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { AddToCollectionDialog, type CollectionToAddTo } from "@/components/shared/add-to-collection-dialog";
 import { AssetImage } from "@/components/shared/asset-image";
 import { CreateCollectionDialog } from "@/components/shared/create-collection-dialog";
 import { ViewCurrentImagesModal } from "@/components/shared/media-item-images-modal";
@@ -77,6 +79,8 @@ type MediaItemDetailsProps = {
   currentSetsAvailable?: string[];
   newCollection?: NewCollection; // The collection a collection set can create, when the media server doesn't have it
   onCollectionCreated?: (collection: CollectionItem) => void;
+  collectionsToAddTo?: CollectionToAddTo[]; // The collections you have for the movie's TMDB collection that don't have it
+  onAddedToCollection?: (collection: CollectionItem) => void;
 };
 
 export function MediaItemDetails({
@@ -92,6 +96,8 @@ export function MediaItemDetails({
   currentSetsAvailable = [],
   newCollection,
   onCollectionCreated,
+  collectionsToAddTo = [],
+  onAddedToCollection,
 }: MediaItemDetailsProps) {
   const [isInDBLocal, setIsInDBLocal] = useState(existsInDB);
   // On a touch screen the Actions menu opens on a tap, not when a scroll starts on it
@@ -115,6 +121,7 @@ export function MediaItemDetails({
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
   const [isViewCurrentImagesModalOpen, setIsViewCurrentImagesModalOpen] = useState(false);
   const [isCreateCollectionOpen, setIsCreateCollectionOpen] = useState(false);
+  const [isAddToCollectionOpen, setIsAddToCollectionOpen] = useState(false);
 
   // The item whose logo loaded, and whose logo the media server doesn't have
   const [logoLoadedKey, setLogoLoadedKey] = useState("");
@@ -553,6 +560,12 @@ export function MediaItemDetails({
                     Create Collection
                   </DropdownMenuItem>
                 )}
+                {collectionsToAddTo.length > 0 && mediaItemType === "movie" && (
+                  <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsAddToCollectionOpen(true)}>
+                    <FolderInput className="mr-2 h-4 w-4" />
+                    Add to Collection
+                  </DropdownMenuItem>
+                )}
                 {mediaItem && mediaItem.type === "show" && mediaItem.series && (
                   <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsViewCurrentImagesModalOpen(true)}>
                     <ImageIcon className="mr-2 h-4 w-4" />
@@ -666,6 +679,17 @@ export function MediaItemDetails({
           open={isCreateCollectionOpen}
           onOpenChange={setIsCreateCollectionOpen}
           onCollectionCreated={onCollectionCreated}
+        />
+      )}
+
+      {/* Add to Collection */}
+      {collectionsToAddTo.length > 0 && tmdbID && (
+        <AddToCollectionDialog
+          choices={collectionsToAddTo}
+          movieTMDBID={tmdbID}
+          open={isAddToCollectionOpen}
+          onOpenChange={setIsAddToCollectionOpen}
+          onAdded={onAddedToCollection}
         />
       )}
 

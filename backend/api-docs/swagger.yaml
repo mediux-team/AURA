@@ -2248,6 +2248,21 @@ definitions:
       collection_id:
         description: For a collection set, its TMDB collection
         type: string
+      collection_missing_movies:
+        additionalProperties:
+          items:
+            $ref: '#/definitions/models.NewCollectionMovie'
+          type: array
+        description: |-
+          For a collection set, the library's movies each of those collections doesn't have, by rating key. aura adds them when the
+          collection images are downloaded to it. Only the collections for the TMDB collection, not a bigger one like a box set.
+        type: object
+      collection_options:
+        description: For a collection set, every media server collection its collection
+          images can apply to, best first
+        items:
+          $ref: '#/definitions/models.CollectionItem'
+        type: array
       creator:
         description: Creator of the set
         type: string
@@ -2980,6 +2995,24 @@ definitions:
         items:
           $ref: '#/definitions/models.SetRef'
         type: array
+    type: object
+  routes_ms.AddToCollection_Request:
+    properties:
+      collection_rating_key:
+        type: string
+      library_title:
+        type: string
+      movie_tmdb_id:
+        description: A movie in the TMDB collection
+        type: string
+    type: object
+  routes_ms.AddToCollection_Response:
+    properties:
+      added:
+        description: How many movies were added
+        type: integer
+      collection:
+        $ref: '#/definitions/models.CollectionItem'
     type: object
   routes_ms.CreateCollection_Request:
     properties:
@@ -6257,6 +6290,47 @@ paths:
       - SessionCookie: []
       - ApiKeyAuth: []
       summary: Create Collection
+      tags:
+      - MediaServer
+  /api/mediaserver/collections/add:
+    post:
+      consumes:
+      - application/json
+      description: Add the library's movies from the TMDB collection a movie is in
+        to a collection on the main media server that doesn't have them yet. Only
+        a collection for that TMDB collection gets them, not a bigger one like a franchise
+        box set.
+      parameters:
+      - description: The movie, the collection and its library
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/routes_ms.AddToCollection_Request'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_ms.AddToCollection_Response'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Add to Collection
       tags:
       - MediaServer
   /api/mediaserver/collections/item:

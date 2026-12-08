@@ -16,7 +16,7 @@ const collectionLookupsAtOnce = 4
 var collectionInfo = mediux.CollectionInfo
 
 // withCollections gives the collection sets with their own images the media server collection the images apply to,
-// or the one aura can create when the library doesn't have it
+// the others they can apply to, and the one aura can create when the library doesn't have a match
 func withCollections(ctx context.Context, sets []models.SetRef, lib library) {
 	slots := make(chan struct{}, collectionLookupsAtOnce)
 	var wg sync.WaitGroup
@@ -36,7 +36,9 @@ func withCollections(ctx context.Context, sets []models.SetRef, lib library) {
 		if movieID == "" {
 			continue
 		}
-		if match, found := cache.CollectionsStore.FindCollectionForMovie(set.CollectionID, lib.title, movieID, set.ItemIDs); found {
+		set.CollectionOptions = cache.CollectionsStore.CollectionsForMovie(set.CollectionID, "", lib.title, movieID, set.ItemIDs)
+		set.CollectionMissingMovies = missingMovies(*set, lib, set.ItemIDs)
+		if match, found := cache.CollectionsStore.FindCollectionForMovie(set.CollectionID, "", lib.title, movieID, set.ItemIDs); found {
 			set.Collection = &match
 			continue
 		}
@@ -51,7 +53,9 @@ func withCollections(ctx context.Context, sets []models.SetRef, lib library) {
 			if Err.Message != "" || title == "" {
 				return
 			}
-			if match, found := cache.CollectionsStore.FindCollectionForMovie(set.CollectionID, lib.title, movieID, movieIDs); found {
+			set.CollectionOptions = cache.CollectionsStore.CollectionsForMovie(set.CollectionID, title, lib.title, movieID, movieIDs)
+			set.CollectionMissingMovies = missingMovies(*set, lib, movieIDs)
+			if match, found := cache.CollectionsStore.FindCollectionForMovie(set.CollectionID, title, lib.title, movieID, movieIDs); found {
 				set.Collection = &match
 				return
 			}
@@ -67,6 +71,26 @@ func withCollections(ctx context.Context, sets []models.SetRef, lib library) {
 		}()
 	}
 	wg.Wait()
+	mediux.PickSavedCollections(ctx, sets)
+}
+
+// missingMovies are the library's movies each of the set's collections in the library doesn't have, by rating key
+func missingMovies(set models.SetRef, lib library, movieIDs []string) map[string][]models.NewCollectionMovie {
+	missing := map[string][]models.NewCollectionMovie{}
+	for _, option := range set.CollectionOptions {
+		if option.LibraryTitle != lib.title {
+			continue
+		}
+		for _, id := range cache.CollectionsStore.MissingMovies(option.RatingKey, set.CollectionID, movieIDs) {
+			if item, ok := lib.movies[id]; ok && item.RatingKey != "" {
+				missing[option.RatingKey] = append(missing[option.RatingKey], models.NewCollectionMovie{TMDB_ID: id, RatingKey: item.RatingKey, Title: item.Title, Year: item.Year})
+			}
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	return missing
 }
 
 // hasCollectionImages is whether the set has the collection's own poster or backdrop

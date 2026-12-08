@@ -151,7 +151,7 @@ func addMissingMovies(ctx context.Context, collection *models.CollectionItem, mo
 
 // existingCollection is a collection the library already has for the movie, its TMDB collection or with the same title
 func existingCollection(collectionID, libraryTitle, movieTMDBID string, movieIDs []string, title string) (models.CollectionItem, bool) {
-	if match, found := cache.CollectionsStore.FindCollectionForMovie(collectionID, libraryTitle, movieTMDBID, movieIDs); found {
+	if match, found := cache.CollectionsStore.FindCollectionForMovie(collectionID, title, libraryTitle, movieTMDBID, movieIDs); found {
 		return match, true
 	}
 	for _, collection := range cache.CollectionsStore.GetAllCollections() {

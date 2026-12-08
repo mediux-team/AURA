@@ -4105,6 +4105,72 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/mediaserver/collections/add": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Add the library's movies from the TMDB collection a movie is in to a collection on the main media server that doesn't have them yet. Only a collection for that TMDB collection gets them, not a bigger one like a franchise box set.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "MediaServer"
+                ],
+                "summary": "Add to Collection",
+                "parameters": [
+                    {
+                        "description": "The movie, the collection and its library",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_ms.AddToCollection_Request"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_ms.AddToCollection_Response"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/mediaserver/collections/item": {
             "get": {
                 "security": [
@@ -9698,6 +9764,23 @@ const docTemplate = `{
                     "description": "For a collection set, its TMDB collection",
                     "type": "string"
                 },
+                "collection_missing_movies": {
+                    "description": "For a collection set, the library's movies each of those collections doesn't have, by rating key. aura adds them when the\ncollection images are downloaded to it. Only the collections for the TMDB collection, not a bigger one like a box set.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/definitions/models.NewCollectionMovie"
+                        }
+                    }
+                },
+                "collection_options": {
+                    "description": "For a collection set, every media server collection its collection images can apply to, best first",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.CollectionItem"
+                    }
+                },
                 "creator": {
                     "description": "Creator of the set",
                     "type": "string"
@@ -10803,6 +10886,33 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/models.SetRef"
                     }
+                }
+            }
+        },
+        "routes_ms.AddToCollection_Request": {
+            "type": "object",
+            "properties": {
+                "collection_rating_key": {
+                    "type": "string"
+                },
+                "library_title": {
+                    "type": "string"
+                },
+                "movie_tmdb_id": {
+                    "description": "A movie in the TMDB collection",
+                    "type": "string"
+                }
+            }
+        },
+        "routes_ms.AddToCollection_Response": {
+            "type": "object",
+            "properties": {
+                "added": {
+                    "description": "How many movies were added",
+                    "type": "integer"
+                },
+                "collection": {
+                    "$ref": "#/definitions/models.CollectionItem"
                 }
             }
         },

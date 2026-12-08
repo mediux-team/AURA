@@ -54,6 +54,11 @@ type SetRef struct {
 	SavedCollectionTypes []string        `json:"saved_collection_types,omitempty"`
 	Collection           *CollectionItem `json:"collection,omitempty"`     // For a collection set, the media server collection its collection images apply to
 	NewCollection        *NewCollection  `json:"new_collection,omitempty"` // For a collection set with no media server collection, the one aura can create
+	// For a collection set, every media server collection its collection images can apply to, best first
+	CollectionOptions []CollectionItem `json:"collection_options,omitempty"`
+	// For a collection set, the library's movies each of those collections doesn't have, by rating key. aura adds them when the
+	// collection images are downloaded to it. Only the collections for the TMDB collection, not a bigger one like a box set.
+	CollectionMissingMovies map[string][]NewCollectionMovie `json:"collection_missing_movies,omitempty"`
 }
 
 // NewCollection is a media server collection aura can create for a TMDB collection, with the library's movies from it

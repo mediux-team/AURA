@@ -49,6 +49,7 @@ type SubmitResponse struct {
 var (
 	addToQueue       = downloadqueue.AddToQueueJob
 	createCollection = mediaserver.CreateCollectionForMovie
+	fillCollection   = mediaserver.FillCollectionForMovie
 )
 
 // Submit adds the window's items to the Download Queue, or saves them without downloading.
@@ -95,6 +96,14 @@ func Submit(ctx context.Context, req SubmitRequest) SubmitResponse {
 	}
 	if collectionImages != nil {
 		item := *collectionImages
+		// A collection you have gets the library's movies from its TMDB collection that it's missing
+		if images := item.CollectionImages; images != nil && images.Collection.RatingKey != "" && !response.CollectionCreated {
+			if added, Err := fillCollection(ctx, item.MediaItem.TMDB_ID, images.Collection); Err.Message != "" {
+				logAction.AppendWarning("fill_collection_error", Err.Message)
+			} else if added > 0 {
+				logAction.AppendResult("added_to_collection", added)
+			}
+		}
 		item.Source = models.SourceDownloadWindow
 		result := queueItem(ctx, item)
 		response.Collection = &result

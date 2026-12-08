@@ -379,6 +379,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Create Collection",
 		Section: "MEDIA SERVER",
 	},
+	"POST:/api/mediaserver/collections/add": {
+		Label:   "Add to Collection",
+		Section: "MEDIA SERVER",
+	},
 	"GET:/api/mediaserver/collections/item": {
 		Label:   "Get All Collection Children Items",
 		Section: "MEDIA SERVER",

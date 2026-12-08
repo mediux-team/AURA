@@ -56,6 +56,7 @@ import {
 } from "@/components/ui/dialog";
 import { Form, FormField } from "@/components/ui/form";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Lead } from "@/components/ui/typography";
 
@@ -292,8 +293,16 @@ export interface DownloadModalProps {
   onDownloadComplete?: (item: MediaItem) => void;
   // Libraries that share the same media server item (e.g. Silo), so the images apply to all of them
   sharedLibraryTitles?: string[];
-  // A collection set's own poster and backdrop, and the media server collection they apply to
-  collectionImages?: { collection: CollectionItem; images: CollectionItemImageFile[]; newCollection?: NewCollection };
+  // A collection set's own poster and backdrop, the media server collection they apply to, the others they can apply to,
+  // and the collection aura can create
+  collectionImages?: {
+    collection: CollectionItem;
+    images: CollectionItemImageFile[];
+    newCollection?: NewCollection;
+    options?: CollectionItem[];
+    // The library's movies each collection doesn't have, by rating key, added on download
+    missingMovies?: Record<string, NewCollection["movies"]>;
+  };
   // Called with the collection a download created
   onCollectionCreated?: (collection: CollectionItem) => void;
   // What opens the download window, the download icon when it isn't set
@@ -352,6 +361,8 @@ const findDuplicateMediaItems = (items: FormItemDisplay[]): DuplicateMap => {
 
 // The look of the window's panels, labels and chips
 const panelClass = "flex flex-col gap-4 rounded-xl border p-4 transition-colors";
+// The pick for the collection aura creates
+const NEW_COLLECTION_KEY = "new";
 export const sectionLabelClass = "text-xs font-medium tracking-wider text-muted-foreground uppercase";
 const statusChipClass =
   "inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap cursor-pointer";
@@ -535,6 +546,33 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   // State - Add New Collection Items
   const defaultAutoAddNewCollectionItems = useUserPreferencesStore((state) => state.defaultAutoAddNewCollectionItems);
   const [autoAddNewCollectionItems, setAutoAddNewCollectionItems] = useState(defaultAutoAddNewCollectionItems);
+
+  // The collection the collection images apply to, picked from the ones they can apply to or the one aura creates
+  const [pickedCollectionKey, setPickedCollectionKey] = useState<string | null>(null);
+  const collectionChoices = useMemo(() => {
+    if (!collectionImages) return [];
+    const choices = [...(collectionImages.options ?? [])];
+    const current = collectionImages.collection;
+    if (current.rating_key && !choices.some((c) => c.rating_key === current.rating_key)) choices.unshift(current);
+    return choices;
+  }, [collectionImages]);
+  const newCollection = collectionImages?.newCollection;
+  const collectionKey =
+    pickedCollectionKey ?? (collectionImages?.collection.rating_key || (newCollection ? NEW_COLLECTION_KEY : ""));
+  const creatingCollection = collectionKey === NEW_COLLECTION_KEY && newCollection !== undefined;
+  const targetCollection: CollectionItem | undefined = !collectionImages
+    ? undefined
+    : creatingCollection && newCollection
+      ? {
+          // The collection aura creates on download, it has no key yet
+          rating_key: "",
+          index: "",
+          title: newCollection.title,
+          child_count: newCollection.movies.length,
+          media_items: [],
+          library_title: newCollection.library_title,
+        }
+      : (collectionChoices.find((c) => c.rating_key === collectionKey) ?? collectionImages.collection);
 
   // User Preferences
   const downloadDefaults = useUserPreferencesStore((state) => state.downloadDefaults);
@@ -1173,16 +1211,17 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   };
 
   // The collection's own poster and backdrop, applied to the media server collection and not saved
-  const renderCollectionImages = (collection: CollectionItem, newCollection?: NewCollection) => {
-    const newCollectionHelp = newCollection
-      ? `Your media server doesn't have this collection. aura creates it with ${newCollection.movies.length} ${makePlural(
-          newCollection.movies.length,
+  const renderCollectionImages = (collection: CollectionItem, created?: NewCollection) => {
+    const createdHelp = created
+      ? `Your media server doesn't have this collection. aura creates it with ${created.movies.length} ${makePlural(
+          created.movies.length,
           "movie"
-        )} (${newCollection.movies.map((movie) => movie.title).join(", ")}) when you download a collection image, and adds the collection's new movies to it as they arrive.`
+        )} (${created.movies.map((movie) => movie.title).join(", ")}) when you download a collection image, and adds the collection's new movies to it as they arrive.`
       : "";
     const collectionImagesHelp =
       "Applied to the collection on your media server when the Download Queue gets to them, then saved, so Auto Download keeps them up to date. Saved collections are on the Saved Sets page.";
     const savedCollectionTypes = baseSetInfo.saved_collection_types ?? [];
+    const missingMovies = collectionImages?.missingMovies?.[collection.rating_key] ?? [];
     const tasks = progress.items[COLLECTION_PROGRESS_KEY]?.tasks ?? [];
     const statusOf = (type: TYPE_DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS) =>
       tasks.find(
@@ -1218,23 +1257,54 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                 )}
               </span>
               <span className="flex items-center gap-1 text-[13px] text-muted-foreground">
-                {newCollection ? `New collection in ${newCollection.library_title}` : "Collection"}
+                {created ? `New collection in ${created.library_title}` : "Collection"}
                 {/* The full explanation opens from an icon */}
                 <span className="flex">
                   <HelpIcon label={collection.title}>
                     <span className="flex flex-col gap-2">
-                      {newCollectionHelp}
+                      {createdHelp}
                       {collectionImagesHelp}
                     </span>
                   </HelpIcon>
                 </span>
               </span>
             </div>
-            {newCollection && (
+            {created && (
               <p className="text-xs text-muted-foreground">
-                Created with {newCollection.movies.length} {makePlural(newCollection.movies.length, "movie")} when you
-                download a collection image.
+                Created with {created.movies.length} {makePlural(created.movies.length, "movie")} when you download a
+                collection image.
               </p>
+            )}
+            {/* The collections the images can apply to, when there's more than one */}
+            {collectionChoices.length + (newCollection ? 1 : 0) > 1 && (
+              <div className="flex flex-col gap-2">
+                <span className={sectionLabelClass}>Apply to</span>
+                <Select value={collectionKey} onValueChange={setPickedCollectionKey} disabled={isMounted}>
+                  <SelectTrigger aria-label="Apply to" className="h-9 w-full cursor-pointer">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {newCollection && (
+                      <SelectItem value={NEW_COLLECTION_KEY}>
+                        Create {newCollection.title}
+                        <span className="text-xs text-muted-foreground">
+                          {newCollection.movies.length} {makePlural(newCollection.movies.length, "movie")}
+                        </span>
+                      </SelectItem>
+                    )}
+                    {collectionChoices.map((choice) => (
+                      <SelectItem key={choice.rating_key} value={choice.rating_key}>
+                        {choice.title}
+                        <span className="text-xs text-muted-foreground">
+                          {[choice.library_title, `${choice.child_count} ${makePlural(choice.child_count, "movie")}`]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             )}
             <div className="flex flex-col gap-2">
               <span className={sectionLabelClass}>Collection images</span>
@@ -1262,6 +1332,14 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                 })}
               </div>
             </div>
+            {/* The movies a collection you have gets when the images are downloaded */}
+            {!created && missingMovies.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {missingMovies.map((movie) => (movie.year ? `${movie.title} (${movie.year})` : movie.title)).join(", ")}{" "}
+                {missingMovies.length === 1 ? "is" : "are"} added to {collection.title} when you download a collection
+                image.
+              </p>
+            )}
           </section>
         )}
       />
@@ -1648,7 +1726,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
       const queuedCollectionImages =
         collectionImages && selectedCollectionImages.length > 0
           ? {
-              collection: collectionImages.collection,
+              collection: targetCollection ?? collectionImages.collection,
               images: selectedCollectionImages,
               set: setSummary,
               collection_id: baseSetInfo.collection_id,
@@ -1757,11 +1835,11 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         collection_images: collectionTask?.payload.dbItem,
         // A collection the media server doesn't have is created first, for the collection images
         create_collection:
-          collectionTask && collectionImages?.newCollection
+          collectionTask && creatingCollection && newCollection
             ? {
-                movie_tmdb_id: collectionImages.newCollection.movies[0].tmdb_id,
-                library_title: collectionImages.newCollection.library_title,
-                title: collectionImages.newCollection.title,
+                movie_tmdb_id: newCollection.movies[0].tmdb_id,
+                library_title: newCollection.library_title,
+                title: newCollection.title,
               }
             : undefined,
       });
@@ -1829,6 +1907,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
           // The selections only reset when the window opens, so a download in progress keeps them
           form.reset(defaultFormValues());
           setAutoAddNewCollectionItems(defaultAutoAddNewCollectionItems);
+          setPickedCollectionKey(null);
           setHideSaved(hideSavedDefault);
           setSavedAtOpen(new Set(allFormItems.filter(savedFromCreator).map((item) => getItemFormKey(item.MediaItem))));
           setHideHigherRanked(hideHigherRankedDefault);
@@ -1914,7 +1993,8 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                 {/* The collection's own poster and backdrop */}
                 {collectionImages &&
                   collectionImageTypes.length > 0 &&
-                  renderCollectionImages(collectionImages.collection, collectionImages.newCollection)}
+                  targetCollection &&
+                  renderCollectionImages(targetCollection, creatingCollection ? newCollection : undefined)}
 
                 {/* Form Items */}
                 {formItems.map(renderFormItem)}

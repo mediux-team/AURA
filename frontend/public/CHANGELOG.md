@@ -1,3 +1,17 @@
+## [1.0.4] - 2026-12-08
+
+### Added
+
+- The Download Modal for a collection set now has Apply to, to pick which collection on your media server gets its collection images. Auto Download keeps using the collection you picked.
+- When a collection you have is missing some of its movies, like one without the first movie, the Download Modal picks it and adds the missing movies when you download a collection image. It says which movies it adds.
+- Added Add to Collection to a movie's Actions, to add the movie to a collection you have for it that doesn't have it yet. No images are downloaded.
+
+### Fixed
+
+- Fixed issue where a collection set's images could go to a bigger collection the movie is also in, like a franchise box set, instead of its own collection. When your media server only has the bigger collection, aura now offers to create the set's collection.
+
+---
+
 ## [1.0.3] - 2026-12-08
 
 ### Added

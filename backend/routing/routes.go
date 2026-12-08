@@ -212,6 +212,7 @@ func AddRoutes(r *chi.Mux) {
 			r.Get("/item", routes_ms.GetMediaItemDetails)
 			r.Get("/collections", routes_ms.GetMovieCollections)
 			r.Post("/collections", routes_ms.CreateCollection)
+			r.Post("/collections/add", routes_ms.AddToCollection)
 			r.Get("/collections/item", routes_ms.GetAllCollectionChildrenItems)
 			r.Patch("/rate", routes_ms.RateMediaItem)
 			r.Post("/refresh", routes_ms.RefreshMediaItemMetadata)
