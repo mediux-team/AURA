@@ -2,9 +2,13 @@ package jobs
 
 import (
 	"aura/config"
+	"aura/database"
 	"aura/logging"
 	"context"
+	"crypto/sha256"
+	"encoding/binary"
 	"fmt"
+	"math/rand/v2"
 	"sync"
 	"time"
 
@@ -235,13 +239,49 @@ func removeScheduledJob(key JobKey) {
 
 // addScheduledJob registers spec as the cron schedule for key
 func addScheduledJob(key JobKey, spec string, job func()) error {
-	entryID, err := c.AddFunc(spec, job)
+	schedule, err := cron.ParseStandard(spec)
 	if err != nil {
 		return err
 	}
-	jobEntryIDs[key] = entryID
+	if !onTimeJobs[key] {
+		schedule = lateSchedule{Schedule: schedule, late: startLate()}
+	}
+	jobEntryIDs[key] = c.Schedule(schedule, cron.FuncJob(job))
 	return nil
 }
+
+// onTimeJobs start at their time, the others start a few minutes after so every aura doesn't ask MediUX at once
+var onTimeJobs = map[JobKey]bool{JobKeyBackupDatabase: true}
+
+// The most a job starts after its time
+const maxStartLate = 15 * time.Minute
+
+// lateSchedule starts each run of a schedule a fixed time after it
+type lateSchedule struct {
+	cron.Schedule
+	late time.Duration
+}
+
+func (s lateSchedule) Next(t time.Time) time.Time {
+	return s.Schedule.Next(t.Add(-s.late)).Add(s.late)
+}
+
+// startLateFor is how late the jobs start, the same for each aura install from its own secret
+func startLateFor() time.Duration {
+	// Random when the database isn't open
+	secret, Err := getAuthTokenSecret(context.Background())
+	if Err.Message != "" || secret == "" {
+		return rand.N(maxStartLate)
+	}
+	sum := sha256.Sum256([]byte("aura job start:" + secret))
+	return time.Duration(binary.BigEndian.Uint64(sum[:8])%uint64(maxStartLate/time.Second)) * time.Second
+}
+
+// Set in tests
+var (
+	getAuthTokenSecret = database.GetAuthTokenSecret
+	startLate          = sync.OnceValue(startLateFor)
+)
 
 // recordManualRun stamps a job as having just been run manually
 func recordManualRun(key JobKey) {

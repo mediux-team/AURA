@@ -1,5 +1,9 @@
 ## [1.0.2] - 2026-12-07
 
+### Changed
+
+- Scheduled jobs, other than Backup Database, now start up to 15 minutes after their time. Each aura install starts them at a different few minutes past, so they don't all ask MediUX at the same moment. The Jobs page shows the real next run.
+
 ### Fixed
 
 - Fixed issue where aura kept trying to refresh a MediUX sign in that MediUX had stopped taking. aura now asks you to sign in again in Settings > MediUX.

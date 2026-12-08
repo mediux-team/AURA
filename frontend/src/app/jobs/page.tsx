@@ -360,7 +360,9 @@ export default function JobsPage() {
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold">Jobs</h1>
           <p className="text-sm text-muted-foreground">
-            Background jobs that keep aura up to date. Changes save automatically.
+            Background jobs that keep aura up to date. Changes save automatically. Jobs start a few minutes after their
+            time, a different few for each aura, so they don&apos;t all ask MediUX at once. Backup Database starts on
+            time.
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-3">
