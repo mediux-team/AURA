@@ -1,3 +1,11 @@
+## [1.0.2] - 2026-12-07
+
+### Fixed
+
+- Fixed issue where aura kept trying to refresh a MediUX sign in that MediUX had stopped taking. aura now asks you to sign in again in Settings > MediUX.
+
+---
+
 ## [1.0.1] - 2026-12-07
 
 ### Added

@@ -18,6 +18,8 @@ type fakeAccount struct {
 	pendingPolls  int    // How many polls answer authorization_pending
 	refreshToken  string // The refresh token MediUX takes
 	refreshes     int
+	refreshError  string // The 400 every refresh gets, when set
+	refreshTries  int
 	revoked       string
 	relationships []string // Pages of relationships
 	connection    *database.MediuxConnection
@@ -46,6 +48,12 @@ func useFakeAccount(t *testing.T, fake *fakeAccount) {
 			}
 			_, _ = w.Write([]byte(`{"access_token":"access-1","refresh_token":"refresh-1","expires_in":3600}`))
 		case r.URL.Path == "/api/auth/oauth2/token" && r.Form.Get("grant_type") == "refresh_token":
+			fake.refreshTries++
+			if fake.refreshError != "" {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(fake.refreshError))
+				return
+			}
 			if r.Form.Get("refresh_token") != fake.refreshToken {
 				w.WriteHeader(http.StatusBadRequest)
 				_, _ = w.Write([]byte(`{"error":"invalid_grant"}`))
@@ -200,6 +208,27 @@ func TestSignedOutWhenMediuxDoesntTakeTheRefreshToken(t *testing.T) {
 	// Without a working sign in there are no followed or hidden creators
 	if creators, Err := fetchFollowedAndHiddenCreators(testContext()); Err.Message != "" || len(creators) != 0 {
 		t.Errorf("creators = %+v, %q", creators, Err.Message)
+	}
+}
+
+func TestAnyRefresh400SignsOutWithoutTryingAgain(t *testing.T) {
+	for _, body := range []string{`{"error":"invalid_request"}`, `{"data":null,"error":{"code":"auth.invalid","message":"Bad token"}}`, `Bad Request`} {
+		fake := &fakeAccount{refreshToken: "refresh-1", refreshError: body}
+		fake.connection = &database.MediuxConnection{Username: "Viewer", AccessExpires: time.Now().Add(-time.Minute), RefreshToken: "refresh-1"}
+		useFakeAccount(t, fake)
+
+		for range 3 {
+			_, _ = fetchFollowedAndHiddenCreators(testContext())
+		}
+		if _, Err := KeepSignedIn(testContext()); Err.Message != "" {
+			t.Errorf("%s: Keep Signed In = %q, want nothing to do", body, Err.Message)
+		}
+		if !GetAccountStatus(testContext()).NeedsReconnect {
+			t.Errorf("%s: want a sign in again", body)
+		}
+		if fake.refreshTries != 1 {
+			t.Errorf("%s: refresh tries = %d, want 1", body, fake.refreshTries)
+		}
 	}
 }
 

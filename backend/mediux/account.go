@@ -332,8 +332,10 @@ func accessToken(ctx context.Context, forceRefresh bool) (token string, signedIn
 		"resource":      {APIURL},
 	}, &refreshed)
 	if Err.Message != "" {
-		// MediUX doesn't take the refresh token any more, the user has to sign in again
-		if refreshed.Error == "invalid_grant" || refreshed.Error == "invalid_client" || connection.RefreshToken == "" {
+		// MediUX doesn't take the refresh token any more, the user has to sign in again. It isn't tried again.
+		status, _ := Err.Detail["status_code"].(int)
+		if refreshed.Error == "invalid_grant" || refreshed.Error == "invalid_client" || connection.RefreshToken == "" ||
+			status == http.StatusBadRequest || status == http.StatusUnauthorized {
 			connection.NeedsReconnect = true
 			_ = saveConnection(ctx, connection)
 			go SignInChanged()
