@@ -145,6 +145,59 @@ func UpdateSavedCollection(w http.ResponseWriter, r *http.Request) {
 	httpx.SendResponse(w, ld, req)
 }
 
+type deleteSavedCollectionsRequest struct {
+	Collections []database.SavedCollectionKey `json:"collections"`
+}
+
+type deleteSavedCollectionsResponse struct {
+	Collections int   `json:"collections"` // Collections deleted
+	Images      int64 `json:"images"`      // Saved images removed
+}
+
+// DeleteSavedCollections godoc
+// @Summary      Delete Saved Collections
+// @Description  Removes many saved collections' images from the database at once, for Bulk Edit. The images stay on the media server collections.
+// @Tags         Database
+// @Accept       json
+// @Produce      json
+// @Param        req body deleteSavedCollectionsRequest true "The saved collections"
+// @Security     SessionCookie
+// @Security     ApiKeyAuth
+// @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"
+// @Success      200  {object}  httpx.JSONResponse{data=deleteSavedCollectionsResponse}
+// @Failure      500  {object}  httpx.JSONResponse "Internal Server Error"
+// @Router       /api/db/collections/delete [post]
+func DeleteSavedCollections(w http.ResponseWriter, r *http.Request) {
+	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
+	logAction := ld.AddAction("Delete Saved Collections", logging.LevelInfo)
+	ctx = logging.WithCurrentAction(ctx, logAction)
+
+	var req deleteSavedCollectionsRequest
+	var response deleteSavedCollectionsResponse
+	if Err := httpx.DecodeRequestBodyToJSON(ctx, r.Body, &req, "Delete Saved Collections"); Err.Message != "" {
+		httpx.SendResponse(w, ld, response)
+		return
+	}
+	for _, c := range req.Collections {
+		if c.LibraryTitle == "" || c.CollectionTitle == "" {
+			logAction.SetError("Missing a collection", "Each collection needs its library title and collection title", nil)
+			httpx.SendResponse(w, ld, response)
+			return
+		}
+	}
+	images, Err := database.DeleteSavedCollections(ctx, req.Collections)
+	if Err.Message != "" {
+		logAction.SetErrorFromInfo(Err)
+		httpx.SendResponse(w, ld, response)
+		return
+	}
+	response.Collections, response.Images = len(req.Collections), images
+	logAction.AppendResult("collections", response.Collections)
+	logAction.AppendResult("images", images)
+	logAction.Complete()
+	httpx.SendResponse(w, ld, response)
+}
+
 // DeleteSavedCollection godoc
 // @Summary      Delete Saved Collection
 // @Description  Removes a saved collection's images from the database. The images stay on the media server collection.

@@ -203,6 +203,43 @@ func DeleteSavedCollection(ctx context.Context, libraryTitle, collectionTMDB_ID,
 		`DELETE FROM SavedCollections WHERE `+sameCollection+`;`, sameCollectionArgs(libraryTitle, collectionTMDB_ID, collectionTitle)...)
 }
 
+// SavedCollectionKey is a saved collection, by its library and its TMDB ID or title
+type SavedCollectionKey struct {
+	LibraryTitle      string `json:"library_title"`
+	CollectionTMDB_ID string `json:"collection_tmdb_id"`
+	CollectionTitle   string `json:"collection_title"`
+}
+
+// DeleteSavedCollections removes many collections' saved images at once, the images stay on the media server.
+// It's how many saved images were removed.
+func DeleteSavedCollections(ctx context.Context, collections []SavedCollectionKey) (int64, logging.LogErrorInfo) {
+	conn, _, Err := GetDBConnection(ctx)
+	if Err.Message != "" {
+		return 0, Err
+	}
+	fail := func(err error) (int64, logging.LogErrorInfo) {
+		return 0, logging.LogErrorInfo{Message: "Failed to delete the saved collections", Detail: map[string]any{"error": err.Error()}}
+	}
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return fail(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	var deleted int64
+	for _, c := range collections {
+		result, err := tx.ExecContext(ctx, `DELETE FROM SavedCollections WHERE `+sameCollection+`;`, sameCollectionArgs(c.LibraryTitle, c.CollectionTMDB_ID, c.CollectionTitle)...)
+		if err != nil {
+			return fail(err)
+		}
+		n, _ := result.RowsAffected()
+		deleted += n
+	}
+	if err := tx.Commit(); err != nil {
+		return fail(err)
+	}
+	return deleted, logging.LogErrorInfo{}
+}
+
 // SetSavedCollectionMatch keeps the collection's TMDB ID once it's looked up, and the media server collection it matched
 func SetSavedCollectionMatch(ctx context.Context, libraryTitle, collectionTitle, collectionTMDB_ID, serverRatingKey string) logging.LogErrorInfo {
 	return execSavedCollections(ctx, "Failed to save the collection's match",

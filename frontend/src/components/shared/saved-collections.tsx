@@ -4,31 +4,39 @@ import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { makePlural } from "@/helper/make_plural";
 import {
   DeleteSavedCollection,
+  DeleteSavedCollections,
   GetSavedCollections,
   SetSavedCollectionAutoDownload,
 } from "@/services/database/saved-collections";
 import type { SavedCollection } from "@/services/database/saved-collections";
-import { Delete, LayoutGrid, MoreHorizontal, RefreshCcw, RefreshCwOff } from "lucide-react";
+import { Delete, LayoutGrid, MoreHorizontal, RefreshCcw, RefreshCwOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { CustomPagination } from "@/components/shared/custom-pagination";
-import { ConfirmDestructiveDialog } from "@/components/shared/dialog-destructive-action";
+import {
+  ConfirmDestructiveDialog,
+  ConfirmDestructiveDialogActionButton,
+} from "@/components/shared/dialog-destructive-action";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterSavedCollections } from "@/components/shared/filter-saved-collections";
 import { ITEM_CARD_GRID, ItemCard } from "@/components/shared/item-card";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
+import { cn } from "@/lib/cn";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useSavedCollectionsPageStore } from "@/lib/stores/page-store-saved-collections";
@@ -45,6 +53,8 @@ const IMAGE_LABELS: Record<string, string> = {
 
 const sameCollection = (a: SavedCollection, b: SavedCollection) =>
   a.library_title === b.library_title && a.collection_title === b.collection_title;
+
+const keyOf = (c: SavedCollection) => `${c.library_title}|${c.collection_title}`;
 
 // SavedCollections lists the saved collections, a collection's poster and backdrop saved from its collection sets
 export function SavedCollections() {
@@ -85,6 +95,33 @@ export function SavedCollections() {
     }
     toast.success(`Deleted "${collection.collection_title}" from your saved collections`);
     setCollections((current) => current.filter((c) => !sameCollection(c, collection)));
+  };
+
+  // Bulk Edit picks collections to delete at once
+  const [bulkEditMode, setBulkEditMode] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const toggleBulkEdit = () => {
+    setSelected(new Set());
+    setBulkEditMode(!bulkEditMode);
+  };
+  const toggleSelected = (collection: SavedCollection) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(keyOf(collection))) next.delete(keyOf(collection));
+      else next.add(keyOf(collection));
+      return next;
+    });
+  const removeSelected = async () => {
+    const picked = collections.filter((c) => selected.has(keyOf(c)));
+    const response = await DeleteSavedCollections(picked);
+    if (response.status === "error") {
+      toast.error(response.error?.message || "Couldn't delete the saved collections");
+      return;
+    }
+    toast.success(`Deleted ${picked.length} saved ${makePlural(picked.length, "collection")}`);
+    setCollections((current) => current.filter((c) => !selected.has(keyOf(c))));
+    setSelected(new Set());
+    setBulkEditMode(false);
   };
 
   const { searchQuery } = useSearchQueryStore();
@@ -169,10 +206,34 @@ export function SavedCollections() {
 
   return (
     <>
-      <div className="mb-2 flex w-full items-center">
+      <div className="mb-2 flex w-full items-center justify-between gap-2">
         <FilterSavedCollections libraries={libraries} creators={creators} />
+        <Button
+          variant={bulkEditMode ? "destructive" : "secondary"}
+          onClick={toggleBulkEdit}
+          className={cn(
+            "flex cursor-pointer items-center gap-1 text-xs sm:text-sm",
+            bulkEditMode ? "border-red-600" : "border border-1 border-yellow-500 hover:bg-yellow-800"
+          )}
+        >
+          {bulkEditMode ? "Cancel Bulk Edit" : "Bulk Edit"}
+        </Button>
       </div>
       <Separator className="my-4 mt-0 w-full" />
+
+      {/* Selects every collection the filters and search show, on every page */}
+      {bulkEditMode && shown.length > 0 && (
+        <div className="mb-4 flex items-center">
+          <Checkbox
+            className="mr-2"
+            checked={shown.every((c) => selected.has(keyOf(c)))}
+            onCheckedChange={(checked) => setSelected(checked ? new Set(shown.map(keyOf)) : new Set())}
+          />
+          <Label className="ml-1">
+            Select all {shown.length} {makePlural(shown.length, "collection")}
+          </Label>
+        </div>
+      )}
 
       {shown.length === 0 ? (
         <p className="mt-6 text-center text-muted-foreground">
@@ -186,6 +247,8 @@ export function SavedCollections() {
               collection={collection}
               setAutoDownload={setAutoDownload}
               remove={remove}
+              selected={bulkEditMode ? selected.has(keyOf(collection)) : undefined}
+              onSelect={bulkEditMode ? () => toggleSelected(collection) : undefined}
             />
           ))}
         </ResponsiveGrid>
@@ -199,6 +262,31 @@ export function SavedCollections() {
         filterItemsLength={shown.length}
         itemsPerPage={itemsPerPage}
       />
+
+      {/* Bulk Edit: the picked collections are deleted together */}
+      {bulkEditMode && (
+        <div className="pointer-events-none sticky bottom-4 z-101 mt-2 flex w-full justify-center">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full border bg-background/95 px-2 py-1.5 shadow-lg backdrop-blur-md">
+            <Badge variant="secondary" className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums">
+              {selected.size} selected
+            </Badge>
+            <Separator orientation="vertical" className="h-5" />
+            <ConfirmDestructiveDialogActionButton
+              onConfirm={removeSelected}
+              title="Delete the saved collections?"
+              description={`You are about to delete ${selected.size} saved ${makePlural(selected.size, "collection")}. Their images stay on your media server, but aura stops keeping them up to date. This can't be undone.`}
+              confirmText={`Yes, delete ${selected.size} ${makePlural(selected.size, "collection")}`}
+              cancelText="Cancel"
+              variant="destructive"
+              disabled={selected.size === 0}
+              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs text-white"
+            >
+              <Trash2 className="h-4 w-4" />
+              Delete
+            </ConfirmDestructiveDialogActionButton>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -208,10 +296,14 @@ function SavedCollectionCard({
   collection,
   setAutoDownload,
   remove,
+  selected,
+  onSelect,
 }: {
   collection: SavedCollection;
   setAutoDownload: (collection: SavedCollection, on: boolean) => Promise<void>;
   remove: (collection: SavedCollection) => Promise<void>;
+  selected?: boolean;
+  onSelect?: () => void; // Set in Bulk Edit
 }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const { setCollectionItem } = useCollectionStore();
@@ -251,6 +343,8 @@ function SavedCollectionCard({
     <ItemCard
       poster={poster}
       title={collection.collection_title}
+      selected={selected}
+      onSelect={onSelect}
       titleHref={server ? "/collection-item/" : undefined}
       onTitleClick={server ? () => setCollectionItem({ ...server, media_items: server.media_items ?? [] }) : undefined}
       details={[

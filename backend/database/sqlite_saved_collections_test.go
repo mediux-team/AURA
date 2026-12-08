@@ -2,6 +2,7 @@ package database
 
 import (
 	"aura/config"
+	"fmt"
 	"testing"
 	"time"
 )
@@ -44,6 +45,20 @@ func TestSavedCollections(t *testing.T) {
 	}
 	if types, _ := SavedCollectionImageTypes(ctx); len(types["3"]) != 1 || len(types["1"]) != 0 {
 		t.Errorf("types = %v, want only set 3's poster and set 2's backdrop", types)
+	}
+
+	// Deleting many at once leaves the others
+	for i, title := range []string{"Alien Collection", "Saw Collection"} {
+		if Err := SaveCollectionImage(ctx, SavedCollection{LibraryTitle: "Movies", CollectionTitle: title, ImageType: "collection_poster", SetID: fmt.Sprint(10 + i)}); Err.Message != "" {
+			t.Fatal(Err.Message)
+		}
+	}
+	deleted, Err := DeleteSavedCollections(ctx, []SavedCollectionKey{{LibraryTitle: "Movies", CollectionTitle: "Alien Collection"}, {LibraryTitle: "Movies", CollectionTitle: "Saw Collection"}})
+	if Err.Message != "" || deleted != 2 {
+		t.Fatalf("deleted %d, %s", deleted, Err.Message)
+	}
+	if saved, _ = ListSavedCollections(ctx); len(saved) != 2 {
+		t.Errorf("saved = %+v, want only Dune's images left", saved)
 	}
 
 	// The match, then deleting the collection

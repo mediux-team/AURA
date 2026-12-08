@@ -179,6 +179,10 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Delete Saved Collection",
 		Section: "DATABASE",
 	},
+	"POST:/api/db/collections/delete": {
+		Label:   "Delete Saved Collections",
+		Section: "DATABASE",
+	},
 	"POST:/api/db/bulk": {
 		Label:   "Bulk Edit Saved Sets",
 		Section: "DATABASE",

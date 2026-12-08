@@ -7,6 +7,7 @@
 - Added Add to Collection to a movie's Actions, to add the movie to a collection you have for it that doesn't have it yet. No images are downloaded.
 - The Collections page's Sort & Filter now has Saved, to show only the collections with saved collection images, or only the ones without.
 - Added "Collections to Create" to the Collections page. It scans your movie libraries for collections that have sets on MediUX and at least 2 of their movies in a library, but no collection on your media server yet. Pick the ones you want and aura creates them in the background, with the poster and backdrop from your favorite creators when they have one.
+- Saved Collections now has Bulk Edit, to delete many saved collections at once. Their images stay on your media server.
 
 ### Changed
 

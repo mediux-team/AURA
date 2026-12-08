@@ -92,3 +92,28 @@ export const DeleteSavedCollection = async (
     return ReturnErrorMessage<SavedCollectionKey>(error);
   }
 };
+
+// DeleteSavedCollections removes many saved collections at once, for Bulk Edit. Their images stay on the media server.
+export const DeleteSavedCollections = async (
+  collections: SavedCollectionKey[]
+): Promise<APIResponse<{ collections: number; images: number }>> => {
+  try {
+    const response = await apiClient.post<APIResponse<{ collections: number; images: number }>>(
+      `/db/collections/delete`,
+      {
+        collections: collections.map((c) => ({
+          library_title: c.library_title,
+          collection_tmdb_id: c.collection_tmdb_id,
+          collection_title: c.collection_title,
+        })),
+      }
+    );
+    if (response.data.status === "error") {
+      throw new Error(response.data.error?.message || "Unknown error deleting the saved collections");
+    }
+    return response.data;
+  } catch (error) {
+    log("ERROR", "API - DB", "Saved Collections", "Failed to delete the saved collections", error);
+    return ReturnErrorMessage<{ collections: number; images: number }>(error);
+  }
+};

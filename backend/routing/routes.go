@@ -123,6 +123,7 @@ func AddRoutes(r *chi.Mux) {
 			r.Get("/collections", routes_db.GetSavedCollections)
 			r.Patch("/collections", routes_db.UpdateSavedCollection)
 			r.Delete("/collections", routes_db.DeleteSavedCollection)
+			r.Post("/collections/delete", routes_db.DeleteSavedCollections)
 			r.Post("/force-check", routes_db.AutoDownloadForceCheck)
 			r.Post("/bulk", routes_db.BulkEditSavedSets)
 			r.Get("/creators", routes_db.GetSavedSetCreators)
