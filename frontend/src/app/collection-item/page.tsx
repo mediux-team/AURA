@@ -26,6 +26,7 @@ import { AssetImage } from "@/components/shared/asset-image";
 import { CollectionItemDetails } from "@/components/shared/collection-item-details";
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { ErrorMessage } from "@/components/shared/error-message";
+import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { CollectionItemFilter } from "@/components/shared/filter-collection-item-sets";
 import Loader from "@/components/shared/loader";
 import { PopoverHelp } from "@/components/shared/popover-help";
@@ -499,6 +500,7 @@ export default function CollectionItemPage() {
                         >
                           {set.creator}
                         </Link>
+                        <FavoriteRankBadge username={set.creator} className="ml-1.5" />
                       </div>
                     </div>
 

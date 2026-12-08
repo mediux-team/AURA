@@ -4,13 +4,13 @@ import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { RefreshLibrary, subscribeToLibraryProgress } from "@/services/mediaserver/library-items";
 import { GetStatistics } from "@/services/statistics/get";
-import { Crown } from "lucide-react";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
 import { ErrorMessage } from "@/components/shared/error-message";
+import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import Loader from "@/components/shared/loader";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { dismissRefreshToast, libraryProgressToast, showRefreshToast } from "@/components/shared/refresh-toast";
@@ -383,8 +383,8 @@ export default function StatisticsPage() {
                         key={creator.name}
                         label={
                           <Link href={`/creator/${encodeURIComponent(creator.name)}`} className="hover:underline">
-                            {creator.favorite && <Crown className="mr-1 inline h-3 w-3 text-yellow-500" />}
                             {creator.name}
+                            <FavoriteRankBadge username={creator.name} className="ml-1.5 align-[1px]" />
                           </Link>
                         }
                         value={creator.sets}

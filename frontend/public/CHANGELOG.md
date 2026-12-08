@@ -3,6 +3,7 @@
 ### Added
 
 - Added Rotating Search Hints to Settings > User Preferences > Display. Turn it off to show just Search in the search bar, instead of cycling through Media Items, Collections, Saved Sets and Creators.
+- Favorite creators now have a small badge with their rank.
 
 ### Changed
 

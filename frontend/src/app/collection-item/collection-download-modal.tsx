@@ -17,6 +17,7 @@ import Link from "next/link";
 import { AssetImage } from "@/components/shared/asset-image";
 import { type TaskStatus, sectionLabelClass } from "@/components/shared/download-modal";
 import { DownloadProgressBar } from "@/components/shared/download-progress-bar";
+import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -326,6 +327,7 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
                 <Link href={`/creator/${set.creator}`} className="truncate text-foreground/90 hover:underline">
                   {set.creator}
                 </Link>
+                <FavoriteRankBadge username={set.creator} />
                 <span aria-hidden="true">·</span>
                 <Link
                   href={mediuxSetURL(mediuxSiteLink, set.type, set.id)}

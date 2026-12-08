@@ -37,6 +37,7 @@ import { useRouter } from "next/navigation";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { DownloadProgressBar } from "@/components/shared/download-progress-bar";
+import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -1864,6 +1865,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                 <Link href={`/creator/${baseSetInfo.creator}`} className="truncate text-foreground/90 hover:underline">
                   {baseSetInfo.creator}
                 </Link>
+                <FavoriteRankBadge username={baseSetInfo.creator} />
                 <span aria-hidden="true">·</span>
                 <Link
                   href={getMediuxBaseUrl()}

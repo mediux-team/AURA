@@ -16,6 +16,7 @@ import Link from "next/link";
 import { AssetImage } from "@/components/shared/asset-image";
 import DownloadModal from "@/components/shared/download-modal";
 import { ErrorMessage } from "@/components/shared/error-message";
+import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { ItemCardChips, ItemCardSetLine } from "@/components/shared/item-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -719,6 +720,7 @@ export const SavedSetsList: React.FC<SavedSetsListProps> = ({ savedSet, layout }
                 <Link href={`/creator/${ps.creator}`} className="text-primary hover:underline text-xs text-right">
                   {ps.creator || ""}
                 </Link>
+                <FavoriteRankBadge username={ps.creator} className="ml-1" />
               </div>
             </li>
           ))}
@@ -745,6 +747,7 @@ export const SavedSetsList: React.FC<SavedSetsListProps> = ({ savedSet, layout }
               <Link href={`/creator/${ps.creator}`} className="text-primary hover:underline text-xs text-right">
                 {ps.creator || ""}
               </Link>
+              <FavoriteRankBadge username={ps.creator} className="ml-1" />
             </div>
           </li>
         ))}

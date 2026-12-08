@@ -17,6 +17,7 @@ import Link from "next/link";
 
 import { ConnectionStatus, PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
 import { CreatorAvatar } from "@/components/shared/creator-avatar";
+import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { MediuxLink } from "@/components/shared/mediux-link";
 import { MediuxLogoIcon } from "@/components/shared/mediux-logo-icon";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -24,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { cn } from "@/lib/cn";
+import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { AppConfigMediux } from "@/types/config/config";
 import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
@@ -328,11 +330,18 @@ function CreatorList({
   icon: React.ReactNode;
   empty: string;
 }) {
+  const favoriteCreators = useUserPreferencesStore((state) => state.favoriteCreators);
   if (creators === null) return <p className="text-sm text-muted-foreground">Loading...</p>;
   if (creators.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  // Favorite creators first, by rank
+  const rank = (username: string) => {
+    const index = favoriteCreators.findIndex((name) => name.toLowerCase() === username.toLowerCase());
+    return index === -1 ? favoriteCreators.length : index;
+  };
+  const sorted = [...creators].sort((a, b) => rank(a.username) - rank(b.username));
   return (
     <ul className="flex flex-wrap gap-2">
-      {creators.map((creator) => (
+      {sorted.map((creator) => (
         <li key={creator.id || creator.username}>
           <Link
             href={`/creator/${creator.username}`}
@@ -340,6 +349,7 @@ function CreatorList({
           >
             <CreatorAvatar username={creator.username} className="h-6 w-6 shrink-0" iconClassName="h-3.5 w-3.5" />
             <span className="max-w-40 truncate">{creator.username}</span>
+            <FavoriteRankBadge username={creator.username} />
             {icon}
           </Link>
         </li>

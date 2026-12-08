@@ -19,7 +19,6 @@ import {
   type LucideIcon,
   Search,
   Settings,
-  Star,
   Tv,
   User,
   UserIcon,
@@ -35,6 +34,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { ErrorMessage } from "@/components/shared/error-message";
+import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import AuraSpinner from "@/components/ui/mediux-spinner";
 
@@ -100,7 +100,6 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
 
   // The result types shown, saved so they're the same on every device
   const filters = useSearchFiltersStore();
-  const favoriteCreators = useUserPreferencesStore((state) => state.favoriteCreators);
 
   // Focused Index for keyboard navigation
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
@@ -440,9 +439,6 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   }, [focusedIndex]);
 
   // A favorite creator's rank, 1 is the best, 0 when they aren't a favorite
-  const favoriteRank = (username: string) =>
-    favoriteCreators.findIndex((favorite) => favorite.toLowerCase() === username.toLowerCase()) + 1;
-
   const showAll = (section: string) => setExpandedSections((prev) => new Set(prev).add(section));
 
   const filteringPage = pageFilteredBySearch(pathname);
@@ -765,14 +761,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                               subtitle={`${creator.total_sets ?? 0} ${creator.total_sets === 1 ? "set" : "sets"}`}
                               trailing={
                                 <span className="flex items-center gap-1">
-                                  {favoriteRank(creator.username) > 0 && (
-                                    <span title={`Favorite creator #${favoriteRank(creator.username)}`}>
-                                      <Star
-                                        className="h-4 w-4 fill-yellow-400 text-yellow-400"
-                                        aria-label={`Favorite creator #${favoriteRank(creator.username)}`}
-                                      />
-                                    </span>
-                                  )}
+                                  <FavoriteRankBadge username={creator.username} />
                                   {creator.follow && (
                                     <span title="Followed on MediUX">
                                       <Heart

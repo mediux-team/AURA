@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { CarouselDisplay } from "@/components/shared/carousel-display";
 import { CreateCollectionDialog } from "@/components/shared/create-collection-dialog";
 import DownloadModal, { type FormItemDisplay } from "@/components/shared/download-modal";
+import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { SetFileCounts } from "@/components/shared/set-file-counts";
 import { formatNumber } from "@/components/statistics/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -251,6 +252,7 @@ export function MediaCarousel({
             >
               {set.creator}
             </Link>
+            <FavoriteRankBadge username={set.creator} />
             <span aria-hidden="true" className={cn(tileCard && "sm:hidden")}>
               ·
             </span>

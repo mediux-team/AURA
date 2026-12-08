@@ -6,6 +6,7 @@ import React, { useState } from "react";
 
 import Link from "next/link";
 
+import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -161,6 +162,7 @@ export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
           {set.creator}
         </Link>
       )}
+      <FavoriteRankBadge username={set.creator} />
       {set.creator && <span aria-hidden="true">·</span>}
       {set.href ? (
         <Link href={set.href} title={set.title} className="shrink-0 text-[var(--primary-dynamic)] hover:underline">

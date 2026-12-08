@@ -10,6 +10,7 @@ import { hasEpisode, hasSeason, isInServer } from "@/components/shared/carousel-
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import DownloadModal from "@/components/shared/download-modal";
 import { ErrorMessage } from "@/components/shared/error-message";
+import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -519,6 +520,7 @@ const ShowFullSetDetails: React.FC<{
               </AvatarFallback>
             </Avatar>
             {baseSetInfo.creator}
+            <FavoriteRankBadge username={baseSetInfo.creator} className="ml-1.5" />
           </Badge>
           <Badge
             className="flex items-center text-sm hover:text-white transition-colors hover:brightness-120 cursor-pointer active:scale-95"

@@ -12,6 +12,7 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { AssetImage } from "@/components/shared/asset-image";
+import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { formatNumber } from "@/components/statistics/format";
 import { Button } from "@/components/ui/button";
 
@@ -262,6 +263,7 @@ function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
               <Link href={`/creator/${entry.set_creator}`} className="hover:text-foreground hover:underline">
                 {entry.set_creator}
               </Link>
+              <FavoriteRankBadge username={entry.set_creator} className="ml-1 align-[1px]" />
             </>
           )}
         </div>

@@ -1,12 +1,12 @@
 "use client";
 
 import { formatTimeAgo } from "@/helper/format-date-last-updates";
-import { Star } from "lucide-react";
 
 import Link from "next/link";
 
 import { HomeCarousel, HomeCarouselItem } from "@/components/home/home-carousel";
 import { AssetImage } from "@/components/shared/asset-image";
+import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { MediuxLink } from "@/components/shared/mediux-link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { CarouselApi } from "@/components/ui/carousel";
@@ -80,11 +80,6 @@ function NewSetCard({ set }: { set: HomeNewSet }) {
             >
               {set.new ? "New" : "Updated"}
             </span>
-            {set.favorite_rank > 0 && (
-              <span title="Favorite creator" aria-label="Favorite creator" className="shrink-0 text-amber-400">
-                <Star className="h-3.5 w-3.5 fill-current" />
-              </span>
-            )}
             <span className="truncate">{formatTimeAgo(set.updated_at)}</span>
           </span>
         </div>
@@ -100,6 +95,7 @@ function NewSetCard({ set }: { set: HomeNewSet }) {
           <AvatarFallback className="text-[8px]">{set.set_creator.slice(0, 1).toUpperCase()}</AvatarFallback>
         </Avatar>
         <span className="truncate">{set.set_creator}</span>
+        <FavoriteRankBadge username={set.set_creator} />
       </Link>
     </div>
   );
