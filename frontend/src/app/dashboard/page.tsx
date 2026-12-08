@@ -249,6 +249,7 @@ export default function DashboardPage() {
           <section>
             <SectionHeader
               title={newSetsScope === "all" ? "New Sets on MediUX" : "New Sets for Your Items"}
+              href={`/new-sets?scope=${newSetsScope}`}
               description={
                 <>
                   {newSetsScope === "all" ? "Every set made or updated on " : "Made or updated on "}
@@ -266,6 +267,12 @@ export default function DashboardPage() {
                     ariaLabel="New Sets to show"
                     className="w-52"
                   />
+                  <Link
+                    href={`/new-sets?scope=${newSetsScope}`}
+                    className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
+                  >
+                    See all
+                  </Link>
                   {newSets && newSets.sets.length > 0 && <CarouselArrows api={newSetsApi} />}
                 </div>
               }
