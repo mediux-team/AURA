@@ -13,6 +13,7 @@
 
 - The Collections page stays in the menu when your media server has no collections, so you can still create them.
 - Progress notifications, like Redownload saved sets, keep one size while the count changes, so the text doesn't jump. On phones they're shorter.
+- Group downloads made together appear as one expandable row in the the Dashboard Recent Activity section.
 
 ### Fixed
 

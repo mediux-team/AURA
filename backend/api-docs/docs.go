@@ -8399,6 +8399,14 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "group": {
+                    "description": "A burst of downloads from one source, the row's numbers are its totals",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/home.ActivityGroup"
+                        }
+                    ]
+                },
                 "images": {
                     "type": "integer"
                 },
@@ -8439,6 +8447,22 @@ const docTemplate = `{
                 },
                 "type": {
                     "type": "string"
+                }
+            }
+        },
+        "home.ActivityGroup": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "description": "Downloads in it",
+                    "type": "integer"
+                },
+                "entries": {
+                    "description": "The newest of them, newest first",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/home.Activity"
+                    }
                 }
             }
         },

@@ -53,7 +53,7 @@ type AutoDownloadItem struct {
 	Item *library.Item `json:"item,omitempty"` // The item on the main media server, when it's found
 }
 
-// Activity is one set downloaded, updated or applied again for an item
+// Activity is one set downloaded, updated or applied again for an item, or a burst of them
 type Activity struct {
 	Item         *library.Item          `json:"item,omitempty"`       // The item on the main media server, when it's found
 	Collection   *models.CollectionItem `json:"collection,omitempty"` // The collection, for a collection's own images
@@ -69,6 +69,7 @@ type Activity struct {
 	Images       int                    `json:"images"`
 	ImagesFailed int                    `json:"images_failed"`
 	CreatedAt    time.Time              `json:"created_at"`
+	Group        *ActivityGroup         `json:"group,omitempty"` // A burst of downloads from one source, the row's numbers are its totals
 }
 
 // Get works out the Home page
@@ -184,33 +185,6 @@ func autoDownload(ctx context.Context, now time.Time) (summary AutoDownload, Err
 	}
 	summary.Sets, summary.Images, summary.ImagesFailed, Err = database.GetSourceDownloadTotals(ctx, models.SourceAutoDownload, summary.Since)
 	return summary, Err
-}
-
-// activity is the newest downloads, with their items
-func activity(ctx context.Context) ([]Activity, logging.LogErrorInfo) {
-	events, Err := database.GetRecentDownloadEvents(ctx, activityLimit)
-	if Err.Message != "" {
-		return nil, Err
-	}
-	entries := make([]Activity, 0, len(events))
-	for _, event := range events {
-		entry := Activity{
-			Title: event.MediaItemTitle, Type: event.MediaItemType, LibraryTitle: event.LibraryTitle,
-			SetID: event.SetID, SetTitle: event.SetTitle, SetType: event.SetType, SetCreator: event.SetCreator,
-			Source: models.DownloadSource(event.Source), Kind: event.Kind,
-			Images: event.ImagesSucceeded, ImagesFailed: event.ImagesFailed, CreatedAt: event.CreatedAt,
-		}
-		if event.MediaItemType == "collection" {
-			if collection, found := cache.CollectionsStore.FindLibraryCollection(event.LibraryTitle, "", event.TMDB_ID, event.MediaItemTitle); found {
-				entry.Collection = &collection
-			}
-		} else if item, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(event.LibraryTitle, event.TMDB_ID, event.Edition); found {
-			libraryItem := library.ItemOf(item)
-			entry.Item = &libraryItem
-		}
-		entries = append(entries, entry)
-	}
-	return entries, logging.LogErrorInfo{}
 }
 
 // favoriteRank is where a creator is in the favorite creators, from 1, or 0 when they aren't one

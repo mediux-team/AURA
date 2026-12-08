@@ -76,6 +76,13 @@ export interface HomeActivity {
   images: number;
   images_failed: number;
   created_at: string;
+  group?: HomeActivityGroup; // A burst of downloads from one source, the row's numbers are its totals
+}
+
+// Many downloads from one source close together, like the images Collections to Create downloads
+export interface HomeActivityGroup {
+  count: number; // Downloads in it
+  entries: HomeActivity[]; // The newest of them, newest first
 }
 
 // A set made or updated on MediUX lately, for an item on the main media server

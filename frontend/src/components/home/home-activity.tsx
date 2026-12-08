@@ -4,7 +4,7 @@ import { formatDateAndTime, formatTimeAgo } from "@/helper/format-date-last-upda
 import { sourceLabel } from "@/helper/format-download-source";
 import { makePlural } from "@/helper/make_plural";
 import { RunJob } from "@/services/jobs/run";
-import { AlertTriangle, CheckCircle2, Layers, Loader2, Play, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Layers, Loader2, Play, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { useState } from "react";
@@ -16,6 +16,7 @@ import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { formatNumber } from "@/components/statistics/format";
 import { Button } from "@/components/ui/button";
 
+import { cn } from "@/lib/cn";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
 
@@ -281,6 +282,61 @@ function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
   );
 }
 
+// The word for a group's items, by their type
+const GROUP_NOUNS: Record<string, string> = {
+  movie: "movie",
+  show: "show",
+  collection: "collection",
+};
+
+// A burst of downloads from one source, its downloads listed when opened
+function ActivityGroupRow({ entry }: { entry: HomeActivityEntry }) {
+  const [open, setOpen] = useState(false);
+  const group = entry.group!;
+  const more = group.count - group.entries.length;
+
+  return (
+    <li className="py-2.5">
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 text-left">
+        <div className="flex aspect-[2/3] w-10 shrink-0 items-center justify-center rounded-md bg-secondary/40 text-muted-foreground sm:w-12">
+          <Layers className="h-4 w-4" />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span className="min-w-0 truncate font-medium">{sourceLabel(entry.source)}</span>
+            {entry.library_title && (
+              <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{entry.library_title}</span>
+            )}
+          </div>
+          <div className="truncate text-xs text-muted-foreground">
+            {KIND_LABELS[entry.kind] ?? entry.kind} sets for {counted(group.count, GROUP_NOUNS[entry.type] ?? "item")}
+          </div>
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <span title={formatDateAndTime(entry.created_at)}>{formatTimeAgo(entry.created_at)}</span>
+            <span>·</span>
+            <span>{open ? "Hide" : "Show"}</span>
+            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+          </div>
+        </div>
+        <div className="shrink-0 text-right text-xs tabular-nums">
+          {entry.kind !== "saved" && <div>{counted(entry.images, "image")}</div>}
+          {entry.images_failed > 0 && <div className="text-red-400">{formatNumber(entry.images_failed)} failed</div>}
+        </div>
+      </button>
+      {open && (
+        <div className="mt-2 ml-5 border-l pl-3 sm:ml-6">
+          <ul className="divide-y divide-border/60">
+            {group.entries.map((child, index) => (
+              <ActivityRow key={`${child.created_at}-${child.set_id}-${child.library_title}-${index}`} entry={child} />
+            ))}
+          </ul>
+          {more > 0 && <p className="pt-2 text-xs text-muted-foreground">And {formatNumber(more)} more</p>}
+        </div>
+      )}
+    </li>
+  );
+}
+
 // The newest downloads, newest first
 export function HomeActivityList({ activity }: { activity: HomeActivityEntry[] }) {
   if (activity.length === 0) {
@@ -288,9 +344,13 @@ export function HomeActivityList({ activity }: { activity: HomeActivityEntry[] }
   }
   return (
     <ul className="divide-y divide-border/60">
-      {activity.map((entry, index) => (
-        <ActivityRow key={`${entry.created_at}-${entry.set_id}-${entry.library_title}-${index}`} entry={entry} />
-      ))}
+      {activity.map((entry, index) =>
+        entry.group ? (
+          <ActivityGroupRow key={`${entry.created_at}-${entry.source}-group-${index}`} entry={entry} />
+        ) : (
+          <ActivityRow key={`${entry.created_at}-${entry.set_id}-${entry.library_title}-${index}`} entry={entry} />
+        )
+      )}
     </ul>
   );
 }

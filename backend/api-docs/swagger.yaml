@@ -1107,6 +1107,11 @@ definitions:
         description: The collection, for a collection's own images
       created_at:
         type: string
+      group:
+        allOf:
+        - $ref: '#/definitions/home.ActivityGroup'
+        description: A burst of downloads from one source, the row's numbers are its
+          totals
       images:
         type: integer
       images_failed:
@@ -1133,6 +1138,17 @@ definitions:
         type: string
       type:
         type: string
+    type: object
+  home.ActivityGroup:
+    properties:
+      count:
+        description: Downloads in it
+        type: integer
+      entries:
+        description: The newest of them, newest first
+        items:
+          $ref: '#/definitions/home.Activity'
+        type: array
     type: object
   home.AutoDownload:
     properties:
