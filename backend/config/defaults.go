@@ -142,7 +142,7 @@ var JobDefaults = struct {
 	CheckForMediaItemChanges:        JobSettingDefault{Enabled: true, Cron: "0 */6 * * *"},
 	CheckForNewMediaItems:           JobSettingDefault{Enabled: true, Cron: "*/10 * * * *"},
 	HandleTempIgnoredItems:          JobSettingDefault{Enabled: true, Cron: "0 */6 * * *"},
-	RefreshMediuxCreators:           JobSettingDefault{Enabled: true, Cron: "0 */12 * * *"},
+	RefreshMediuxCreators:           JobSettingDefault{Enabled: true, Cron: "0 23 * * *"},
 	BackupDatabase:                  JobSettingDefault{Enabled: true, Cron: "0 3 * * *"},
 	UpgradeSavedSets:                JobSettingDefault{Enabled: true, Cron: "0 4 * * *"},
 	CheckMediuxForUpdatedSets:       JobSettingDefault{Enabled: true, Cron: UpdatedSetsSchedules[0].Cron},

@@ -70,6 +70,10 @@ var configMigrations = []configMigration{
 			return nil
 		},
 	},
+	{
+		Description: "Refresh the MediUX creators daily instead of every 12 hours, as MediUX asks",
+		Migrate:     replaceConfigValue("Jobs.RefreshMediuxCreators.Cron", `"0 */12 * * *"`, `"0 23 * * *"`),
+	},
 }
 
 // Version 1 is the first config schema, stored without any migrations
@@ -82,6 +86,18 @@ func renameConfigKey(oldKey, newKey string) func(ctx context.Context, tx *sql.Tx
 UPDATE OR REPLACE Config SET key = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ?;`, newKey, oldKey)
 		if err != nil {
 			return fmt.Errorf("failed to rename config key '%s' to '%s': %w", oldKey, newKey, err)
+		}
+		return nil
+	}
+}
+
+// replaceConfigValue changes a stored value, only when it's still the old one
+func replaceConfigValue(key, oldValue, newValue string) func(ctx context.Context, tx *sql.Tx) error {
+	return func(ctx context.Context, tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `
+UPDATE Config SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ? AND value = ?;`, newValue, key, oldValue)
+		if err != nil {
+			return fmt.Errorf("failed to change config value '%s': %w", key, err)
 		}
 		return nil
 	}

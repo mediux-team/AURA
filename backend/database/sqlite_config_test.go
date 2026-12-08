@@ -366,6 +366,29 @@ func TestRemoveCheckMediuxSiteLinkJob(t *testing.T) {
 	}
 }
 
+func TestRefreshMediuxCreatorsDaily(t *testing.T) {
+	for _, test := range []struct{ stored, want string }{
+		{`"0 */12 * * *"`, `"0 23 * * *"`}, // The old default
+		{`"0 */6 * * *"`, `"0 */6 * * *"`}, // Set by the user
+	} {
+		db := openTestConfigDB(t)
+		ctx := testContext()
+		if _, err := db.conn.Exec(`UPDATE ConfigSchemaVersion SET version = 10;`); err != nil {
+			t.Fatal(err)
+		}
+		if Err := db.SaveConfigValues(ctx, map[string]string{"Jobs.RefreshMediuxCreators.Cron": test.stored}, false); Err.Message != "" {
+			t.Fatal(Err.Message)
+		}
+		if Err := db.CreateConfigTables(ctx); Err.Message != "" {
+			t.Fatalf("CreateConfigTables: %s", Err.Message)
+		}
+		values, _ := db.GetAllConfigValues(ctx)
+		if values["Jobs.RefreshMediuxCreators.Cron"] != test.want {
+			t.Errorf("cron %s became %s, want %s", test.stored, values["Jobs.RefreshMediuxCreators.Cron"], test.want)
+		}
+	}
+}
+
 func TestRenamePopularitySort(t *testing.T) {
 	db := openTestConfigDB(t)
 	ctx := testContext()

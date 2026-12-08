@@ -1,0 +1,2053 @@
+{
+  "description": "Mediux usernames renamed at the mediux.pro to mediux.io cutover (2026-12-07). legacyUsername is the old .pro username, NFC, trimmed and lower-cased; compare after normalising yours the same way. key is the new /users/{key} path segment; id never changes. Public profiles only; old names that were email addresses are left out.",
+  "generatedAt": "2026-12-08T00:41:34.422Z",
+  "count": 341,
+  "users": [
+    {
+      "legacyUsername": "_drewsoph",
+      "username": "drewsoph",
+      "key": "drewsoph",
+      "id": "e195e0a8-f055-4fc2-8673-dfc898a15d51"
+    },
+    {
+      "legacyUsername": "_leon.py",
+      "username": "leonpy",
+      "key": "leonpy",
+      "id": "eafa57ea-ae4c-447c-bbe2-d71fa8ce7436"
+    },
+    {
+      "legacyUsername": "_milenek.x",
+      "username": "milenekx",
+      "key": "milenekx",
+      "id": "1da5d3b5-8ad5-4aaf-87e6-87e7ae326c22"
+    },
+    {
+      "legacyUsername": "_noncomposmentis",
+      "username": "noncomposmentis",
+      "key": "noncomposmentis",
+      "id": "4502e72f-8353-4c89-97df-0f1510ec2e50"
+    },
+    {
+      "legacyUsername": "_powerraupi_",
+      "username": "powerraupi",
+      "key": "powerraupi",
+      "id": "26df924d-e1e2-4501-8cd8-f9453a485b19"
+    },
+    {
+      "legacyUsername": "_tell",
+      "username": "Tell",
+      "key": "tell",
+      "id": "fe2b0e96-9653-407c-a151-50ac3fd5301d"
+    },
+    {
+      "legacyUsername": "_zephon",
+      "username": "zephon",
+      "key": "zephon",
+      "id": "8c52a84f-cf85-4018-92e9-72aae7704161"
+    },
+    {
+      "legacyUsername": "-sam",
+      "username": "sam",
+      "key": "sam",
+      "id": "8d7a8afb-2042-46d7-a9b3-ad57febb383c"
+    },
+    {
+      "legacyUsername": "...",
+      "username": "naitikj1550",
+      "key": "naitikj1550",
+      "id": "587a1ca8-67fc-4345-aafd-0ab2980f5ff5"
+    },
+    {
+      "legacyUsername": "003",
+      "username": "user328",
+      "key": "user328",
+      "id": "74e6b66b-183e-4f60-bb56-b3e920551958"
+    },
+    {
+      "legacyUsername": "0ff49a77-6d63-4b5e-b4d1-bb2ceaad5f80",
+      "username": "0ff49a77_6d63_4b5e_b4d1_bb2ceaad5f80",
+      "key": "0ff49a77_6d63_4b5e_b4d1_bb2ceaad5f80",
+      "id": "b39b675b-4e60-4306-9d2d-46fab09ebb5e"
+    },
+    {
+      "legacyUsername": "1003654888",
+      "username": "user340",
+      "key": "user340",
+      "id": "822862be-85f5-45cd-8970-6e29d8eb0141"
+    },
+    {
+      "legacyUsername": "131774",
+      "username": "user299",
+      "key": "user299",
+      "id": "588aaafe-e31c-4376-80d3-317c5ab09592"
+    },
+    {
+      "legacyUsername": "23-2623",
+      "username": "user96",
+      "key": "user96",
+      "id": "decff361-5a07-4790-a23a-5e58194ae920"
+    },
+    {
+      "legacyUsername": "53122",
+      "username": "user6",
+      "key": "user6",
+      "id": "0a8d288f-cbea-489a-86e4-1f509fbb8042"
+    },
+    {
+      "legacyUsername": "666",
+      "username": "user195",
+      "key": "user195",
+      "id": "931322cf-e512-4c5f-9e61-883d488d9919"
+    },
+    {
+      "legacyUsername": "7",
+      "username": "user206",
+      "key": "user206",
+      "id": "849a76d6-cc57-4aaa-86c4-2430446451a8"
+    },
+    {
+      "legacyUsername": "74298234",
+      "username": "user50",
+      "key": "user50",
+      "id": "3c966a07-96aa-4eb4-b88b-d8f441bfb853"
+    },
+    {
+      "legacyUsername": "8266985102",
+      "username": "user114",
+      "key": "user114",
+      "id": "a8e12294-7a57-4209-a998-8eb49c7c92b7"
+    },
+    {
+      "legacyUsername": "95.plan_scans",
+      "username": "95plan_scans",
+      "key": "95plan_scans",
+      "id": "5c00d3d3-39d1-4b6d-9901-f2d488d75817"
+    },
+    {
+      "legacyUsername": "986532",
+      "username": "user40",
+      "key": "user40",
+      "id": "480ab3ff-091a-4812-be2a-147370c2c209"
+    },
+    {
+      "legacyUsername": "a",
+      "username": "a_2",
+      "key": "a_2",
+      "id": "3e7bbb8b-75fd-4818-9a8e-f55135c3a402"
+    },
+    {
+      "legacyUsername": "a.davoudikia",
+      "username": "adavoudikia",
+      "key": "adavoudikia",
+      "id": "287ebc5d-ed58-4e22-9ebc-a5b428628079"
+    },
+    {
+      "legacyUsername": "ab",
+      "username": "ab2",
+      "key": "ab2",
+      "id": "c86eb7b7-e413-4589-9a68-c9ea09321bda"
+    },
+    {
+      "legacyUsername": "adifho'i;hriohgr",
+      "username": "adifho_i_hriohgr",
+      "key": "adifho_i_hriohgr",
+      "id": "e207fddb-693c-4442-9ddb-1c7fb8d3b84b"
+    },
+    {
+      "legacyUsername": "admin",
+      "username": "user4",
+      "key": "user4",
+      "id": "31d91219-a69e-4c60-a0b3-7442f8d10a4c"
+    },
+    {
+      "legacyUsername": "adrien.apapa",
+      "username": "Adrienapapa",
+      "key": "adrienapapa",
+      "id": "f790ceeb-b5d8-407f-82bf-fc48cce179fd"
+    },
+    {
+      "legacyUsername": "ageing.17",
+      "username": "ageing17",
+      "key": "ageing17",
+      "id": "7b9af55f-0117-4432-a9f5-f1b19d364c23"
+    },
+    {
+      "legacyUsername": "agm.give.grace",
+      "username": "agmgivegrace",
+      "key": "agmgivegrace",
+      "id": "a50ed4ce-2458-46d3-9863-d7bd12db23cc"
+    },
+    {
+      "legacyUsername": "aj",
+      "username": "aj2",
+      "key": "aj2",
+      "id": "c22ff5e5-1634-49e5-9b76-492beb2f312f"
+    },
+    {
+      "legacyUsername": "aj.scheib",
+      "username": "ajscheib",
+      "key": "ajscheib",
+      "id": "44b88e1f-56e8-4d63-af7b-87066812d9b8"
+    },
+    {
+      "legacyUsername": "ak96ssmediux",
+      "username": "ak96ss",
+      "key": "ak96ss",
+      "id": "b11d1989-822b-46a1-b622-85aad89074c9"
+    },
+    {
+      "legacyUsername": "al3x_931015ñ",
+      "username": "al3x_931015",
+      "key": "al3x_931015",
+      "id": "8ffed431-281a-41cc-a117-a009f893f949"
+    },
+    {
+      "legacyUsername": "alberto_garcía_cuartero",
+      "username": "alberto_garc_a_cuartero",
+      "key": "alberto_garc_a_cuartero",
+      "id": "44c17932-5d52-432b-8a71-870b9feaf992"
+    },
+    {
+      "legacyUsername": "alex.delgarbino",
+      "username": "alexdelgarbino2",
+      "key": "alexdelgarbino2",
+      "id": "da6f388e-cc4e-4e41-a13b-2d3720864fb2"
+    },
+    {
+      "legacyUsername": "alexcjames.87",
+      "username": "alexcjames87",
+      "key": "alexcjames87",
+      "id": "15878b7f-c494-40d4-8d2d-7016185b5902"
+    },
+    {
+      "legacyUsername": "allen.rs_",
+      "username": "allen_rs",
+      "key": "allen_rs",
+      "id": "e835a72f-94d6-4cb5-bbd8-48830bc20ffe"
+    },
+    {
+      "legacyUsername": "almost.i2luc",
+      "username": "almosti2luc",
+      "key": "almosti2luc",
+      "id": "7643eb86-25a0-4b0c-9fbc-942c4a7c5fba"
+    },
+    {
+      "legacyUsername": "ande.wala.burger5",
+      "username": "andewalaburger5",
+      "key": "andewalaburger5",
+      "id": "e204726d-43f6-4864-b524-6372eafffadf"
+    },
+    {
+      "legacyUsername": "andre.heisig",
+      "username": "andreheisig",
+      "key": "andreheisig",
+      "id": "cf78e9bb-86cf-4ce1-829c-fb7a19a8f758"
+    },
+    {
+      "legacyUsername": "aniruddh.jangid",
+      "username": "aniruddhjangid",
+      "key": "aniruddhjangid",
+      "id": "808a7ea0-b631-4271-af9d-588b34ec0037"
+    },
+    {
+      "legacyUsername": "annie.leo.n.h.ar.t98.67",
+      "username": "annieleonhart9867",
+      "key": "annieleonhart9867",
+      "id": "f85cc99b-5815-4916-805c-833a332d0513"
+    },
+    {
+      "legacyUsername": "api/auth",
+      "username": "api_auth",
+      "key": "api_auth",
+      "id": "94b7ccaf-3daa-4f4a-86b2-807c76fae1eb"
+    },
+    {
+      "legacyUsername": "appdata/aura",
+      "username": "appdata_aura",
+      "key": "appdata_aura",
+      "id": "5b3dc87d-d141-4066-b4e3-18280aac4407"
+    },
+    {
+      "legacyUsername": "ar",
+      "username": "ar2",
+      "key": "ar2",
+      "id": "77aadda5-efdf-4400-b9dc-882bceaf0c83"
+    },
+    {
+      "legacyUsername": "ari-boy",
+      "username": "ARI_Boy",
+      "key": "ari_boy",
+      "id": "991e61e1-d19f-4ed0-b447-9eb3aa0bfbd8"
+    },
+    {
+      "legacyUsername": "azad-media",
+      "username": "AZAD_Media",
+      "key": "azad_media",
+      "id": "2102e942-9ffa-48a3-939e-0b7f674ae8ef"
+    },
+    {
+      "legacyUsername": "b_s_f_",
+      "username": "b_s_f",
+      "key": "b_s_f",
+      "id": "b97876e3-cd74-4bd0-a431-b468323f16e4"
+    },
+    {
+      "legacyUsername": "bai.dhaoud",
+      "username": "baidhaoud",
+      "key": "baidhaoud",
+      "id": "27459a96-94c7-4ad7-a24b-2a8ef303fd3b"
+    },
+    {
+      "legacyUsername": "bambieberry.b",
+      "username": "bambieberryb",
+      "key": "bambieberryb",
+      "id": "8e7a9ace-aa24-4373-99a8-a85c9ba016df"
+    },
+    {
+      "legacyUsername": "bazsi1238_",
+      "username": "bazsi1238",
+      "key": "bazsi1238",
+      "id": "d42c8d58-c3bb-41d1-8aec-020e43d1e97b"
+    },
+    {
+      "legacyUsername": "benni-chan",
+      "username": "Benni_chan",
+      "key": "benni_chan",
+      "id": "8d9e49bd-66d4-49a8-8a92-39e2a1dc7f80"
+    },
+    {
+      "legacyUsername": "bishops_sundown.0x",
+      "username": "Bishops_sundown0x",
+      "key": "bishops_sundown0x",
+      "id": "c132ab26-f70f-42d3-885a-d5015bc10f32"
+    },
+    {
+      "legacyUsername": "bonzi.exe",
+      "username": "BONziexe",
+      "key": "bonziexe",
+      "id": "2115f34a-c3f7-4da0-b30d-592a7ae25326"
+    },
+    {
+      "legacyUsername": "brandon.sels",
+      "username": "brandonsels",
+      "key": "brandonsels",
+      "id": "e3e0c41e-ffe5-49e6-87e4-773fc770ef8d"
+    },
+    {
+      "legacyUsername": "brandonsels",
+      "username": "brandonsels2",
+      "key": "brandonsels2",
+      "id": "492a91c3-2be4-4286-8b61-375f010842cf"
+    },
+    {
+      "legacyUsername": "brock.killingsworth",
+      "username": "brockkillingsworth",
+      "key": "brockkillingsworth",
+      "id": "f70b29a2-b5a7-46f2-8dcc-14059d5f70cf"
+    },
+    {
+      "legacyUsername": "c-le",
+      "username": "c_le",
+      "key": "c_le",
+      "id": "581ba117-23f9-4a8c-9d3e-bded7f575dd1"
+    },
+    {
+      "legacyUsername": "c.mauricio",
+      "username": "CMauricio",
+      "key": "cmauricio",
+      "id": "14fcafd6-b59b-486a-ab00-dd4e30c9cf59"
+    },
+    {
+      "legacyUsername": "c1-10p",
+      "username": "c1_10p",
+      "key": "c1_10p",
+      "id": "86066cf4-b614-477b-9197-73a5206589a5"
+    },
+    {
+      "legacyUsername": "carl-182",
+      "username": "carl_182",
+      "key": "carl_182",
+      "id": "2ee6c4a1-9f52-4a41-abd6-79adff993847"
+    },
+    {
+      "legacyUsername": "cd.rom8000",
+      "username": "cdrom8000",
+      "key": "cdrom8000",
+      "id": "04b1c36b-cf6d-4548-9461-106a1a8e4432"
+    },
+    {
+      "legacyUsername": "cherry#blossom",
+      "username": "cherry_blossom",
+      "key": "cherry_blossom",
+      "id": "5a9aa637-d001-4feb-a8f3-871094e76d97"
+    },
+    {
+      "legacyUsername": "chirag._.philes_",
+      "username": "chirag_philes",
+      "key": "chirag_philes",
+      "id": "652fba6d-6be2-427c-b4b8-1298f29a644b"
+    },
+    {
+      "legacyUsername": "chris.boyer3",
+      "username": "chrisboyer3",
+      "key": "chrisboyer3",
+      "id": "2164a44c-24f7-44bb-a71d-2c5b8c6ff4b0"
+    },
+    {
+      "legacyUsername": "cinema.reflected582",
+      "username": "cinemareflected582",
+      "key": "cinemareflected582",
+      "id": "687ddad1-7f96-454a-a3b0-5f383a52e77a"
+    },
+    {
+      "legacyUsername": "cj",
+      "username": "cj2",
+      "key": "cj2",
+      "id": "3c9c5f26-6e3f-4f0a-9e01-a8671bb21c98"
+    },
+    {
+      "legacyUsername": "cj.lakzkn",
+      "username": "cjlakzkn",
+      "key": "cjlakzkn",
+      "id": "a8ff87c6-1777-4ecd-8842-0e729ea90a69"
+    },
+    {
+      "legacyUsername": "clémino62",
+      "username": "cl_mino62",
+      "key": "cl_mino62",
+      "id": "54b4572c-22e5-4128-8abb-372fc2bbfef8"
+    },
+    {
+      "legacyUsername": "collections/546428",
+      "username": "collections_546428",
+      "key": "collections_546428",
+      "id": "83465c58-f3c6-4cf3-9e08-811ac5136a0b"
+    },
+    {
+      "legacyUsername": "collin.taylor",
+      "username": "collintaylor",
+      "key": "collintaylor",
+      "id": "d0ac9c40-bd38-40be-aa89-278280bcbd6f"
+    },
+    {
+      "legacyUsername": "connor_",
+      "username": "connor_2",
+      "key": "connor_2",
+      "id": "fab79f91-a234-4046-8330-389cc0729d98"
+    },
+    {
+      "legacyUsername": "consult.boat",
+      "username": "consultboat",
+      "key": "consultboat",
+      "id": "ff6d6431-1231-4f50-857b-70150abbda5a"
+    },
+    {
+      "legacyUsername": "crios-api",
+      "username": "crios_api",
+      "key": "crios_api",
+      "id": "fee309d7-0ce7-4c0b-ab49-6a93f772c2a4"
+    },
+    {
+      "legacyUsername": "cs.ouza",
+      "username": "CSouza",
+      "key": "csouza",
+      "id": "84b6f1aa-db3c-44a3-82ae-702c7ffc9da2"
+    },
+    {
+      "legacyUsername": "cwj.jope",
+      "username": "cwjjope",
+      "key": "cwjjope",
+      "id": "a82b69e6-f5a2-40a0-997c-201bad4d69b7"
+    },
+    {
+      "legacyUsername": "d_a_r_z_",
+      "username": "d_a_r_z",
+      "key": "d_a_r_z",
+      "id": "2ad20261-f94c-411e-8136-391b59ccab38"
+    },
+    {
+      "legacyUsername": "d.foltzmorrison",
+      "username": "dfoltzmorrison",
+      "key": "dfoltzmorrison",
+      "id": "9ded5275-d90b-49ed-9d43-260336f8ea0f"
+    },
+    {
+      "legacyUsername": "daniel-4evar",
+      "username": "Daniel_4EVAR",
+      "key": "daniel_4evar",
+      "id": "4c934c00-83e9-4c10-ac97-d34e786cbe4b"
+    },
+    {
+      "legacyUsername": "david_muñi",
+      "username": "david_mu_i",
+      "key": "david_mu_i",
+      "id": "4dcc07b9-1ed5-41a5-878c-839cfd3f2f8a"
+    },
+    {
+      "legacyUsername": "david.smith",
+      "username": "davidsmith",
+      "key": "davidsmith",
+      "id": "43b70893-c7d0-4611-bfb6-e0e48252825f"
+    },
+    {
+      "legacyUsername": "densest-vaults.8i",
+      "username": "densest_vaults8i",
+      "key": "densest_vaults8i",
+      "id": "a22af436-aba9-462e-82a7-6c9671e5a664"
+    },
+    {
+      "legacyUsername": "devan.",
+      "username": "devan_2",
+      "key": "devan_2",
+      "id": "877d3ba9-0515-496f-bfa9-b966c80b2a36"
+    },
+    {
+      "legacyUsername": "devil.kingxyz",
+      "username": "devilkingxyz",
+      "key": "devilkingxyz",
+      "id": "6097df40-ec33-496f-bf58-39acc3fa0e33"
+    },
+    {
+      "legacyUsername": "dex.mishra",
+      "username": "dexmishra",
+      "key": "dexmishra",
+      "id": "2ac00485-a59d-4f12-8417-2b9d472d96e4"
+    },
+    {
+      "legacyUsername": "dg",
+      "username": "dg2",
+      "key": "dg2",
+      "id": "f80bb01f-25a1-44c8-a513-072398fe07af"
+    },
+    {
+      "legacyUsername": "di2-lhara",
+      "username": "di2_lhara",
+      "key": "di2_lhara",
+      "id": "f0a421c8-1761-46e6-9486-44de8691466a"
+    },
+    {
+      "legacyUsername": "dof_",
+      "username": "dof",
+      "key": "dof",
+      "id": "96c0e7fd-5717-4876-a77d-aa669888a780"
+    },
+    {
+      "legacyUsername": "downloadmediux",
+      "username": "Download",
+      "key": "download",
+      "id": "ffa0ad9f-3989-494e-bc74-08a8496bf784"
+    },
+    {
+      "legacyUsername": "drone-cabbage-cherry-1548",
+      "username": "drone_cabbage_cherry_1548",
+      "key": "drone_cabbage_cherry_1548",
+      "id": "5afd2622-a3e2-424a-9812-6c1b62e20cfd"
+    },
+    {
+      "legacyUsername": "dt",
+      "username": "dt2",
+      "key": "dt2",
+      "id": "6e01f480-af07-468c-a2ad-4ef60bfde564"
+    },
+    {
+      "legacyUsername": "duty-written-jet",
+      "username": "duty_written_jet",
+      "key": "duty_written_jet",
+      "id": "bdf4ef1e-0348-4e86-bd70-e08d1bb2b7f3"
+    },
+    {
+      "legacyUsername": "dylliii_",
+      "username": "dylliii",
+      "key": "dylliii",
+      "id": "a1021dc0-cc11-47f0-a4c2-34be3719fe5e"
+    },
+    {
+      "legacyUsername": "e",
+      "username": "e_2",
+      "key": "e_2",
+      "id": "156d5b37-adac-4d50-a99f-94510a26e721"
+    },
+    {
+      "legacyUsername": "ea",
+      "username": "ea2",
+      "key": "ea2",
+      "id": "9f75d6bb-c86c-4ddd-8f62-62f06250e3bd"
+    },
+    {
+      "legacyUsername": "edwarddavilajr.",
+      "username": "edwarddavilajr",
+      "key": "edwarddavilajr",
+      "id": "7c0173bd-0a7b-41b3-84d4-df5515eb202c"
+    },
+    {
+      "legacyUsername": "eris-",
+      "username": "eris_2",
+      "key": "eris_2",
+      "id": "30e22e58-b1a9-477c-8321-98f09c32ab06"
+    },
+    {
+      "legacyUsername": "esz.daniel",
+      "username": "eszdaniel",
+      "key": "eszdaniel",
+      "id": "59127dad-4fbe-4b51-b5df-bb7e5fc51267"
+    },
+    {
+      "legacyUsername": "evo-de",
+      "username": "evo_de",
+      "key": "evo_de",
+      "id": "692a9599-79a6-4bf5-84f3-e6730a817c4f"
+    },
+    {
+      "legacyUsername": "exo-group",
+      "username": "Exo_Group",
+      "key": "exo_group",
+      "id": "c5d9bd15-edb3-465b-b4f4-62d72f62ec79"
+    },
+    {
+      "legacyUsername": "fa",
+      "username": "fa2",
+      "key": "fa2",
+      "id": "32efabd0-ecc4-4735-8a88-fbe92a1cc8af"
+    },
+    {
+      "legacyUsername": "fire.bf",
+      "username": "firebf",
+      "key": "firebf",
+      "id": "8f2e3abe-9dab-457a-b276-43dda00cdc44"
+    },
+    {
+      "legacyUsername": "fjaz,nmf",
+      "username": "fjaz_nmf",
+      "key": "fjaz_nmf",
+      "id": "20193af9-7dea-4d89-9aeb-f86e0fba9c3d"
+    },
+    {
+      "legacyUsername": "francis.conde.95",
+      "username": "francisconde95",
+      "key": "francisconde95",
+      "id": "23f6acb3-4961-4413-89c6-ca6650890e7b"
+    },
+    {
+      "legacyUsername": "g-radical",
+      "username": "g_radical",
+      "key": "g_radical",
+      "id": "a3626cee-7d59-47ca-a5dc-4f88927b2209"
+    },
+    {
+      "legacyUsername": "g.dhruv_",
+      "username": "g_dhruv",
+      "key": "g_dhruv",
+      "id": "b102f216-cf5a-47a0-ac8d-c1aabda01b64"
+    },
+    {
+      "legacyUsername": "ga",
+      "username": "ga2",
+      "key": "ga2",
+      "id": "161d1d4f-b835-47f4-814e-e26dd21e737a"
+    },
+    {
+      "legacyUsername": "garrett.hamonic",
+      "username": "garretthamonic",
+      "key": "garretthamonic",
+      "id": "f2b3467c-2afa-42cf-ba81-a724da8b42c4"
+    },
+    {
+      "legacyUsername": "gb",
+      "username": "gb2",
+      "key": "gb2",
+      "id": "850b9fd6-74f1-4432-998a-934309205076"
+    },
+    {
+      "legacyUsername": "gewing1962!",
+      "username": "gewing1962",
+      "key": "gewing1962",
+      "id": "dd70fad7-30b0-4364-8c21-62e25ca9b552"
+    },
+    {
+      "legacyUsername": "ghofran.33",
+      "username": "ghofran33",
+      "key": "ghofran33",
+      "id": "c890e757-7632-44a7-81cb-61505a8ff833"
+    },
+    {
+      "legacyUsername": "gm",
+      "username": "gm2",
+      "key": "gm2",
+      "id": "c0d0c2af-367b-49cd-9dd4-265a5c9bc6ef"
+    },
+    {
+      "legacyUsername": "grace.hopkins126",
+      "username": "Gracehopkins126",
+      "key": "gracehopkins126",
+      "id": "518e835d-8b2a-437f-994c-ba9956d21f43"
+    },
+    {
+      "legacyUsername": "grant-lumber-basin",
+      "username": "grant_lumber_basin",
+      "key": "grant_lumber_basin",
+      "id": "485f296f-8ea7-4b4e-8a6c-c4d1a8f4c48e"
+    },
+    {
+      "legacyUsername": "gravitate-salon",
+      "username": "gravitate_salon",
+      "key": "gravitate_salon",
+      "id": "ddca1d10-a3d9-4940-84e0-88f11338f24e"
+    },
+    {
+      "legacyUsername": "greg-mtv",
+      "username": "greg_mtv",
+      "key": "greg_mtv",
+      "id": "9fb6155a-8321-47f4-92a0-1aa112b53b1c"
+    },
+    {
+      "legacyUsername": "grey-fox",
+      "username": "grey_fox",
+      "key": "grey_fox",
+      "id": "f7657b66-4713-48d3-9145-e76ee32555d9"
+    },
+    {
+      "legacyUsername": "gunslinger.kw",
+      "username": "gunslingerkw",
+      "key": "gunslingerkw",
+      "id": "9c9147e2-1b7c-4264-861d-1c64cb20014e"
+    },
+    {
+      "legacyUsername": "gustav.klingbiel",
+      "username": "gustavklingbiel",
+      "key": "gustavklingbiel",
+      "id": "ed401ef6-dde7-4c64-95a8-34b991f44460"
+    },
+    {
+      "legacyUsername": "harley.chr0nic",
+      "username": "harleychr0nic",
+      "key": "harleychr0nic",
+      "id": "4811b933-1605-45d4-a6c9-ba1b7319252b"
+    },
+    {
+      "legacyUsername": "haxhi_",
+      "username": "haxhi",
+      "key": "haxhi",
+      "id": "63ac3b45-a8ed-4f40-b258-2afabf7b3943"
+    },
+    {
+      "legacyUsername": "hike.red",
+      "username": "hikered",
+      "key": "hikered",
+      "id": "3fb31df8-a16c-4f70-9e51-a653731bb92a"
+    },
+    {
+      "legacyUsername": "hl",
+      "username": "hl2",
+      "key": "hl2",
+      "id": "0175fa87-f24e-41e8-a95d-1c8cd318b534"
+    },
+    {
+      "legacyUsername": "https://x.com/4melwave/status/2049207451535503525?s=20",
+      "username": "https_x_com_4melwave_status_204920745153",
+      "key": "https_x_com_4melwave_status_204920745153",
+      "id": "eebf99fc-40ae-46ed-ad3b-01ae6bfe21c2"
+    },
+    {
+      "legacyUsername": "i.m.fletcher",
+      "username": "IMFletcher",
+      "key": "imfletcher",
+      "id": "bae0eecf-9223-494f-9503-6c318cd32cab"
+    },
+    {
+      "legacyUsername": "ice.man07",
+      "username": "iceman07",
+      "key": "iceman07",
+      "id": "6298a4d1-d268-4ed6-8442-bae120604826"
+    },
+    {
+      "legacyUsername": "if-then-or-else",
+      "username": "if_then_or_else",
+      "key": "if_then_or_else",
+      "id": "a15d6fb5-242d-47d7-a9c6-aca46f3efe8b"
+    },
+    {
+      "legacyUsername": "ikosen.tech",
+      "username": "ikosentech",
+      "key": "ikosentech",
+      "id": "a6688b29-e318-41fd-9835-fea998ff7c7a"
+    },
+    {
+      "legacyUsername": "imåle",
+      "username": "im_le",
+      "key": "im_le",
+      "id": "c3b85cc2-fb66-4856-949a-d2355631f59e"
+    },
+    {
+      "legacyUsername": "iyoutixutykfgiu;ib",
+      "username": "iyoutixutykfgiu_ib",
+      "key": "iyoutixutykfgiu_ib",
+      "id": "3567c08e-fac9-488d-8ac7-9ebe0d9d61c4"
+    },
+    {
+      "legacyUsername": "j",
+      "username": "j_2",
+      "key": "j_2",
+      "id": "c578b9f2-05d9-4945-a2c3-6a04c733fe98"
+    },
+    {
+      "legacyUsername": "j.olczyk",
+      "username": "jolczyk",
+      "key": "jolczyk",
+      "id": "d4e2c7ac-4fbc-4cb7-9739-bb100f7348d2"
+    },
+    {
+      "legacyUsername": "j00n3s_",
+      "username": "j00n3s",
+      "key": "j00n3s",
+      "id": "28ad0874-2df1-4302-8a4f-a9d7e91f13bc"
+    },
+    {
+      "legacyUsername": "jake_ch_",
+      "username": "jake_ch",
+      "key": "jake_ch",
+      "id": "fe78e728-b1ae-4a18-a94b-816af8b23849"
+    },
+    {
+      "legacyUsername": "jarvis.streams",
+      "username": "jarvisstreams",
+      "key": "jarvisstreams",
+      "id": "028fb3b0-1ddc-4c70-bc42-865ddcd4d135"
+    },
+    {
+      "legacyUsername": "jaymediux",
+      "username": "Jay",
+      "key": "jay",
+      "id": "0b725dcf-12c6-4a30-9339-730c4a4a50cc"
+    },
+    {
+      "legacyUsername": "jc",
+      "username": "jc2",
+      "key": "jc2",
+      "id": "23d3bf45-853c-43bb-b6c0-0cc4c9465bad"
+    },
+    {
+      "legacyUsername": "jean.schneider",
+      "username": "jeanschneider",
+      "key": "jeanschneider",
+      "id": "857234ff-1c0a-44f9-a459-cdbc45b14d08"
+    },
+    {
+      "legacyUsername": "jessdark1$",
+      "username": "jessdark1_2",
+      "key": "jessdark1_2",
+      "id": "b8e5e2a1-b9d7-4dc8-971d-6fb54d356847"
+    },
+    {
+      "legacyUsername": "jk.war",
+      "username": "jkwar",
+      "key": "jkwar",
+      "id": "f94d4426-be16-4fe4-a7b7-09bc53864400"
+    },
+    {
+      "legacyUsername": "jnoe)",
+      "username": "jnoe",
+      "key": "jnoe",
+      "id": "267cc33b-620d-49f9-9e5a-9e4f2d91b10f"
+    },
+    {
+      "legacyUsername": "joey.a.w",
+      "username": "joeyaw",
+      "key": "joeyaw",
+      "id": "1cc11125-e7a4-483a-89fe-8b3a6b237e64"
+    },
+    {
+      "legacyUsername": "john_",
+      "username": "john_2",
+      "key": "john_2",
+      "id": "8bef6837-d26a-4136-a9a6-46befba76167"
+    },
+    {
+      "legacyUsername": "jon.jbm",
+      "username": "jonjbm",
+      "key": "jonjbm",
+      "id": "3605d7c8-2f6a-461f-8f1e-617ae374e11b"
+    },
+    {
+      "legacyUsername": "jonny-drums",
+      "username": "jonny_drums",
+      "key": "jonny_drums",
+      "id": "7cd81228-a017-4b02-a916-f8aba6fd9e0b"
+    },
+    {
+      "legacyUsername": "josh.darr",
+      "username": "joshdarr",
+      "key": "joshdarr",
+      "id": "d7ed2678-7807-4170-8f02-b448e989084a"
+    },
+    {
+      "legacyUsername": "junk.zahien+mediux",
+      "username": "junk_zahien",
+      "key": "junk_zahien",
+      "id": "0b3fafc0-9087-4b63-9b5c-c68ca7295b43"
+    },
+    {
+      "legacyUsername": "k.at.evun.ag.k.a",
+      "username": "katevunagka",
+      "key": "katevunagka",
+      "id": "2b5886cf-4a30-42fa-a5b3-54ea1865e3d1"
+    },
+    {
+      "legacyUsername": "k.westra",
+      "username": "KWestra",
+      "key": "kwestra",
+      "id": "4d221570-1289-408d-a4aa-13f420fde1b6"
+    },
+    {
+      "legacyUsername": "ka.r.an__",
+      "username": "ka_r_an",
+      "key": "ka_r_an",
+      "id": "28b057a9-433b-4d61-b28f-5b1ce74f04ac"
+    },
+    {
+      "legacyUsername": "kain.reaver",
+      "username": "KainReaver",
+      "key": "kainreaver",
+      "id": "13fb5f12-9379-44b9-82c9-df3aa99e8c2e"
+    },
+    {
+      "legacyUsername": "katalysatorn.",
+      "username": "katalysatorn",
+      "key": "katalysatorn",
+      "id": "10f2d143-d938-4d60-9766-9aec1c134f02"
+    },
+    {
+      "legacyUsername": "kc",
+      "username": "kc2",
+      "key": "kc2",
+      "id": "6528f394-94d8-4bff-9e5b-f47fa6d4000d"
+    },
+    {
+      "legacyUsername": "kenny.hua",
+      "username": "kennyhua",
+      "key": "kennyhua",
+      "id": "175938bf-79c4-45b7-b2aa-f330a97833e9"
+    },
+    {
+      "legacyUsername": "khaleeji.2011",
+      "username": "khaleeji2011",
+      "key": "khaleeji2011",
+      "id": "36ff92a6-2877-48bb-865e-5bf5e849a283"
+    },
+    {
+      "legacyUsername": "kimdok-ja",
+      "username": "KimDok_ja",
+      "key": "kimdok_ja",
+      "id": "33fae4a9-e759-44bc-87d6-63194562aa5c"
+    },
+    {
+      "legacyUsername": "kingpin__21",
+      "username": "kingpin_21",
+      "key": "kingpin_21",
+      "id": "82f0f9bc-bcd9-429f-9732-0a68994f90aa"
+    },
+    {
+      "legacyUsername": "kitchen-armadillo310",
+      "username": "Kitchen_Armadillo310",
+      "key": "kitchen_armadillo310",
+      "id": "d3d3b878-e669-4ec6-96a8-f19efd7b8e26"
+    },
+    {
+      "legacyUsername": "knowledgeable.feast7462",
+      "username": "knowledgeablefeast7462",
+      "key": "knowledgeablefeast7462",
+      "id": "49f8cd9a-d5de-4ec9-b128-d40e93d31501"
+    },
+    {
+      "legacyUsername": "kt",
+      "username": "kt2",
+      "key": "kt2",
+      "id": "809958f2-7fc2-424a-8da2-36474df71cdd"
+    },
+    {
+      "legacyUsername": "l",
+      "username": "L10",
+      "key": "l10",
+      "id": "88b56c62-3728-4b8c-92a6-fc733fec50f9"
+    },
+    {
+      "legacyUsername": "last.fin5808",
+      "username": "lastfin5808",
+      "key": "lastfin5808",
+      "id": "2cac03fb-6c2f-4194-b223-fc8c7aac5427"
+    },
+    {
+      "legacyUsername": "lecca-dev",
+      "username": "lecca_dev",
+      "key": "lecca_dev",
+      "id": "c0852d42-0e68-4336-a0a8-880f878299e8"
+    },
+    {
+      "legacyUsername": "lfcmediux",
+      "username": "lfc",
+      "key": "lfc",
+      "id": "cc166574-e278-42c1-8e59-d5a89f2820e4"
+    },
+    {
+      "legacyUsername": "liberty-valance",
+      "username": "Liberty_Valance",
+      "key": "liberty_valance",
+      "id": "ed3e8e40-2efd-4a95-b8ef-b9800fe6da4b"
+    },
+    {
+      "legacyUsername": "london.lemmings",
+      "username": "londonlemmings",
+      "key": "londonlemmings",
+      "id": "91610f26-876d-4dc1-978a-22a507390ef7"
+    },
+    {
+      "legacyUsername": "look.shinji",
+      "username": "lookshinji",
+      "key": "lookshinji",
+      "id": "6aac2cec-5488-4e22-aabd-9931242b318a"
+    },
+    {
+      "legacyUsername": "lu",
+      "username": "lu2",
+      "key": "lu2",
+      "id": "251b23cd-5d04-4354-8d79-0cf58e9c3c8a"
+    },
+    {
+      "legacyUsername": "luchino-06",
+      "username": "luchino_06",
+      "key": "luchino_06",
+      "id": "f911d02f-8298-40e8-9155-b878136134ec"
+    },
+    {
+      "legacyUsername": "luffytarooīo",
+      "username": "luffytaroo_o",
+      "key": "luffytaroo_o",
+      "id": "818c6633-f616-4cd2-96e2-3ff4f333306f"
+    },
+    {
+      "legacyUsername": "luna_mediux",
+      "username": "Luna",
+      "key": "luna",
+      "id": "e2371d43-ec2c-4781-807b-04d8c32aa17b"
+    },
+    {
+      "legacyUsername": "luther.mccullough",
+      "username": "LutherMcCullough",
+      "key": "luthermccullough",
+      "id": "f2329fe7-9e78-4023-9366-7ee4296b4c37"
+    },
+    {
+      "legacyUsername": "lyssa-rae",
+      "username": "lyssa_rae",
+      "key": "lyssa_rae",
+      "id": "cd9282e9-32ad-4bed-9f4c-9a34f9577032"
+    },
+    {
+      "legacyUsername": "m",
+      "username": "m_2",
+      "key": "m_2",
+      "id": "4e61f61c-de74-4155-bc54-ca01c91030f1"
+    },
+    {
+      "legacyUsername": "m__goodie",
+      "username": "m_goodie",
+      "key": "m_goodie",
+      "id": "8f091177-2a3f-47e9-8678-2348d9588653"
+    },
+    {
+      "legacyUsername": "m.zakariyya.g",
+      "username": "mzakariyyag",
+      "key": "mzakariyyag",
+      "id": "597d905f-713a-4a32-9515-79fe3d1ca9ee"
+    },
+    {
+      "legacyUsername": "m&mqueen",
+      "username": "m_mqueen",
+      "key": "m_mqueen",
+      "id": "aaa11f54-344e-434a-8f97-e830e1981944"
+    },
+    {
+      "legacyUsername": "mago-jrm",
+      "username": "mago_jrm",
+      "key": "mago_jrm",
+      "id": "4f88f01a-3674-4ca7-9755-63ba0a9d40d7"
+    },
+    {
+      "legacyUsername": "mailliam_",
+      "username": "mailliam",
+      "key": "mailliam",
+      "id": "c4cc6273-e60f-41fb-a05d-138b81a9a293"
+    },
+    {
+      "legacyUsername": "main.gear4672",
+      "username": "maingear4672",
+      "key": "maingear4672",
+      "id": "f3219c20-a2d7-4944-955e-d5a6bdf279d5"
+    },
+    {
+      "legacyUsername": "maîtrepacha",
+      "username": "ma_trepacha",
+      "key": "ma_trepacha",
+      "id": "3f47bd8c-048a-47ee-9b93-2242d8b185e2"
+    },
+    {
+      "legacyUsername": "mandich.jnr",
+      "username": "mandichjnr",
+      "key": "mandichjnr",
+      "id": "28d74465-44e7-4b97-bf68-4215ee9ec4f8"
+    },
+    {
+      "legacyUsername": "mandip.chahal",
+      "username": "mandipchahal",
+      "key": "mandipchahal",
+      "id": "7d03e9b7-e538-49c2-bda5-c39da0ccdc78"
+    },
+    {
+      "legacyUsername": "mandy.perreira",
+      "username": "mandyperreira",
+      "key": "mandyperreira",
+      "id": "32eb4605-706f-4cdc-8d98-76f522da297a"
+    },
+    {
+      "legacyUsername": "mantis.toboggan",
+      "username": "mantistoboggan",
+      "key": "mantistoboggan",
+      "id": "cc3ad17e-52a0-4e5b-b70e-00875570d773"
+    },
+    {
+      "legacyUsername": "marc-wall",
+      "username": "marc_wall",
+      "key": "marc_wall",
+      "id": "e63d603f-36d7-418e-9d02-85dd4cf8ffe3"
+    },
+    {
+      "legacyUsername": "marek-0318",
+      "username": "marek_0318",
+      "key": "marek_0318",
+      "id": "39a81d17-a40e-4bae-80ad-86aef93907f8"
+    },
+    {
+      "legacyUsername": "marian.dinca",
+      "username": "mariandinca",
+      "key": "mariandinca",
+      "id": "ad540ddf-6a8d-44f2-b49b-ff8437acb3a9"
+    },
+    {
+      "legacyUsername": "mark.twain007",
+      "username": "MarkTwain007",
+      "key": "marktwain007",
+      "id": "e8883737-6495-4e88-96ab-1a08376b1ce4"
+    },
+    {
+      "legacyUsername": "marktwain007",
+      "username": "marktwain0072",
+      "key": "marktwain0072",
+      "id": "61749c60-e3f9-4f1a-b777-79ae42acdbf0"
+    },
+    {
+      "legacyUsername": "math.2bastia",
+      "username": "math2bastia",
+      "key": "math2bastia",
+      "id": "9c8db567-56c2-412c-b261-3174eda9dd21"
+    },
+    {
+      "legacyUsername": "matthew.ahern2",
+      "username": "matthewahern2",
+      "key": "matthewahern2",
+      "id": "de02103f-90ee-4929-851d-1b57562f0d8b"
+    },
+    {
+      "legacyUsername": "matthew.larsen90",
+      "username": "Matthewlarsen90",
+      "key": "matthewlarsen90",
+      "id": "a3084610-6187-4a21-9753-51b58918c45b"
+    },
+    {
+      "legacyUsername": "mauricio.tyheim",
+      "username": "mauriciotyheim",
+      "key": "mauriciotyheim",
+      "id": "da6c5f26-e105-4c03-8e25-fa47f0794177"
+    },
+    {
+      "legacyUsername": "maximilian-cohen",
+      "username": "maximilian_cohen",
+      "key": "maximilian_cohen",
+      "id": "216ee238-8260-4e1b-a9a6-35266d010652"
+    },
+    {
+      "legacyUsername": "me",
+      "username": "me2",
+      "key": "me2",
+      "id": "293ff48d-83bc-4f29-94af-45ec5ee75018"
+    },
+    {
+      "legacyUsername": "mediux",
+      "username": "user3",
+      "key": "user3",
+      "id": "1463b466-7eb9-4d4d-b83d-55f372e086a6"
+    },
+    {
+      "legacyUsername": "mediux-tailor",
+      "username": "Tailor",
+      "key": "tailor",
+      "id": "85039150-2f4d-4fe3-bc7e-fe6477608a84"
+    },
+    {
+      "legacyUsername": "mediux.pro.epilepsy528",
+      "username": "proepilepsy528",
+      "key": "proepilepsy528",
+      "id": "5b93a175-d645-4eb7-bd66-23d7c4e81c63"
+    },
+    {
+      "legacyUsername": "mediux.sn4hw",
+      "username": "sn4hw",
+      "key": "sn4hw",
+      "id": "2de6c3ec-d5f0-45e6-9df1-ae0c5b044507"
+    },
+    {
+      "legacyUsername": "mediux2374r9820",
+      "username": "2374r9820",
+      "key": "2374r9820",
+      "id": "ca8198f5-2bb4-4731-a997-7415a901a03a"
+    },
+    {
+      "legacyUsername": "mediux24",
+      "username": "user68",
+      "key": "user68",
+      "id": "342e845c-9f6d-4954-84f2-d663f44252b8"
+    },
+    {
+      "legacyUsername": "mediux66",
+      "username": "user82",
+      "key": "user82",
+      "id": "7064311a-120f-44a5-9f3d-7a5cf9e642db"
+    },
+    {
+      "legacyUsername": "mediuxaccount1",
+      "username": "account1",
+      "key": "account1",
+      "id": "b8f2584e-1923-48c4-82e0-6f8fc8bc1054"
+    },
+    {
+      "legacyUsername": "mediuxdomo",
+      "username": "Domo",
+      "key": "domo",
+      "id": "06f3c4d9-adcd-4c03-bd04-ca964637c5ab"
+    },
+    {
+      "legacyUsername": "mediuxking79",
+      "username": "King79",
+      "key": "king79",
+      "id": "82da7761-5719-4d5c-8179-be707b8f9b4c"
+    },
+    {
+      "legacyUsername": "mediuxmatt",
+      "username": "matt",
+      "key": "matt",
+      "id": "f52b3810-b86e-4920-9876-14ac1fa9642b"
+    },
+    {
+      "legacyUsername": "mediuxuser",
+      "username": "user22",
+      "key": "user22",
+      "id": "5f6987b6-9f7a-467e-83a1-9ddf79e14f66"
+    },
+    {
+      "legacyUsername": "mediuxusername2",
+      "username": "username2",
+      "key": "username2",
+      "id": "d3aad0f6-11dd-49ed-84af-a85d0bc70fba"
+    },
+    {
+      "legacyUsername": "mediuxxx",
+      "username": "xx2",
+      "key": "xx2",
+      "id": "5b9234c9-e135-4b61-a450-758e0fd4afa7"
+    },
+    {
+      "legacyUsername": "michael.05917",
+      "username": "michael05917",
+      "key": "michael05917",
+      "id": "4ad1d58f-e368-4865-9948-0683460ecca4"
+    },
+    {
+      "legacyUsername": "michael.cgdwn",
+      "username": "michaelcgdwn",
+      "key": "michaelcgdwn",
+      "id": "a82e4930-53fa-43cf-afd5-0888a6a23bb9"
+    },
+    {
+      "legacyUsername": "mike-d8521",
+      "username": "mike_d8521",
+      "key": "mike_d8521",
+      "id": "6d32df0e-f13f-488d-adb9-d438038754e0"
+    },
+    {
+      "legacyUsername": "mila_",
+      "username": "mila_2",
+      "key": "mila_2",
+      "id": "1262cac9-5523-4968-9bb2-3c089817761e"
+    },
+    {
+      "legacyUsername": "mio.",
+      "username": "mio_2",
+      "key": "mio_2",
+      "id": "9e9f0fd0-8043-4655-a429-adb9748754b8"
+    },
+    {
+      "legacyUsername": "mixtape-heavyweight",
+      "username": "mixtape_heavyweight",
+      "key": "mixtape_heavyweight",
+      "id": "e428ba7f-5d57-433e-be54-b6a5295e1411"
+    },
+    {
+      "legacyUsername": "mo",
+      "username": "mo2",
+      "key": "mo2",
+      "id": "1b7106f6-93d5-4173-bf38-1e30e16233a5"
+    },
+    {
+      "legacyUsername": "movie-dude",
+      "username": "Movie_dude",
+      "key": "movie_dude",
+      "id": "15091b90-e38c-4d1e-9059-3d798fbec577"
+    },
+    {
+      "legacyUsername": "mpak-666",
+      "username": "mpak_666",
+      "key": "mpak_666",
+      "id": "d4a27d46-bc6b-439e-a085-a9ecc665bd5b"
+    },
+    {
+      "legacyUsername": "mr-quimper",
+      "username": "mr_quimper",
+      "key": "mr_quimper",
+      "id": "cccd3039-f243-497c-b067-1cb01bd3b1bc"
+    },
+    {
+      "legacyUsername": "mr._sakpal",
+      "username": "mr_sakpal",
+      "key": "mr_sakpal",
+      "id": "a7dd333c-53e0-4128-9f7b-b89a46c266ad"
+    },
+    {
+      "legacyUsername": "mr.cocobutters",
+      "username": "mrcocobutters",
+      "key": "mrcocobutters",
+      "id": "cd6a2945-0fd3-43cf-9296-410e10818335"
+    },
+    {
+      "legacyUsername": "mr.cormican",
+      "username": "MrCormican",
+      "key": "mrcormican",
+      "id": "87e9b14b-29df-4f5f-bc1a-a8acf3983483"
+    },
+    {
+      "legacyUsername": "mr.ghibs",
+      "username": "mrghibs",
+      "key": "mrghibs",
+      "id": "99712962-941d-428a-8abd-b91f5cbc5bfb"
+    },
+    {
+      "legacyUsername": "mr.hoodedraven",
+      "username": "MrHoodedRaven",
+      "key": "mrhoodedraven",
+      "id": "b7396a97-4c69-454b-8028-4be4dfa8462d"
+    },
+    {
+      "legacyUsername": "mr.nobody",
+      "username": "MrNobody",
+      "key": "mrnobody",
+      "id": "53e4f567-3b87-4e3a-b7af-e79bfac36d66"
+    },
+    {
+      "legacyUsername": "mr.r",
+      "username": "mrr",
+      "key": "mrr",
+      "id": "feb35192-c109-438a-8454-de1b156cf36a"
+    },
+    {
+      "legacyUsername": "mu",
+      "username": "mu2",
+      "key": "mu2",
+      "id": "f8874773-bdcf-4e80-acc0-2fda2a94bb7d"
+    },
+    {
+      "legacyUsername": "mutation-food-gone",
+      "username": "mutation_food_gone",
+      "key": "mutation_food_gone",
+      "id": "85d7cf14-259d-4116-88fa-0424d564d06e"
+    },
+    {
+      "legacyUsername": "muthupandi.exe",
+      "username": "Muthupandiexe",
+      "key": "muthupandiexe",
+      "id": "0f6528f0-5985-4d96-b7b4-3f8127e0d293"
+    },
+    {
+      "legacyUsername": "muze-nld",
+      "username": "Muze_nld",
+      "key": "muze_nld",
+      "id": "8ec85b3c-b65c-4fb5-ade5-55afce4ef8e4"
+    },
+    {
+      "legacyUsername": "n",
+      "username": "n_2",
+      "key": "n_2",
+      "id": "51666701-3c31-421c-9164-6a8b112c0c77"
+    },
+    {
+      "legacyUsername": "n8",
+      "username": "n82",
+      "key": "n82",
+      "id": "ec638049-ab19-43f7-a2a0-9f103fd061d5"
+    },
+    {
+      "legacyUsername": "napoleonmediux",
+      "username": "Napoleon",
+      "key": "napoleon",
+      "id": "b544fb3b-f554-495e-9167-5096de73d6df"
+    },
+    {
+      "legacyUsername": "natha.ewin",
+      "username": "nathaewin",
+      "key": "nathaewin",
+      "id": "afa9f06a-5201-46c9-8200-eb739b83863e"
+    },
+    {
+      "legacyUsername": "nathanyel.kylin",
+      "username": "nathanyelkylin",
+      "key": "nathanyelkylin",
+      "id": "1d89e4da-251e-463b-a138-ebd30daf9343"
+    },
+    {
+      "legacyUsername": "nejc.soklic",
+      "username": "nejcsoklic",
+      "key": "nejcsoklic",
+      "id": "d487b04a-19dd-4301-b74e-e55fb6ac1d51"
+    },
+    {
+      "legacyUsername": "neo.",
+      "username": "neo_2",
+      "key": "neo_2",
+      "id": "948dfd66-c5db-4649-a2ac-12c90596cf74"
+    },
+    {
+      "legacyUsername": "nicholas.foote",
+      "username": "NicholasFoote",
+      "key": "nicholasfoote",
+      "id": "3a7328ce-9543-4b83-9c1c-5fddc92ae035"
+    },
+    {
+      "legacyUsername": "not-robot-123",
+      "username": "not_robot_123",
+      "key": "not_robot_123",
+      "id": "7d67bdd4-d08e-4792-8dc3-a7ac3e5f292d"
+    },
+    {
+      "legacyUsername": "nouveau-cataracts12",
+      "username": "Nouveau_Cataracts12",
+      "key": "nouveau_cataracts12",
+      "id": "d58795e1-dfbf-418c-8939-17b721571d5f"
+    },
+    {
+      "legacyUsername": "odd.ri",
+      "username": "OddRi",
+      "key": "oddri",
+      "id": "4f3ec919-bdbc-4a28-9dbf-59336d7912e5"
+    },
+    {
+      "legacyUsername": "ok",
+      "username": "ok2",
+      "key": "ok2",
+      "id": "9b3df629-41ed-42c5-b831-17c8f3261d2e"
+    },
+    {
+      "legacyUsername": "okijs;liohujhljkiglkjhgd",
+      "username": "okijs_liohujhljkiglkjhgd",
+      "key": "okijs_liohujhljkiglkjhgd",
+      "id": "18ca8ea6-23a7-4406-9da8-a02918e5872c"
+    },
+    {
+      "legacyUsername": "open-6",
+      "username": "open_6",
+      "key": "open_6",
+      "id": "c9a901d4-1930-44a4-bfdd-b0dc50260e3a"
+    },
+    {
+      "legacyUsername": "orbitraider_",
+      "username": "orbitraider",
+      "key": "orbitraider",
+      "id": "058623cb-38c2-45af-ba48-fb408c5c1fd7"
+    },
+    {
+      "legacyUsername": "pablius.rex",
+      "username": "PabliusRex",
+      "key": "pabliusrex",
+      "id": "9bdbb1ec-55af-436b-a0ef-e894de0131d8"
+    },
+    {
+      "legacyUsername": "parker.hales",
+      "username": "Parkerhales",
+      "key": "parkerhales",
+      "id": "7b8c1ad3-efed-47ad-9cba-aa042dacad43"
+    },
+    {
+      "legacyUsername": "pb'",
+      "username": "pb2",
+      "key": "pb2",
+      "id": "4ac1421c-32f9-4019-92e5-8d081d58be98"
+    },
+    {
+      "legacyUsername": "phoenix.lbt",
+      "username": "phoenixlbt",
+      "key": "phoenixlbt",
+      "id": "3c059ae4-f213-4fda-ad5d-f9d38073827b"
+    },
+    {
+      "legacyUsername": "pkb.mac",
+      "username": "PKBmac",
+      "key": "pkbmac",
+      "id": "5b5e315b-55a7-4be1-b80f-e8b04056d9ca"
+    },
+    {
+      "legacyUsername": "plex-spire",
+      "username": "Plex_Spire",
+      "key": "plex_spire",
+      "id": "4cc8a19a-43de-4527-9e3f-a9e2231cfd0a"
+    },
+    {
+      "legacyUsername": "plexster-posters",
+      "username": "plexster_posters",
+      "key": "plexster_posters",
+      "id": "e63b77da-1d97-43d2-a462-9a77b6e48eab"
+    },
+    {
+      "legacyUsername": "poplo_",
+      "username": "poplo_2",
+      "key": "poplo_2",
+      "id": "a354397b-75bc-482b-951a-a97b0afe0c45"
+    },
+    {
+      "legacyUsername": "poster-archivist",
+      "username": "Poster_Archivist",
+      "key": "poster_archivist",
+      "id": "04db2ea1-92e0-4e28-9580-23dea8e87840"
+    },
+    {
+      "legacyUsername": "precious-poster-finder",
+      "username": "precious_poster_finder",
+      "key": "precious_poster_finder",
+      "id": "83cc9957-41e6-4f91-bd72-e28068675ae9"
+    },
+    {
+      "legacyUsername": "preston.f22",
+      "username": "prestonf22",
+      "key": "prestonf22",
+      "id": "06a3eb51-1362-4726-9728-67338f8aa8b8"
+    },
+    {
+      "legacyUsername": "q",
+      "username": "q_2",
+      "key": "q_2",
+      "id": "bc060062-6e4b-4c87-998b-937e9ac89442"
+    },
+    {
+      "legacyUsername": "q1",
+      "username": "q12",
+      "key": "q12",
+      "id": "97f7bcfb-8a87-4007-aa34-f9c6abf7cf8f"
+    },
+    {
+      "legacyUsername": "qrx_zz6$",
+      "username": "qrx_zz6",
+      "key": "qrx_zz6",
+      "id": "b7007d95-2ce7-4b44-a7d5-ab444def0989"
+    },
+    {
+      "legacyUsername": "rafaelx27+",
+      "username": "rafaelx27",
+      "key": "rafaelx27",
+      "id": "94669cad-46c8-4a33-a476-5a1ee405c6ee"
+    },
+    {
+      "legacyUsername": "raju.verma.2006",
+      "username": "rajuverma2006",
+      "key": "rajuverma2006",
+      "id": "a8753fe3-9b0c-4359-8a6c-459ce7cf4945"
+    },
+    {
+      "legacyUsername": "raptor-glo",
+      "username": "raptor_glo",
+      "key": "raptor_glo",
+      "id": "23f50f47-348e-413d-8abf-44af6c6d4803"
+    },
+    {
+      "legacyUsername": "rashwindra.sivaraman",
+      "username": "rashwindrasivaraman",
+      "key": "rashwindrasivaraman",
+      "id": "6625b6aa-bcb9-4d47-a050-892cfa65829c"
+    },
+    {
+      "legacyUsername": "red-beard",
+      "username": "Red_Beard",
+      "key": "red_beard",
+      "id": "e3de190e-ab11-4562-9806-5ae7a995170d"
+    },
+    {
+      "legacyUsername": "renanamoedo_",
+      "username": "renanamoedo",
+      "key": "renanamoedo",
+      "id": "51463987-8989-483c-b297-20f8a7052bfa"
+    },
+    {
+      "legacyUsername": "renrard.roux",
+      "username": "renrardroux",
+      "key": "renrardroux",
+      "id": "47aa5463-9c47-4181-a818-d6701158cae2"
+    },
+    {
+      "legacyUsername": "reyhaneh.nakhaei",
+      "username": "Reyhanehnakhaei",
+      "key": "reyhanehnakhaei",
+      "id": "febc3999-08c8-4352-9e41-34dab15eebfe"
+    },
+    {
+      "legacyUsername": "rg-sketchii",
+      "username": "RG_Sketchii",
+      "key": "rg_sketchii",
+      "id": "0f07134d-8bfd-4392-b0e7-97214ba2734e"
+    },
+    {
+      "legacyUsername": "rh.iona.a.buendo14",
+      "username": "rhionaabuendo14",
+      "key": "rhionaabuendo14",
+      "id": "e6f1167b-5d3f-49ac-9937-ff42a0053604"
+    },
+    {
+      "legacyUsername": "rj.c2",
+      "username": "RJC2",
+      "key": "rjc2",
+      "id": "e057592f-ec96-4f80-8d75-12530e0e2bfa"
+    },
+    {
+      "legacyUsername": "rjb-2000",
+      "username": "RJB_2000",
+      "key": "rjb_2000",
+      "id": "991c757d-81cb-4775-951b-b71e341db9c6"
+    },
+    {
+      "legacyUsername": "rob.mcdonagh",
+      "username": "robmcdonagh",
+      "key": "robmcdonagh",
+      "id": "81dafe34-422b-4ff7-8403-6b00c188b8c3"
+    },
+    {
+      "legacyUsername": "rogeriomendes.mg",
+      "username": "rogeriomendesmg",
+      "key": "rogeriomendesmg",
+      "id": "4f2ba8e5-c2b8-441e-b125-a4a603aa3384"
+    },
+    {
+      "legacyUsername": "romanov.",
+      "username": "romanov",
+      "key": "romanov",
+      "id": "03e52172-9d33-4d0a-9b31-c4525cb068ce"
+    },
+    {
+      "legacyUsername": "ruiner6-8",
+      "username": "ruiner6_8",
+      "key": "ruiner6_8",
+      "id": "7c1abaf4-1a0f-44c9-9942-838c3c9c0fc4"
+    },
+    {
+      "legacyUsername": "rx",
+      "username": "rx2",
+      "key": "rx2",
+      "id": "da67af93-111b-4e2a-8143-4820846456af"
+    },
+    {
+      "legacyUsername": "ryan.gilmore",
+      "username": "ryangilmore",
+      "key": "ryangilmore",
+      "id": "9aa40d3f-96e5-4aa3-baf7-2495d261bcfd"
+    },
+    {
+      "legacyUsername": "salisbury.adam",
+      "username": "salisburyadam",
+      "key": "salisburyadam",
+      "id": "aed0448c-0de2-4e64-a02e-0b1e73d2264b"
+    },
+    {
+      "legacyUsername": "salon-rodent",
+      "username": "salon_rodent",
+      "key": "salon_rodent",
+      "id": "67b07c88-a3c5-44ac-afdf-af05147fd68c"
+    },
+    {
+      "legacyUsername": "salty.pug",
+      "username": "SaltyPug2",
+      "key": "saltypug2",
+      "id": "c920ec5b-a777-4019-b4c9-568f81abdde2"
+    },
+    {
+      "legacyUsername": "samakasi-yamahoto",
+      "username": "samakasi_yamahoto",
+      "key": "samakasi_yamahoto",
+      "id": "3e162115-80ee-40e8-bcd1-be75014a77cc"
+    },
+    {
+      "legacyUsername": "sammu_",
+      "username": "sammu",
+      "key": "sammu",
+      "id": "0e6a526a-1670-4ead-9428-ccd21ca10315"
+    },
+    {
+      "legacyUsername": "scabbed-knees",
+      "username": "scabbed_knees",
+      "key": "scabbed_knees",
+      "id": "903f71c4-c80d-40b3-8851-e54dcb18105f"
+    },
+    {
+      "legacyUsername": "scano.ie",
+      "username": "scanoie",
+      "key": "scanoie",
+      "id": "d7bdc509-93f1-4c79-a5cd-041344857f40"
+    },
+    {
+      "legacyUsername": "shahen.sheikh",
+      "username": "shahensheikh",
+      "key": "shahensheikh",
+      "id": "b5fff661-03fe-4288-972c-711ea6806de6"
+    },
+    {
+      "legacyUsername": "sharkymediux",
+      "username": "sharky",
+      "key": "sharky",
+      "id": "f38c916a-3e5c-4294-8be6-c4d229c285ad"
+    },
+    {
+      "legacyUsername": "sharon.ma",
+      "username": "sharonma",
+      "key": "sharonma",
+      "id": "8013f57e-fd6d-4749-9bf1-460700cfb8d7"
+    },
+    {
+      "legacyUsername": "shrnxx.24",
+      "username": "Shrnxx24",
+      "key": "shrnxx24",
+      "id": "c1019eb3-f638-4a85-80b4-938a7eddf5f7"
+    },
+    {
+      "legacyUsername": "shy.bunch5501",
+      "username": "shybunch5501",
+      "key": "shybunch5501",
+      "id": "c3e1571f-6b42-46d8-9692-1d653319706f"
+    },
+    {
+      "legacyUsername": "slom.laurent",
+      "username": "slomlaurent",
+      "key": "slomlaurent",
+      "id": "1da29f32-bee2-4d0a-9a37-509188420869"
+    },
+    {
+      "legacyUsername": "snailsy__",
+      "username": "snailsy",
+      "key": "snailsy",
+      "id": "4c5f4bf9-7885-442a-ba3e-53ee8004a76f"
+    },
+    {
+      "legacyUsername": "sniperwolf-87",
+      "username": "Sniperwolf_87",
+      "key": "sniperwolf_87",
+      "id": "9aa2780c-09d6-4411-a5fa-f286138996a1"
+    },
+    {
+      "legacyUsername": "sonny-rise",
+      "username": "sonny_rise",
+      "key": "sonny_rise",
+      "id": "d73868b7-da75-4a65-bdb9-fc3da35c264a"
+    },
+    {
+      "legacyUsername": "spry.dusk0986",
+      "username": "sprydusk0986",
+      "key": "sprydusk0986",
+      "id": "f986085d-6f3f-4761-be93-4b2101aa7512"
+    },
+    {
+      "legacyUsername": "spry.water0257",
+      "username": "sprywater0257",
+      "key": "sprywater0257",
+      "id": "4fa0dbe0-1f2a-40e6-97cb-ab267e465d95"
+    },
+    {
+      "legacyUsername": "squire-rk",
+      "username": "Squire_rk",
+      "key": "squire_rk",
+      "id": "5bd80075-d31c-4dd4-93e5-db9be289f4a1"
+    },
+    {
+      "legacyUsername": "star.cookie",
+      "username": "starcookie",
+      "key": "starcookie",
+      "id": "ccf8efed-67ba-4119-bb04-ec3d2f05c7c2"
+    },
+    {
+      "legacyUsername": "stevej-uk",
+      "username": "SteveJ_UK",
+      "key": "stevej_uk",
+      "id": "e35a22d3-9cf6-448e-888f-4b979bac6668"
+    },
+    {
+      "legacyUsername": "still-it-cries",
+      "username": "Still_It_Cries",
+      "key": "still_it_cries",
+      "id": "5d9917b8-500d-4e56-ad17-122c6c3955c7"
+    },
+    {
+      "legacyUsername": "store-basins-0e",
+      "username": "store_basins_0e",
+      "key": "store_basins_0e",
+      "id": "05850d47-4e57-4574-9593-68cb15eb36e4"
+    },
+    {
+      "legacyUsername": "sub.rodas",
+      "username": "subrodas",
+      "key": "subrodas",
+      "id": "234bf02f-70d0-4d67-8e2c-f70cdb25656e"
+    },
+    {
+      "legacyUsername": "sugar_j.",
+      "username": "sugar_j",
+      "key": "sugar_j",
+      "id": "2cfad2fa-50a2-43c9-ab87-4fd2976e4ab8"
+    },
+    {
+      "legacyUsername": "sujal._.oo8",
+      "username": "sujal_oo8",
+      "key": "sujal_oo8",
+      "id": "bb7ee917-af81-498a-81c6-11aa32808288"
+    },
+    {
+      "legacyUsername": "summo_",
+      "username": "summo",
+      "key": "summo",
+      "id": "42a1c704-5854-48be-88d5-f7c784ef8b96"
+    },
+    {
+      "legacyUsername": "taco-sandwich",
+      "username": "taco_sandwich",
+      "key": "taco_sandwich",
+      "id": "9129ba41-9e41-4d68-90f4-674003007af4"
+    },
+    {
+      "legacyUsername": "tame.cube1187",
+      "username": "tamecube1187",
+      "key": "tamecube1187",
+      "id": "8d8f7ff6-cdfb-4ee6-986a-3bc1714b62d9"
+    },
+    {
+      "legacyUsername": "tars.endurance",
+      "username": "tarsendurance",
+      "key": "tarsendurance",
+      "id": "6b7170cb-e1fa-4702-b727-fe437a49c980"
+    },
+    {
+      "legacyUsername": "tealc-jaffa",
+      "username": "tealc_jaffa",
+      "key": "tealc_jaffa",
+      "id": "ad734594-f61c-4e3e-a245-4ae818a7ae0d"
+    },
+    {
+      "legacyUsername": "theta.passers",
+      "username": "thetapassers",
+      "key": "thetapassers",
+      "id": "2b7bbcef-9e72-4999-a068-fa5316b041d4"
+    },
+    {
+      "legacyUsername": "thom.e.horan",
+      "username": "thomehoran",
+      "key": "thomehoran",
+      "id": "2bf9e2cb-6c3a-4e33-a34b-438c44a0e832"
+    },
+    {
+      "legacyUsername": "thomas_",
+      "username": "thomas_2",
+      "key": "thomas_2",
+      "id": "df699cce-62ab-4bdc-9059-538ffdac5f49"
+    },
+    {
+      "legacyUsername": "thomas-film",
+      "username": "thomas_film",
+      "key": "thomas_film",
+      "id": "6f612295-7eda-4700-805f-02c27517beb4"
+    },
+    {
+      "legacyUsername": "tim.hod94",
+      "username": "timhod94",
+      "key": "timhod94",
+      "id": "bc07206b-df12-4c97-ace5-d25b98befc7a"
+    },
+    {
+      "legacyUsername": "timothy.hodkinson",
+      "username": "timothyhodkinson",
+      "key": "timothyhodkinson",
+      "id": "94a115a4-fe6d-492f-81b9-e60e05a92bae"
+    },
+    {
+      "legacyUsername": "tobias-max",
+      "username": "Tobias_Max",
+      "key": "tobias_max",
+      "id": "9d1c28bb-4870-4f86-94b5-c4acc1314d46"
+    },
+    {
+      "legacyUsername": "trevor.s.13",
+      "username": "trevors13",
+      "key": "trevors13",
+      "id": "20db6cb4-52dc-4e0d-b2c9-2803b94bb7b3"
+    },
+    {
+      "legacyUsername": "truckin'lost",
+      "username": "truckin_lost",
+      "key": "truckin_lost",
+      "id": "eb4c8ca5-a92c-4e01-81c7-756e2bda86a0"
+    },
+    {
+      "legacyUsername": "tt",
+      "username": "tt2",
+      "key": "tt2",
+      "id": "5bd41b59-3386-44a0-a1f2-5bfb613b0f6c"
+    },
+    {
+      "legacyUsername": "tugboat-trav",
+      "username": "tugboat_trav",
+      "key": "tugboat_trav",
+      "id": "6c59cd06-9bab-4602-b4d3-57e7f39c370a"
+    },
+    {
+      "legacyUsername": "twin-tread",
+      "username": "twin_tread",
+      "key": "twin_tread",
+      "id": "df253fb7-d07e-4917-9e11-8e46258874f7"
+    },
+    {
+      "legacyUsername": "tx",
+      "username": "tx2",
+      "key": "tx2",
+      "id": "c52c17a3-4a96-47cd-a16a-294005f0fd93"
+    },
+    {
+      "legacyUsername": "ù̷͋ṋ̷̾k̸̙͌n̷̽̈o̷͒̀w̵͖͠n̶̎",
+      "username": "u_n_k_n_o_w_n",
+      "key": "u_n_k_n_o_w_n",
+      "id": "f0bf650f-819e-4f72-97e5-316bf0b88175"
+    },
+    {
+      "legacyUsername": "unknownerror36791215!",
+      "username": "unknownerror36791215",
+      "key": "unknownerror36791215",
+      "id": "e836f012-94d2-4d60-a955-adee1a9b4280"
+    },
+    {
+      "legacyUsername": "user",
+      "username": "user188",
+      "key": "user188",
+      "id": "22bc0834-b105-4129-8090-8f17b4788b80"
+    },
+    {
+      "legacyUsername": "v.youru",
+      "username": "vyouru",
+      "key": "vyouru",
+      "id": "5883a2cb-bc26-412b-99ce-ae16b3af3c58"
+    },
+    {
+      "legacyUsername": "vik.rao7",
+      "username": "vikrao7",
+      "key": "vikrao7",
+      "id": "bac99c50-4e40-46c2-b7aa-45fa5c1e5978"
+    },
+    {
+      "legacyUsername": "visual.tv",
+      "username": "visualtv",
+      "key": "visualtv",
+      "id": "c5c9af23-b923-44a5-b00b-a35917dc1a17"
+    },
+    {
+      "legacyUsername": "vv",
+      "username": "vv2",
+      "key": "vv2",
+      "id": "262b6f9a-bdd3-481e-b016-10d2ba4f014a"
+    },
+    {
+      "legacyUsername": "winslow-13",
+      "username": "WINSLOW_13",
+      "key": "winslow_13",
+      "id": "166f0d53-bce8-4de9-8adb-1dbd4ec8d80f"
+    },
+    {
+      "legacyUsername": "womprat-421",
+      "username": "WompRat_421",
+      "key": "womprat_421",
+      "id": "3e2eb325-dd83-47c1-874b-46d5711606d1"
+    },
+    {
+      "legacyUsername": "x-blade",
+      "username": "X_Blade",
+      "key": "x_blade",
+      "id": "601ccda4-e647-434b-91f8-3344b55f2cc3"
+    },
+    {
+      "legacyUsername": "xmediux",
+      "username": "x10",
+      "key": "x10",
+      "id": "8b77c577-bcfa-481b-8234-71cfd2468b42"
+    },
+    {
+      "legacyUsername": "xxa.j.txx",
+      "username": "xxajtxx",
+      "key": "xxajtxx",
+      "id": "cd4e1f67-cbe8-429f-b8c9-2e5f38b6ba5b"
+    },
+    {
+      "legacyUsername": "xyandze_",
+      "username": "xyandze",
+      "key": "xyandze",
+      "id": "9e0d4827-6bb3-4e05-adf3-aedfb623228a"
+    },
+    {
+      "legacyUsername": "xz",
+      "username": "Xz2",
+      "key": "xz2",
+      "id": "61c857e3-cfb3-46f3-8e7a-ee7c6b4b0d3a"
+    },
+    {
+      "legacyUsername": "y$nos",
+      "username": "y_nos",
+      "key": "y_nos",
+      "id": "750ae8cd-d5d9-4289-ae00-2399c206aefc"
+    },
+    {
+      "legacyUsername": "z",
+      "username": "z_2",
+      "key": "z_2",
+      "id": "75bb7ebc-37d6-4c32-9cca-432f052ad88f"
+    },
+    {
+      "legacyUsername": "zedzed_",
+      "username": "zedzed_2",
+      "key": "zedzed_2",
+      "id": "475a51f6-6b36-4c0f-8a2b-eca4f480def9"
+    },
+    {
+      "legacyUsername": "zs",
+      "username": "zs2",
+      "key": "zs2",
+      "id": "7517e690-36bd-4b89-94e0-2b4a3880180c"
+    },
+    {
+      "legacyUsername": "zukk.17",
+      "username": "Zukk17",
+      "key": "zukk17",
+      "id": "0050cd3c-8981-4026-8e40-7619f1480f5c"
+    }
+  ]
+}

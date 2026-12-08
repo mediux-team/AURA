@@ -33,7 +33,7 @@ Changes save automatically.
 | **Handle Temp Ignored Items**           | Every 6 hours         | Checks whether items you [ignored until a set is available](/AURA/how-to-use/media-item/#ignoring-items) now have one.                                                                                                                                                                                                                |
 | **Upgrade Saved Sets**                  | Every day at 4:00 AM  | When [Automatically Upgrade Sets](/AURA/settings/user-preferences/#automatically-upgrade-sets) is on, replaces saved sets with sets from higher ranked favorite creators.                                                                                                                                                             |
 | **Backup Database**                     | Every day at 3:00 AM  | Backs up the database. See [Backups](/AURA/settings/backups/).                                                                                                                                                                                                                                                                        |
-| **Refresh MediUX Creators**             | Every 12 hours        | Updates the list of MediUX creators used by search.                                                                                                                                                                                                                                                                                   |
+| **Refresh MediUX Creators**             | Every day at 11:00 PM | Updates the list of MediUX creators used by search, and changes old creator usernames to their new ones.                                                                                                                                                                                                                              |
 | **Keep MediUX Signed In**               | Every hour            | Refreshes aura's [sign in to MediUX](/AURA/settings/mediux/), so it doesn't run out while aura isn't using it. Only shown, and only runs, while aura is signed in to MediUX.                                                                                                                                                          |
 
 <Aside>
@@ -70,7 +70,7 @@ Jobs:
     Cron: "0 3 * * *"
   RefreshMediuxCreators:
     Enabled: true
-    Cron: "0 */12 * * *"
+    Cron: "0 23 * * *"
   KeepMediuxSignedIn:
     Enabled: true
     Cron: "0 * * * *"

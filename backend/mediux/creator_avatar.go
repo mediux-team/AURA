@@ -27,11 +27,16 @@ var profileReads = make(chan struct{}, 4)
 // CreatorAvatarID is a creator's avatar ID, empty when they have none or aren't on MediUX.
 // Creators missing from MediUX's list of creators are read from their profile, and kept for a day.
 func CreatorAvatarID(ctx context.Context, username string) (string, logging.LogErrorInfo) {
+	username = CurrentUsername(username)
 	if creator, found := cache.MediuxCreators.GetMediuxCreatorByUsername(username); found {
 		return creator.Avatar, logging.LogErrorInfo{}
 	}
 
+	// MediUX doesn't take old usernames with dots, spaces or accents
 	key := strings.ToLower(username)
+	if !validCreatorKey(key) {
+		return "", logging.LogErrorInfo{}
+	}
 	profileAvatars.Lock()
 	kept, found := profileAvatars.ids[key]
 	profileAvatars.Unlock()

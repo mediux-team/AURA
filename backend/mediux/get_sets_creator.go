@@ -63,8 +63,14 @@ func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models
 		Boxsets: []models.BoxsetRef{}, IncludedItems: map[string]models.IncludedItem{},
 	}
 
-	// Creators are addressed by their lowercase username
-	userPath := "/users/" + url.PathEscape(strings.ToLower(username))
+	// Creators are addressed by their current username in lowercase, old mediux.pro usernames are mapped first
+	key := creatorKey(username)
+	if !validCreatorKey(key) {
+		logAction.SetError("The creator isn't on MediUX", "The username isn't one the new MediUX site takes, like old usernames with dots. Check the creator's new username on MediUX.",
+			map[string]any{"username": username})
+		return creatorSets, *logAction.Error
+	}
+	userPath := "/users/" + url.PathEscape(key)
 	var profile apiCreatorProfile
 	if status, Err := getAPI(ctx, userPath, &profile, nil); Err.Message != "" {
 		switch status {

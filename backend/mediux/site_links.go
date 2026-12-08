@@ -18,7 +18,7 @@ func CreatorPageURL(username string) string {
 	if username == "" {
 		return ""
 	}
-	return SiteURL + "/users/" + url.PathEscape(username)
+	return SiteURL + "/users/" + url.PathEscape(creatorKey(username))
 }
 
 // TitlePageURL is a show's, movie's or collection's page on MediUX

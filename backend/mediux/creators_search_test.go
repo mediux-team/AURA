@@ -76,6 +76,8 @@ func TestSearchPicksTheTopCreatorsAfterSorting(t *testing.T) {
 func creatorIndexServer(t *testing.T) (chunks map[string][]string, missing map[string]bool, mu *sync.Mutex) {
 	t.Helper()
 	useKeptResponses(t)
+	useStoredCreators(t, nil, map[string]string{})
+	useIndexNames(t, nil)
 	chunks, missing, mu = map[string][]string{}, map[string]bool{}, &sync.Mutex{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()

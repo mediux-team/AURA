@@ -10,10 +10,11 @@ import (
 
 // apiDirectoryCreator is a creator in MediUX's creator directory
 type apiDirectoryCreator struct {
-	ID            string    `json:"id"`
-	Username      string    `json:"username"`
-	Avatar        *apiImage `json:"avatar"`
-	ContentCounts struct {
+	ID             string    `json:"id"`
+	Username       string    `json:"username"`
+	LegacyUsername *string   `json:"legacyUsername"` // Their mediux.pro username when the move to mediux.io renamed them
+	Avatar         *apiImage `json:"avatar"`
+	ContentCounts  struct {
 		Sets int `json:"sets"`
 	} `json:"contentCounts"`
 }
@@ -24,7 +25,9 @@ func GetAllCreators(ctx context.Context) (creators []models.MediuxCreatorInfo, E
 	defer logAction.Complete()
 
 	creators = []models.MediuxCreatorInfo{}
+	listed := []apiDirectoryCreator{}
 	skipped, Err := readIndex(ctx, "/users", func(chunk []apiDirectoryCreator) {
+		listed = append(listed, chunk...)
 		for _, creator := range chunk {
 			if creator.Username == "" || creator.ContentCounts.Sets == 0 {
 				continue
@@ -52,6 +55,12 @@ func GetAllCreators(ctx context.Context) (creators []models.MediuxCreatorInfo, E
 	} else {
 		cache.MediuxCreators.StoreMediuxCreators(creators)
 	}
+	keepIndexNames(listed, skipped == 0)
 	logging.LOGGER.Info().Timestamp().Int("mediux_creators", len(creators)).Msg("Loaded MediUX creators into cache")
+
+	// Old usernames are only renamed with the whole index, so a username in a skipped chunk isn't taken for an old one
+	if skipped == 0 {
+		renameStoredCreators(ctx, listed)
+	}
 	return creators, logging.LogErrorInfo{}
 }

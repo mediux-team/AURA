@@ -7,12 +7,14 @@
 ### Changed
 
 - Scheduled jobs, other than Backup Database, now start up to 15 minutes after their time. Each aura install starts them at a different few minutes past, so they don't all ask MediUX at the same moment. The Jobs page shows the real next run.
+- Refresh MediUX Creators now runs once a day, at 11:00 PM before Auto Download, instead of every 12 hours, as MediUX asks. A schedule you changed yourself is kept.
 
 ### Fixed
 
 - Fixed issue where aura kept trying to refresh a MediUX sign in that MediUX had stopped taking. aura now asks you to sign in again in Settings > MediUX.
 - Fixed issue where aura told MediUX and other services it was version 1.0 on every request. It now sends its real version.
 - Fixed issue where searching for creators in the search bar could leave out the creators with the most sets, and showed creators that were renamed or removed on MediUX until aura restarted.
+- Fixed issue where creators renamed by the move to the new MediUX site kept their old username in aura, so favorite creators with old usernames were never picked for Auto Download or Upgrade Saved Sets, and their creator pages and avatars didn't load. aura now changes old usernames to the new ones in Favorite Creators, saved sets, saved collections and statistics, and again whenever a creator is renamed on MediUX.
 
 ---
 

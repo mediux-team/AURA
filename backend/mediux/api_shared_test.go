@@ -111,8 +111,12 @@ func TestMissesAreNotAskedForAgain(t *testing.T) {
 	if status, Err := getAPI(testContext(), "/movie-set/1", nil, nil); status != http.StatusNotFound || Err.Message == "" {
 		t.Errorf("remembered miss = %d, %q", status, Err.Message)
 	}
-	if avatar, Err := CreatorAvatarID(testContext(), "look.shinji"); avatar != "" || Err.Message != "" {
+	// An old username MediUX doesn't know isn't asked for
+	if avatar, Err := CreatorAvatarID(testContext(), "gone.creator"); avatar != "" || Err.Message != "" {
 		t.Errorf("avatar for an old username = %q, %q", avatar, Err.Message)
+	}
+	if requests.Load() != 5 {
+		t.Errorf("requests = %d, want an old username not asked for", requests.Load())
 	}
 
 	// Once it's old, it's asked for again
