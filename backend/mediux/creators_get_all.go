@@ -24,7 +24,7 @@ func GetAllCreators(ctx context.Context) (creators []models.MediuxCreatorInfo, E
 	defer logAction.Complete()
 
 	creators = []models.MediuxCreatorInfo{}
-	_, Err = readIndex(ctx, "/users", func(chunk []apiDirectoryCreator) {
+	skipped, Err := readIndex(ctx, "/users", func(chunk []apiDirectoryCreator) {
 		for _, creator := range chunk {
 			if creator.Username == "" || creator.ContentCounts.Sets == 0 {
 				continue
@@ -45,8 +45,13 @@ func GetAllCreators(ctx context.Context) (creators []models.MediuxCreatorInfo, E
 		return creators[i].TotalSets > creators[j].TotalSets
 	})
 
-	// Load the list of creators into the cache for faster access later
-	cache.MediuxCreators.StoreMediuxCreators(creators)
+	// Load the list of creators into the cache for faster access later. Creators MediUX no longer lists are dropped,
+	// unless a chunk was skipped and they may be in it.
+	if skipped == 0 {
+		cache.MediuxCreators.ReplaceMediuxCreators(creators)
+	} else {
+		cache.MediuxCreators.StoreMediuxCreators(creators)
+	}
 	logging.LOGGER.Info().Timestamp().Int("mediux_creators", len(creators)).Msg("Loaded MediUX creators into cache")
 	return creators, logging.LogErrorInfo{}
 }

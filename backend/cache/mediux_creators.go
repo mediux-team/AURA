@@ -24,10 +24,22 @@ func init() {
 	MediuxCreators = Cache_NewMediuxCreatorCache()
 }
 
+// StoreMediuxCreators adds the creators, and updates the ones already kept
 func (c *MediuxCreatorCache) StoreMediuxCreators(creators []models.MediuxCreatorInfo) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.store(creators)
+}
 
+// ReplaceMediuxCreators keeps only these creators, so ones MediUX no longer lists are dropped
+func (c *MediuxCreatorCache) ReplaceMediuxCreators(creators []models.MediuxCreatorInfo) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.creators = make(map[string]*models.MediuxCreatorInfo, len(creators))
+	c.store(creators)
+}
+
+func (c *MediuxCreatorCache) store(creators []models.MediuxCreatorInfo) {
 	for i := range creators {
 		creator := &creators[i]
 		c.creators[creator.Username] = creator

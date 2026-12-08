@@ -9,6 +9,10 @@ import (
 	"strings"
 )
 
+// The most creators a search returns
+const maxCreatorResults = 10
+
+// SearchCreatorsByUsername finds the MediUX creators whose username contains query
 func SearchCreatorsByUsername(ctx context.Context, query string) (matchedCreators []models.MediuxCreatorInfo, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Searching MediUX Creators by Username", logging.LevelDebug)
 	defer logAction.Complete()
@@ -23,70 +27,50 @@ func SearchCreatorsByUsername(ctx context.Context, query string) (matchedCreator
 		return matchedCreators, *logAction.Error
 	}
 
-	// Search for creators whose usernames contain the query string (case-insensitive)
+	// Every creator whose username contains the query, ignoring case
+	query = strings.ToLower(query)
 	for _, creator := range allCreators {
-		if strings.Contains(strings.ToLower(creator.Username), strings.ToLower(query)) {
+		if strings.Contains(strings.ToLower(creator.Username), query) {
 			matchedCreators = append(matchedCreators, creator)
-			if len(matchedCreators) >= 10 {
-				break
-			}
 		}
 	}
 
 	// Get the creators Follow/Hide information to sort the results
 	creatorFollowHide, Err := GetFollowedAndHiddenCreators(ctx)
 	if Err.Message != "" {
-		return matchedCreators, Err
+		return []models.MediuxCreatorInfo{}, Err
 	}
-
-	var (
-		added            = make(map[string]bool)
-		followedCreators []models.MediuxCreatorInfo
-		normalCreators   []models.MediuxCreatorInfo
-		hiddenCreators   []models.MediuxCreatorInfo
-	)
-
-	for _, creator := range matchedCreators {
-		found := false
-		isFollowed := false
-		isHidden := false
-
+	for i := range matchedCreators {
 		for _, info := range creatorFollowHide {
-			if strings.EqualFold(creator.Username, info.Username) {
-				found = true
-				isFollowed = info.Follow
-				isHidden = info.Hide
+			if strings.EqualFold(matchedCreators[i].Username, info.Username) {
+				matchedCreators[i].Follow = info.Follow
+				matchedCreators[i].Hide = info.Hide && !info.Follow
 				break
 			}
 		}
-
-		if isFollowed {
-			creator.Follow = true
-			followedCreators = append(followedCreators, creator)
-		} else if isHidden {
-			creator.Hide = true
-			hiddenCreators = append(hiddenCreators, creator)
-		} else if !found {
-			normalCreators = append(normalCreators, creator)
-		}
-		added[strings.ToLower(creator.Username)] = true
 	}
 
-	// Sort each section by TotalSets descending
-	sort.SliceStable(followedCreators, func(i, j int) bool {
-		return followedCreators[i].TotalSets > followedCreators[j].TotalSets
+	// Followed creators first and hidden ones last, each by most sets, then the first few
+	group := func(creator models.MediuxCreatorInfo) int {
+		switch {
+		case creator.Follow:
+			return 0
+		case creator.Hide:
+			return 2
+		}
+		return 1
+	}
+	sort.SliceStable(matchedCreators, func(i, j int) bool {
+		a, b := matchedCreators[i], matchedCreators[j]
+		if group(a) != group(b) {
+			return group(a) < group(b)
+		}
+		if a.TotalSets != b.TotalSets {
+			return a.TotalSets > b.TotalSets
+		}
+		return strings.ToLower(a.Username) < strings.ToLower(b.Username)
 	})
-	sort.SliceStable(normalCreators, func(i, j int) bool {
-		return normalCreators[i].TotalSets > normalCreators[j].TotalSets
-	})
-	sort.SliceStable(hiddenCreators, func(i, j int) bool {
-		return hiddenCreators[i].TotalSets > hiddenCreators[j].TotalSets
-	})
-
-	// Combine the sections
-	sortedUsernames := append(followedCreators, normalCreators...)
-	sortedUsernames = append(sortedUsernames, hiddenCreators...)
-	matchedCreators = sortedUsernames
+	matchedCreators = matchedCreators[:min(len(matchedCreators), maxCreatorResults)]
 
 	logAction.AppendResult("creators_found_with_query", len(matchedCreators))
 	return matchedCreators, logging.LogErrorInfo{}
