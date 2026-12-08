@@ -64,7 +64,9 @@ func CreateCollectionForMovie(ctx context.Context, movieTMDBID, libraryTitle, ti
 		if cached, found := cache.CollectionsStore.GetCollectionByRatingKey(ours.RatingKey); found {
 			existing.Index = cached.Index
 		}
-		if loadErr := loadCollectionMembers(ctx, &existing); loadErr.Message == "" {
+		if loadErr := mayBeDeleted(ctx, ours.Title, func(ctx context.Context) logging.LogErrorInfo {
+			return loadCollectionMembers(ctx, &existing)
+		}); loadErr.Message == "" {
 			logAction.AppendResult("existing", existing.Title)
 			if added := addMissingMovies(ctx, &existing, libraryMovies(libraryTitle, movieIDs)); added > 0 {
 				logAction.AppendResult("added_missing_movies", added)
@@ -121,6 +123,19 @@ func CreateCollectionForMovie(ctx context.Context, movieTMDBID, libraryTitle, ti
 	}
 	logAction.AppendResult("created", map[string]any{"rating_key": collection.RatingKey, "movies": len(items)})
 	return collection, true, logging.LogErrorInfo{}
+}
+
+// mayBeDeleted checks a collection aura created, in a step where its failures are warnings. It may have been deleted on
+// the media server, and that isn't an error.
+func mayBeDeleted(ctx context.Context, title string, check func(ctx context.Context) logging.LogErrorInfo) logging.LogErrorInfo {
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Checking the Collection '%s'", title), logging.LevelDebug)
+	defer logAction.Complete()
+	logAction.FailuresAsWarnings()
+	Err := check(ctx)
+	if isNotFound(Err) {
+		logAction.SetOutcome("deleted on the media server")
+	}
+	return Err
 }
 
 // isNotFound is whether the media server said the thing asked for isn't there

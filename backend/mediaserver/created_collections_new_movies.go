@@ -58,7 +58,9 @@ func AddNewMoviesToCreatedCollections(ctx context.Context, items []models.MediaI
 			members = slices.Clone(cached.MediaItems)
 		} else {
 			onServer := models.CollectionItem{RatingKey: collection.RatingKey, Title: collection.Title, LibraryTitle: collection.LibraryTitle}
-			if loadErr := loadCollectionMembers(ctx, &onServer); loadErr.Message != "" {
+			if loadErr := mayBeDeleted(ctx, collection.Title, func(ctx context.Context) logging.LogErrorInfo {
+				return loadCollectionMembers(ctx, &onServer)
+			}); loadErr.Message != "" {
 				// A collection deleted on the media server is forgotten
 				if isNotFound(loadErr) {
 					_ = forgetCreatedCollection(ctx, serverID, collection.RatingKey)
@@ -87,7 +89,9 @@ func AddNewMoviesToCreatedCollections(ctx context.Context, items []models.MediaI
 		}
 
 		target := models.CollectionItem{RatingKey: collection.RatingKey, Title: collection.Title, LibraryTitle: collection.LibraryTitle, TMDB_ID: collection.TMDB_ID, ChildCount: len(members)}
-		if Err := addToMovieCollection(ctx, target, toAdd); Err.Message != "" {
+		if Err := mayBeDeleted(ctx, collection.Title, func(ctx context.Context) logging.LogErrorInfo {
+			return addToMovieCollection(ctx, target, toAdd)
+		}); Err.Message != "" {
 			logAction.AppendWarning(collection.Title, Err.Message)
 			if isNotFound(Err) {
 				_ = forgetCreatedCollection(ctx, serverID, collection.RatingKey)
