@@ -35,6 +35,7 @@ WHERE si.tmdb_id = ? AND si.library_title = ? AND si.edition = ? AND ps.set_id =
 `, item.TMDB_ID, item.LibraryTitle, item.Edition, setID).Scan(&posterSetRowID)
 	if err != nil {
 		// The set isn't saved for the item yet
+		logAction.SetOutcome("set not saved yet, saved when the job finishes")
 		return false, logging.LogErrorInfo{}
 	}
 
@@ -55,5 +56,6 @@ WHERE tmdb_id = ? AND library_title = ? AND edition = ? AND poster_set_id = ?;
 		logAction.SetError("DB: TX COMMIT failed", err.Error(), map[string]any{"error": err.Error()})
 		return false, *logAction.Error
 	}
+	logAction.SetOutcome("saved")
 	return true, logging.LogErrorInfo{}
 }

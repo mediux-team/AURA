@@ -13,17 +13,19 @@ func CreateFolderIfNotExists(ctx context.Context, folderPath string) (Err loggin
 	defer logAction.Complete()
 
 	_, err := os.Stat(folderPath)
-	if os.IsNotExist(err) {
-		// Folder does not exist, create it
-		err := os.MkdirAll(folderPath, 0755)
-		if err != nil {
-			logAction.SetError("Failed to create folder", fmt.Sprintf("Ensure the path %s is accessible and writable.", folderPath), map[string]any{
-				"error":       err.Error(),
-				"folder_path": folderPath,
-			})
-			return *logAction.Error
-		}
+	if !os.IsNotExist(err) {
+		logAction.SetOutcome("exists")
+		return logging.LogErrorInfo{}
 	}
+	// Folder does not exist, create it
+	if err := os.MkdirAll(folderPath, 0755); err != nil {
+		logAction.SetError("Failed to create folder", fmt.Sprintf("Ensure the path %s is accessible and writable.", folderPath), map[string]any{
+			"error":       err.Error(),
+			"folder_path": folderPath,
+		})
+		return *logAction.Error
+	}
+	logAction.SetOutcome("created")
 	return logging.LogErrorInfo{}
 }
 
