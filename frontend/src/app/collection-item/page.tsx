@@ -32,6 +32,7 @@ import Loader from "@/components/shared/loader";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { SortControl } from "@/components/shared/select-sort";
+import { formatNumber } from "@/components/statistics/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Lead, P } from "@/components/ui/typography";
@@ -75,6 +76,9 @@ export default function CollectionItemPage() {
 
   // Image Version State (for forcing image reloads)
   const imageVersion = useState(Date.now());
+
+  // Double clicking the set count shows or hides each set's download count
+  const [showDownloadCounts, setShowDownloadCounts] = useState(false);
 
   // UI States from Store
   const { sortOrder, setSortOrder, sortOption, setSortOption, showHiddenCreators, setShowHiddenCreators } =
@@ -217,6 +221,11 @@ export default function CollectionItemPage() {
     });
 
     filtered.sort((a, b) => {
+      // The sets with saved collection images come first
+      const aSaved = (a.saved_collection_types?.length ?? 0) > 0;
+      const bSaved = (b.saved_collection_types?.length ?? 0) > 0;
+      if (aSaved !== bSaved) return aSaved ? -1 : 1;
+
       const isAFollow = followedCreators.some((follow) => follow.username === a.creator);
       const isBFollow = followedCreators.some((follow) => follow.username === b.creator);
       if (isAFollow && !isBFollow) return -1;
@@ -411,7 +420,11 @@ export default function CollectionItemPage() {
                 </div>
               </div>
 
-              <div className="text-center mb-4">
+              {/* Double clicking shows or hides each set's download count */}
+              <div
+                className="text-center mb-4 select-none"
+                onDoubleClick={() => setShowDownloadCounts(!showDownloadCounts)}
+              >
                 {filteredCollectionItemSets && filteredCollectionItemSets.length !== collectionItemSets.length ? (
                   <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                     <span>
@@ -509,6 +522,13 @@ export default function CollectionItemPage() {
                       Last Update:{" "}
                       {formatLastUpdatedDate(set.date_updated, set.date_created || set.images[0]?.modified || "")}
                     </Lead>
+
+                    {/* How many times the set was downloaded on MediUX */}
+                    {showDownloadCounts && (
+                      <Lead className="text-sm text-muted-foreground w-full -mt-1 mb-2">
+                        {formatNumber(set.download_count)} {makePlural(set.download_count, "download")}
+                      </Lead>
+                    )}
 
                     {/* Poster */}
                     {set.images.find((image) => image.type === "collection_poster") && (

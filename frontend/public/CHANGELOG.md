@@ -18,6 +18,7 @@
 
 - Fixed issue where a collection set's images could go to a bigger collection the movie is also in, like a franchise box set, instead of its own collection. When your media server only has the bigger collection, aura now offers to create the set's collection.
 - Fixed issue where creating a collection, after deleting the one aura created before on your media server, showed an error even though the collection was created.
+- - Fixed issue where a collection's page didn't show your saved collection images first.
 
 ---
 
