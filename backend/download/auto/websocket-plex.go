@@ -9,7 +9,9 @@ import (
 	"aura/utils"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net"
 	"regexp"
 	"strconv"
 	"strings"
@@ -24,6 +26,14 @@ const (
 	plexScanCoolDown   = 30 * time.Second
 	plexDedupWindow    = 8 * time.Second
 	plexItemCacheTTL   = 10 * time.Minute
+	plexWriteTimeout   = 10 * time.Second
+)
+
+var (
+	// The connection is dropped when Plex sends nothing for this long, not even a ping or pong
+	plexReadTimeout = 60 * time.Second
+	// How often Plex is pinged, so a quiet server still answers
+	plexPingInterval = 25 * time.Second
 )
 
 var plexRefreshEventDeduper = struct {
@@ -112,18 +122,61 @@ func connectAndListenPlexWithStop(stop <-chan struct{}) (err error) {
 	logging.LOGGER.Info().Timestamp().
 		Msg("Plex Event Listener: Connected — watching for metadata refresh events")
 
-	for {
-		select {
-		case <-stop:
+	return listenPlex(conn, stop, handleMessage)
+}
+
+// listenPlex reads Plex's messages until the connection drops or stop is closed.
+// Pings and pongs keep a quiet connection open.
+func listenPlex(conn *websocket.Conn, stop <-chan struct{}, handle func([]byte)) error {
+	// Any message, ping or pong from Plex shows the connection is up
+	extend := func() { conn.SetReadDeadline(time.Now().Add(plexReadTimeout)) }
+	extend()
+	conn.SetPongHandler(func(string) error {
+		extend()
+		return nil
+	})
+	conn.SetPingHandler(func(data string) error {
+		extend()
+		err := conn.WriteControl(websocket.PongMessage, []byte(data), time.Now().Add(plexWriteTimeout))
+		// Like the default handler, a pong that can't be sent isn't a read error
+		var netErr net.Error
+		if errors.Is(err, websocket.ErrCloseSent) || (errors.As(err, &netErr) && netErr.Timeout()) {
 			return nil
-		default:
-			conn.SetReadDeadline(time.Now().Add(60 * time.Second))
-			_, message, err := conn.ReadMessage()
-			if err != nil {
-				return fmt.Errorf("error reading from Plex WebSocket: %w", err)
-			}
-			handleMessage(message)
 		}
+		return err
+	})
+
+	// Ping Plex while it's quiet, and close the connection when stopped
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		ticker := time.NewTicker(plexPingInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stop:
+				conn.Close()
+				return
+			case <-done:
+				return
+			case <-ticker.C:
+				_ = conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(plexWriteTimeout))
+			}
+		}
+	}()
+
+	for {
+		_, message, err := conn.ReadMessage()
+		if err != nil {
+			select {
+			case <-stop:
+				return nil
+			default:
+			}
+			return fmt.Errorf("error reading from Plex WebSocket: %w", err)
+		}
+		extend()
+		handle(message)
 	}
 }
 
@@ -252,6 +305,8 @@ func processPlexRefreshMessage(messageInfo PlexRefreshMessage) {
 	setCachedRefreshedMediaItem(refreshedItem.MediaItem)
 
 	logging.Event(ctx, logging.LevelInfo, fmt.Sprintf("Plex Event Listener: Detected metadata refresh for item %s", utils.MediaItemInfo(refreshedItem.MediaItem)), map[string]any{"subtitle": messageInfo.Subtitle, "section_id": messageInfo.SectionID, "item_rating_key": messageInfo.ItemRatingKey, "item_title": refreshedItem.MediaItem.Title, "item_type": refreshedItem.ItemType})
+	logAction.SetOutcome(utils.MediaItemInfo(refreshedItem.MediaItem))
+	ld.Log()
 
 	logging.Go("Re-apply Saved Images", func() { reApplySavedImages(refreshedItem) })
 }

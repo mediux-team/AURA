@@ -18,6 +18,7 @@
 ### Fixed
 
 - Fixed issue where clearing the current log file on the Logs page could leave the file as large as before, filled with empty space where the old lines were.
+- Fixed issue where the Plex Event Listener lost its connection about every 70 seconds while Plex was quiet, and missed refreshes while it reconnected. [#160](https://github.com/mediux-team/AURA/issues/160)
 
 ---
 
