@@ -259,8 +259,6 @@ func SaveImageLocally(ctx context.Context, item *models.MediaItem, imageFile mod
 func convertWindowsPathToDockerPath(windowsPath string) string {
 	if !config.Current.Images.SaveImagesLocally.RunningOnWindows {
 		return windowsPath
-	} else {
-		logging.LOGGER.Debug().Timestamp().Msg("ConvertWindowsPathToDockerPath called, fixing path for Windows")
 	}
 	// Replace backslashes with forward slashes
 	dockerPath := strings.ReplaceAll(windowsPath, "\\", "/")

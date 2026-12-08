@@ -74,5 +74,6 @@ func GetDownloadHistory(w http.ResponseWriter, r *http.Request) {
 	response.Total = total
 	response.AllTotal = allTotal
 	response.MaxRetries = len(database.DownloadRetryDelays)
+	logAction.SetOutcomef("%d of %d entries", len(entries), total)
 	httpx.SendResponse(w, ld, response)
 }

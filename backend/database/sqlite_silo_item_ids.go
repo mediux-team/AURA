@@ -23,7 +23,7 @@ type SiloItemIDs struct {
 }
 
 func (s *SQliteDB) GetAllSiloItemIDs(ctx context.Context) (items []SiloItemIDs, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get All Silo Item IDs", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get All Silo Item IDs", logging.LevelTrace)
 	defer logAction.Complete()
 
 	items = []SiloItemIDs{}

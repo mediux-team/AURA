@@ -10,7 +10,7 @@ import (
 func migrate_19_to_20(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v19 to v20", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 19).Int("To Version", 20).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 19, "To Version": 20})
 
 	backupErr := database.Backup(ctx, 19, 20)
 	if backupErr.Message != "" {
@@ -41,6 +41,6 @@ WHERE payload LIKE '%"user_created":%';`); err != nil {
 		return *logAction.Error
 	}
 
-	logging.LOGGER.Info().Timestamp().Msg("Database migration v19.0 to v20.0 completed successfully")
+	logging.Event(ctx, logging.LevelInfo, "Database migration v19.0 to v20.0 completed successfully", nil)
 	return logging.LogErrorInfo{}
 }

@@ -11,7 +11,7 @@ import (
 func migrate_7_to_8(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v7 to v8", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 7).Int("To Version", 8).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 7, "To Version": 8})
 
 	Err = logging.LogErrorInfo{}
 
@@ -39,6 +39,6 @@ CREATE TABLE IF NOT EXISTS SiloItemIDs (
 		return *logAction.Error
 	}
 
-	logging.LOGGER.Info().Timestamp().Msg("Database migration v7.0 to v8.0 completed successfully")
+	logging.Event(ctx, logging.LevelInfo, "Database migration v7.0 to v8.0 completed successfully", nil)
 	return Err
 }

@@ -28,7 +28,7 @@ func ItemPageLinks(ctx context.Context, mainItem models.MediaItem) []ItemPageLin
 		if url, Err := msClient.ItemPageURL(ctx, mainItem); Err.Message == "" && url != "" {
 			links = append(links, ItemPageLink{ServerName: main.Name, ServerType: main.Type, URL: url, Main: true})
 		} else if Err.Message != "" {
-			logging.LOGGER.Debug().Timestamp().Str("media_server", main.Name).Str("error", Err.Message).Msg("Couldn't link to the item")
+			logging.Event(ctx, logging.LevelDebug, "Couldn't link to the item", map[string]any{"media_server": main.Name, "error": Err.Message})
 		}
 	}
 
@@ -43,7 +43,7 @@ func ItemPageLinks(ctx context.Context, mainItem models.MediaItem) []ItemPageLin
 		}
 		url, Err := msClient.ItemPageURL(ctx, item)
 		if Err.Message != "" || url == "" {
-			logging.LOGGER.Debug().Timestamp().Str("media_server", server.Name).Str("error", Err.Message).Msg("Couldn't link to the item")
+			logging.Event(ctx, logging.LevelDebug, "Couldn't link to the item", map[string]any{"media_server": server.Name, "error": Err.Message})
 			continue
 		}
 		links = append(links, ItemPageLink{ServerName: server.Name, ServerType: server.Type, URL: url})

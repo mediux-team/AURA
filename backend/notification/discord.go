@@ -134,5 +134,6 @@ func SendDiscordEmbed(ctx context.Context, provider *config.Config_Notification_
 		return *logAction.Error
 	}
 
+	logAction.SetOutcome("sent")
 	return logging.LogErrorInfo{}
 }

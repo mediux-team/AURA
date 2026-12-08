@@ -34,14 +34,7 @@ func (s *SQliteDB) StopIgnoringMediaItem(ctx context.Context, tmdbID, libraryTit
 	}
 
 	n, _ := res.RowsAffected()
-	logging.LOGGER.Debug().Timestamp().
-		Str("op", "DELETE").
-		Str("table", "IgnoredItems").
-		Int64("count", n).
-		Str("tmdb_id", tmdbID).
-		Str("library_title", libraryTitle).
-		Str("edition", edition).
-		Msg("Stopped ignoring media item")
+	logging.Event(ctx, logging.LevelDebug, "Stopped ignoring media item", map[string]any{"op": "DELETE", "table": "IgnoredItems", "count": n, "tmdb_id": tmdbID, "library_title": libraryTitle, "edition": edition})
 
 	return Err
 }

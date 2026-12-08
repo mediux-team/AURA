@@ -35,13 +35,12 @@ func GetItemSets(w http.ResponseWriter, r *http.Request) {
 	logAction := ld.AddAction("Get Mediux Item Sets", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	var response getItemSetsResponse
-	actionGetQueryParams := ld.AddAction("Get all query params", logging.LevelTrace)
 	tmdbID := r.URL.Query().Get("tmdb_id")
 	itemType := r.URL.Query().Get("item_type")
 	itemLibraryTitle := r.URL.Query().Get("item_library_title")
 	edition := r.URL.Query().Get("edition")
 	if tmdbID == "" || itemType == "" || itemLibraryTitle == "" {
-		actionGetQueryParams.SetError("Missing Query Parameters", "One or more required query parameters are missing",
+		logAction.SetError("Missing Query Parameters", "One or more required query parameters are missing",
 			map[string]any{
 				"tmdb_id":            tmdbID,
 				"item_type":          itemType,
@@ -50,16 +49,13 @@ func GetItemSets(w http.ResponseWriter, r *http.Request) {
 		httpx.SendResponse(w, ld, response)
 		return
 	}
-	actionGetQueryParams.Complete()
 
 	// If cache is empty, return false
-	actionCheckCache := ld.AddAction("Check library cache", logging.LevelTrace)
 	if cache.LibraryStore.IsEmpty() {
-		actionCheckCache.SetError("Library Cache Empty", "The library cache is empty, cannot fetch sets", nil)
+		logAction.SetError("Library Cache Empty", "The library cache is empty, cannot fetch sets", nil)
 		httpx.SendResponse(w, ld, response)
 		return
 	}
-	actionCheckCache.Complete()
 
 	switch itemType {
 	case "show":
@@ -102,5 +98,6 @@ func GetItemSets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	logAction.SetOutcomef("%d sets", len(response.Sets))
 	httpx.SendResponse(w, ld, response)
 }

@@ -9,7 +9,7 @@ import (
 func migrate_4_to_5(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v4 to v5", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 4).Int("To Version", 5).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 4, "To Version": 5})
 
 	Err = logging.LogErrorInfo{}
 
@@ -104,6 +104,6 @@ func migrate_4_to_5(ctx context.Context) (Err logging.LogErrorInfo) {
 		}
 	}
 
-	logging.LOGGER.Info().Timestamp().Msg("Database migration v4.0 to v5.0 completed successfully")
+	logging.Event(ctx, logging.LevelInfo, "Database migration v4.0 to v5.0 completed successfully", nil)
 	return Err
 }

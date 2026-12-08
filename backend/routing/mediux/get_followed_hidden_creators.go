@@ -35,6 +35,7 @@ func GetFollowedAndHiddenCreators(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.Creators = creators
+	logAction.SetOutcomef("%d creators", len(creators))
 
 	httpx.SendResponse(w, ld, response)
 }

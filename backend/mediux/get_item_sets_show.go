@@ -9,7 +9,7 @@ import (
 
 // GetShowItemSets gets every MediUX set for a show, with the show's info
 func GetShowItemSets(ctx context.Context, tmdbID string, itemLibraryTitle string, edition string) (sets []models.SetRef, includedItems map[string]models.IncludedItem, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Show Item Sets", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Show Item Sets", logging.LevelDebug)
 	defer logAction.Complete()
 
 	sets = []models.SetRef{}

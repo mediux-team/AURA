@@ -96,10 +96,13 @@ func Save(ctx context.Context, req SaveRequest) (models.DBSavedItem, logging.Log
 	}
 
 	// Handle any labels and tags asynchronously
+	followUp := logging.FollowUp(ctx)
 	go func() {
 		defer logging.RecoverPanic("Labels and Tags Handling")
-		ctx, ld := logging.CreateLoggingContext(context.Background(), "Labels and Tags Handling")
+		ctx, ld := logging.CreateLoggingContext(followUp, "Labels and Tags")
 		logAction := ld.AddAction("Handle Labels and Tags for Added Item", logging.LevelInfo)
+		// The images are applied, a media server or Sonarr/Radarr that can't be reached is a warning
+		logAction.FailuresAsWarnings()
 		ctx = logging.WithCurrentAction(ctx, logAction)
 		defer ld.Log()
 

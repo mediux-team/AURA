@@ -40,8 +40,10 @@ func AddRoutes(r *chi.Mux) {
 	if !(config.Loaded && config.Valid) {
 		if config.Loaded && !config.Current.IsSetUp() {
 			logging.LOGGER.Info().Timestamp().Msg("aura is not set up yet, adding setup routes only")
+		} else if config.Loaded {
+			logging.LOGGER.Warn().Timestamp().Msg("The config isn't valid, adding setup routes only")
 		} else {
-			logging.LOGGER.Warn().Timestamp().Bool("loaded", config.Loaded).Bool("valid", config.Valid).Msg("Configuration invalid or not loaded, adding setup routes only")
+			logging.LOGGER.Debug().Timestamp().Msg("The config isn't loaded yet, adding setup routes until it is")
 		}
 		// Without a login, setup is protected by the setup code, printed once the config is loaded
 		if config.Loaded && !config.AuthEnabled() {
@@ -50,7 +52,7 @@ func AddRoutes(r *chi.Mux) {
 		addOnboardingRoutes(r)
 		return
 	} else {
-		logging.LOGGER.Info().Timestamp().Msg("Configuration loaded and valid, adding full routes")
+		logging.LOGGER.Debug().Timestamp().Msg("The config is loaded and valid, adding all routes")
 	}
 
 	// Swagger Docs Route

@@ -208,7 +208,7 @@ func AddLabelToMediaItem(ctx context.Context, item models.MediaItem, selectedTyp
 		}
 	}
 
-	applyToOtherMediaServers(item, "labels", isPlex, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
+	applyToOtherMediaServers(ctx, item, "labels", isPlex, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
 		return msClient.AddLabelToMediaItem(ctx, *otherItem, selectedTypes, posterApplied)
 	})
 	return logging.LogErrorInfo{}
@@ -227,7 +227,7 @@ func RateMediaItem(ctx context.Context, item *models.MediaItem, rating float64) 
 		}
 	}
 
-	applyToOtherMediaServers(*item, "the rating", supportsRating, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
+	applyToOtherMediaServers(ctx, *item, "the rating", supportsRating, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
 		return msClient.RateMediaItem(ctx, otherItem, rating)
 	})
 	return logging.LogErrorInfo{}
@@ -256,7 +256,7 @@ func downloadApplyImageToMediaItem(ctx context.Context, item *models.MediaItem, 
 		return Err
 	}
 
-	applyToOtherMediaServers(*item, fmt.Sprintf("the %s image", imageFile.Type), nil, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
+	applyToOtherMediaServers(ctx, *item, fmt.Sprintf("the %s image", imageFile.Type), nil, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
 		return msClient.DownloadApplyImageToMediaItem(ctx, otherItem, imageFile)
 	})
 	return logging.LogErrorInfo{}

@@ -30,7 +30,7 @@ func (s *SQliteDB) CreateAuthTable(ctx context.Context) (Err logging.LogErrorInf
 }
 
 func (s *SQliteDB) GetAuthTokenSecret(ctx context.Context) (secret string, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting Auth Token Secret", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting Auth Token Secret", logging.LevelTrace)
 	defer logAction.Complete()
 
 	query := `SELECT token_secret FROM AUTH LIMIT 1;`
@@ -58,6 +58,7 @@ func (s *SQliteDB) GetAuthTokenSecret(ctx context.Context) (secret string, Err l
 				return "", *logAction.Error
 			}
 
+			logAction.SetOutcome("created")
 			return newSecret, logging.LogErrorInfo{}
 		}
 
@@ -68,6 +69,7 @@ func (s *SQliteDB) GetAuthTokenSecret(ctx context.Context) (secret string, Err l
 		return "", *logAction.Error
 	}
 
+	logAction.SetOutcome("read")
 	return tokenSecret, logging.LogErrorInfo{}
 }
 

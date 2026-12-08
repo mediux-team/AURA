@@ -80,7 +80,7 @@ func GetDebugBundle(w http.ResponseWriter, r *http.Request) {
 	}
 
 	logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("log_files", len(logFiles)).Msg("Debug bundle created")
+	logging.Event(ctx, logging.LevelInfo, "Debug bundle created", map[string]any{"log_files": len(logFiles)})
 
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="aura-debug-%s.zip"`, now.Format("2006-01-02")))

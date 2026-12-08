@@ -22,7 +22,7 @@ func RecordSnapshot(ctx context.Context, counts ItemCounts, sets SetsAppliedStat
 		return
 	}
 	if Err := database.UpsertStatisticsSnapshot(ctx, snapshot.Date, string(data)); Err.Message != "" {
-		logging.LOGGER.Warn().Timestamp().Str("error", Err.Message).Msg("Failed to save today's statistics")
+		logging.Event(ctx, logging.LevelWarn, "Failed to save today's statistics", map[string]any{"error": Err.Message})
 	}
 }
 

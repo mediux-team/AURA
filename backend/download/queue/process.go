@@ -19,17 +19,19 @@ import (
 func claimNextJob(ctx context.Context) (job database.DownloadQueueJob, found bool) {
 	// The worker runs on a bare background context, unlike HTTP handlers, so
 	// create a logging context here for the DB calls below to attach to.
-	ctx, ld := logging.CreateLoggingContext(ctx, "Download Queue Worker")
+	ctx, ld := logging.CreateLoggingContext(logging.WithQuiet(ctx), "Download Queue Worker")
 	claimAction := ld.AddAction("Claim Next Download Queue Job", logging.LevelDebug)
 	ctx = logging.WithCurrentAction(ctx, claimAction)
 
 	job, found, claimErr := database.ClaimNextDownloadQueueJob(ctx, workerID)
 	claimAction.Complete()
 	if claimErr.Message != "" {
-		logging.LOGGER.Error().Timestamp().Str("error", claimErr.Message).Msg("Failed to claim next Download Queue Job")
+		ld.Show()
 		ld.Log()
 		return job, false
 	}
+	// Only a failed claim is written
+	ld.Discard()
 	if !found {
 		return job, false
 	}
@@ -110,8 +112,10 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 
 	fileErrors := []string{}
 	fileWarnings := []string{}
+	appliedCount, failedCount := 0, 0
 
 	finalize := func() {
+		subAction.SetOutcome(jobOutcome(appliedCount, failedCount, len(fileErrors), len(fileWarnings)))
 		status := "success"
 		if len(fileErrors) > 0 {
 			status = "error"
@@ -142,8 +146,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 	// The job was removed or the queue was cleared. The images already applied stay applied, but the sets aren't saved.
 	stopped := func() {
 		_, _, _, title := queueItem.QueueEntry()
-		subAction.AppendResult("stopped", "The job was removed from the Download Queue")
-		logging.LOGGER.Info().Timestamp().Int64("job_id", job.ID).Str("title", title).Msg("Stopped a Download Queue Job")
+		subAction.SetOutcomef("stopped, %s was removed from the Download Queue after %d images", title, appliedCount)
 		_ = database.DeleteDownloadQueueJob(ctx, job.ID)
 		QueueBroadcaster.Publish(QueueEvent{Type: "job_removed", Job: &database.DownloadQueueJob{ID: job.ID}})
 	}
@@ -153,12 +156,13 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		progress := newJobProgress(job.ID, queueItem.CollectionImages.Collection.Title, queueItem.CollectionImages.Images)
 		progress.publish(nil)
 		applied, failed, reasons, errors, wasStopped := applyCollectionImages(ctx, stop, queueItem.CollectionImages, queueItem.Source, progress)
+		appliedCount, failedCount = len(applied), len(failed)
 		if wasStopped {
 			stopped()
 			return
 		}
 		fileErrors = append(fileErrors, errors...)
-		sendCollectionNotification(queueItem, applied, failed, reasons, errors)
+		sendCollectionNotification(ctx, queueItem, applied, failed, reasons, errors)
 		finalize()
 		return
 	}
@@ -233,7 +237,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			setErrors = append(setErrors, "poster set missing required fields: id/type/title")
 			fileErrors = append(fileErrors, setErrors...)
 			recordDownloadHistoryFailure(ctx, queueItem.Source, queueItem.MediaItem, posterSet, setErrors[0])
-			SendNotification(
+			SendNotification(ctx,
 				setOutcome(ctx, queueItem.MediaItem, posterSet, nil, nil, setErrors, setWarnings),
 				queueItem.MediaItem,
 				posterSet,
@@ -253,7 +257,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			setWarnings = append(setWarnings, "poster set has no selected image types")
 			fileWarnings = append(fileWarnings, setWarnings...)
 			recordDownloadHistoryFailure(ctx, queueItem.Source, queueItem.MediaItem, posterSet, setWarnings[0])
-			SendNotification(
+			SendNotification(ctx,
 				setOutcome(ctx, queueItem.MediaItem, posterSet, nil, nil, setErrors, setWarnings),
 				queueItem.MediaItem,
 				posterSet,
@@ -328,6 +332,8 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 			event.AddImage(r.Image, r.Err.Message == "")
 			imageResults = append(imageResults, result)
 		}
+		appliedCount += len(downloaded)
+		failedCount += len(setFailed)
 		database.RecordDownloadEvent(ctx, event)
 		// Plex refreshes the item after the upload, which shouldn't apply the images again
 		recordApplied(queueItem.MediaItem, downloaded, time.Now())
@@ -346,7 +352,7 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		// Per-set notification (success/warning/error), after the history says whether the failures are retried
 		outcome := setOutcome(ctx, queueItem.MediaItem, posterSet, downloaded, setFailed, setErrors, setWarnings)
 		outcome.FailedReasons = setFailedReasons
-		SendNotification(
+		SendNotification(ctx,
 			outcome,
 			queueItem.MediaItem,
 			posterSet,
@@ -362,7 +368,9 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 
 	// The collection's own poster and backdrop, applied to the media server collection and saved
 	if queueItem.HasCollectionImages() {
-		_, _, _, errors, wasStopped := applyCollectionImages(ctx, stop, queueItem.CollectionImages, queueItem.Source, progress)
+		applied, failed, _, errors, wasStopped := applyCollectionImages(ctx, stop, queueItem.CollectionImages, queueItem.Source, progress)
+		appliedCount += len(applied)
+		failedCount += len(failed)
 		if wasStopped {
 			stopped()
 			return
@@ -403,10 +411,13 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 	finalize()
 
 	// Handle any labels and tags asynchronously
+	followUp := logging.FollowUp(ctx)
 	go func() {
 		defer logging.RecoverPanic("Download Queue Labels and Tags")
-		ctx, ld := logging.CreateLoggingContext(context.Background(), "Download Queue - Labels and Tags Handling")
+		ctx, ld := logging.CreateLoggingContext(followUp, "Labels and Tags")
 		logAction := ld.AddAction("Handle Labels and Tags for Added Item", logging.LevelInfo)
+		// The images are applied, a media server or Sonarr/Radarr that can't be reached is a warning
+		logAction.FailuresAsWarnings()
 		ctx = logging.WithCurrentAction(ctx, logAction)
 		defer ld.Log()
 		selectedTypes := models.SelectedTypes{}
@@ -421,6 +432,21 @@ func processQueueJob(ctx, stop context.Context, job database.DownloadQueueJob) {
 		mediaserver.AddLabelToMediaItem(ctx, queueItem.MediaItem, selectedTypes, posterApplied)
 		sonarr_radarr.HandleTags(ctx, queueItem.MediaItem, selectedTypes)
 	}()
+}
+
+// jobOutcome says what a job did, like "12 images applied, 1 failed"
+func jobOutcome(applied, failed, errors, warnings int) string {
+	text := fmt.Sprintf("%d images applied", applied)
+	if failed > 0 {
+		text += fmt.Sprintf(", %d failed", failed)
+	}
+	if other := errors - failed; other > 0 {
+		text += fmt.Sprintf(", %d errors", other)
+	}
+	if warnings > 0 {
+		text += fmt.Sprintf(", %d warnings", warnings)
+	}
+	return text
 }
 
 // setOutcome is what the job did with a set, for its notification
@@ -466,7 +492,7 @@ func applyCollectionImages(ctx, stop context.Context, images *models.QueuedColle
 }
 
 // sendCollectionNotification sends the notification of a job with only collection images, like a set's
-func sendCollectionNotification(queueItem models.DBSavedItem, applied, failed []models.ImageFile, reasons, errors []string) {
+func sendCollectionNotification(ctx context.Context, queueItem models.DBSavedItem, applied, failed []models.ImageFile, reasons, errors []string) {
 	images := queueItem.CollectionImages
 	if images.Set == nil {
 		return
@@ -479,7 +505,7 @@ func sendCollectionNotification(queueItem models.DBSavedItem, applied, failed []
 	set := models.DBPosterSetDetail{PosterSet: models.PosterSet{BaseSetInfo: *images.Set}, OnlyImages: images.OnlyImages}
 	// A collection download isn't retried, it's downloaded again from its set
 	outcome := utils.DownloadOutcome{Applied: applied, Failed: failed, FailedReasons: reasons, Errors: errors, Redownload: true}
-	SendNotification(outcome, item, set, "", "", queueItem.Source, queueItem.Retry)
+	SendNotification(ctx, outcome, item, set, "", "", queueItem.Source, queueItem.Retry)
 }
 
 // saveCollectionImage saves a collection image that was applied, so it shows as Saved and Auto Download updates it
@@ -504,7 +530,7 @@ func saveCollectionImage(ctx context.Context, images *models.QueuedCollectionIma
 		ServerRatingKey:   images.Collection.RatingKey,
 	}
 	if Err := saveCollection(ctx, saved); Err.Message != "" {
-		logging.LOGGER.Warn().Timestamp().Str("collection", saved.CollectionTitle).Str("error", Err.Message).Msg("Failed to save a collection image")
+		logging.Event(ctx, logging.LevelWarn, "Failed to save a collection image", map[string]any{"collection": saved.CollectionTitle, "error": Err.Message})
 	}
 }
 
@@ -528,7 +554,7 @@ func recordDownloadHistory(ctx context.Context, source string, mediaItem models.
 	// Saved Sets shows the successful downloads, the history only keeps failures
 	if len(failedImages) == 0 {
 		if deleteErr := database.DeleteDownloadHistoryForSet(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, posterSet.ID); deleteErr.Message != "" {
-			logging.LOGGER.Error().Timestamp().Str("error", deleteErr.Message).Msg("Failed to clear earlier Download History failures")
+			logging.Event(ctx, logging.LevelError, "Failed to clear earlier Download History failures", map[string]any{"error": deleteErr.Message})
 		}
 		return
 	}
@@ -553,7 +579,7 @@ func recordDownloadHistory(ctx context.Context, source string, mediaItem models.
 	entry.Source = models.DownloadSource(entry.Source)
 
 	if insertErr := database.InsertDownloadHistoryEntry(ctx, entry); insertErr.Message != "" {
-		logging.LOGGER.Error().Timestamp().Str("error", insertErr.Message).Msg("Failed to insert Download History entry")
+		logging.Event(ctx, logging.LevelError, "Failed to insert Download History entry", map[string]any{"error": insertErr.Message})
 	}
 }
 

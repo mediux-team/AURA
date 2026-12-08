@@ -141,7 +141,7 @@ func applyOneImage(ctx, stop context.Context, item models.MediaItem, image model
 	func() {
 		defer func() {
 			if r := recover(); r != nil {
-				logging.LOGGER.Error().Timestamp().Interface("recover", r).Str("stack", string(debug.Stack())).Msg("PANIC: in Apply Images")
+				logging.PanicIn(ctx, "Apply Images", r, debug.Stack())
 				result.Err = logging.LogErrorInfo{Message: fmt.Sprintf("Something went wrong applying the image: %v", r)}
 			}
 		}()

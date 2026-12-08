@@ -7,6 +7,7 @@ import (
 	"aura/mediux"
 	"aura/models"
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -129,14 +130,21 @@ func readCollectionSets(ctx context.Context, sets []mediux.ChangedSet, hidden ma
 		if set.Type != "collection" || hidden[strings.ToLower(set.Creator)] {
 			continue
 		}
-		if _, found := collections[set.ID]; found {
-			continue
-		}
-		if previous, found := kept[set.ID]; found && previous.updatedAt.Equal(set.UpdatedAt) {
+		// The reads started below write to collections too
+		mutex.Lock()
+		_, found := collections[set.ID]
+		previous, isKept := kept[set.ID]
+		switch {
+		case found:
+		case isKept && previous.updatedAt.Equal(set.UpdatedAt):
 			collections[set.ID] = previous
+		default:
+			collections[set.ID] = collectionSet{} // Read once
+		}
+		mutex.Unlock()
+		if found || (isKept && previous.updatedAt.Equal(set.UpdatedAt)) {
 			continue
 		}
-		collections[set.ID] = collectionSet{} // Read once
 		wait.Add(1)
 		go func(set mediux.ChangedSet) {
 			defer wait.Done()
@@ -246,7 +254,10 @@ func unsavedItem(tmdbID, itemType, setID string) *models.MediaItem {
 	if tmdbID == "" {
 		return nil
 	}
-	for _, item := range cache.LibraryStore.GetMediaItemsByTMDBID(tmdbID) {
+	// The same library each time, the first by name
+	items := cache.LibraryStore.GetMediaItemsByTMDBID(tmdbID)
+	slices.SortStableFunc(items, func(a, b models.MediaItem) int { return strings.Compare(a.LibraryTitle, b.LibraryTitle) })
+	for _, item := range items {
 		if item.Type != itemType || (item.IgnoredInDB && item.IgnoredMode == "always") || hasSavedSet(item.DBSavedSets, setID) {
 			continue
 		}

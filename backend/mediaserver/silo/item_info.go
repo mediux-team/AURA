@@ -140,7 +140,6 @@ func saveItemInfo(ctx context.Context, siloResp SiloCatalogItemDetailResponse) {
 		UpdatedAt:    itemInfo.UpdatedAt,
 	}})
 	if Err.Message != "" {
-		logging.LOGGER.Debug().Timestamp().Str("content_id", siloResp.ContentID).Str("error", Err.Message).
-			Msg("Failed to save Silo item info to the database")
+		logging.Event(ctx, logging.LevelDebug, "Failed to save Silo item info to the database", map[string]any{"content_id": siloResp.ContentID, "error": Err.Message})
 	}
 }

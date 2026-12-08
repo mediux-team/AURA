@@ -21,7 +21,7 @@ const sqliteBusyTimeoutMs = 30000
 var sqliteConnectionParams = fmt.Sprintf("?_journal_mode=WAL&_busy_timeout=%d&_txlock=immediate", sqliteBusyTimeoutMs)
 
 func (s *SQliteDB) Init(ctx context.Context) (newDB bool, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Initializing Database", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Initializing Database", logging.LevelDebug)
 	defer logAction.Complete()
 
 	Err = logging.LogErrorInfo{}
@@ -66,17 +66,16 @@ func (s *SQliteDB) Init(ctx context.Context) (newDB bool, Err logging.LogErrorIn
 }
 
 func (s *SQliteDB) GetDBConnection(ctx context.Context) (conn *sql.DB, newDB bool, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Opening Database Connection", logging.LevelInfo)
-	defer logAction.Complete()
-
-	conn = nil
-	newDB = false
-	Err = logging.LogErrorInfo{}
-
 	// Use the open connection, so the last one closed on shutdown removes the WAL files
 	if s.conn != nil {
-		return s.conn, false, Err
+		return s.conn, false, logging.LogErrorInfo{}
 	}
+
+	// Only opening it is a step
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Opening Database Connection", logging.LevelDebug)
+	defer logAction.Complete()
+	newDB = false
+	Err = logging.LogErrorInfo{}
 
 	// Get the DB path
 	dbPath := config.DatabasePath()
@@ -85,17 +84,24 @@ func (s *SQliteDB) GetDBConnection(ctx context.Context) (conn *sql.DB, newDB boo
 	_, statErr := os.Stat(dbPath)
 	newDB = os.IsNotExist(statErr)
 	if newDB {
-		logging.LOGGER.Warn().Timestamp().Msg("Database file not found. Creating new database.")
+		logging.Event(ctx, logging.LevelInfo, "No database file yet, creating a new database", nil)
 	}
 
 	conn, openErr := sql.Open("sqlite3", dbPath+sqliteConnectionParams)
 	if openErr != nil {
-		return conn, newDB, logging.LogErrorInfo{Message: openErr.Error()}
+		logAction.SetError("Failed to open the database", "Check that aura can write to its config folder", map[string]any{"path": dbPath, "error": openErr.Error()})
+		return conn, newDB, *logAction.Error
 	}
 
 	// Ping to verify connection
 	if pingErr := conn.PingContext(ctx); pingErr != nil {
-		return conn, newDB, logging.LogErrorInfo{Message: pingErr.Error()}
+		logAction.SetError("Failed to open the database", "Check that aura can write to its config folder", map[string]any{"path": dbPath, "error": pingErr.Error()})
+		return conn, newDB, *logAction.Error
+	}
+	if newDB {
+		logAction.Done("created a new database")
+	} else {
+		logAction.Done("opened")
 	}
 
 	return conn, newDB, Err
@@ -104,7 +110,7 @@ func (s *SQliteDB) GetDBConnection(ctx context.Context) (conn *sql.DB, newDB boo
 // Close moves the WAL into the database file and closes the connection.
 // SQLite removes the -wal and -shm files when the last connection closes.
 func (s *SQliteDB) Close(ctx context.Context) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Closing Database", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Closing Database", logging.LevelDebug)
 	defer logAction.Complete()
 
 	if s.conn == nil {
@@ -117,6 +123,7 @@ func (s *SQliteDB) Close(ctx context.Context) (Err logging.LogErrorInfo) {
 		logAction.SetError("Failed to close the database", "", map[string]any{"error": err.Error()})
 		return *logAction.Error
 	}
+	logAction.SetOutcome("closed")
 	return logging.LogErrorInfo{}
 }
 

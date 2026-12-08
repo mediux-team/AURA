@@ -14,6 +14,8 @@ import (
 func (p *Plex) TestConnection(ctx context.Context, msConfig config.Config_MediaServer) (connectionOK bool, serverName string, serverVersion string, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Plex: Checking Media Server Connection", logging.LevelDebug)
 	defer logAction.Complete()
+	// An attempt is shown when it failed
+	logAction.HideEmptySteps()
 
 	connectionOK = false
 	serverName = ""
@@ -76,6 +78,7 @@ func (p *Plex) TestConnection(ctx context.Context, msConfig config.Config_MediaS
 		}
 
 		connectionOK = true
+		logAction.SetOutcomef("connected to %s, Plex %s", serverName, serverVersion)
 		return connectionOK, serverName, serverVersion, logging.LogErrorInfo{}
 	}
 

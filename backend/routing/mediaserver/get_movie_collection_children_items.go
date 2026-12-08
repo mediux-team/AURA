@@ -35,10 +35,9 @@ func GetAllCollectionChildrenItems(w http.ResponseWriter, r *http.Request) {
 	logAction := ld.AddAction("Get All Movie Collection Children Items And Posters", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	var response GetAllCollectionChildrenItems_Response
-	actionGetQueryParams := logAction.AddSubAction("Get Query Params", logging.LevelTrace)
 	ratingKey := r.URL.Query().Get("rating_key")
 	if ratingKey == "" {
-		actionGetQueryParams.SetError("Missing query parameter: rating_key", "Make sure to provide a valid rating_key", nil)
+		logAction.SetError("Missing query parameter: rating_key", "Make sure to provide a valid rating_key", nil)
 		httpx.SendResponse(w, ld, response)
 		return
 	}
@@ -46,7 +45,7 @@ func GetAllCollectionChildrenItems(w http.ResponseWriter, r *http.Request) {
 	// Get the Collection Item from the cache
 	collectionItem, found := cache.CollectionsStore.GetCollectionByRatingKey(ratingKey)
 	if !found {
-		actionGetQueryParams.SetError("Collection item not found in cache", "Make sure the rating_key is correct and the media server is connected", map[string]any{
+		logAction.SetError("Collection item not found in cache", "Make sure the rating_key is correct and the media server is connected", map[string]any{
 			"rating_key": ratingKey,
 		})
 		httpx.SendResponse(w, ld, response)

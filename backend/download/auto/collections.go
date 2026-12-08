@@ -128,7 +128,7 @@ func checkSavedCollection(ctx context.Context, logAction *logging.LogAction, gro
 		logAction.AppendResult(key, reason)
 		if reason != "" {
 			for _, u := range updates {
-				sendSkippedCollection(group, u, reason)
+				sendSkippedCollection(ctx, group, u, reason)
 			}
 		}
 		return 0
@@ -186,7 +186,7 @@ func matchSavedCollection(ctx context.Context, group *savedCollection, setMovieI
 var skippedNotified sync.Map
 
 // sendCollectionSkippedNotification says a saved collection's update wasn't applied, as its media server collection changed
-func sendCollectionSkippedNotification(group *savedCollection, u collectionUpdate, reason string) {
+func sendCollectionSkippedNotification(ctx context.Context, group *savedCollection, u collectionUpdate, reason string) {
 	ids := []string{}
 	for _, image := range u.images {
 		ids = append(ids, image.ID+"|"+image.Modified.String())
@@ -225,7 +225,7 @@ func sendCollectionSkippedNotification(group *savedCollection, u collectionUpdat
 		Result:  notification.ResultWarning,
 		Links:   []notification.Link{{Label: u.set.Set.Creator, URL: mediux.CreatorPageURL(u.set.Set.Creator)}},
 	}
-	ctx, ld := logging.CreateLoggingContext(context.Background(), "Notification - Collection Update Skipped")
+	ctx, ld := logging.CreateLoggingContext(logging.FollowUp(ctx), "Notification - Collection Update Skipped")
 	logAction := ld.AddAction("Sending Collection Update Skipped Notification", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer ld.Log()

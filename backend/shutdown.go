@@ -23,12 +23,15 @@ func shutdown() {
 	jobs.StopJobs(ctx)
 	jobs.StopDownloadQueueWorker(ctx)
 
+	// The runs still going are written as they are
+	unfinished := logging.FlushOpenRuns("aura shut down")
+
 	// Closing the database removes AURA.db-wal and AURA.db-shm
 	logCtx, ld := logging.CreateLoggingContext(context.Background(), "Shutdown")
-	logAction := ld.AddAction("Shutting Down", logging.LevelInfo)
+	logAction := ld.AddAction("Shutdown", logging.LevelInfo)
 	logCtx = logging.WithCurrentAction(logCtx, logAction)
 	database.Close(logCtx)
-	logAction.Complete()
+	logAction.Donef("%d unfinished runs written", unfinished)
 	ld.Log()
 
 	logging.LOGGER.Info().Timestamp().Msg("Shut down")

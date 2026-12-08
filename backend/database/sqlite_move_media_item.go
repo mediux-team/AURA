@@ -27,7 +27,7 @@ func (s *SQliteDB) MoveMediaItem(ctx context.Context, tmdbID, oldLibrary, oldEdi
 // If the new item is already saved, the two are merged and the saved sets of both are kept.
 // An item that isn't on the new main media server only changes library and is marked as not on the server.
 func (s *SQliteDB) MoveMediaItems(ctx context.Context, moves []MediaItemMove) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Moving %d MediaItems", len(moves)), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Moving %d MediaItems", len(moves)), logging.LevelTrace)
 	defer logAction.Complete()
 
 	if s == nil || s.conn == nil {
@@ -57,7 +57,7 @@ func (s *SQliteDB) MoveMediaItems(ctx context.Context, moves []MediaItemMove) (E
 }
 
 func moveMediaItem(ctx context.Context, tx *sql.Tx, move MediaItemMove) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Moving MediaItem %s | %s | %s", move.TMDB_ID, move.OldLibrary, move.OldEdition), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Moving MediaItem %s | %s | %s", move.TMDB_ID, move.OldLibrary, move.OldEdition), logging.LevelTrace)
 	defer logAction.Complete()
 
 	newItem := move.NewItem

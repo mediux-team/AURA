@@ -2,7 +2,6 @@ package routing
 
 import (
 	"aura/database"
-	"aura/logging"
 	routes_auth "aura/routing/auth"
 	routes_base "aura/routing/base"
 	"aura/routing/middleware"
@@ -34,13 +33,11 @@ func NewRouter() *chi.Mux {
 	// Initialize Token Auth
 	// The secret is stored in the database, which isn't open yet when the first router is created.
 	// The routes are created again once it is.
-	if database.Client == nil {
-		logging.LOGGER.Debug().Timestamp().Msg("Database not open yet, JWT Token Auth is initialized once it is")
-	} else if secret, Err := routes_auth.GetTokenAuthSecret(); Err.Message != "" {
-		logging.LOGGER.Error().Timestamp().Msg("Failed to get JWT Token Auth Secret: " + Err.Message)
-	} else {
-		routes_auth.SetTokenAuth(jwtauth.New("HS256", []byte(secret), nil))
-		logging.LOGGER.Info().Timestamp().Msg("JWT Token Auth initialized successfully")
+	if database.Client != nil {
+		// A failure is written by GetTokenAuthSecret
+		if secret, Err := routes_auth.GetTokenAuthSecret(); Err.Message == "" {
+			routes_auth.SetTokenAuth(jwtauth.New("HS256", []byte(secret), nil))
+		}
 	}
 
 	// Initialize OIDC (no-op if disabled). Bounded timeout so a slow/unreachable IdP can't hang

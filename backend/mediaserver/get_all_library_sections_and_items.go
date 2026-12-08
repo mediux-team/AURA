@@ -7,6 +7,7 @@ import (
 	"aura/logging"
 	"aura/mediaserver/ej"
 	"aura/models"
+	"aura/utils/httpx"
 	"context"
 	"fmt"
 	"slices"
@@ -64,6 +65,8 @@ func getAllLibrarySectionsAndItemsImpl(ctx context.Context) (success bool) {
 func loadLibrariesIntoCache(ctx context.Context, server config.Config_MediaServer, store *cache.MediaServerLibraryCache, isMain bool) (success bool) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Loading Libraries: %s", server.Name), logging.LevelDebug)
 	defer logAction.Complete()
+	// The media server's list of libraries is asked for once
+	ctx = httpx.WithReusedResponses(ctx)
 
 	msClient, Err := NewMediaServerClient(&server)
 	if Err.Message != "" {
@@ -78,8 +81,6 @@ func loadLibrariesIntoCache(ctx context.Context, server config.Config_MediaServe
 		return configuredSections[i].Title < configuredSections[j].Title
 	})
 
-	logAction.AppendResult("num_sections", len(configuredSections))
-
 	if isMain {
 		titles := []string{}
 		lastTotals := map[string]int{}
@@ -91,6 +92,7 @@ func loadLibrariesIntoCache(ctx context.Context, server config.Config_MediaServe
 		defer func() { finishLibraryProgress(success) }()
 	}
 
+	loadedItems, loadedSections := 0, 0
 	ejRanCollections := false
 	// The collections found while loading, and whether every library's collections loaded
 	loadedCollections := map[string]bool{}
@@ -131,6 +133,7 @@ func loadLibrariesIntoCache(ctx context.Context, server config.Config_MediaServe
 		}
 
 		pageSize := libraryPageSize
+		sectionItems := 0
 		start := 0
 		expectedTotal := 0
 		seen := map[string]bool{}
@@ -145,15 +148,7 @@ func loadLibrariesIntoCache(ctx context.Context, server config.Config_MediaServe
 			if Err.Message != "" {
 				return false
 			}
-			logging.LOGGER.Info().Timestamp().
-				Str("media_server", server.Name).
-				Str("section_title", section.Title).
-				Str("section_id", section.ID).
-				Int("fetched_items", fetched).
-				Int("kept_items", len(items)).
-				Int("start_index", start).
-				Int("total_size", totalSize).
-				Msg("Fetched library section items")
+			sectionItems += len(items)
 
 			if totalSize > 0 {
 				expectedTotal = totalSize
@@ -197,9 +192,14 @@ func loadLibrariesIntoCache(ctx context.Context, server config.Config_MediaServe
 
 		}
 		// Items that are no longer on the media server
-		if removed := store.RemoveItemsNotSeen(section.Title, seen); removed > 0 {
-			logAction.AppendResult(fmt.Sprintf("removed_from_%s", section.Title), removed)
+		removed := store.RemoveItemsNotSeen(section.Title, seen)
+		summary := fmt.Sprintf("%d items", sectionItems)
+		if removed > 0 {
+			summary += fmt.Sprintf(", %d removed", removed)
 		}
+		logAction.AppendResult(section.Title, summary)
+		loadedItems += sectionItems
+		loadedSections++
 		if isMain {
 			updateLibraryLoad(section.Title, start, max(expectedTotal, start), true)
 			loadedSince[section.Title] = sectionStartedAt
@@ -229,6 +229,7 @@ func loadLibrariesIntoCache(ctx context.Context, server config.Config_MediaServe
 		}
 	}
 	store.LastFullUpdate = time.Now().Unix()
+	logAction.SetOutcomef("%d of %d libraries, %d items", loadedSections, len(configuredSections), loadedItems)
 	return true
 }
 

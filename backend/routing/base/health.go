@@ -56,7 +56,7 @@ func HealthCheck(w http.ResponseWriter, r *http.Request) {
 	if err := database.Check(checkCtx); err != nil {
 		response.Status, response.Database = "error", "error"
 		logAction.SetError("The database can't be read", "Check that the config folder is on a local disk and has free space", map[string]any{"error": err.Error()})
-		logging.LOGGER.Error().Timestamp().Err(err).Msg("Health check failed: the database can't be read")
+		logging.Event(ctx, logging.LevelError, "Health check failed: the database can't be read", map[string]any{"error": err.Error()})
 		httpx.SendResponse(w, ld, response)
 		return
 	}

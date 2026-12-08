@@ -10,7 +10,7 @@ import (
 func migrate_13_to_14(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v13 to v14", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 13).Int("To Version", 14).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 13, "To Version": 14})
 
 	backupErr := database.Backup(ctx, 13, 14)
 	if backupErr.Message != "" {
@@ -46,6 +46,6 @@ CREATE INDEX IF NOT EXISTS idx_collectionitems_tmdb_id ON CollectionItems(tmdb_i
 		return *logAction.Error
 	}
 
-	logging.LOGGER.Info().Timestamp().Msg("Database migration v13.0 to v14.0 completed successfully")
+	logging.Event(ctx, logging.LevelInfo, "Database migration v13.0 to v14.0 completed successfully", nil)
 	return logging.LogErrorInfo{}
 }

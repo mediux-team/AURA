@@ -4,7 +4,9 @@ import (
 	"aura/logging"
 	"aura/utils/httpx"
 	"bufio"
+	"cmp"
 	"encoding/json"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -593,17 +595,15 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 	var response GetLogContents_Response
 
 	// Read the log file
-	readContentsAction := logAction.AddSubAction("Read Log File", logging.LevelTrace)
 	file, err := os.Open(logging.LogFilePath)
 	if err != nil {
-		readContentsAction.SetError("Failed to open log file", "Make sure the log file exists and is accessible", map[string]any{
+		logAction.SetError("Failed to open log file", "Make sure the log file exists and is accessible", map[string]any{
 			"path":  logging.LogFilePath,
 			"error": err.Error()})
 		httpx.SendResponse(w, ld, response)
 		return
 	}
 	defer file.Close()
-	readContentsAction.Complete()
 
 	// Query Param - Log Level Filter
 	filteredLogLevelsStr := r.URL.Query().Get("log_levels")
@@ -663,6 +663,8 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 			httpx.SendResponse(w, ld, response)
 			return
 		}
+		// A file cleared by older versions can start with zero bytes
+		line = strings.TrimLeft(line, "\x00")
 		// The quick check first, then the values, so a search doesn't match the names of the fields
 		if search != "" && (!strings.Contains(strings.ToLower(line), search) || !logLineHasText([]byte(line), search)) {
 			continue
@@ -699,7 +701,8 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 				possibleActionsMutex.Unlock()
 			}
 
-			if entry.Route == nil && len(entry.Actions) != 0 {
+			// Item runs are found under their job's name
+			if entry.Route == nil && len(entry.Actions) != 0 && entry.ParentID == "" {
 				// If there is no Route info but Actions are present, append Action Name to possible_actions_paths
 				actionName := entry.Message
 				possibleActionsMutex.Lock()
@@ -721,6 +724,7 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 	}
+	parseLogAction.SetOutcomef("%d runs read", len(logEntries))
 	parseLogAction.Complete()
 
 	// Apply Log Level Filter
@@ -778,6 +782,13 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 	// Apply Route/Action Filter
 	if len(filteredActions) > 0 {
 		filterRouteAction := logAction.AddSubAction("Apply Route/Action Filter", logging.LevelTrace)
+		// Item runs written before they had their job's name are matched by their job's run
+		runNames := map[string]string{}
+		for _, entry := range logEntries {
+			if entry.ID != "" && entry.ParentID == "" {
+				runNames[entry.ID] = entry.Message
+			}
+		}
 		filteredEntries := make([]*logging.LogData, 0, len(logEntries))
 		for _, entry := range logEntries {
 			entryMatches := false
@@ -793,8 +804,9 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 				}
 			} else if entry.Message != "" {
 				// Background Task Name
+				name := taskName(entry, runNames)
 				for _, actionFilter := range filteredActions {
-					if strings.EqualFold(entry.Message, strings.TrimSpace(actionFilter)) {
+					if strings.EqualFold(name, strings.TrimSpace(actionFilter)) {
 						entryMatches = true
 						break
 					}
@@ -879,8 +891,7 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 		pageEnd = startIndex + len(logEntries)
 	}
 
-	logging.LOGGER.Debug().Timestamp().Msgf("Retrieved %d-%d of %d log entries after filtering and pagination",
-		pageStart, pageEnd, totalNumberOfLogEntries)
+	logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("Retrieved %d-%d of %d log entries after filtering and pagination", pageStart, pageEnd, totalNumberOfLogEntries), nil)
 	logAction.AppendResult("log_entries_total", totalNumberOfLogEntries)
 	logAction.AppendResult("log_entries_returned", len(logEntries))
 	logAction.AppendResult("log_entries_filtered", totalNumberOfLogEntries-len(logEntries))
@@ -896,6 +907,14 @@ func GetLogContents(w http.ResponseWriter, r *http.Request) {
 
 // Recursively filter sub-actions by log level
 // logLineHasText reports whether one of a log line's values contains the lowercase text
+// taskName is the background task's name to filter by. An item run goes with its job, found by run ID when it has no job name.
+func taskName(entry *logging.LogData, runNames map[string]string) string {
+	if entry.ParentID == "" {
+		return entry.Message
+	}
+	return cmp.Or(entry.ParentName, runNames[entry.ParentID])
+}
+
 func logLineHasText(line []byte, text string) bool {
 	var value any
 	if err := json.Unmarshal(line, &value); err != nil {

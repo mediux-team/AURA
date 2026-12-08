@@ -7,7 +7,7 @@ import (
 )
 
 func (s *SQliteDB) UpdateMediaItem(ctx context.Context, updatedItem models.MediaItem) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Updating MediaItem in database", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Updating MediaItem in database", logging.LevelTrace)
 	defer logAction.Complete()
 
 	Err = logging.LogErrorInfo{}
@@ -42,13 +42,7 @@ func (s *SQliteDB) UpdateMediaItem(ctx context.Context, updatedItem models.Media
 	}
 
 	affected, _ := res.RowsAffected()
-	logging.LOGGER.Info().Timestamp().
-		Str("op", "UPDATE").
-		Str("table", "MediaItems").
-		Int64("rows", affected).
-		Str("tmdb_id", updatedItem.TMDB_ID).
-		Str("library_title", updatedItem.LibraryTitle).
-		Msg("Updated media item")
+	logging.Event(ctx, logging.LevelTrace, "Updated media item", map[string]any{"op": "UPDATE", "table": "MediaItems", "rows": affected, "tmdb_id": updatedItem.TMDB_ID, "library_title": updatedItem.LibraryTitle})
 
 	if err := tx.Commit(); err != nil {
 		logAction.SetError("Failed to commit transaction", "", map[string]any{"error": err.Error()})

@@ -5,6 +5,7 @@ import (
 	"aura/database"
 	"aura/logging"
 	"context"
+	"maps"
 	"strings"
 )
 
@@ -73,6 +74,9 @@ func renameStoredCreators(ctx context.Context, listed []apiDirectoryCreator) {
 		logAction.SetErrorFromInfo(Err)
 		return
 	}
+	renamed := maps.Clone(renames)
+	maps.Copy(renamed, configRenames)
+	logAction.SetOutcomef("%d old usernames renamed", len(renamed))
 	if len(renames) > 0 {
 		logAction.AppendResult("renamed", renames)
 	}

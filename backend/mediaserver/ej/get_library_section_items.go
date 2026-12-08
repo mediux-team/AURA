@@ -7,6 +7,7 @@ import (
 	"aura/logging"
 	"aura/models"
 	"aura/tmdb"
+	"aura/utils"
 	"aura/utils/httpx"
 	"context"
 	"fmt"
@@ -28,7 +29,7 @@ func (e *EJ) GetNewestLibrarySectionItems(ctx context.Context, section models.Li
 func (e *EJ) getLibrarySectionItems(ctx context.Context, section models.LibrarySection, sectionStartIndex string, limit string, newestFirst bool) (items []models.MediaItem, totalSize int, fetched int, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"%s: Fetching Items for Library Section: %s", e.Config.Type, section.Title,
-	), logging.LevelInfo)
+	), logging.LevelDebug)
 	defer logAction.Complete()
 
 	items = []models.MediaItem{}
@@ -157,7 +158,7 @@ func (e *EJ) getLibrarySectionItems(ctx context.Context, section models.LibraryS
 			}
 		}
 		if item.TMDB_ID == "" {
-			logging.LOGGER.Warn().Timestamp().Str("item_title", item.Title).Str("library_section", section.Title).Msgf("Skipping item in '%s' as no TMDB ID could be found", section.Title)
+			logAction.AppendWarning("skipped_without_tmdb_id", item.Title)
 			continue // Skip items without TMDB ID
 		}
 
@@ -176,13 +177,14 @@ func (e *EJ) getLibrarySectionItems(ctx context.Context, section models.LibraryS
 		items = append(items, item)
 	}
 
+	logAction.SetOutcome(utils.LibraryPageOutcome(sectionStartIndex, fetched, len(items), totalSize))
 	return items, totalSize, fetched, logging.LogErrorInfo{}
 }
 
 func splitCollectionIntoIndividualItems(ctx context.Context, msConfig config.Config_MediaServer, collectionName, parentID, sectionTitle string, dbStates map[string]database.MediaItemDBState) (items []models.MediaItem, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Splitting BoxSet Collection: %s in Section: %s into Individual Items", collectionName, sectionTitle,
-	), logging.LevelInfo)
+	), logging.LevelDebug)
 	defer logAction.Complete()
 
 	items = []models.MediaItem{}
@@ -232,7 +234,7 @@ func splitCollectionIntoIndividualItems(ctx context.Context, msConfig config.Con
 			validLibraryPaths = append(validLibraryPaths, lib.Paths...)
 		}
 	}
-	logging.LOGGER.Info().Timestamp().Str("boxset_collection", collectionName).Strs("valid_library_paths", validLibraryPaths).Msg("Valid library paths to check against for items in BoxSet collection")
+	logging.Event(ctx, logging.LevelDebug, "Valid library paths to check against for items in BoxSet collection", map[string]any{"boxset_collection": collectionName, "valid_library_paths": validLibraryPaths})
 
 	for _, item := range ejResp.Items {
 		var itemInfo models.MediaItem
@@ -264,10 +266,7 @@ func splitCollectionIntoIndividualItems(ctx context.Context, msConfig config.Con
 			}
 		}
 		if !validPath {
-			logging.LOGGER.Warn().Timestamp().Str("item_title", item.Name).
-				Str("item_path", itemPath).
-				Str("boxset_collection", collectionName).
-				Msg("Skipping item in BoxSet collection because its path does not start with any of the known library paths")
+			logging.Event(ctx, logging.LevelWarn, "Skipping item in BoxSet collection because its path does not start with any of the known library paths", map[string]any{"item_title": item.Name, "item_path": itemPath, "boxset_collection": collectionName})
 			continue
 		}
 
@@ -301,7 +300,7 @@ func splitCollectionIntoIndividualItems(ctx context.Context, msConfig config.Con
 			}
 		}
 		if itemInfo.TMDB_ID == "" {
-			logging.LOGGER.Warn().Timestamp().Str("item_title", itemInfo.Title).Str("library_section", sectionTitle).Msg("Skipping item in BoxSet collection because it does not have a TMDB ID")
+			logging.Event(ctx, logging.LevelWarn, "Skipping item in BoxSet collection because it does not have a TMDB ID", map[string]any{"item_title": itemInfo.Title, "library_section": sectionTitle})
 			continue // Skip items without TMDB ID
 		}
 

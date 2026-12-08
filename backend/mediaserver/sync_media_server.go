@@ -195,7 +195,7 @@ func runMediaServerSync(ctx context.Context, server config.Config_MediaServer) M
 func syncMediaServerRecovered(ctx, logCtx context.Context, server config.Config_MediaServer) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			logging.LOGGER.Error().Timestamp().Interface("recover", r).Str("stack", string(debug.Stack())).Msg("PANIC: while applying saved sets to a media server")
+			logging.PanicIn(logCtx, "Apply Saved Sets to Media Server", r, debug.Stack())
 			err = fmt.Errorf("unexpected error: %v", r)
 		}
 	}()
@@ -281,8 +281,6 @@ func applySavedItem(ctx, logCtx context.Context, server config.Config_MediaServe
 		}
 		if result.Err.Message != "" {
 			failures = append(failures, fmt.Sprintf("%s image: %s", result.Image.Type, result.Err.Message))
-			logging.LOGGER.Warn().Timestamp().Str("media_server", server.Name).Str("item", utils.MediaItemInfo(saved.MediaItem)).
-				Str("image_type", result.Image.Type).Str("error", result.Err.Message).Msg("Could not apply a saved image to the media server")
 			continue
 		}
 		applied++

@@ -16,74 +16,88 @@ func HandleTempIgnoredItems(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Handling Temp Ignored Items", logging.LevelInfo)
 	defer logAction.Complete()
 
-	Err = logging.LogErrorInfo{}
-
 	// Get all temp ignored items from the database
 	tempIgnoredItems, dbErr := database.GetTempIgnoredItems(ctx)
 	if dbErr.Message != "" {
 		return dbErr
 	}
 
-	for _, mediaItem := range tempIgnoredItems {
-		var sets []models.SetRef
-		switch mediaItem.Type {
-		case "movie":
-			setItems := map[string]models.IncludedItem{}
-			// For Movies, we get Movie Sets and Movie Collection Sets
-			movieSets, _ := mediux.GetMovieItemSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, &setItems)
-			collectionSets, _ := mediux.GetMovieItemCollectionSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, &setItems)
-			sets = append(movieSets, collectionSets...)
-		case "show":
-			sets, _, _ = mediux.GetShowItemSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition)
-		}
-		numOfSets := len(sets)
+	// Items whose sets haven't changed on MediUX use their kept copies
+	mediux.RefreshTitleIndex(ctx)
+	ctx = mediux.ReuseUnchanged(ctx)
 
-		// If the item has sets, we can remove it from the temp ignored items
-		if numOfSets > 0 && mediaItem.IgnoredMode == "until-set-available" {
-			dbErr = database.StopIgnoringMediaItem(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition)
-			if dbErr.Message != "" {
-				logging.LOGGER.Error().Timestamp().Str("tmdb_id", mediaItem.TMDB_ID).Str("library_title", mediaItem.LibraryTitle).Str("error", dbErr.Message).Msg("Failed to stop ignoring media item")
-				continue
-			}
-			logging.LOGGER.Info().Timestamp().Str("tmdb_id", mediaItem.TMDB_ID).Str("library_title", mediaItem.LibraryTitle).Msgf("Stopped ignoring media item %s because %d are now available", mediaItem.Title, numOfSets)
-			logging.Go("Temp Ignored Item Notification", func() { sendNotification(mediaItem, sets, false) })
-		} else if numOfSets > 0 && mediaItem.IgnoredMode == "until-new-set-available" {
-			// For "until-new-set-available" mode, we need to check if there are new sets available compared to the current sets when the item was ignored
-			if numOfSets > len(mediaItem.IgnoredSets) {
-				dbErr = database.StopIgnoringMediaItem(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition)
-				if dbErr.Message != "" {
-					logging.LOGGER.Error().Timestamp().Str("tmdb_id", mediaItem.TMDB_ID).Str("library_title", mediaItem.LibraryTitle).Str("error", dbErr.Message).Msg("Failed to stop ignoring media item")
-					continue
-				}
-				logging.LOGGER.Info().Timestamp().Str("tmdb_id", mediaItem.TMDB_ID).Str("library_title", mediaItem.LibraryTitle).Int("current_sets", len(mediaItem.IgnoredSets)).Int("new_sets", numOfSets).Msgf("New sets are available for media item %s, there are now %d sets available compared to %d sets when the item was ignored", mediaItem.Title, numOfSets, len(mediaItem.IgnoredSets))
-				// The sets it didn't have when it was ignored
-				newSets := slices.DeleteFunc(slices.Clone(sets), func(set models.SetRef) bool { return slices.Contains(mediaItem.IgnoredSets, set.ID) })
-				logging.Go("Temp Ignored Item Notification", func() { sendNotification(mediaItem, newSets, true) })
-			}
+	stopped := 0
+	for _, mediaItem := range tempIgnoredItems {
+		if checkTempIgnoredItem(ctx, mediaItem) {
+			stopped++
 		}
 	}
+	logAction.SetOutcomef("%d ignored items checked, %d have sets now", len(tempIgnoredItems), stopped)
+	return logging.LogErrorInfo{}
+}
 
-	return Err
+// checkTempIgnoredItem stops ignoring the item when it has sets, or new sets, and says so. It's written as an item run.
+func checkTempIgnoredItem(ctx context.Context, mediaItem models.MediaItem) (stopped bool) {
+	ctx, ld := logging.ItemRun(ctx, utils.MediaItemInfo(mediaItem))
+	defer ld.Log()
+	// Debug until the item has sets
+	step := ld.AddAction(ld.Message, logging.LevelDebug)
+	ctx = logging.WithCurrentAction(ctx, step)
+	defer step.Complete()
+	step.AppendResult("ignored", mediaItem.IgnoredMode)
+
+	var sets []models.SetRef
+	switch mediaItem.Type {
+	case "movie":
+		setItems := map[string]models.IncludedItem{}
+		// For Movies, we get Movie Sets and Movie Collection Sets
+		movieSets, _ := mediux.GetMovieItemSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, &setItems)
+		collectionSets, _ := mediux.GetMovieItemCollectionSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, &setItems)
+		sets = append(movieSets, collectionSets...)
+	case "show":
+		sets, _, _ = mediux.GetShowItemSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition)
+	}
+	numOfSets := len(sets)
+
+	var newSets []models.SetRef
+	switch {
+	case numOfSets > 0 && mediaItem.IgnoredMode == "until-set-available":
+		newSets = sets
+	case numOfSets > len(mediaItem.IgnoredSets) && mediaItem.IgnoredMode == "until-new-set-available":
+		// The sets it didn't have when it was ignored
+		newSets = slices.DeleteFunc(slices.Clone(sets), func(set models.SetRef) bool { return slices.Contains(mediaItem.IgnoredSets, set.ID) })
+	default:
+		step.SetOutcomef("still ignored, %d sets, %d when it was ignored", numOfSets, len(mediaItem.IgnoredSets))
+		return false
+	}
+
+	if dbErr := database.StopIgnoringMediaItem(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition); dbErr.Message != "" {
+		step.SetErrorFromInfo(dbErr)
+		return false
+	}
+	step.Level = logging.LevelInfo
+	step.SetOutcomef("not ignored anymore, %d sets now, %d when it was ignored", numOfSets, len(mediaItem.IgnoredSets))
+	untilNew := mediaItem.IgnoredMode == "until-new-set-available"
+	followUp := logging.FollowUp(ctx)
+	logging.Go("Temp Ignored Item Notification", func() { sendNotification(followUp, mediaItem, newSets, untilNew) })
+	return true
 }
 
 // sendNotification says the ignored item has sets now. sets is every set, or only the new ones when newSets is true.
-func sendNotification(mediaItem models.MediaItem, sets []models.SetRef, newSets bool) {
+func sendNotification(ctx context.Context, mediaItem models.MediaItem, sets []models.SetRef, newSets bool) {
 	// If notifications are disabled, skip
 	if !config.Current.Notifications.Enabled {
-		logging.LOGGER.Debug().Timestamp().Msg("Notifications are disabled, skipping app start notification")
 		return
 	}
 
 	// If notification providers are not configured, skip
 	if len(config.Current.Notifications.Providers) == 0 {
-		logging.LOGGER.Debug().Timestamp().Msg("No notification providers configured, skipping app start notification")
 		return
 	}
 
 	// If new sets available for ignored items notification is disabled, skip
 	template := config.Current.Notifications.NotificationTemplate.NewSetsAvailableForIgnoredItems
 	if !template.Enabled {
-		logging.LOGGER.Debug().Timestamp().Msg("New sets available for ignored items notification is disabled, skipping notification")
 		return
 	}
 
@@ -98,7 +112,7 @@ func sendNotification(mediaItem models.MediaItem, sets []models.SetRef, newSets 
 		}
 	}
 
-	ctx, ld := logging.CreateLoggingContext(context.Background(), "Notification - Send Temp Ignored Item Update")
+	ctx, ld := logging.CreateLoggingContext(ctx, "Notification - Send Temp Ignored Item Update")
 	logAction := ld.AddAction("Sending Temp Ignored Item Update Notification", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer ld.Log()

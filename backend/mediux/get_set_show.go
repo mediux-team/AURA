@@ -9,15 +9,15 @@ import (
 )
 
 func GetShowSetByID(ctx context.Context, setID string, itemLibraryTitle string, edition string) (set models.SetRef, includedItems map[string]models.IncludedItem, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Show Set By ID", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Show Set By ID", logging.LevelDebug)
 	defer logAction.Complete()
 
 	includedItems = map[string]models.IncludedItem{}
 
 	apiShowSet, Err := getAPISet(ctx, "show-set", setID)
 	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return set, includedItems, *logAction.Error
+		failStep(logAction, Err)
+		return set, includedItems, Err
 	}
 	if apiShowSet.Show == nil {
 		logAction.SetError("MediUX returned a show set without its show", "MediUX may have changed its response", map[string]any{"set_id": setID})
@@ -40,5 +40,6 @@ func GetShowSetByID(ctx context.Context, setID string, itemLibraryTitle string, 
 		},
 		ItemIDs: []string{showID},
 	}
+	logAction.SetOutcomef("%d images by %s", len(set.Images), set.Creator)
 	return set, includedItems, logging.LogErrorInfo{}
 }

@@ -111,7 +111,7 @@ func main() {
 				config.Current.Notifications.Enabled {
 				notification.SendAppStartNotification(APP_PORT, APP_NAME, APP_VERSION)
 			} else {
-				logging.LOGGER.Warn().Timestamp().Bool("notifications_enabled", config.Current.Notifications.Enabled).Bool("dev_version", strings.Contains(APP_VERSION, "dev")).Msg("App start notification not sent")
+				logging.LOGGER.Debug().Timestamp().Bool("notifications_enabled", config.Current.Notifications.Enabled).Bool("dev_version", strings.Contains(APP_VERSION, "dev")).Msg("App start notification not sent")
 			}
 			activeHandler.Store(routing.NewRouter()) // swap to full routes
 			// Only once the full routes are active, so the loading page doesn't open Home too early

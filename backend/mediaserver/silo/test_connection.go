@@ -11,6 +11,8 @@ import (
 
 func (s *Silo) TestConnection(ctx context.Context, msConfig config.Config_MediaServer) (connectionOK bool, serverName string, serverVersion string, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Silo: Checking Media Server Connection", logging.LevelDebug)
+	// An attempt is shown when it failed
+	logAction.HideEmptySteps()
 	defer logAction.Complete()
 
 	connectionOK = false
@@ -26,6 +28,7 @@ func (s *Silo) TestConnection(ctx context.Context, msConfig config.Config_MediaS
 		serverName, serverVersion, lastErr = getServerInfo(ctx, msConfig)
 		if lastErr.Message == "" {
 			connectionOK = true
+			logAction.SetOutcomef("connected to %s, Silo %s", serverName, serverVersion)
 			return connectionOK, serverName, serverVersion, logging.LogErrorInfo{}
 		}
 		attemptAction.AppendWarning(fmt.Sprintf("attempt_%d", attempt), map[string]any{"error": lastErr.Message})

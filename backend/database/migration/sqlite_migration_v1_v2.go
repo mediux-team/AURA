@@ -18,7 +18,7 @@ import (
 func migrate_1_to_2(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v1 to v2", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 1).Int("To Version", 2).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 1, "To Version": 2})
 
 	Err = logging.LogErrorInfo{}
 
@@ -71,7 +71,7 @@ func migrate_1_to_2(ctx context.Context) (Err logging.LogErrorInfo) {
 		}
 	}
 
-	logging.LOGGER.Info().Timestamp().Msg("Database migration v1.0 to v2.0 completed successfully")
+	logging.Event(ctx, logging.LevelInfo, "Database migration v1.0 to v2.0 completed successfully", nil)
 	return logging.LogErrorInfo{}
 }
 
@@ -180,9 +180,7 @@ func v1_2_ConvertOldData(ctx context.Context, conn *sql.DB) logging.LogErrorInfo
 		}
 
 		currentItemIndex++
-		logging.LOGGER.Trace().Timestamp().Int("current_item", currentItemIndex).Int("total_items", totalRows).
-			Str("TMDB_ID", itemTMDB_ID).Str("LibraryTitle", itemLibraryTitle).
-			Msg("Processing Item for migration")
+		logging.Event(ctx, logging.LevelTrace, "Processing Item for migration", map[string]any{"current_item": currentItemIndex, "total_items": totalRows, "TMDB_ID": itemTMDB_ID, "LibraryTitle": itemLibraryTitle})
 
 		isIgnored := v1_2_isLegacyIgnorePosterSetID(posterSetID)
 		if isIgnored {
@@ -246,8 +244,7 @@ func v1_2_ConvertOldData(ctx context.Context, conn *sql.DB) logging.LogErrorInfo
 			// Here we can try to get the MediaItem from the cache as a fallback
 			cachedItem, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBID(itemLibraryTitle, itemTMDB_ID)
 			if !found || cachedItem == nil {
-				logging.LOGGER.Warn().Timestamp().Str("TMDB_ID", itemTMDB_ID).Str("LibraryTitle", itemLibraryTitle).
-					Msg("MediaItem not found in cache either during migration")
+				logging.Event(ctx, logging.LevelWarn, "MediaItem not found in cache either during migration", map[string]any{"TMDB_ID": itemTMDB_ID, "LibraryTitle": itemLibraryTitle})
 				addToWarningFile(2, logging.LogErrorInfo{
 					Message: "MediaItem not found in database or cache during migration",
 					Detail: map[string]any{
@@ -345,8 +342,7 @@ func v1_2_ConvertOldData(ctx context.Context, conn *sql.DB) logging.LogErrorInfo
 
 				posterSet.Type, posterSet.Title, posterSet.Creator, posterSet.DateCreated, posterSet.DateUpdated = v1_2_extractPosterSetBaseInfo(psRow.PosterSetJSON.String)
 				if posterSet.Type == "" {
-					logging.LOGGER.Warn().Timestamp().Str("PosterSetID", posterSet.ID).
-						Msg("PosterSet Type is empty after extraction during migration")
+					logging.Event(ctx, logging.LevelWarn, "PosterSet Type is empty after extraction during migration", map[string]any{"PosterSetID": posterSet.ID})
 				}
 
 				// Extract Poster Images from JSON
@@ -358,8 +354,7 @@ func v1_2_ConvertOldData(ctx context.Context, conn *sql.DB) logging.LogErrorInfo
 					SelectedTypes:  v1_2_parseSelectedTypes(psRow.SelectedTypes.String),
 					AutoDownload:   psRow.AutoDownload.Bool,
 				})
-				logging.LOGGER.Trace().Timestamp().Str("PosterSetID", posterSet.ID).Int("num_images", len(posterSet.Images)).
-					Msg("Extracted PosterSet and images for migration")
+				logging.Event(ctx, logging.LevelTrace, "Extracted PosterSet and images for migration", map[string]any{"PosterSetID": posterSet.ID, "num_images": len(posterSet.Images)})
 			}
 			if err := psRows.Err(); err != nil {
 				addToWarningFile(2, logging.LogErrorInfo{

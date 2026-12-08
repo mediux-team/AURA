@@ -12,26 +12,14 @@ func runCheckForNewMediaItemsJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
 	defer startRun(JobKeyCheckForNewMediaItems)(&result)
-	defer func() {
-		if r := recover(); r != nil {
-			logging.LOGGER.Error().Timestamp().Interface("recover", r).Msg("PANIC: in CheckForNewMediaItemsJob")
-		}
-	}()
-	ctx, ld := logging.CreateLoggingContext(ctx, "Cron Job")
+	ctx, ld := logging.CreateLoggingContext(ctx, "Check for New Media Items")
+	defer ld.Recover()
 	action := ld.AddAction("Check for New Media Items", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
 	// Each MediUX path is asked for once per run
 	ctx = mediux.OncePerRun(ctx)
 	_, Err := mediaserver.CheckForNewMediaItems(ctx)
-	if Err.Message != "" {
-		logging.LOGGER.Error().Timestamp().Str("error", Err.Message).
-			Str("next_run", nextRunString(JobKeyCheckForNewMediaItems)).
-			Msg("Error running Check for New Media Items Job")
-	} else {
-		logging.LOGGER.Info().Timestamp().
-			Str("next_run", nextRunString(JobKeyCheckForNewMediaItems)).
-			Msg("Check for New Media Items Job Completed")
-	}
+	endJob(ctx, action, JobKeyCheckForNewMediaItems, Err)
 	result = resultOf(ld, Err.Message)
 	ld.Log()
 }
@@ -49,7 +37,6 @@ func StartCheckForNewMediaItemsJob() error {
 
 	enabled, spec := config.Current.Jobs.CheckForNewMediaItems.Resolve(config.JobDefaults.CheckForNewMediaItems)
 	if !enabled {
-		logging.LOGGER.Info().Timestamp().Msg("Check for New Media Items Job Stopped")
 		return nil
 	}
 
@@ -59,9 +46,6 @@ func StartCheckForNewMediaItemsJob() error {
 		return err
 	}
 
-	logging.LOGGER.Info().Timestamp().
-		Str("cron", spec).
-		Msg("Check for New Media Items Job Started")
 	return nil
 }
 
@@ -69,6 +53,6 @@ func RunCheckForNewMediaItemsJobNow() {
 	go func() {
 		defer logging.RecoverPanic("Check for New Media Items Job")
 		recordManualRun(JobKeyCheckForNewMediaItems)
-		runCheckForNewMediaItemsJobBody(context.Background())
+		runCheckForNewMediaItemsJobBody(withManualRun(context.Background()))
 	}()
 }

@@ -27,7 +27,7 @@ func GetAllTags(ctx context.Context, app config.Config_SonarrRadarrApp) (tags []
 }
 
 func srGetAllTags(ctx context.Context, app config.Config_SonarrRadarrApp) (tags []SonarrRadarrTag, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Getting all %s Tags | %s", app.Type, app.Library), logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Getting all %s Tags | %s", app.Type, app.Library), logging.LevelDebug)
 	defer logAction.Complete()
 
 	tags = []SonarrRadarrTag{}

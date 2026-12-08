@@ -55,7 +55,7 @@ var setFamilyOfType = map[string]string{"show": "show-set", "movie": "movie-set"
 // GetAllCreatorSets gets a creator's sets and boxsets. Sets don't have their images, LoadSetImages gets them
 // when they're needed. Sets in a boxset do. A collection set's movies only have their TMDB IDs until then.
 func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models.CreatorSetsResponse, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get All Creator Sets", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get All Creator Sets", logging.LevelDebug)
 	defer logAction.Complete()
 
 	creatorSets = models.CreatorSetsResponse{

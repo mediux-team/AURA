@@ -34,5 +34,6 @@ func GetNotificationTemplateVariables(w http.ResponseWriter, r *http.Request) {
 		ImageNameDefaults:  config.DefaultImageNameTemplates(),
 	}
 
+	logAction.SetOutcome("variables listed")
 	httpx.SendResponse(w, ld, response)
 }

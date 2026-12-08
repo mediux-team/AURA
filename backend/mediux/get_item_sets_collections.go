@@ -12,7 +12,7 @@ import (
 // GetMovieItemCollectionSets gets the MediUX sets of a movie's collection that have images for the movie,
 // with the collection's own images, and adds the collection's movies to setItems
 func GetMovieItemCollectionSets(ctx context.Context, tmdbID string, itemLibraryTitle string, edition string, setItems *map[string]models.IncludedItem) (sets []models.SetRef, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Movie Item Collection Sets", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Movie Item Collection Sets", logging.LevelDebug)
 	defer logAction.Complete()
 
 	sets = []models.SetRef{}

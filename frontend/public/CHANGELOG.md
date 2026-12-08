@@ -1,3 +1,18 @@
+## [1.0.3] - 2026-12-08
+
+### Changed
+
+- The console and docker logs now show each step of a job as soon as it finishes, on one readable line, instead of one large block when the job ends. Set `LOG_FORMAT=json` to print the log file's lines instead, or `NO_COLOR` to turn the colors off.
+- Auto Download now writes each item to the Logs page as soon as it's checked, and the job's entry shows how many items failed or warned. Items with nothing to download only show at the Debug log level.
+- Labels and tags that couldn't be added after a download, like when Sonarr or Radarr is down, now show as a warning instead of an error.
+- Auto Download now warns when a saved set is no longer on MediUX, and says to remove it or pick another set.
+
+### Fixed
+
+- Fixed issue where clearing the current log file on the Logs page could leave the file as large as before, filled with empty space where the old lines were.
+
+---
+
 ## [1.0.2] - 2026-12-07
 
 ### Added

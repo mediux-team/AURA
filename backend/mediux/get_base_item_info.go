@@ -31,5 +31,7 @@ func GetBaseItemInfoByTMDB_ID(tmdbID string, itemType string) (itemInfo models.B
 		logAction.SetErrorFromInfo(Err)
 		return itemInfo, *logAction.Error
 	}
-	return titleItemInfo(info, itemType), logging.LogErrorInfo{}
+	itemInfo = titleItemInfo(info, itemType)
+	logAction.SetOutcome(itemInfo.Title)
+	return itemInfo, logging.LogErrorInfo{}
 }

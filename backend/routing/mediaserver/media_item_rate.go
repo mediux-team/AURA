@@ -41,11 +41,10 @@ func RateMediaItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get the query parameters
-	actionGetQueryParams := logAction.AddSubAction("Get Query Parameters", logging.LevelTrace)
 	ratingKey := r.URL.Query().Get("rating_key")
 	userRatingStr := r.URL.Query().Get("rating")
 	if ratingKey == "" || userRatingStr == "" {
-		actionGetQueryParams.SetError("Missing query parameters: rating_key or rating", "Make sure to provide a valid rating_key and rating", map[string]any{
+		logAction.SetError("Missing query parameters: rating_key or rating", "Make sure to provide a valid rating_key and rating", map[string]any{
 			"rating_key": ratingKey,
 			"rating":     userRatingStr,
 		})
@@ -54,7 +53,7 @@ func RateMediaItem(w http.ResponseWriter, r *http.Request) {
 	}
 	userRating, err := strconv.ParseFloat(userRatingStr, 64)
 	if err != nil {
-		actionGetQueryParams.SetError("Invalid rating value", "Rating must be a number between 0 and 5", map[string]any{
+		logAction.SetError("Invalid rating value", "Rating must be a number between 0 and 5", map[string]any{
 			"rating": userRatingStr,
 		})
 		httpx.SendResponse(w, ld, response)
@@ -62,7 +61,7 @@ func RateMediaItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if userRating < 0 || userRating > 5 {
-		actionGetQueryParams.SetError("Invalid rating value", "Rating must be between 0 and 5", map[string]any{
+		logAction.SetError("Invalid rating value", "Rating must be between 0 and 5", map[string]any{
 			"rating": userRating,
 		})
 		httpx.SendResponse(w, ld, response)
@@ -72,7 +71,7 @@ func RateMediaItem(w http.ResponseWriter, r *http.Request) {
 	// Get the Media Item from the cache
 	mediaItem, found := cache.LibraryStore.GetMediaItemByRatingKey(ratingKey)
 	if !found {
-		actionGetQueryParams.SetError("Media item not found in cache", "Make sure the rating_key is correct and the media server is connected", map[string]any{
+		logAction.SetError("Media item not found in cache", "Make sure the rating_key is correct and the media server is connected", map[string]any{
 			"rating_key": ratingKey,
 		})
 		httpx.SendResponse(w, ld, response)

@@ -11,25 +11,15 @@ func runBackupDatabaseJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
 	defer startRun(JobKeyBackupDatabase)(&result)
-	defer func() {
-		if r := recover(); r != nil {
-			logging.LOGGER.Error().Timestamp().Interface("recover", r).Msg("PANIC: in BackupDatabaseJob")
-		}
-	}()
-	ctx, ld := logging.CreateLoggingContext(ctx, "Cron Job")
+	ctx, ld := logging.CreateLoggingContext(ctx, "Backup Database")
+	defer ld.Recover()
 	action := ld.AddAction("Backup Database", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
 	backup, Err := database.CreateBackup(ctx, config.Current.Backups.Keep)
-	if Err.Message != "" {
-		logging.LOGGER.Error().Timestamp().Str("error", Err.Message).
-			Str("next_run", nextRunString(JobKeyBackupDatabase)).
-			Msg("Error running Backup Database Job")
-	} else {
-		logging.LOGGER.Info().Timestamp().
-			Str("backup", backup.Name).
-			Str("next_run", nextRunString(JobKeyBackupDatabase)).
-			Msg("Backup Database Job Completed")
+	if Err.Message == "" {
+		action.SetOutcomef("%s, %s", backup.Name, logging.FormatBytes(backup.Size))
 	}
+	endJob(ctx, action, JobKeyBackupDatabase, Err)
 	result = resultOf(ld, Err.Message)
 	ld.Log()
 }
@@ -47,7 +37,6 @@ func StartBackupDatabaseJob() error {
 
 	enabled, spec := config.Current.Jobs.BackupDatabase.Resolve(config.JobDefaults.BackupDatabase)
 	if !enabled {
-		logging.LOGGER.Info().Timestamp().Msg("Backup Database Job Stopped")
 		return nil
 	}
 
@@ -57,9 +46,6 @@ func StartBackupDatabaseJob() error {
 		return err
 	}
 
-	logging.LOGGER.Info().Timestamp().
-		Str("cron", spec).
-		Msg("Backup Database Job Started")
 	return nil
 }
 
@@ -67,6 +53,6 @@ func RunBackupDatabaseJobNow() {
 	go func() {
 		defer logging.RecoverPanic("Backup Database Job")
 		recordManualRun(JobKeyBackupDatabase)
-		runBackupDatabaseJobBody(context.Background())
+		runBackupDatabaseJobBody(withManualRun(context.Background()))
 	}()
 }

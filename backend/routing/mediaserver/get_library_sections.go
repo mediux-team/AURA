@@ -29,6 +29,8 @@ func GetLibrarySections(w http.ResponseWriter, r *http.Request) {
 	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
 	logAction := ld.AddAction("Get Library Sections", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
+	// The media server's list of libraries is asked for once
+	ctx = httpx.WithReusedResponses(ctx)
 	var response GetLibrarySections_Response
 
 	for _, libSection := range config.Current.MediaServer.Libraries {

@@ -214,7 +214,7 @@ func processPlexRefreshMessage(messageInfo PlexRefreshMessage) {
 
 	refreshedItem, ok := resolveUpdatedItemFromCache(messageInfo)
 	if !ok || refreshedItem.MediaItem.RatingKey == "" {
-		logging.LOGGER.Warn().Timestamp().
+		logging.LOGGER.Debug().Timestamp().
 			Str("subtitle", messageInfo.Subtitle).
 			Int("section_id", messageInfo.SectionID).
 			Str("item_rating_key", messageInfo.ItemRatingKey).
@@ -251,13 +251,7 @@ func processPlexRefreshMessage(messageInfo PlexRefreshMessage) {
 	cache.LibraryStore.UpdateMediaItem(refreshedItem.MediaItem.LibraryTitle, &refreshedItem.MediaItem)
 	setCachedRefreshedMediaItem(refreshedItem.MediaItem)
 
-	logging.LOGGER.Info().Timestamp().
-		Str("subtitle", messageInfo.Subtitle).
-		Int("section_id", messageInfo.SectionID).
-		Str("item_rating_key", messageInfo.ItemRatingKey).
-		Str("item_title", refreshedItem.MediaItem.Title).
-		Str("item_type", refreshedItem.ItemType).
-		Msgf("Plex Event Listener: Detected metadata refresh for item %s", utils.MediaItemInfo(refreshedItem.MediaItem))
+	logging.Event(ctx, logging.LevelInfo, fmt.Sprintf("Plex Event Listener: Detected metadata refresh for item %s", utils.MediaItemInfo(refreshedItem.MediaItem)), map[string]any{"subtitle": messageInfo.Subtitle, "section_id": messageInfo.SectionID, "item_rating_key": messageInfo.ItemRatingKey, "item_title": refreshedItem.MediaItem.Title, "item_type": refreshedItem.ItemType})
 
 	logging.Go("Re-apply Saved Images", func() { reApplySavedImages(refreshedItem) })
 }
@@ -325,11 +319,7 @@ func reApplySavedImages(item PlexRefreshedItem) {
 	}
 
 	if len(savedItems.Items) == 0 {
-		logAction.AppendResult("result", "no saved sets found — nothing to re-apply")
-		logging.LOGGER.Info().Timestamp().
-			Str("item_title", item.MediaItem.Title).
-			Str("item_rating_key", item.MediaItem.RatingKey).
-			Msg("Plex Event Listener: No saved sets found for refreshed item, skipping image re-application")
+		logAction.SetOutcome("no saved sets, nothing to apply again")
 		return
 	}
 

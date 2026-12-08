@@ -48,25 +48,25 @@ func runBootstrap() (success bool) {
 	config.SetAppLoadingStep("Initializing Database")
 	newDB, dbInitErr := database.Init(ctx)
 	if dbInitErr.Message != "" {
-		logging.LOGGER.Error().Timestamp().Str("path", config.DatabasePath()).
-			Str("help", "Make sure no other program (e.g. a SQLite viewer) has the database open. If you deleted AURA.db, also delete AURA.db-wal and AURA.db-shm next to it.").
-			Msgf("Failed to initialize database: %s", dbInitErr.Message)
+		logAction.SetError("Failed to initialize the database: "+dbInitErr.Message,
+			"Make sure no other program (e.g. a SQLite viewer) has the database open. If you deleted AURA.db, also delete AURA.db-wal and AURA.db-shm next to it.",
+			map[string]any{"path": config.DatabasePath()})
 		return false
 	}
 	databaseIsNew = newDB
 	config.SetStore(database.ConfigStore())
-	logging.LOGGER.Info().Timestamp().Bool("new_database", newDB).Str("path", config.DatabasePath()).Msg("Database initialized")
+	logAction.AppendResult("database", config.DatabasePath())
+	logAction.AppendResult("new_database", newDB)
 
 	// Load the config from the database
 	config.SetAppLoadingStep("Loading Configuration")
 	config.Load(ctx)
-	logAction.Complete()
 
 	// Warn while AURA_DISABLE_AUTH is set, so it isn't left on by accident
 	if config.AuthDisabledByEnv() {
-		logging.LOGGER.Warn().Timestamp().Bool("auth_enabled_in_config", config.Current.Auth.Enabled).
-			Msgf("Authentication is turned off by %s. Anyone who can reach aura can use it. Remove %s once you have access again.", config.DisableAuthEnv, config.DisableAuthEnv)
+		logAction.AppendWarning("authentication", fmt.Sprintf("Authentication is turned off by %s. Anyone who can reach aura can use it. Remove %s once you have access again.", config.DisableAuthEnv, config.DisableAuthEnv))
 	}
+	logAction.Done("aura " + APP_VERSION)
 
 	// Print the config details (sanitized)
 	config.Current.PrintDetails()
@@ -75,7 +75,7 @@ func runBootstrap() (success bool) {
 	// A config that isn't set up yet goes straight to setup instead.
 	if config.Loaded && !config.Current.IsSetUp() {
 		config.Valid = false
-		logging.LOGGER.Info().Timestamp().Msg("aura is not set up yet, starting setup")
+		logging.Event(ctx, logging.LevelInfo, "aura is not set up yet, starting setup", nil)
 	} else if config.Loaded {
 		config.SetAppLoadingStep("Validating Configuration")
 		config.Current.Validate(ctx)
@@ -125,15 +125,14 @@ func runPreFlight() (success bool) {
 			return success
 		} else if ejUserID == "" {
 			config.MediaServerValid = false
-			logging.LOGGER.Error().Timestamp().Msgf("Failed to retrieve admin user ID from %s server", config.Current.MediaServer.Type)
+			action.SetError(fmt.Sprintf("%s didn't return an admin user", config.Current.MediaServer.Type),
+				fmt.Sprintf("Check that the %s API key belongs to an admin user", config.Current.MediaServer.Type), nil)
 			return success
 		}
 		config.Current.MediaServer.UserID = ejUserID
 	}
 	config.MediaServerName = serverName
-	logging.LOGGER.Trace().Timestamp().Str("media_server_name", serverName).
-		Str("media_server_version", serverVersion).
-		Msg("Media Server connection validated successfully")
+	action.AppendResult("media_server", fmt.Sprintf("%s %s (%s)", config.Current.MediaServer.Type, serverVersion, serverName))
 	config.MediaServerValid = true
 
 	// MediUX needs no sign in to read sets, aura starts without it
@@ -142,7 +141,7 @@ func runPreFlight() (success bool) {
 		return mediux.CheckAPI(ctx)
 	})
 	if mediuxErr.Message != "" {
-		logging.LOGGER.Warn().Timestamp().Str("error", mediuxErr.Message).Msg("MediUX can't be reached, sets can't be loaded until it can")
+		action.AppendWarning("mediux", "MediUX can't be reached, sets can't be loaded until it can: "+mediuxErr.Message)
 	}
 
 	if config.MediaServerValid || config.MediuxValid {
@@ -174,7 +173,7 @@ func runWarmup() (success bool) {
 	if !databaseIsNew {
 		config.SetAppLoadingStep("Running Database Migrations")
 		migrationsCompleted, _ := migration.RunMigrations()
-		logging.LOGGER.Info().Timestamp().Msgf("%d database migrations performed", migrationsCompleted)
+		action.AppendResult("migrations", migrationsCompleted)
 	}
 
 	// New movies are added to the collections aura created for them,
@@ -193,7 +192,7 @@ func runWarmup() (success bool) {
 	if sandbox.Enabled() {
 		mediaserver.BeforeApplyImage = sandbox.BeforeApplyImage
 		mediaserver.BeforeApplyImages = sandbox.BeforeApplyImages
-		logging.LOGGER.Info().Timestamp().Msg("The test sandbox is on, as this is a dev build")
+		action.AppendResult("sandbox", "on, as this is a dev build")
 	}
 
 	// Sets saved for a Silo item in its other libraries use the item's file in each library
@@ -205,24 +204,26 @@ func runWarmup() (success bool) {
 	// Cache: Load the library saved by the last load
 	config.SetAppLoadingStep("Loading Media Server Data from the Database")
 	loadedFromDatabase := mediaserver.LoadLibraryCacheFromDatabase(ctx)
-	logging.LOGGER.Info().Timestamp().Int("items", loadedFromDatabase).Msg("Loaded Media Server items from the database into cache")
+	action.AppendResult("items_from_database", loadedFromDatabase)
 
 	// Cache: Without a saved library, wait for the media server
 	if loadedFromDatabase == 0 {
 		config.SetAppLoadingStep("Preloading Media Server Data into Cache")
 		_ = mediaserver.GetAllLibrarySectionsAndItems(ctx, false)
-		logMediaServerCache()
+		logMediaServerCache(action)
 	}
 
 	// Database: Vacuum
 	config.SetAppLoadingStep("Optimizing Database")
 	vacuumErr := database.Vacuum(ctx)
 	if vacuumErr.Message != "" {
-		logging.LOGGER.Error().Timestamp().Msgf("Database VACUUM failed: %s", vacuumErr.Message)
+		action.SetError("Database VACUUM failed: "+vacuumErr.Message, "Check that aura can write to its config folder and the disk isn't full", nil)
+		action.Complete()
+		ld.Log()
 		return false
 	}
 
-	action.Complete()
+	action.Donef("%d items ready", cache.LibraryStore.GetItemsCount())
 	ld.Log()
 
 	// Cache: With a saved library, load the media server in the background
@@ -230,84 +231,58 @@ func runWarmup() (success bool) {
 		go func() {
 			defer logging.RecoverPanic("Loading Media Server Data in the Background")
 			ctx, ld := logging.CreateLoggingContext(context.Background(), "Warmup")
-			ctx = logging.WithCurrentAction(ctx, ld.AddAction("Loading Media Server Data in the Background", logging.LevelInfo))
+			background := ld.AddAction("Loading Media Server Data in the Background", logging.LevelInfo)
+			ctx = logging.WithCurrentAction(ctx, background)
 			defer ld.Log()
+			defer background.Complete()
 			if mediaserver.GetAllLibrarySectionsAndItems(ctx, false) {
 				statistics.RecordLibrarySnapshot(ctx)
 			}
-			logMediaServerCache()
+			logMediaServerCache(background)
 		}()
 	}
 
-	// Cronjob: Auto Download Processing
 	config.SetAppLoadingStep("Starting Background Jobs")
-	jobs.StartAutoDownloadJob()
-
-	// Download Queue: Start the worker that processes download queue jobs from the database
-	jobs.StartDownloadQueueWorker(context.Background())
-
-	// Cronjob: Refresh Media Items and Collections
-	err := jobs.StartRefreshMediaItemsAndCollectionsJob()
-	if err != nil {
-		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Refresh Media Items and Collections cron job")
-	}
-
-	// Cronjob: Refresh MediUX Creators
-	err = jobs.StartRefreshMediuxCreatorsJob()
-	if err != nil {
-		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Refresh MediUX Creators cron job")
-	}
-
-	// Cronjob: Keep MediUX Signed In
-	err = jobs.StartKeepMediuxSignedInJob()
-	if err != nil {
-		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Keep MediUX Signed In cron job")
-	}
-
-	// Cronjob: Start Check for Media Item Changes Job
-	err = jobs.StartCheckForMediaItemChangesJob()
-	if err != nil {
-		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Check for Media Item Changes cron job")
-	}
-
-	// Cronjob: Start Check for New Media Items Job
-	err = jobs.StartCheckForNewMediaItemsJob()
-	if err != nil {
-		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Check for New Media Items cron job")
-	}
-
-	// Cronjob: Start Upgrade Saved Sets Job
-	err = jobs.StartUpgradeSavedSetsJob()
-	if err != nil {
-		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Upgrade Saved Sets cron job")
-	}
-
-	// Cronjob: Start Handle Temp Ignored Items Job
-	err = jobs.StartHandleTempIgnoredItemsJob()
-	if err != nil {
-		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Handle Temp Ignored Items cron job")
-	}
-
-	// Cronjob: Start Backup Database Job
-	err = jobs.StartBackupDatabaseJob()
-	if err != nil {
-		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Backup Database cron job")
-	}
-
-	// Cronjob: Start Check MediUX for Updated Sets Job
-	err = jobs.StartCheckMediuxForUpdatedSetsJob()
-	if err != nil {
-		logging.LOGGER.Error().Timestamp().Err(err).Msg("Failed to schedule Check MediUX for Updated Sets cron job")
-	}
-
-	// Cron: Start Jobs Scheduler
-	jobs.StartJobs()
+	startJobs()
 
 	// Initialize Media Server WebSocket Listener (if supported)
 	autodownload.StartOrRestartPlexWebSocketClient()
 
 	success = true
 	return success
+}
+
+// startJobs schedules the background jobs and starts the Download Queue worker, in a run of its own
+func startJobs() {
+	_, ld := logging.CreateLoggingContext(context.Background(), "Starting Background Jobs")
+	action := ld.AddAction("Starting Background Jobs", logging.LevelInfo)
+	defer ld.Log()
+	defer action.Complete()
+
+	// Download Queue: Start the worker that processes download queue jobs from the database
+	jobs.StartDownloadQueueWorker(context.Background())
+
+	for name, start := range map[string]func() error{
+		"AutoDownload":                        jobs.StartAutoDownloadJob,
+		"Refresh Media Items and Collections": jobs.StartRefreshMediaItemsAndCollectionsJob,
+		"Refresh MediUX Creators":             jobs.StartRefreshMediuxCreatorsJob,
+		"Keep MediUX Signed In":               jobs.StartKeepMediuxSignedInJob,
+		"Check for Media Item Changes":        jobs.StartCheckForMediaItemChangesJob,
+		"Check for New Media Items":           jobs.StartCheckForNewMediaItemsJob,
+		"Upgrade Saved Sets":                  jobs.StartUpgradeSavedSetsJob,
+		"Check Items for New Sets":            jobs.StartHandleTempIgnoredItemsJob,
+		"Backup Database":                     jobs.StartBackupDatabaseJob,
+		"Check MediUX for Updated Sets":       jobs.StartCheckMediuxForUpdatedSetsJob,
+	} {
+		if err := start(); err != nil {
+			action.AppendWarning(name, "Failed to schedule the job: "+err.Error())
+		}
+	}
+	jobs.StartJobs()
+
+	outcome, nextRuns := jobs.ScheduleSummary()
+	action.SetOutcome(outcome)
+	action.AppendResult("next_runs", nextRuns)
 }
 
 // The HTTP server, kept so it can be shut down
@@ -344,8 +319,7 @@ func dispatch(w http.ResponseWriter, r *http.Request) {
 	h.ServeHTTP(w, r)
 }
 
-func logMediaServerCache() {
-	logging.LOGGER.Info().Timestamp().Int("sections", cache.LibraryStore.GetSectionsCount()).Int("items", cache.LibraryStore.GetItemsCount()).Msg("Loaded Media Server sections and items into cache")
-	logging.LOGGER.Info().Timestamp().Int("collection_items", len(cache.CollectionsStore.GetAllCollections())).
-		Msg("Loaded Media Server collections into cache")
+func logMediaServerCache(action *logging.LogAction) {
+	action.SetOutcomef("%d libraries, %d items, %d collections", cache.LibraryStore.GetSectionsCount(),
+		cache.LibraryStore.GetItemsCount(), len(cache.CollectionsStore.GetAllCollections()))
 }

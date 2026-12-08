@@ -133,7 +133,7 @@ func updateFullConfig(ctx context.Context, ld *logging.LogData, logAction *loggi
 		if config.Valid {
 			ld.Status = logging.StatusWarn
 			response.Message = "No changes detected in configuration"
-			logging.LOGGER.Warn().Timestamp().Msg(response.Message)
+			logging.Event(ctx, logging.LevelWarn, response.Message, nil)
 			return response
 		} else if !config.Valid {
 			// If nothing has changed AND the config is invalid, re-validate
@@ -141,12 +141,12 @@ func updateFullConfig(ctx context.Context, ld *logging.LogData, logAction *loggi
 			if !config.Valid {
 				ld.Status = logging.StatusError
 				response.Message = "Configuration is still invalid after update attempt"
-				logging.LOGGER.Error().Timestamp().Msg(response.Message)
+				logging.Event(ctx, logging.LevelError, response.Message, nil)
 				return response
 			} else {
 				ld.Status = logging.StatusSuccess
 				response.Message = "Configuration has been validated successfully"
-				logging.LOGGER.Info().Timestamp().Msg(response.Message)
+				logging.Event(ctx, logging.LevelInfo, response.Message, nil)
 				return response
 			}
 		}
@@ -194,7 +194,7 @@ func applyConfigChanges(ctx context.Context, logAction *logging.LogAction, chang
 	// Restart the jobs whose settings changed
 	for _, key := range changes.changedJobs {
 		if err := jobs.StartJob(key); err != nil {
-			logging.LOGGER.Error().Timestamp().Err(err).Str("job", string(key)).Msg("Failed to restart job after config update")
+			logging.Event(ctx, logging.LevelError, "Failed to restart job after config update", map[string]any{"error": err.Error(), "job": string(key)})
 		}
 	}
 
@@ -233,11 +233,6 @@ func checkConfigDifferences_Auth(ctx context.Context, oldAuth config.Config_Auth
 	if !reflect.DeepEqual(oldAuth, newAuth) {
 		if oldAuth.Enabled != newAuth.Enabled {
 			logAction.AppendResult("Auth.Enabled changed", fmt.Sprintf("from '%v' to '%v'", oldAuth.Enabled, newAuth.Enabled))
-			logging.LOGGER.Info().
-				Timestamp().
-				Bool("old_enabled", oldAuth.Enabled).
-				Bool("new_enabled", newAuth.Enabled).
-				Msg("Auth.Enabled changed")
 			changed = true
 		}
 
@@ -247,9 +242,6 @@ func checkConfigDifferences_Auth(ctx context.Context, oldAuth config.Config_Auth
 		}
 		if oldAuth.Password != newAuth.Password {
 			logAction.AppendResult("Auth.Password changed", "value redacted")
-			logging.LOGGER.Info().
-				Timestamp().
-				Msg("Auth.Password changed")
 			changed = true
 		}
 
@@ -309,21 +301,11 @@ func checkConfigDifferences_Logging(ctx context.Context, oldLogging config.Confi
 	if !reflect.DeepEqual(oldLogging, newLogging) {
 		if oldLogging.Level != newLogging.Level {
 			logAction.AppendResult("Logging.Level changed", fmt.Sprintf("from '%s' to '%s'", oldLogging.Level, newLogging.Level))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("old_level", oldLogging.Level).
-				Str("new_level", newLogging.Level).
-				Msg("Logging.Level changed")
 			changed = true
 		}
 
 		if oldLogging.KeepDays != newLogging.KeepDays {
 			logAction.AppendResult("Logging.KeepDays changed", fmt.Sprintf("from '%d' to '%d'", oldLogging.KeepDays, newLogging.KeepDays))
-			logging.LOGGER.Info().
-				Timestamp().
-				Int("old_keep_days", oldLogging.KeepDays).
-				Int("new_keep_days", newLogging.KeepDays).
-				Msg("Logging.KeepDays changed")
 			changed = true
 		}
 	}
@@ -352,30 +334,17 @@ func checkConfigDifferences_MediaServer(ctx context.Context, oldMediaServer conf
 	if !reflect.DeepEqual(oldMediaServer, newMediaServer) {
 		if oldMediaServer.Type != newMediaServer.Type {
 			logAction.AppendResult("MediaServer.Type changed", fmt.Sprintf("from '%s' to '%s'", oldMediaServer.Type, newMediaServer.Type))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("old_type", oldMediaServer.Type).
-				Str("new_type", newMediaServer.Type).
-				Msg("MediaServer.Type changed")
 			changed = true
 		}
 
 		if oldMediaServer.URL != newMediaServer.URL {
 			logAction.AppendResult("MediaServer.URL changed", fmt.Sprintf("from '%s' to '%s'", oldMediaServer.URL, newMediaServer.URL))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("old_url", oldMediaServer.URL).
-				Str("new_url", newMediaServer.URL).
-				Msg("MediaServer.URL changed")
 			changed = true
 		}
 
 		if oldMediaServer.ApiToken != newMediaServer.ApiToken {
 			if !strings.HasPrefix(newMediaServer.ApiToken, "***") {
 				logAction.AppendResult("MediaServer.ApiToken changed", "value redacted")
-				logging.LOGGER.Info().
-					Timestamp().
-					Msg("MediaServer.ApiToken changed")
 				changed = true
 			} else {
 				newMediaServer.ApiToken = oldMediaServer.ApiToken
@@ -386,31 +355,16 @@ func checkConfigDifferences_MediaServer(ctx context.Context, oldMediaServer conf
 			oldNames := libraryNames(oldMediaServer.Libraries)
 			newNames := libraryNames(newMediaServer.Libraries)
 			logAction.AppendResult("MediaServer.Libraries changed", fmt.Sprintf("from '%s' to '%s'", oldNames, newNames))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("old_libraries", oldNames).
-				Str("new_libraries", newNames).
-				Msg("MediaServer.Libraries changed")
 			changed = true
 		}
 
 		if oldMediaServer.UserID != newMediaServer.UserID {
 			logAction.AppendResult("MediaServer.UserID changed", fmt.Sprintf("from '%v' to '%v'", oldMediaServer.UserID, newMediaServer.UserID))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("old_user_id", fmt.Sprintf("%v", oldMediaServer.UserID)).
-				Str("new_user_id", fmt.Sprintf("%v", newMediaServer.UserID)).
-				Msg("MediaServer.UserID changed")
 			changed = true
 		}
 
 		if oldMediaServer.EnablePlexEventListener != newMediaServer.EnablePlexEventListener {
 			logAction.AppendResult("MediaServer.EnablePlexEventListener changed", fmt.Sprintf("from '%v' to '%v'", oldMediaServer.EnablePlexEventListener, newMediaServer.EnablePlexEventListener))
-			logging.LOGGER.Info().
-				Timestamp().
-				Bool("old_enabled", oldMediaServer.EnablePlexEventListener).
-				Bool("new_enabled", newMediaServer.EnablePlexEventListener).
-				Msg("MediaServer.PlexEventListener.Enabled changed")
 			changed = true
 		}
 	}
@@ -500,19 +454,10 @@ func checkConfigDifferences_MediaServers(ctx context.Context, oldConfig config.C
 
 	if oldConfig.MainMediaServer != newConfig.MainMediaServer {
 		logAction.AppendResult("MainMediaServer changed", fmt.Sprintf("from '%s' to '%s'", oldConfig.MainMediaServer, newConfig.MainMediaServer))
-		logging.LOGGER.Info().
-			Timestamp().
-			Str("old_main_media_server", oldConfig.MainMediaServer).
-			Str("new_main_media_server", newConfig.MainMediaServer).
-			Msg("MainMediaServer changed")
 		changed = true
 	}
 	if !reflect.DeepEqual(storedMediaServers(oldConfig.MediaServers), storedMediaServers(newConfig.MediaServers)) {
 		logAction.AppendResult("MediaServers changed", fmt.Sprintf("%d media servers", len(newConfig.MediaServers)))
-		logging.LOGGER.Info().
-			Timestamp().
-			Int("media_servers", len(newConfig.MediaServers)).
-			Msg("MediaServers changed")
 		changed = true
 	}
 	return changed, true
@@ -613,11 +558,6 @@ func checkConfigDifferences_Mediux(ctx context.Context, oldMediux config.Config_
 	if !reflect.DeepEqual(oldMediux, newMediux) {
 		if oldMediux.DownloadQuality != newMediux.DownloadQuality {
 			logAction.AppendResult("Mediux.DownloadQuality changed", fmt.Sprintf("from '%v' to '%v'", oldMediux.DownloadQuality, newMediux.DownloadQuality))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("old_download_quality", fmt.Sprintf("%v", oldMediux.DownloadQuality)).
-				Str("new_download_quality", fmt.Sprintf("%v", newMediux.DownloadQuality)).
-				Msg("Mediux.DownloadQuality changed")
 			changed = true
 		}
 	}
@@ -666,15 +606,7 @@ func checkConfigDifferences_Jobs(ctx context.Context, oldJobs config.Config_Jobs
 		}
 		oldEnabled, oldCron := f.old.Resolve(f.def)
 		newEnabled, newCron := f.new.Resolve(f.def)
-		logAction.AppendResult(fmt.Sprintf("Jobs.%s changed", f.label), fmt.Sprintf("from %+v to %+v", f.old, *f.new))
-		logging.LOGGER.Info().
-			Timestamp().
-			Str("job", f.label).
-			Bool("old_enabled", oldEnabled).
-			Bool("new_enabled", newEnabled).
-			Str("old_cron", oldCron).
-			Str("new_cron", newCron).
-			Msg("Job config changed")
+		logAction.AppendResult(fmt.Sprintf("Jobs.%s changed", f.label), fmt.Sprintf("from enabled %v, %q to enabled %v, %q", oldEnabled, oldCron, newEnabled, newCron))
 		changed = true
 		changedKeys = append(changedKeys, f.key)
 	}
@@ -691,11 +623,6 @@ func checkConfigDifferences_Backups(ctx context.Context, oldBackups config.Confi
 	newValid = config.ValidateBackups(ctx, newBackups)
 	if oldBackups.Keep != newBackups.Keep {
 		logAction.AppendResult("Backups.Keep changed", fmt.Sprintf("from '%d' to '%d'", oldBackups.Keep, newBackups.Keep))
-		logging.LOGGER.Info().
-			Timestamp().
-			Int("old_keep", oldBackups.Keep).
-			Int("new_keep", newBackups.Keep).
-			Msg("Backups.Keep changed")
 		changed = true
 	}
 	return changed, newValid
@@ -710,31 +637,16 @@ func checkConfigDifferences_Images(ctx context.Context, oldImages config.Config_
 	if !reflect.DeepEqual(oldImages, newImages) {
 		if oldImages.CacheImages.Enabled != newImages.CacheImages.Enabled {
 			logAction.AppendResult("Images.CacheImages.Enabled changed", fmt.Sprintf("from '%v' to '%v'", oldImages.CacheImages.Enabled, newImages.CacheImages.Enabled))
-			logging.LOGGER.Info().
-				Timestamp().
-				Bool("old_enabled", oldImages.CacheImages.Enabled).
-				Bool("new_enabled", newImages.CacheImages.Enabled).
-				Msg("Images.CacheImages.Enabled changed")
 			changed = true
 		}
 
 		if oldImages.SaveImagesLocally.Enabled != newImages.SaveImagesLocally.Enabled {
 			logAction.AppendResult("Images.SaveImagesLocally.Enabled changed", fmt.Sprintf("from '%v' to '%v'", oldImages.SaveImagesLocally.Enabled, newImages.SaveImagesLocally.Enabled))
-			logging.LOGGER.Info().
-				Timestamp().
-				Bool("old_enabled", oldImages.SaveImagesLocally.Enabled).
-				Bool("new_enabled", newImages.SaveImagesLocally.Enabled).
-				Msg("Images.SaveImagesLocally.Enabled changed")
 			changed = true
 		}
 
 		if oldImages.SaveImagesLocally.Path != newImages.SaveImagesLocally.Path {
 			logAction.AppendResult("Images.SaveImagesLocally.Path changed", fmt.Sprintf("from '%s' to '%s'", oldImages.SaveImagesLocally.Path, newImages.SaveImagesLocally.Path))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("old_path", oldImages.SaveImagesLocally.Path).
-				Str("new_path", newImages.SaveImagesLocally.Path).
-				Msg("Images.SaveImagesLocally.Path changed")
 			changed = true
 		}
 
@@ -757,9 +669,6 @@ func checkConfigDifferences_TMDB(ctx context.Context, oldTMDB config.Config_TMDB
 		if oldTMDB.ApiToken != newTMDB.ApiToken {
 			if !strings.HasPrefix(newTMDB.ApiToken, "***") {
 				logAction.AppendResult("TMDB.ApiToken changed", "value redacted")
-				logging.LOGGER.Info().
-					Timestamp().
-					Msg("TMDB.ApiToken changed")
 				changed = true
 			} else {
 				newTMDB.ApiToken = oldTMDB.ApiToken
@@ -792,11 +701,6 @@ func checkConfigDifferences_LabelsAndTags(ctx context.Context, oldLAT config.Con
 		// Compare RemoveOverlayLabelOnlyOnPosterDownload
 		if oldLAT.RemoveOverlayLabelOnlyOnPosterDownload != newLAT.RemoveOverlayLabelOnlyOnPosterDownload {
 			logAction.AppendResult("LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload changed", fmt.Sprintf("from '%v' to '%v'", oldLAT.RemoveOverlayLabelOnlyOnPosterDownload, newLAT.RemoveOverlayLabelOnlyOnPosterDownload))
-			logging.LOGGER.Info().
-				Timestamp().
-				Bool("old_value", oldLAT.RemoveOverlayLabelOnlyOnPosterDownload).
-				Bool("new_value", newLAT.RemoveOverlayLabelOnlyOnPosterDownload).
-				Msg("LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload changed")
 			changed = true
 		}
 
@@ -819,19 +723,11 @@ func checkConfigDifferences_LabelsAndTags(ctx context.Context, oldLAT config.Con
 		if len(added) > 0 {
 			sort.Strings(added)
 			logAction.AppendResult("LabelsAndTags.Applications added", fmt.Sprintf("%s", joinNonEmptyComma(added)))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("added_apps", fmt.Sprintf("%s", joinNonEmptyComma(added))).
-				Msg("LabelsAndTags.Applications added")
 			changed = true
 		}
 		if len(removed) > 0 {
 			sort.Strings(removed)
 			logAction.AppendResult("LabelsAndTags.Applications removed", fmt.Sprintf("%s", joinNonEmptyComma(removed)))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("removed_apps", fmt.Sprintf("%s", joinNonEmptyComma(removed))).
-				Msg("LabelsAndTags.Applications removed")
 			changed = true
 		}
 
@@ -845,24 +741,12 @@ func checkConfigDifferences_LabelsAndTags(ctx context.Context, oldLAT config.Con
 			// Per-application enabled
 			if oldApp.Enabled != newApp.Enabled {
 				logAction.AppendResult("LabelsAndTags.Application.Enabled changed", fmt.Sprintf("from '%v' to '%v'", oldApp.Enabled, newApp.Enabled))
-				logging.LOGGER.Info().
-					Timestamp().
-					Str("application", name).
-					Bool("old_enabled", oldApp.Enabled).
-					Bool("new_enabled", newApp.Enabled).
-					Msg("LabelsAndTags.Application.Enabled changed")
 				changed = true
 			}
 
 			// Add Labels/Tags for Selected Types diff
 			if oldApp.AddLabelTagForSelectedTypes != newApp.AddLabelTagForSelectedTypes {
 				logAction.AppendResult("LabelsAndTags.Application.AddLabelTagForSelectedTypes changed", fmt.Sprintf("from '%v' to '%v'", oldApp.AddLabelTagForSelectedTypes, newApp.AddLabelTagForSelectedTypes))
-				logging.LOGGER.Info().
-					Timestamp().
-					Str("application", name).
-					Bool("old_value", oldApp.AddLabelTagForSelectedTypes).
-					Bool("new_value", newApp.AddLabelTagForSelectedTypes).
-					Msg("LabelsAndTags.Application.AddLabelTagForSelectedTypes changed")
 				changed = true
 			}
 
@@ -889,21 +773,11 @@ func checkConfigDifferences_LabelsAndTags(ctx context.Context, oldLAT config.Con
 			if len(addAdded) > 0 {
 				sort.Strings(addAdded)
 				logAction.AppendResult("LabelsAndTags.Application.Add added", fmt.Sprintf("%s", joinNonEmptyComma(addAdded)))
-				logging.LOGGER.Info().
-					Timestamp().
-					Str("application", name).
-					Str("added_labels", fmt.Sprintf("%s", joinNonEmptyComma(addAdded))).
-					Msg("LabelsAndTags.Application.Add added")
 				changed = true
 			}
 			if len(addRemoved) > 0 {
 				sort.Strings(addRemoved)
 				logAction.AppendResult("LabelsAndTags.Application.Add removed", fmt.Sprintf("%s", joinNonEmptyComma(addRemoved)))
-				logging.LOGGER.Info().
-					Timestamp().
-					Str("application", name).
-					Str("removed_labels", fmt.Sprintf("%s", joinNonEmptyComma(addRemoved))).
-					Msg("LabelsAndTags.Application.Add removed")
 				changed = true
 			}
 
@@ -930,21 +804,11 @@ func checkConfigDifferences_LabelsAndTags(ctx context.Context, oldLAT config.Con
 			if len(removeAdded) > 0 {
 				sort.Strings(removeAdded)
 				logAction.AppendResult("LabelsAndTags.Application.Remove added", fmt.Sprintf("%s", joinNonEmptyComma(removeAdded)))
-				logging.LOGGER.Info().
-					Timestamp().
-					Str("application", name).
-					Str("added_labels", fmt.Sprintf("%s", joinNonEmptyComma(removeAdded))).
-					Msg("LabelsAndTags.Application.Remove added")
 				changed = true
 			}
 			if len(removeRemoved) > 0 {
 				sort.Strings(removeRemoved)
 				logAction.AppendResult("LabelsAndTags.Application.Remove removed", fmt.Sprintf("%s", joinNonEmptyComma(removeRemoved)))
-				logging.LOGGER.Info().
-					Timestamp().
-					Str("application", name).
-					Str("removed_labels", fmt.Sprintf("%s", joinNonEmptyComma(removeRemoved))).
-					Msg("LabelsAndTags.Application.Remove removed")
 				changed = true
 			}
 		}
@@ -966,11 +830,6 @@ func checkConfigDifferences_Notifications(ctx context.Context, oldNotifications 
 		// Global toggle
 		if oldNotifications.Enabled != newNotifications.Enabled {
 			logAction.AppendResult("Notifications.Enabled changed", fmt.Sprintf("from '%v' to '%v'", oldNotifications.Enabled, newNotifications.Enabled))
-			logging.LOGGER.Info().
-				Timestamp().
-				Bool("old_enabled", oldNotifications.Enabled).
-				Bool("new_enabled", newNotifications.Enabled).
-				Msg("Notifications.Enabled changed")
 			changed = true
 		}
 
@@ -993,19 +852,11 @@ func checkConfigDifferences_Notifications(ctx context.Context, oldNotifications 
 		if len(added) > 0 {
 			sort.Strings(added)
 			logAction.AppendResult("Notifications.Providers added", fmt.Sprintf("%s", joinNonEmptyComma(added)))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("added_providers", fmt.Sprintf("%s", joinNonEmptyComma(added))).
-				Msg("Notifications.Providers added")
 			changed = true
 		}
 		if len(removed) > 0 {
 			sort.Strings(removed)
 			logAction.AppendResult("Notifications.Providers removed", fmt.Sprintf("%s", joinNonEmptyComma(removed)))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("removed_providers", fmt.Sprintf("%s", joinNonEmptyComma(removed))).
-				Msg("Notifications.Providers removed")
 			changed = true
 		}
 
@@ -1019,12 +870,6 @@ func checkConfigDifferences_Notifications(ctx context.Context, oldNotifications 
 			// Per-provider enabled
 			if oldProv.Enabled != newProv.Enabled {
 				logAction.AppendResult("Notifications.Provider.Enabled changed", fmt.Sprintf("from '%v' to '%v'", oldProv.Enabled, newProv.Enabled))
-				logging.LOGGER.Info().
-					Timestamp().
-					Str("provider", name).
-					Bool("old_enabled", oldProv.Enabled).
-					Bool("new_enabled", newProv.Enabled).
-					Msg("Notifications.Provider.Enabled changed")
 				changed = true
 			}
 
@@ -1040,9 +885,6 @@ func checkConfigDifferences_Notifications(ctx context.Context, oldNotifications 
 				if oldWebhook != newWebhook {
 					if !config.IsMaskedWebhook(newWebhook) {
 						logAction.AppendResult("Notifications.Discord.Webhook changed", "value redacted")
-						logging.LOGGER.Info().
-							Timestamp().
-							Msg("Notifications.Discord.Webhook changed")
 						changed = true
 					} else {
 						newProv.Discord.Webhook = oldProv.Discord.Webhook
@@ -1062,9 +904,6 @@ func checkConfigDifferences_Notifications(ctx context.Context, oldNotifications 
 				if oldUserKey != newUserKey {
 					if !strings.HasPrefix(newUserKey, "***") {
 						logAction.AppendResult("Notifications.Pushover.UserKey changed", "value redacted")
-						logging.LOGGER.Info().
-							Timestamp().
-							Msg("Notifications.Pushover.UserKey changed")
 						changed = true
 					} else {
 						newProv.Pushover.UserKey = oldProv.Pushover.UserKey
@@ -1074,9 +913,6 @@ func checkConfigDifferences_Notifications(ctx context.Context, oldNotifications 
 				if oldToken != newToken {
 					if !strings.HasPrefix(newToken, "***") {
 						logAction.AppendResult("Notifications.Pushover.ApiToken changed", "value redacted")
-						logging.LOGGER.Info().
-							Timestamp().
-							Msg("Notifications.Pushover.ApiToken changed")
 						changed = true
 					} else {
 						newProv.Pushover.ApiToken = oldProv.Pushover.ApiToken
@@ -1095,11 +931,6 @@ func checkConfigDifferences_Notifications(ctx context.Context, oldNotifications 
 				// URL is never masked; any difference is a real change
 				if oldGotifyURL != newGotifyURL {
 					logAction.AppendResult("Notifications.Gotify.URL changed", fmt.Sprintf("from '%v' to '%v'", oldGotifyURL, newGotifyURL))
-					logging.LOGGER.Info().
-						Timestamp().
-						Str("old_gotify_url", oldGotifyURL).
-						Str("new_gotify_url", newGotifyURL).
-						Msg("Notifications.Gotify.URL changed")
 					changed = true
 				}
 				// Token may still arrive masked; keep existing mask logic
@@ -1107,9 +938,6 @@ func checkConfigDifferences_Notifications(ctx context.Context, oldNotifications 
 					if oldProv.Gotify.ApiToken != newProv.Gotify.ApiToken {
 						if !strings.HasPrefix(newProv.Gotify.ApiToken, "***") {
 							logAction.AppendResult("Notifications.Gotify.ApiToken changed", "value redacted")
-							logging.LOGGER.Info().
-								Timestamp().
-								Msg("Notifications.Gotify.ApiToken changed")
 							changed = true
 						} else {
 							newProv.Gotify.ApiToken = oldProv.Gotify.ApiToken
@@ -1127,9 +955,6 @@ func checkConfigDifferences_Notifications(ctx context.Context, oldNotifications 
 				}
 				if oldURL != newURL {
 					logAction.AppendResult("Notifications.Webhook.URL changed", "value redacted")
-					logging.LOGGER.Info().
-						Timestamp().
-						Msg("Notifications.Webhook.URL changed")
 					changed = true
 				}
 
@@ -1153,20 +978,12 @@ func checkConfigDifferences_Notifications(ctx context.Context, oldNotifications 
 					newV, ok := newHeaders[k]
 					if !ok || oldV != newV {
 						logAction.AppendResult("Notifications.Webhook.Header changed", fmt.Sprintf("Header '%s' changed (value redacted)", k))
-						logging.LOGGER.Info().
-							Timestamp().
-							Str("header_key", k).
-							Msg("Notifications.Webhook.Header changed")
 						changed = true
 					}
 				}
 				for k := range newHeaders {
 					if _, ok := oldHeaders[k]; !ok {
 						logAction.AppendResult("Notifications.Webhook.Header added", fmt.Sprintf("Header '%s' added (value redacted)", k))
-						logging.LOGGER.Info().
-							Timestamp().
-							Str("header_key", k).
-							Msg("Notifications.Webhook.Header added")
 						changed = true
 					}
 				}
@@ -1182,13 +999,6 @@ func checkConfigDifferences_Notifications(ctx context.Context, oldNotifications 
 				fmt.Sprintf("Notifications.Templates.%s.%s changed", d.Event, d.Field),
 				fmt.Sprintf("from '%v' to '%v'", d.Old, d.New),
 			)
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("template_event", d.Event).
-				Str("template_field", d.Field).
-				Str("old_value", fmt.Sprintf("%v", d.Old)).
-				Str("new_value", fmt.Sprintf("%v", d.New)).
-				Msg("Notifications template changed")
 			changed = true
 		}
 
@@ -1280,19 +1090,11 @@ func checkConfigDifferences_SonarrRadarr(ctx context.Context, oldSR config.Confi
 		if len(added) > 0 {
 			sort.Strings(added)
 			logAction.AppendResult("SonarrRadarr.Applications added", fmt.Sprintf("%s", joinNonEmptyComma(added)))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("added_applications", fmt.Sprintf("%s", joinNonEmptyComma(added))).
-				Msg("SonarrRadarr.Applications added")
 			changed = true
 		}
 		if len(removed) > 0 {
 			sort.Strings(removed)
 			logAction.AppendResult("SonarrRadarr.Applications removed", fmt.Sprintf("%s", joinNonEmptyComma(removed)))
-			logging.LOGGER.Info().
-				Timestamp().
-				Str("removed_applications", fmt.Sprintf("%s", joinNonEmptyComma(removed))).
-				Msg("SonarrRadarr.Applications removed")
 			changed = true
 		}
 
@@ -1307,10 +1109,6 @@ func checkConfigDifferences_SonarrRadarr(ctx context.Context, oldSR config.Confi
 			if oldProv.ApiToken != newProv.ApiToken {
 				if !strings.HasPrefix(newProv.ApiToken, "***") {
 					logAction.AppendResult("SonarrRadarr.Application.ApiToken changed", "value redacted")
-					logging.LOGGER.Info().
-						Timestamp().
-						Str("application", name).
-						Msg("SonarrRadarr.Application ApiToken changed")
 					changed = true
 				} else {
 
@@ -1321,36 +1119,18 @@ func checkConfigDifferences_SonarrRadarr(ctx context.Context, oldSR config.Confi
 			// Per App - URL
 			if oldProv.URL != newProv.URL {
 				logAction.AppendResult("SonarrRadarr.Application.URL changed", fmt.Sprintf("from '%s' to '%s'", oldProv.URL, newProv.URL))
-				logging.LOGGER.Info().
-					Timestamp().
-					Str("application", name).
-					Str("old_url", oldProv.URL).
-					Str("new_url", newProv.URL).
-					Msg("SonarrRadarr.Application URL changed")
 				changed = true
 			}
 
 			// Per App - Type
 			if oldProv.Type != newProv.Type {
 				logAction.AppendResult("SonarrRadarr.Application.Type changed", fmt.Sprintf("from '%s' to '%s'", oldProv.Type, newProv.Type))
-				logging.LOGGER.Info().
-					Timestamp().
-					Str("application", name).
-					Str("old_type", oldProv.Type).
-					Str("new_type", newProv.Type).
-					Msg("SonarrRadarr.Application Type changed")
 				changed = true
 			}
 
 			// Per App - Library
 			if oldProv.Library != newProv.Library {
 				logAction.AppendResult("SonarrRadarr.Application.Library changed", fmt.Sprintf("from '%s' to '%s'", oldProv.Library, newProv.Library))
-				logging.LOGGER.Info().
-					Timestamp().
-					Str("application", name).
-					Str("old_library", oldProv.Library).
-					Str("new_library", newProv.Library).
-					Msg("SonarrRadarr.Application Library changed")
 				changed = true
 			}
 

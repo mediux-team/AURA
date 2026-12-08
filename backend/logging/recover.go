@@ -13,6 +13,6 @@ func Go(name string, fn func()) {
 // RecoverPanic logs a panic with its stack. Call it with defer.
 func RecoverPanic(name string) {
 	if r := recover(); r != nil {
-		LOGGER.Error().Timestamp().Interface("recover", r).Str("stack", string(debug.Stack())).Msgf("PANIC: in %s", name)
+		WritePanic(name, r, debug.Stack())
 	}
 }

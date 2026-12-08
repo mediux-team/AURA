@@ -8,7 +8,7 @@ import (
 
 // GetAllMediaItems returns the saved and ignored media items
 func (s *SQliteDB) GetAllMediaItems(ctx context.Context) (items []models.MediaItem, logErr logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Retrieving all MediaItems from SQLite database", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Retrieving all MediaItems from SQLite database", logging.LevelTrace)
 	defer logAction.Complete()
 
 	items = []models.MediaItem{}
@@ -41,6 +41,7 @@ func (s *SQliteDB) GetAllMediaItems(ctx context.Context) (items []models.MediaIt
 		return items, *logAction.Error
 	}
 
+	logAction.SetOutcomef("%d items", len(items))
 	return items, logErr
 }
 
@@ -58,7 +59,7 @@ type MediaItemWithFlags struct {
 }
 
 func (s *SQliteDB) GetAllMediaItemsWithFlags(ctx context.Context) ([]MediaItemWithFlags, logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Retrieving all MediaItems with set/ignored flags", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting Media Items with Saved and Ignored Flags", logging.LevelTrace)
 	defer logAction.Complete()
 
 	items := []MediaItemWithFlags{}
@@ -111,5 +112,6 @@ func (s *SQliteDB) GetAllMediaItemsWithFlags(ctx context.Context) ([]MediaItemWi
 		return items, *logAction.Error
 	}
 
+	logAction.SetOutcomef("%d items", len(items))
 	return items, logErr
 }

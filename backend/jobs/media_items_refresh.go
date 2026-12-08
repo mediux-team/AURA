@@ -13,12 +13,8 @@ func runRefreshMediaItemsAndCollectionsJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
 	defer startRun(JobKeyRefreshMediaItemsAndCollections)(&result)
-	defer func() {
-		if r := recover(); r != nil {
-			logging.LOGGER.Error().Timestamp().Interface("recover", r).Msg("PANIC: in RefreshMediaItemsAndCollectionsJob")
-		}
-	}()
-	ctx, ld := logging.CreateLoggingContext(ctx, "Cron Job")
+	ctx, ld := logging.CreateLoggingContext(ctx, "Refresh Media Items and Collections")
+	defer ld.Recover()
 	action := ld.AddAction("Refresh Media Items and Collections", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
 	// Each MediUX path is asked for once per run
@@ -27,10 +23,12 @@ func runRefreshMediaItemsAndCollectionsJobBody(ctx context.Context) {
 	if loaded {
 		statistics.RecordLibrarySnapshot(ctx)
 	}
-	result = resultOf(ld, "")
+	Err := logging.LogErrorInfo{}
 	if !loaded {
-		result.err = "The libraries couldn't be loaded from the media server"
+		Err = logging.LogErrorInfo{Message: "The libraries couldn't be loaded from the media server"}
 	}
+	endJob(ctx, action, JobKeyRefreshMediaItemsAndCollections, Err)
+	result = resultOf(ld, Err.Message)
 	ld.Log()
 }
 
@@ -47,7 +45,6 @@ func StartRefreshMediaItemsAndCollectionsJob() error {
 
 	enabled, spec := config.Current.Jobs.RefreshMediaItemsAndCollections.Resolve(config.JobDefaults.RefreshMediaItemsAndCollections)
 	if !enabled {
-		logging.LOGGER.Info().Timestamp().Msg("Refresh Media Items and Collections Job Stopped")
 		return nil
 	}
 
@@ -57,9 +54,6 @@ func StartRefreshMediaItemsAndCollectionsJob() error {
 		return err
 	}
 
-	logging.LOGGER.Info().Timestamp().
-		Str("cron", spec).
-		Msg("Refresh Media Items and Collections Job Started")
 	return nil
 }
 
@@ -67,6 +61,6 @@ func RunRefreshMediaItemsAndCollectionsJobNow() {
 	go func() {
 		defer logging.RecoverPanic("Refresh Media Items and Collections Job")
 		recordManualRun(JobKeyRefreshMediaItemsAndCollections)
-		runRefreshMediaItemsAndCollectionsJobBody(context.Background())
+		runRefreshMediaItemsAndCollectionsJobBody(withManualRun(context.Background()))
 	}()
 }

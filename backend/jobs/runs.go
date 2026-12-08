@@ -2,6 +2,8 @@ package jobs
 
 import (
 	"aura/logging"
+	"context"
+	"strings"
 	"sync"
 	"time"
 )
@@ -76,4 +78,42 @@ func runState(key JobKey) (running bool, since string, last *JobRun) {
 		last = &run
 	}
 	return running, since, last
+}
+
+type manualRunKey struct{}
+
+// withManualRun marks a run as started from the Jobs page, not the schedule
+func withManualRun(ctx context.Context) context.Context {
+	return context.WithValue(ctx, manualRunKey{}, true)
+}
+
+// endJob says how the job's run went: how it started, when it runs next, and its outcome.
+// When the job's step has no outcome, the outcome of the one step in it that has one is used.
+func endJob(ctx context.Context, action *logging.LogAction, key JobKey, Err logging.LogErrorInfo) {
+	if manual, _ := ctx.Value(manualRunKey{}).(bool); manual {
+		action.AppendResult("started", "manually")
+	}
+	if next := nextRunString(key); next != "" {
+		action.AppendResult("next_run", next)
+	}
+	if Err.Message != "" && countErrors([]*logging.LogAction{action}) == 0 {
+		action.SetErrorFromInfo(Err)
+	}
+	if action.Outcome == "" {
+		action.SetOutcome(soleOutcome(action.SubActions))
+	}
+}
+
+// soleOutcome is the outcomes of the steps with one, looking inside a step when it's the only one
+func soleOutcome(steps []*logging.LogAction) string {
+	var outcomes []string
+	for _, step := range steps {
+		if step.Outcome != "" {
+			outcomes = append(outcomes, step.Outcome)
+		}
+	}
+	if len(outcomes) == 0 && len(steps) == 1 {
+		return soleOutcome(steps[0].SubActions)
+	}
+	return strings.Join(outcomes, "; ")
 }

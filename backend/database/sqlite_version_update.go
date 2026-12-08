@@ -7,7 +7,7 @@ import (
 )
 
 func (s *SQliteDB) UpdateVersionTable(ctx context.Context, newVersion int) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Updating Database Version to %d", newVersion), logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Updating Database Version to %d", newVersion), logging.LevelDebug)
 	defer logAction.Complete()
 
 	query := `UPDATE VERSION SET version = ?;`

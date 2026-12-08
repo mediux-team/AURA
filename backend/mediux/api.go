@@ -62,11 +62,12 @@ func getAPIVersion(ctx context.Context, apiPath, version string, data any, meta 
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("MediUX: GET %s", apiPath), logging.LevelTrace)
 	defer logAction.Complete()
 
-	body, status, Err := getAPIBody(ctx, apiPath, version)
+	body, status, source, Err := getAPIBody(ctx, apiPath, version)
 	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return status, *logAction.Error
+		failStep(logAction, Err)
+		return status, Err
 	}
+	logAction.SetOutcome(source)
 
 	if Err := decodeAPIResponse(apiPath, body, data, meta); Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
@@ -99,50 +100,57 @@ func decodeAPIResponse(apiPath string, body []byte, data any, meta any) logging.
 
 // getAPIBody gets a path's body, from the kept copy when MediUX says it hasn't changed.
 // With a version, a kept copy of the same version is used without asking MediUX.
-func getAPIBody(ctx context.Context, apiPath, version string) (body []byte, status int, Err logging.LogErrorInfo) {
+// source says where the body came from: the kept copy, MediUX saying it's not modified, or fetched.
+func getAPIBody(ctx context.Context, apiPath, version string) (body []byte, status int, source string, Err logging.LogErrorInfo) {
 	// MediUX didn't have it a little while ago
 	if status, Err, found := knownMiss(apiPath); found {
-		return nil, status, Err
+		return nil, status, "", Err
 	}
 
 	cached, isCached := cachedFor(ctx, apiPath)
 	// MediUX was already asked for it during this run
 	if isCached && askedThisRun(ctx, apiPath) {
 		markUsed(apiPath)
-		return cached.body, http.StatusOK, logging.LogErrorInfo{}
+		return cached.body, http.StatusOK, sourceKeptThisRun, logging.LogErrorInfo{}
 	}
 	// A background job uses a title's kept copy while the title index says it hasn't changed
 	if version == "" && isCached && reusesUnchanged(ctx) {
 		if stamp := titleVersion(apiPath, cached.body); stamp != "" && stamp == cached.version {
-			_, logAction := logging.AddSubActionToContext(ctx, "Used the kept copy", logging.LevelTrace)
-			logAction.AppendResult("reason", "unchanged in the MediUX title index")
-			logAction.Complete()
 			markUsed(apiPath)
-			return cached.body, http.StatusOK, logging.LogErrorInfo{}
+			return cached.body, http.StatusOK, sourceKeptTitleIndex, logging.LogErrorInfo{}
 		}
 	}
 	if isCached && version != "" && cached.version == version {
 		markUsed(apiPath)
-		return cached.body, http.StatusOK, logging.LogErrorInfo{}
+		return cached.body, http.StatusOK, sourceKeptIndex, logging.LogErrorInfo{}
 	}
 
 	// Callers asking for the same path at once share one request
 	result := shareRequest(ctx, apiPath, version, func(ctx context.Context) fetchResult {
-		body, status, Err := fetchAPIBody(ctx, apiPath, version)
-		return fetchResult{body: body, status: status, Err: Err}
+		body, status, source, Err := fetchAPIBody(ctx, apiPath, version)
+		return fetchResult{body: body, status: status, source: source, Err: Err}
 	})
 	if result.Err.Message == "" {
 		markAskedThisRun(ctx, apiPath)
 	}
-	return result.body, result.status, result.Err
+	return result.body, result.status, result.source, result.Err
 }
 
+// Where a MediUX response came from, said by its step
+const (
+	sourceKeptThisRun    = "kept copy, already asked this run"
+	sourceKeptTitleIndex = "kept copy, unchanged in the title index"
+	sourceKeptIndex      = "kept copy, unchanged in the index"
+	sourceNotModified    = "not modified"
+	sourceFetched        = "fetched"
+)
+
 // fetchAPIBody asks MediUX for a path, with the kept copy's ETag so MediUX can answer that it hasn't changed
-func fetchAPIBody(ctx context.Context, apiPath, version string) (body []byte, status int, Err logging.LogErrorInfo) {
+func fetchAPIBody(ctx context.Context, apiPath, version string) (body []byte, status int, source string, Err logging.LogErrorInfo) {
 	cached, isCached := cachedFor(ctx, apiPath)
 	for attempt := 0; ; attempt++ {
 		if Err := waitForPause(ctx); Err.Message != "" {
-			return nil, http.StatusTooManyRequests, Err
+			return nil, http.StatusTooManyRequests, "", Err
 		}
 		headers := map[string]string{
 			"Accept":     "application/json",
@@ -154,7 +162,7 @@ func fetchAPIBody(ctx context.Context, apiPath, version string) (body []byte, st
 
 		resp, respBody, Err := httpx.MakeHTTPRequest(ctx, APIURL+apiPath, http.MethodGet, headers, 60, nil, "MediUX")
 		if Err.Message != "" {
-			return nil, 0, Err
+			return nil, 0, "", Err
 		}
 		status = resp.StatusCode
 
@@ -171,7 +179,7 @@ func fetchAPIBody(ctx context.Context, apiPath, version string) (body []byte, st
 			} else {
 				markUsed(apiPath)
 			}
-			return cached.body, http.StatusOK, logging.LogErrorInfo{}
+			return cached.body, http.StatusOK, sourceNotModified, logging.LogErrorInfo{}
 		case status >= 200 && status < 300:
 			if etag := resp.Header.Get("ETag"); etag != "" {
 				stamp := version
@@ -180,23 +188,39 @@ func fetchAPIBody(ctx context.Context, apiPath, version string) (body []byte, st
 				}
 				cacheResponse(apiPath, cachedResponse{etag: etag, body: respBody, version: stamp})
 			}
-			return respBody, status, logging.LogErrorInfo{}
+			return respBody, status, fmt.Sprintf("%s %s", sourceFetched, logging.FormatBytes(int64(len(respBody)))), logging.LogErrorInfo{}
 		case status == http.StatusTooManyRequests || status == http.StatusServiceUnavailable:
 			// Every request waits as long as MediUX asks, this one tries once more
 			until := slowDown(resp)
 			if attempt == 0 && time.Until(until) <= maxRetryAfterWait {
 				continue
 			}
-			return nil, status, slowDownError(until)
+			return nil, status, "", slowDownError(until)
 		default:
 			Err := apiErrorInfo(apiPath, status, respBody)
 			// Not asked for again for a while
 			if isMiss(status) {
 				rememberMiss(apiPath, status, Err)
 			}
-			return nil, status, Err
+			return nil, status, "", Err
 		}
 	}
+}
+
+// IsNotFound is whether MediUX said it doesn't have it, like a set that was removed
+func IsNotFound(Err logging.LogErrorInfo) bool {
+	status, _ := Err.Detail["status_code"].(int)
+	return status == http.StatusNotFound || status == http.StatusGone
+}
+
+// failStep says the step failed. Something MediUX doesn't have isn't an error here, like a title without sets.
+// The caller says what it means.
+func failStep(step *logging.LogAction, Err logging.LogErrorInfo) {
+	if IsNotFound(Err) {
+		step.SetOutcome("not on MediUX")
+		return
+	}
+	step.SetErrorFromInfo(Err)
 }
 
 // apiErrorInfo describes a failed request, with MediUX's error code

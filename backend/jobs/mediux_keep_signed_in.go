@@ -11,25 +11,19 @@ func runKeepMediuxSignedInJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
 	defer startRun(JobKeyKeepMediuxSignedIn)(&result)
-	defer func() {
-		if r := recover(); r != nil {
-			logging.LOGGER.Error().Timestamp().Interface("recover", r).Msg("PANIC: in KeepMediuxSignedInJob")
-		}
-	}()
-	ctx, ld := logging.CreateLoggingContext(ctx, "Cron Job")
+	ctx, ld := logging.CreateLoggingContext(ctx, "Keep MediUX Signed In")
+	defer ld.Recover()
 	action := ld.AddAction("Keep MediUX Signed In", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
 	signedIn, Err := keepSignedIn(ctx)
 	switch {
 	case Err.Message != "":
-		logging.LOGGER.Error().Timestamp().Str("error", Err.Message).
-			Str("next_run", nextRunString(JobKeyKeepMediuxSignedIn)).
-			Msg("Error running Keep MediUX Signed In Job")
 	case !signedIn:
-		action.AppendResult("signed_in", false)
+		action.SetOutcome("not signed in to MediUX, nothing to do")
 	default:
-		action.AppendResult("signed_in", true)
+		action.SetOutcome("sign in refreshed")
 	}
+	endJob(ctx, action, JobKeyKeepMediuxSignedIn, Err)
 	result = resultOf(ld, Err.Message)
 	ld.Log()
 }
@@ -62,7 +56,6 @@ func StartKeepMediuxSignedInJob() error {
 
 	enabled, spec := config.Current.Jobs.KeepMediuxSignedIn.Resolve(config.JobDefaults.KeepMediuxSignedIn)
 	if !enabled || !mediuxSignedIn() {
-		logging.LOGGER.Info().Timestamp().Msg("Keep MediUX Signed In Job Stopped")
 		return nil
 	}
 
@@ -72,9 +65,6 @@ func StartKeepMediuxSignedInJob() error {
 		return err
 	}
 
-	logging.LOGGER.Info().Timestamp().
-		Str("cron", spec).
-		Msg("Keep MediUX Signed In Job Started")
 	return nil
 }
 
@@ -82,6 +72,6 @@ func RunKeepMediuxSignedInJobNow() {
 	go func() {
 		defer logging.RecoverPanic("Keep MediUX Signed In Job")
 		recordManualRun(JobKeyKeepMediuxSignedIn)
-		runKeepMediuxSignedInJobBody(context.Background())
+		runKeepMediuxSignedInJobBody(withManualRun(context.Background()))
 	}()
 }

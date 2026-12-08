@@ -10,7 +10,7 @@ import (
 )
 
 func (s *Silo) GetLibrarySections(ctx context.Context, msConfig config.Config_MediaServer) (sections []models.LibrarySection, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Silo: Fetching Library Sections", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Silo: Fetching Library Sections", logging.LevelDebug)
 	defer logAction.Complete()
 
 	sections = []models.LibrarySection{}
@@ -24,7 +24,8 @@ func (s *Silo) GetLibrarySections(ctx context.Context, msConfig config.Config_Me
 	}
 
 	// Make the HTTP Request to Silo
-	_, respBody, Err := makeRequest(ctx, msConfig, u.String(), "GET", nil)
+	// Asked for once a load, as every library's details come from it
+	_, respBody, Err := makeRequest(httpx.Reusable(ctx), msConfig, u.String(), "GET", nil)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return sections, *logAction.Error

@@ -5,6 +5,7 @@ import (
 	"aura/logging"
 	routes_auth "aura/routing/auth"
 	"aura/utils/httpx"
+	"context"
 	"encoding/json"
 	"net/http"
 	"regexp"
@@ -135,7 +136,8 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 
 		// Skip logging for certain paths/methods
 		if logging.ShouldSkipLogging(r, ld) {
-			next.ServeHTTP(w, r)
+			ld.Discard()
+			next.ServeHTTP(w, r.WithContext(logging.WithQuiet(handlerContext(r))))
 			return
 		}
 
@@ -150,14 +152,30 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 			ld.Route.Params = httpx.RedactQuery(r.URL.Query())
 		}
 
-		ctx = logging.WithLogData(r.Context(), ld)
+		ctx = logging.WithLogData(handlerContext(r), ld)
 		next.ServeHTTP(wrapped, r.WithContext(ctx))
 
 		// Set response bytes after handler
 		ld.Route.ResponseBytes = wrapped.bytesWritten
 		ld.Complete()
+		if isRead(r.Method) && r.Context().Err() != nil {
+			ld.PageClosed()
+		}
 		ld.Log()
 	})
+}
+
+// handlerContext is the request's context for its handler. A read stops when its page is closed, a change is finished.
+func handlerContext(r *http.Request) context.Context {
+	if isRead(r.Method) {
+		return r.Context()
+	}
+	return context.WithoutCancel(r.Context())
+}
+
+// isRead is whether the method only reads
+func isRead(method string) bool {
+	return method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions
 }
 
 func getLogIP(Request *http.Request) string {

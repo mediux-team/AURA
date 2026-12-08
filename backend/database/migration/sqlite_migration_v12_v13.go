@@ -10,7 +10,7 @@ import (
 func migrate_12_to_13(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v12 to v13", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 12).Int("To Version", 13).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 12, "To Version": 13})
 
 	backupErr := database.Backup(ctx, 12, 13)
 	if backupErr.Message != "" {
@@ -33,6 +33,6 @@ func migrate_12_to_13(ctx context.Context) (Err logging.LogErrorInfo) {
 		}
 	}
 
-	logging.LOGGER.Info().Timestamp().Msg("Database migration v12.0 to v13.0 completed successfully")
+	logging.Event(ctx, logging.LevelInfo, "Database migration v12.0 to v13.0 completed successfully", nil)
 	return logging.LogErrorInfo{}
 }

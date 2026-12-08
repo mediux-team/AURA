@@ -37,5 +37,6 @@ func GetCollectionSetImages(ctx context.Context, setID string) (set CollectionSe
 	for _, movie := range body.Collection.Movies {
 		set.MovieIDs = append(set.MovieIDs, strconv.Itoa(movie.ID))
 	}
+	logAction.SetOutcomef("%d images, %d movies", len(set.Images), len(set.MovieIDs))
 	return set, logging.LogErrorInfo{}
 }

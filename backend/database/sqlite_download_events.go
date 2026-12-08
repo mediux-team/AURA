@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"time"
 )
 
@@ -103,7 +104,7 @@ INSERT INTO DownloadEvents (
 // BackfillDownloadEvents counts each saved set as one download, with the images of its selected types the item has.
 // They're dated by when the set was last downloaded, and marked as estimated.
 func BackfillDownloadEvents(ctx context.Context) (events int, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Counting Downloads from the Saved Sets", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Counting Downloads from the Saved Sets", logging.LevelTrace)
 	defer logAction.Complete()
 
 	conn, _, Err := GetDBConnection(ctx)
@@ -159,7 +160,6 @@ func RecordDownloadEvent(ctx context.Context, event models.DownloadEvent) {
 		return
 	}
 	if Err := InsertDownloadEvent(ctx, event); Err.Message != "" {
-		logging.LOGGER.Warn().Timestamp().Str("item", event.MediaItemTitle).Str("set_id", event.SetID).Str("error", Err.Message).
-			Msgf("Failed to record the download of %s for the statistics", event.SetTitle)
+		logging.Event(ctx, logging.LevelWarn, fmt.Sprintf("Failed to record the download of %s for the statistics", event.SetTitle), map[string]any{"item": event.MediaItemTitle, "set_id": event.SetID, "error": Err.Message})
 	}
 }

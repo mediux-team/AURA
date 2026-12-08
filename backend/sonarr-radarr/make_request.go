@@ -21,9 +21,16 @@ func makeRequest(ctx context.Context, app config.Config_SonarrRadarrApp, url str
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		help := fmt.Sprintf("Check the error from %s below", app.Type)
+		switch resp.StatusCode {
+		case http.StatusUnauthorized, http.StatusForbidden:
+			help = fmt.Sprintf("Check the %s API key in Settings > Sonarr & Radarr", app.Type)
+		case http.StatusNotFound:
+			help = fmt.Sprintf("Check the %s URL in Settings > Sonarr & Radarr, including any URL base", app.Type)
+		}
 		return nil, nil, logging.LogErrorInfo{
-			Message: fmt.Sprintf("%s Server returned a non-success status code", app.Type),
-			Help:    "Check the response from the server for more details",
+			Message: fmt.Sprintf("%s answered %s", app.Type, resp.Status),
+			Help:    help,
 			Detail:  map[string]any{"status_code": resp.StatusCode, "error_body": string(respBody)},
 		}
 	}

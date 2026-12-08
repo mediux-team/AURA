@@ -37,11 +37,14 @@ func CheckForMediaItemChanges(ctx context.Context) (Err logging.LogErrorInfo) {
 	// A DB MediaItem without Saved Sets that is not Ignored is removed by the library load
 	// If a DB MediaItem is not found in the Cache AND it has Saved Sets, this is an item we want to keep in the DB but we should send a notification about it so the user can investigate
 	// If a DB MediaItem is not found in the Cache AND it is Temp Ignored, this is an item we can remove from the DB
+	var checked int
+	var missing, removed, rekeyed []string
 	for _, dbItem := range dbMediaItems {
 		// The library load keeps the library's other items up to date
 		if !dbItem.HasSavedSet && !dbItem.IsIgnored {
 			continue
 		}
+		checked++
 
 		cachedItem, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(dbItem.LibraryTitle, dbItem.TMDB_ID, dbItem.Edition)
 		if !found {
@@ -56,15 +59,14 @@ func CheckForMediaItemChanges(ctx context.Context) (Err logging.LogErrorInfo) {
 			// Only the first time the item is missing, the library load or this check marks it as not on the server
 			firstTime := dbItem.OnServer || database.TakeNewlyMissing(dbItem.TMDB_ID, dbItem.LibraryTitle, dbItem.Edition)
 			if dbItem.HasSavedSet {
-				// If the item is not found in the cache AND it has Saved Sets
-				logging.LOGGER.Warn().Timestamp().Str("tmdb_id", dbItem.TMDB_ID).Str("library_title", dbItem.LibraryTitle).Msg("MediaItem not found in cache but has Saved Sets")
+				// Kept for its saved sets, the notification says it's missing
+				missing = append(missing, utils.MediaItemInfo(mediaItem))
 			} else if dbItem.IsIgnored {
-				// If the item is not found in the cache AND it is ignored, we can just remove it from the DB
-				logging.LOGGER.Warn().Timestamp().Str("tmdb_id", dbItem.TMDB_ID).Str("library_title", dbItem.LibraryTitle).Msg("MediaItem not found in cache but is ignored - removing from database")
+				// An ignored item that's gone is removed
 				database.DeleteMediaItemAndIgnoredStatus(ctx, dbItem.TMDB_ID, dbItem.LibraryTitle, dbItem.Edition)
+				removed = append(removed, utils.MediaItemInfo(mediaItem))
 				firstTime = true
 			}
-			logging.LOGGER.Trace().Timestamp().Str("tmdb_id", dbItem.TMDB_ID).Str("library_title", dbItem.LibraryTitle).Str("title", dbItem.Title).Msg("Checking Media Item for changes")
 
 			// Update the Media Item on Server in the DB
 			if dbItem.OnServer {
@@ -79,13 +81,13 @@ func CheckForMediaItemChanges(ctx context.Context) (Err logging.LogErrorInfo) {
 				if dbItem.HasSavedSet {
 					saved = savedSetsOf(ctx, mediaItem)
 				}
-				logging.Go("Item Missing Notification", func() { sendNotFoundNotification(mediaItem, saved, dbItem.IsIgnored && !dbItem.HasSavedSet) })
+				followUp := logging.FollowUp(ctx)
+				logging.Go("Item Missing Notification", func() { sendNotFoundNotification(followUp, mediaItem, saved, dbItem.IsIgnored && !dbItem.HasSavedSet) })
 			}
 			continue
 		} else if dbItem.RatingKey != cachedItem.RatingKey {
-			logging.LOGGER.Trace().Timestamp().Str("tmdb_id", dbItem.TMDB_ID).Str("library_title", dbItem.LibraryTitle).
-				Msgf("Updating MediaItem RatingKey from %s to %s", dbItem.RatingKey, cachedItem.RatingKey)
 			database.UpdateMediaItem(ctx, *cachedItem)
+			rekeyed = append(rekeyed, utils.MediaItemInfo(*cachedItem))
 			logAction.AppendResult("updated_items", map[string]any{
 				"tmdb_id":        dbItem.TMDB_ID,
 				"library_title":  dbItem.LibraryTitle,
@@ -95,6 +97,14 @@ func CheckForMediaItemChanges(ctx context.Context) (Err logging.LogErrorInfo) {
 		}
 	}
 
+	if len(missing) > 0 {
+		logAction.AppendResult("missing_with_saved_sets", missing)
+	}
+	if len(removed) > 0 {
+		logAction.AppendResult("removed_ignored_items", removed)
+	}
+	logAction.SetOutcomef("%d saved or ignored items checked: %d missing from the media server, %d ignored items removed, %d with a new rating key",
+		checked, len(missing), len(removed), len(rekeyed))
 	return logging.LogErrorInfo{}
 }
 
@@ -117,23 +127,20 @@ func savedSetsOf(ctx context.Context, mediaItem models.MediaItem) []models.SetRe
 }
 
 // sendNotFoundNotification says the item isn't on the media server. saved is its saved sets, ignored is whether aura stopped ignoring it.
-func sendNotFoundNotification(mediaItem models.MediaItem, saved []models.SetRef, ignored bool) {
+func sendNotFoundNotification(ctx context.Context, mediaItem models.MediaItem, saved []models.SetRef, ignored bool) {
 	// If notifications are disabled, skip
 	if !config.Current.Notifications.Enabled {
-		logging.LOGGER.Debug().Timestamp().Msg("Notifications are disabled, skipping app start notification")
 		return
 	}
 
 	// If notification providers are not configured, skip
 	if len(config.Current.Notifications.Providers) == 0 {
-		logging.LOGGER.Debug().Timestamp().Msg("No notification providers configured, skipping app start notification")
 		return
 	}
 
 	// If check for media item changes job notification is disabled, skip
 	template := config.Current.Notifications.NotificationTemplate.CheckForMediaItemChangesJob
 	if !template.Enabled {
-		logging.LOGGER.Debug().Timestamp().Msg("Check for media item changes job notification is disabled, skipping notification")
 		return
 	}
 
@@ -153,7 +160,7 @@ func sendNotFoundNotification(mediaItem models.MediaItem, saved []models.SetRef,
 		}
 	}
 
-	ctx, ld := logging.CreateLoggingContext(context.Background(), "Notification - Send Not Found Alert")
+	ctx, ld := logging.CreateLoggingContext(ctx, "Notification - Send Not Found Alert")
 	logAction := ld.AddAction("Sending Not Found Notification", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer ld.Log()

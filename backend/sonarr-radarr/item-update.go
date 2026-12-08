@@ -73,5 +73,6 @@ func UpdateItemInfo(ctx context.Context, app config.Config_SonarrRadarrApp, item
 		return *logAction.Error
 	}
 
+	logAction.SetOutcomef("%s %d updated", urlEndpoint, itemID)
 	return logging.LogErrorInfo{}
 }

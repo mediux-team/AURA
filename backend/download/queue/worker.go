@@ -84,7 +84,7 @@ func StopWorker(ctx context.Context) {
 	select {
 	case <-done:
 	case <-ctx.Done():
-		logging.LOGGER.Warn().Timestamp().Msg("Stopped waiting for the running download queue jobs to finish")
+		logging.Event(ctx, logging.LevelWarn, "Stopped waiting for the running download queue jobs to finish", nil)
 	}
 }
 
@@ -157,12 +157,14 @@ func resetInterruptedJobs(ctx context.Context) {
 	logAction := ld.AddAction("Reset Interrupted Download Queue Jobs", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	count, Err := database.ResetInterruptedDownloadQueueJobs(ctx, workerID)
-	logAction.Complete()
-	if Err.Message != "" {
-		ld.Log()
+	// Written when it failed or there were jobs to run again
+	if Err.Message == "" && count == 0 {
+		ld.Discard()
 		return
 	}
 	if count > 0 {
-		logging.LOGGER.Info().Timestamp().Int64("jobs", count).Msg("Download queue jobs stopped by the last restart will run again")
+		logAction.SetOutcomef("%d jobs stopped by the last restart will run again", count)
 	}
+	logAction.Complete()
+	ld.Log()
 }

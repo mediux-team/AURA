@@ -54,6 +54,7 @@ func (s *SQliteDB) migrateConfigSchema(ctx context.Context) (Err logging.LogErro
 	defer func() { _ = tx.Rollback() }()
 
 	var currentVersion int
+	outcome := fmt.Sprintf("up to date, version %d", LATEST_CONFIG_SCHEMA_VERSION)
 	err = tx.QueryRowContext(ctx, `SELECT version FROM ConfigSchemaVersion LIMIT 1;`).Scan(&currentVersion)
 	switch {
 	case err == sql.ErrNoRows:
@@ -62,13 +63,14 @@ func (s *SQliteDB) migrateConfigSchema(ctx context.Context) (Err logging.LogErro
 			logAction.SetError("Failed to set config schema version", err.Error(), map[string]any{"error": err.Error()})
 			return *logAction.Error
 		}
+		outcome = fmt.Sprintf("new config, version %d", LATEST_CONFIG_SCHEMA_VERSION)
 	case err != nil:
 		logAction.SetError("Failed to get config schema version", err.Error(), map[string]any{"error": err.Error()})
 		return *logAction.Error
 	case currentVersion > LATEST_CONFIG_SCHEMA_VERSION:
 		// Saved by a newer version of aura. Unknown values are ignored
-		logging.LOGGER.Warn().Timestamp().Int("config_schema_version", currentVersion).Int("latest_config_schema_version", LATEST_CONFIG_SCHEMA_VERSION).
-			Msg("The config was saved by a newer version of aura")
+		logAction.AppendWarning("config_schema_version", fmt.Sprintf("The config was saved by a newer version of aura (version %d, this aura knows %d). Settings it doesn't know are ignored.", currentVersion, LATEST_CONFIG_SCHEMA_VERSION))
+		outcome = fmt.Sprintf("version %d, newer than this aura", currentVersion)
 	case currentVersion < LATEST_CONFIG_SCHEMA_VERSION:
 		for version := currentVersion; version < LATEST_CONFIG_SCHEMA_VERSION; version++ {
 			// configMigrations[0] migrates from version 1 to 2
@@ -80,12 +82,13 @@ func (s *SQliteDB) migrateConfigSchema(ctx context.Context) (Err logging.LogErro
 				})
 				return *logAction.Error
 			}
-			logging.LOGGER.Info().Timestamp().Msgf("Migrated config schema from v%d to v%d: %s", version, version+1, migration.Description)
+			logging.Event(ctx, logging.LevelInfo, fmt.Sprintf("Migrated config schema from v%d to v%d: %s", version, version+1, migration.Description), nil)
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE ConfigSchemaVersion SET version = ?;`, LATEST_CONFIG_SCHEMA_VERSION); err != nil {
 			logAction.SetError("Failed to update config schema version", err.Error(), map[string]any{"error": err.Error()})
 			return *logAction.Error
 		}
+		outcome = fmt.Sprintf("migrated from version %d to %d", currentVersion, LATEST_CONFIG_SCHEMA_VERSION)
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -93,6 +96,7 @@ func (s *SQliteDB) migrateConfigSchema(ctx context.Context) (Err logging.LogErro
 		return *logAction.Error
 	}
 
+	logAction.SetOutcome(outcome)
 	return logging.LogErrorInfo{}
 }
 
@@ -122,11 +126,12 @@ func (s *SQliteDB) GetAllConfigValues(ctx context.Context) (values map[string]st
 		return values, *logAction.Error
 	}
 
+	logAction.SetOutcomef("%d values", len(values))
 	return values, logging.LogErrorInfo{}
 }
 
 func (s *SQliteDB) SaveConfigValues(ctx context.Context, values map[string]string, replace bool) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Saving Config Values", logging.LevelTrace)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Saving Config Values", logging.LevelDebug)
 	defer logAction.Complete()
 
 	tx, err := s.conn.BeginTx(ctx, nil)
@@ -185,6 +190,6 @@ ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.upd
 		return *logAction.Error
 	}
 
-	logAction.AppendResult("changed_values", len(changedKeys))
+	logAction.SetOutcomef("%d values changed", len(changedKeys))
 	return logging.LogErrorInfo{}
 }

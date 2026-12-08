@@ -44,10 +44,7 @@ func (s *SQliteDB) GetTempIgnoredItems(ctx context.Context) (items []models.Medi
 		// Get the Media Item from the cache
 		cachedItem, found := cache.LibraryStore.GetMediaItemFromSectionByTMDBIDAndEdition(libraryTitle, tmdbID, edition)
 		if !found {
-			logging.LOGGER.Warn().Timestamp().
-				Str("tmdb_id", tmdbID).
-				Str("library_title", libraryTitle).
-				Msg("Temp ignored item not found in cache")
+			logging.Event(ctx, logging.LevelWarn, "Temp ignored item not found in cache", map[string]any{"tmdb_id": tmdbID, "library_title": libraryTitle})
 			continue
 		}
 		cachedItem.IgnoredMode = mode
@@ -122,15 +119,7 @@ func (s *SQliteDB) IgnoreMediaItem(ctx context.Context, tmdbID, libraryTitle, ed
 		}
 	}
 
-	logging.LOGGER.Debug().Timestamp().
-		Str("op", op).
-		Str("table", "IgnoredItems").
-		Str("tmdb_id", tmdbID).
-		Str("library_title", libraryTitle).
-		Str("edition", edition).
-		Str("mode", mode).
-		Str("current_sets", currentSets).
-		Msg("Ignored media item")
+	logging.Event(ctx, logging.LevelTrace, "Ignored media item", map[string]any{"op": op, "table": "IgnoredItems", "tmdb_id": tmdbID, "library_title": libraryTitle, "edition": edition, "mode": mode, "current_sets": currentSets})
 
 	return Err
 }

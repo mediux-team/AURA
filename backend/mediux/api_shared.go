@@ -20,6 +20,7 @@ var inFlight singleflight.Group
 type fetchResult struct {
 	body   []byte
 	status int
+	source string // Where the body came from, like "fetched"
 	Err    logging.LogErrorInfo
 }
 
@@ -32,8 +33,7 @@ func shareRequest(ctx context.Context, apiPath, version string, fetch func(ctx c
 	select {
 	case shared := <-results:
 		if shared.Shared {
-			_, logAction := logging.AddSubActionToContext(ctx, "Shared the request with others asking for it at the same time", logging.LevelTrace)
-			logAction.Complete()
+			logging.Event(ctx, logging.LevelTrace, "Shared the request with others asking for it at the same time", nil)
 		}
 		return shared.Val.(fetchResult)
 	case <-ctx.Done():

@@ -39,5 +39,6 @@ func (s *Silo) GetLibrarySectionDetails(ctx context.Context, library *models.Lib
 		return found, *logAction.Error
 	}
 
+	logAction.SetOutcomef("%s library, %d folders", library.Type, len(library.Paths))
 	return found, logging.LogErrorInfo{}
 }

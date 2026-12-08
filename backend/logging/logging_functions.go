@@ -2,6 +2,8 @@ package logging
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"maps"
 	"runtime"
 	"time"
@@ -46,9 +48,25 @@ func CreateLoggingContext(ctx context.Context, name string) (context.Context, *L
 	ld := LogDataFromContext(ctx)
 	if ld == nil {
 		ld = NewLogData(name)
+		if parent, _ := ctx.Value(followUpKey{}).(*LogData); parent != nil {
+			ld.ParentID, ld.ParentName = parent.ID, parent.Message
+		}
+		ld.setQuiet(isQuiet(ctx))
 		ctx = WithLogData(ctx, ld)
 	}
 	return ctx, ld
+}
+
+type followUpKey struct{}
+
+// FollowUp is the context for work the run in ctx starts and doesn't wait for, like a notification it sends.
+// A run started in it is written on its own line, linked to the run by parent_run_id. It isn't stopped with ctx.
+func FollowUp(ctx context.Context) context.Context {
+	ctx = context.WithoutCancel(ctx)
+	if parent := LogDataFromContext(ctx); parent != nil {
+		ctx = context.WithValue(ctx, followUpKey{}, parent)
+	}
+	return WithCurrentAction(WithLogData(ctx, nil), nil)
 }
 
 // AddSubActionToContext adds a sub-action to the current action in context.
@@ -65,15 +83,25 @@ func AddSubActionToContext(ctx context.Context, name, level string) (context.Con
 
 // --- LogData and LogAction Constructors ---
 
+// newRunID is a short random ID for a run
+func newRunID() string {
+	b := make([]byte, 4)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
 // NewLogData creates a new LogData instance.
 func NewLogData(name string) *LogData {
-	return &LogData{
+	ld := &LogData{
+		ID:        newRunID(),
 		Status:    "",
 		Message:   name,
 		Timestamp: time.Now(),
 		Route:     nil,
 		Actions:   []*LogAction{},
 	}
+	trackRun(ld)
+	return ld
 }
 
 // AddAction adds a top-level action to LogData.
@@ -84,6 +112,7 @@ func (ld *LogData) AddAction(name, level string) *LogAction {
 		Name:      name,
 		Timestamp: time.Now(),
 		Level:     ifEmpty(level, LevelDebug),
+		run:       ld,
 	}
 	ld.Actions = append(ld.Actions, action)
 	return action
@@ -99,6 +128,8 @@ func (a *LogAction) AddSubAction(name, level string) *LogAction {
 		Level:     ifEmpty(level, a.Level),
 		Result:    make(map[string]any),
 		Warnings:  make(map[string]any),
+		parent:    a,
+		run:       a.run,
 	}
 	a.SubActions = append(a.SubActions, sub)
 	return sub
@@ -128,12 +159,67 @@ func (a *LogAction) Complete() {
 			a.Error = sub.Error
 		}
 	}
+	if a.Status == StatusSuccess && a.saysNothing() && a.parent != nil && a.parent.hidesEmpty() {
+		a.hidden = true
+		return
+	}
+	warnEmptyStep(a)
+	printStep(a)
+}
+
+// HideEmptySteps leaves out the steps in this step that pass without saying anything, like each config section's check
+func (a *LogAction) HideEmptySteps() {
+	a.hideEmpty = true
+}
+
+// hidesEmpty is whether the step or a step it's in hides empty steps
+func (a *LogAction) hidesEmpty() bool {
+	for step := a; step != nil; step = step.parent {
+		if step.hideEmpty {
+			return true
+		}
+	}
+	return false
+}
+
+// saysNothing is whether the step has no outcome, details, warnings, error or steps shown
+func (a *LogAction) saysNothing() bool {
+	if a.Outcome != "" || len(a.Result) > 0 || len(a.Warnings) > 0 || a.Error != nil || a.Kind == KindEvent {
+		return false
+	}
+	for _, sub := range a.SubActions {
+		if !sub.hidden {
+			return false
+		}
+	}
+	return true
+}
+
+// FailuresAsWarnings makes failures in this step and its steps warnings, for work that can fail without
+// the run failing, like Sonarr being down while tags are added
+func (a *LogAction) FailuresAsWarnings() {
+	a.failuresWarn = true
+}
+
+// failsAsWarning is whether the step or a step it's in turned failures into warnings
+func (a *LogAction) failsAsWarning() bool {
+	for step := a; step != nil; step = step.parent {
+		if step.failuresWarn {
+			return true
+		}
+	}
+	return false
 }
 
 // SetError marks the action as error and attaches error details.
+// In a step with FailuresAsWarnings it's a warning that keeps the error's details.
 func (a *LogAction) SetError(message, help string, detail map[string]any) {
 	a.Status = StatusError
 	a.Level = LevelError
+	if a.failsAsWarning() {
+		a.Status, a.Level = StatusWarn, LevelWarn
+		a.AppendWarning("error", message)
+	}
 	if a.Error == nil {
 		a.Error = &LogErrorInfo{}
 	}

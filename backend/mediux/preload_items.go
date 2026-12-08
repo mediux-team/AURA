@@ -4,6 +4,7 @@ import (
 	"aura/cache"
 	"aura/logging"
 	"context"
+	"fmt"
 	"strconv"
 	"sync"
 	"time"
@@ -45,14 +46,13 @@ func PreLoadMediuxItemsWithSets(ctx context.Context) {
 	counts, Err := loadTitleIndex(ctx)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
-		logging.LOGGER.Error().Timestamp().Msgf("Failed to load the MediUX items with sets: %s", Err.Message)
+		logging.Event(ctx, logging.LevelError, fmt.Sprintf("Failed to load the MediUX items with sets: %s", Err.Message), nil)
 		return
 	}
 	for itemType, count := range counts {
 		logAction.AppendResult(itemType+"s_with_sets", count)
 	}
-	logging.LOGGER.Info().Timestamp().Int("movies_count", counts["movie"]).Int("shows_count", counts["show"]).Int("collections_count", counts["collection"]).
-		Msgf("Loaded %d items with sets from MediUX", counts["movie"]+counts["show"]+counts["collection"])
+	logging.Event(ctx, logging.LevelInfo, fmt.Sprintf("Loaded %d items with sets from MediUX", counts["movie"]+counts["show"]+counts["collection"]), map[string]any{"movies_count": counts["movie"], "shows_count": counts["show"], "collections_count": counts["collection"]})
 }
 
 // loadTitleIndex reads the title indexes into the cache. Only unchanged chunks are read without asking MediUX.

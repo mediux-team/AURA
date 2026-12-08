@@ -8346,12 +8346,20 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "kind": {
+                    "description": "\"event\" for something that happened, empty for a step",
+                    "type": "string"
+                },
                 "level": {
                     "description": "Optional level for UI filtering (e.g. \"trace\", \"debug\",\"info\",\"warn\",\"error\")",
                     "type": "string"
                 },
                 "name": {
                     "description": "Human name for the action: \"Query DB\", \"Call External API\"",
+                    "type": "string"
+                },
+                "outcome": {
+                    "description": "What the step did, in a few words: \"3 images downloaded\"",
                     "type": "string"
                 },
                 "result": {
@@ -8395,12 +8403,27 @@ const docTemplate = `{
                     "description": "Elapsed time in microseconds",
                     "type": "integer"
                 },
+                "items": {
+                    "description": "How the run's item runs went, by status",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
                 "level": {
                     "description": "Optional level for UI filtering (e.g. \"trace\", \"debug\",\"info\",\"warn\",\"error\")",
                     "type": "string"
                 },
                 "message": {
                     "description": "Human name for the overall operation: \"Add to DB\", \"Fetch All Media Items\" or Route.Path",
+                    "type": "string"
+                },
+                "parent_run": {
+                    "description": "The name of the run this one is an item of",
+                    "type": "string"
+                },
+                "parent_run_id": {
+                    "description": "The run this one is an item of, like a job's run",
                     "type": "string"
                 },
                 "route": {
@@ -8410,6 +8433,10 @@ const docTemplate = `{
                             "$ref": "#/definitions/logging.LogRouteInfo"
                         }
                     ]
+                },
+                "run_id": {
+                    "description": "Tells this run apart from others with the same name",
+                    "type": "string"
                 },
                 "status": {
                     "description": "Status: \"success\", \"error\", or \"warn\"",

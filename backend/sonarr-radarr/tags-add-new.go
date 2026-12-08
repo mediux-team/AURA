@@ -50,7 +50,7 @@ func srAddNewTags(ctx context.Context, app config.Config_SonarrRadarrApp, newTag
 
 	// Loop through and add each new tag
 	for _, newTag := range newTags {
-		actionLog := logAction.AddSubAction(fmt.Sprintf("Adding Tag '%s' to %s | %s", newTag, app.Type, app.Library), logging.LevelInfo)
+		actionLog := logAction.AddSubAction(fmt.Sprintf("Adding Tag '%s' to %s | %s", newTag, app.Type, app.Library), logging.LevelDebug)
 		tagData := map[string]string{
 			"label": newTag,
 		}

@@ -180,17 +180,19 @@ type cronLogger struct{}
 func (cronLogger) Info(msg string, keysAndValues ...any) {}
 
 func (cronLogger) Error(err error, msg string, keysAndValues ...any) {
-	event := logging.LOGGER.Error().Timestamp().Err(err)
+	// Jobs recover their own panics, this is one outside of their runs. cron sends the stack as "stack".
+	var stack []byte
 	for i := 0; i+1 < len(keysAndValues); i += 2 {
-		event = event.Interface(fmt.Sprint(keysAndValues[i]), keysAndValues[i+1])
+		if keysAndValues[i] == "stack" {
+			stack = []byte(fmt.Sprint(keysAndValues[i+1]))
+		}
 	}
-	event.Msg("PANIC: in Cron Job")
+	logging.WritePanic("Cron Job: "+msg, err, stack)
 }
 
 func StartJobs() {
 	if c != nil {
 		c.Start()
-		logging.LOGGER.Info().Timestamp().Msg("Cron Jobs Scheduler Started")
 	}
 }
 
@@ -360,4 +362,22 @@ func GetListOfJobs() []JobInfo {
 		jobsList = append(jobsList, info)
 	}
 	return jobsList
+}
+
+// ScheduleSummary says how many jobs are scheduled, like "9 jobs scheduled, 1 off", and when each runs next
+func ScheduleSummary() (outcome string, nextRuns map[string]string) {
+	nextRuns = map[string]string{}
+	off := 0
+	for _, def := range jobDefinitions {
+		if next := nextRunString(def.Key); next != "" {
+			nextRuns[def.Name] = next
+		} else {
+			off++
+		}
+	}
+	outcome = fmt.Sprintf("%d jobs scheduled", len(nextRuns))
+	if off > 0 {
+		outcome += fmt.Sprintf(", %d off", off)
+	}
+	return outcome, nextRuns
 }

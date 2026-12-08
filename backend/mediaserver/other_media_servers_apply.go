@@ -127,14 +127,14 @@ func FindMediaItemOnMediaServer(ctx context.Context, server config.Config_MediaS
 
 // applyToOtherMediaServers runs apply for the item on every other media server that has it.
 // It is logged on its own, so problems on another media server are warnings and don't change the result for the main one.
-func applyToOtherMediaServers(mainItem models.MediaItem, what string, supported func(server config.Config_MediaServer) bool,
+func applyToOtherMediaServers(ctx context.Context, mainItem models.MediaItem, what string, supported func(server config.Config_MediaServer) bool,
 	apply func(ctx context.Context, msClient MediaServerInterface, item *models.MediaItem) logging.LogErrorInfo) {
 	servers := otherMediaServers(supported)
 	if len(servers) == 0 {
 		return
 	}
 
-	ctx, ld := logging.CreateLoggingContext(context.Background(), "Apply to Other Media Servers")
+	ctx, ld := logging.CreateLoggingContext(logging.FollowUp(ctx), "Apply to Other Media Servers")
 	defer ld.Log()
 	logAction := ld.AddAction(fmt.Sprintf("Applying %s to Other Media Servers for %s", what, utils.MediaItemInfo(mainItem)), logging.LevelDebug)
 	ctx = logging.WithCurrentAction(ctx, logAction)
@@ -171,7 +171,5 @@ func applyToOtherMediaServers(mainItem models.MediaItem, what string, supported 
 }
 
 func warnOtherMediaServer(logAction *logging.LogAction, server config.Config_MediaServer, item models.MediaItem, what, message string) {
-	logAction.AppendWarning(server.Name, message)
-	logging.LOGGER.Warn().Timestamp().Str("media_server", server.Name).Str("item", utils.MediaItemInfo(item)).Str("error", message).
-		Msgf("Could not apply %s to the media server", what)
+	logAction.AppendWarning(server.Name, fmt.Sprintf("Could not apply %s to %s: %s", what, utils.MediaItemInfo(item), message))
 }

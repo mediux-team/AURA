@@ -60,7 +60,7 @@ func init() {
 // On first start, config.yaml is imported and renamed to config.yaml.imported.
 // After that, config.yaml is ignored unless AURA_IMPORT_CONFIG is true.
 func Load(ctx context.Context) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Loading Configuration", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Loading Configuration", logging.LevelDebug)
 	defer logAction.Complete()
 
 	Loaded = false
@@ -70,14 +70,10 @@ func Load(ctx context.Context) {
 		return
 	}
 
-	// Sub-action: Get the stored config values
-	actionGet := logAction.AddSubAction("Get config values from database", logging.LevelTrace)
 	values, Err := store.GetAllConfigValues(ctx)
 	if Err.Message != "" {
-		actionGet.SetError("Failed to get config values from database", Err.Message, Err.Detail)
 		return
 	}
-	actionGet.Complete()
 
 	// Check for a config.yaml file to import
 	yamlFile, yamlFileExists := findConfigYAMLFile()
@@ -85,17 +81,14 @@ func Load(ctx context.Context) {
 		reimport := strings.EqualFold(os.Getenv(ImportConfigEnv), "true")
 		switch {
 		case len(values) == 0:
-			logging.LOGGER.Info().Timestamp().Str("path", yamlFile).Msg("Importing config file into the database")
 			importConfigYAMLFile(ctx, yamlFile, false)
 			return
 		case reimport:
-			logging.LOGGER.Warn().Timestamp().Str("path", yamlFile).Msgf("%s is true, replacing the config in the database with the config file", ImportConfigEnv)
+			logAction.AppendWarning("import", fmt.Sprintf("%s is true, replacing the config in the database with the config file", ImportConfigEnv))
 			importConfigYAMLFile(ctx, yamlFile, true)
 			return
 		default:
-			logAction.AppendWarning("message", fmt.Sprintf("Config file '%s' is ignored, as the config is stored in the database. Set %s=true to import it.", yamlFile, ImportConfigEnv))
-			logging.LOGGER.Warn().Timestamp().Str("path", yamlFile).
-				Msgf("Config file is ignored, as the config is stored in the database. Set %s=true to import it, replacing the current config.", ImportConfigEnv)
+			logAction.AppendWarning("message", fmt.Sprintf("Config file '%s' is ignored, as the config is stored in the database. Set %s=true to import it, replacing the current config.", yamlFile, ImportConfigEnv))
 		}
 	}
 
@@ -108,8 +101,7 @@ func Load(ctx context.Context) {
 			actionDefault.SetError("Failed to save default config", Err.Message, Err.Detail)
 			return
 		}
-		actionDefault.Complete()
-		logging.LOGGER.Info().Timestamp().Msg("Default config saved to the database")
+		actionDefault.Done("default config saved to the database")
 		Current = base
 		Loaded = true
 		return
@@ -120,13 +112,12 @@ func Load(ctx context.Context) {
 	cfg, decodeErrors, unknownKeys := ConfigFromValues(values)
 	for key, decodeErr := range decodeErrors {
 		actionBuild.AppendWarning(key, fmt.Sprintf("Invalid stored value, using the default value: %s", decodeErr))
-		logging.LOGGER.Warn().Timestamp().Str("key", key).Str("error", decodeErr).Msg("Invalid stored config value, using the default value")
 	}
 	if len(unknownKeys) > 0 {
-		logging.LOGGER.Debug().Timestamp().Strs("keys", unknownKeys).Msg("Ignoring stored config values that are no longer used")
+		actionBuild.AppendResult("unused_values_ignored", unknownKeys)
 	}
 	cfg.LoadMainMediaServer()
-	actionBuild.Complete()
+	actionBuild.Donef("%d values", len(values))
 
 	Current = cfg
 	Loaded = true
@@ -171,11 +162,10 @@ func importConfigYAMLFile(ctx context.Context, yamlFile string, replace bool) {
 	// Rename the config file so it isn't imported again
 	importedFile := importedConfigYAMLFileName(yamlFile)
 	if err := os.Rename(yamlFile, importedFile); err != nil {
-		logAction.AppendWarning("rename_error", err.Error())
-		logging.LOGGER.Warn().Timestamp().Str("path", yamlFile).Str("error", err.Error()).Msg("Config file imported, but could not be renamed")
+		logAction.AppendWarning("rename_error", "Config file imported, but could not be renamed: "+err.Error())
 		return
 	}
-	logging.LOGGER.Info().Timestamp().Str("path", importedFile).Msg("Config file imported into the database and renamed")
+	logAction.Donef("%s imported and renamed to %s", yamlFile, importedFile)
 }
 
 // findConfigYAMLFile returns the path of config.yaml or config.yml, if it exists

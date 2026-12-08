@@ -10,35 +10,26 @@ import (
 var UpdateLock sync.Mutex
 
 func (config *Config) Save(ctx context.Context) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Saving Config to Database", logging.LevelDebug)
-	defer logAction.Complete()
+	// Saving the values is its own step, this one is only for a failure before it
+	fail := func(message, help string) logging.LogErrorInfo {
+		_, logAction := logging.AddSubActionToContext(ctx, "Saving Config to Database", logging.LevelDebug)
+		logAction.SetError(message, help, nil)
+		return *logAction.Error
+	}
 
 	if store == nil {
-		logAction.SetError("Config store not initialized", "The database must be initialized before saving the config", nil)
-		return *logAction.Error
+		return fail("Config store not initialized", "The database must be initialized before saving the config")
 	}
 
 	// Copy the main media server into MediaServers
 	config.SyncMediaServers()
 
-	// Sub-action: Convert config to values
 	// The User ID is not saved, as it is retrieved from the media server on startup
-	subActionConvert := logAction.AddSubAction("Convert Config to Values", logging.LevelTrace)
 	values, err := config.ToValues()
 	if err != nil {
-		subActionConvert.SetError("Failed to convert config to values", err.Error(), nil)
-		return *subActionConvert.Error
+		return fail("Failed to convert config to values", err.Error())
 	}
-	subActionConvert.Complete()
 
-	// Sub-action: Save values to the database
-	subActionSave := logAction.AddSubAction("Save Config Values to Database", logging.LevelTrace)
-	Err = store.SaveConfigValues(ctx, values, false)
-	if Err.Message != "" {
-		subActionSave.SetError("Failed to save config to database", Err.Message, Err.Detail)
-		return *subActionSave.Error
-	}
-	subActionSave.Complete()
-
-	return logging.LogErrorInfo{}
+	// Only the changed values are written
+	return store.SaveConfigValues(ctx, values, false)
 }

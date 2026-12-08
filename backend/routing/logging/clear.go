@@ -56,20 +56,11 @@ func ClearLogFiles(w http.ResponseWriter, r *http.Request) {
 	case "current":
 		// If the file exists, truncate it to clear its content
 		if _, err := os.Stat(logging.LogFilePath); err == nil {
-			f, err := os.OpenFile(logging.LogFilePath, os.O_TRUNC|os.O_WRONLY, 0644)
-			if err != nil {
-				logAction.SetError("Failed to open log file for truncation", "Ensure the file is not read-only and you have permissions", map[string]any{"error": err.Error()})
+			if err := logging.ClearLogFile(); err != nil {
+				logAction.SetError("Failed to clear the log file", "Ensure the file is not read-only and you have permissions", map[string]any{"error": err.Error()})
 				httpx.SendResponse(w, ld, response)
 				return
 			}
-			// Ensure changes are flushed to disk
-			if err := f.Sync(); err != nil {
-				logAction.SetError("Failed to sync log file after truncation", "Ensure the file system is not read-only", map[string]any{"error": err.Error()})
-				f.Close()
-				httpx.SendResponse(w, ld, response)
-				return
-			}
-			f.Close()
 			response.Message = "Current log file cleared successfully"
 		} else {
 			ld.Status = logging.StatusWarn
@@ -104,5 +95,6 @@ func ClearLogFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	logAction.SetOutcome(response.Message)
 	httpx.SendResponse(w, ld, response)
 }

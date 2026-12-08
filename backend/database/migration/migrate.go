@@ -4,6 +4,7 @@ import (
 	"aura/database"
 	"aura/logging"
 	"context"
+	"fmt"
 )
 
 func RunMigrations() (migrationsPerformed int, Err logging.LogErrorInfo) {
@@ -24,6 +25,8 @@ func RunMigrations() (migrationsPerformed int, Err logging.LogErrorInfo) {
 
 	// If the current version is already the latest, nothing to do
 	if currentVersion == database.LATEST_DB_VERSION {
+		logAction.Level = logging.LevelDebug
+		logAction.SetOutcomef("up to date, version %d", currentVersion)
 		return migrationsPerformed, Err
 	}
 
@@ -200,8 +203,8 @@ func RunMigrations() (migrationsPerformed int, Err logging.LogErrorInfo) {
 			}
 			migrationsPerformed++
 		default:
-			logging.LOGGER.Error().Msgf("No migration path for database version %d", v)
-			return migrationsPerformed, logging.LogErrorInfo{Message: "No migration path for database version %d"}
+			logging.Event(ctx, logging.LevelError, fmt.Sprintf("No migration path for database version %d", v), nil)
+			return migrationsPerformed, logging.LogErrorInfo{Message: fmt.Sprintf("No migration path for database version %d", v)}
 		}
 
 		if migrateErr.Message == "" {
@@ -212,5 +215,6 @@ func RunMigrations() (migrationsPerformed int, Err logging.LogErrorInfo) {
 		}
 	}
 
+	logAction.SetOutcomef("%d migrations, version %d to %d", migrationsPerformed, currentVersion, database.LATEST_DB_VERSION)
 	return migrationsPerformed, Err
 }

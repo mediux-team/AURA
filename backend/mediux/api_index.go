@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 // How many index chunks are read at once
@@ -47,14 +48,24 @@ func readIndex[T any](ctx context.Context, indexPath string, read func(entries [
 		_, errs[i] = getAPIVersion(chunkCtx, manifest[i].Path, version, &chunks[i], nil)
 	})
 
-	readCount := 0
+	// The chunks are counted by how they were read, rather than a step each
+	readCount, kept, notModified, fetched := 0, 0, 0, 0
 	for i, Err := range errs {
 		if Err.Message != "" {
 			skipped++
 			logAction.AppendWarning("skipped_chunks", map[string]any{manifest[i].Path: Err.Message})
 			continue
 		}
-		logAction.SubActions = append(logAction.SubActions, chunkLogs[i].SubActions...)
+		if steps := chunkLogs[i].SubActions; len(steps) > 0 {
+			switch outcome := steps[0].Outcome; {
+			case outcome == sourceNotModified:
+				notModified++
+			case strings.HasPrefix(outcome, sourceFetched):
+				fetched++
+			default:
+				kept++
+			}
+		}
 		read(chunks[i])
 		readCount++
 	}
@@ -62,6 +73,7 @@ func readIndex[T any](ctx context.Context, indexPath string, read func(entries [
 	if skipped > 0 {
 		logAction.AppendResult("skipped", skipped)
 	}
+	logAction.SetOutcomef("%d chunks: %d kept, %d not modified, %d fetched", len(manifest), kept, notModified, fetched)
 	if readCount == 0 && skipped > 0 {
 		logAction.SetErrorFromInfo(errs[0])
 		return skipped, *logAction.Error

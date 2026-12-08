@@ -71,3 +71,20 @@ func TestLogsPageLoadsAreLeftOut(t *testing.T) {
 		}
 	}
 }
+
+func TestItemRunsAreFilteredByTheirJob(t *testing.T) {
+	runNames := map[string]string{"job00001": "AutoDownload Check"}
+	for _, c := range []struct {
+		entry *logging.LogData
+		want  string
+	}{
+		{&logging.LogData{Message: "AutoDownload Check", ID: "job00001"}, "AutoDownload Check"},
+		{&logging.LogData{Message: "Solo (2018) · Movies", ParentID: "job00001", ParentName: "AutoDownload Check"}, "AutoDownload Check"},
+		{&logging.LogData{Message: "Solo (2018) · Movies", ParentID: "job00001"}, "AutoDownload Check"}, // Written before items had their job's name
+		{&logging.LogData{Message: "Solo (2018) · Movies", ParentID: "gone0001"}, ""},
+	} {
+		if got := taskName(c.entry, runNames); got != c.want {
+			t.Errorf("taskName(%q) = %q, want %q", c.entry.Message, got, c.want)
+		}
+	}
+}

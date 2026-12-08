@@ -8,7 +8,7 @@ import (
 
 // GetCollectionImagesByTMDBID gets the MediUX sets with images for a collection itself, by the collection's TMDB ID
 func GetCollectionImagesByTMDBID(ctx context.Context, tmdbID string) (collectionSets []models.SetRef, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Collection Images By TMDB ID", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Collection Images By TMDB ID", logging.LevelDebug)
 	defer logAction.Complete()
 
 	collectionSets, found, Err := collectionImageSets(ctx, tmdbID)

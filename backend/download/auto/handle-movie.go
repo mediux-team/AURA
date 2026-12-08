@@ -19,12 +19,11 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 
 	defer func() {
 		if r := recover(); r != nil {
-			logging.LOGGER.Error().
-				Timestamp().
-				Str("item", utils.MediaItemInfo(dbItem.MediaItem)).
-				Interface("recover", r).
-				Str("stack", string(debug.Stack())).
-				Msg("PANIC: in handleMovie for AutoDownload Check")
+			if ld := logging.LogDataFromContext(ctx); ld != nil {
+				ld.AddPanic(r, debug.Stack())
+			} else {
+				logging.WritePanic("AutoDownload Check: "+utils.MediaItemInfo(dbItem.MediaItem), r, debug.Stack())
+			}
 			result = AutoDownloadResult{
 				Item:           utils.MediaItemInfo(dbItem.MediaItem),
 				OverallResult:  "error",
@@ -74,12 +73,6 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 		"changed_size":       changes.SizeChanged,
 	})
 	actionCheckChanges.Complete()
-	logging.Dev().Timestamp().
-		Bool("changed_rating_key", changes.RatingKeyChanged).
-		Bool("changed_path", changes.PathChanged).
-		Bool("changed_duration", changes.DurationChanged).
-		Bool("changed_size", changes.SizeChanged).
-		Msg("Completed checking for changes in Movie info for AutoDownload Check")
 
 	for _, dbSet := range dbItem.PosterSets {
 		var setResult AutoDownloadSetResult
@@ -111,16 +104,14 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 		case "movie":
 			mediuxSet, _, Err = mediux.GetMovieSetByID(ctx, dbSet.ID, mediaItem.LibraryTitle, mediaItem.Edition)
 			if Err.Message != "" {
-				setResult.Result = "error"
-				setResult.Reason = "Failed to get latest set details from MediUX: " + Err.Message
+				setResult.Result, setResult.Reason = setFetchFailed(dbSet.ID, Err)
 				result.Sets = append(result.Sets, setResult)
 				continue
 			}
 		case "collection":
 			mediuxSet, includedItems, Err = mediux.GetMovieCollectionSetByID(ctx, dbSet.ID, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, false)
 			if Err.Message != "" {
-				setResult.Result = "error"
-				setResult.Reason = "Failed to get latest set details from MediUX: " + Err.Message
+				setResult.Result, setResult.Reason = setFetchFailed(dbSet.ID, Err)
 				result.Sets = append(result.Sets, setResult)
 				continue
 			}
@@ -209,7 +200,6 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 		actionCheckChanges.Complete()
 
 		defer func() {
-			logging.DevMsgf("Checking if we need to add new collection items for set %s (ID: %s)", dbSet.Title, dbSet.ID)
 			handleCollectionAutoAddNewItems(ctx, dbSet, includedItems, mediuxSet)
 		}()
 
@@ -220,10 +210,6 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 			result.Sets = append(result.Sets, setResult)
 			continue
 		}
-		logging.Dev().Timestamp().
-			Int("total_images_in_set", len(mediuxSet.Images)).
-			Int("images_to_redownload", len(imagesToRedownload)).
-			Msgf("Image check results for set %s", dbSet.ID)
 
 		// Only the images that changed are downloaded, the set is saved with the images for this item
 		mediuxSet.PosterSet.Images = possibleImages
@@ -271,11 +257,8 @@ func getMovieInfoReasons(changes MovieChangeDetails) string {
 
 func handleCollectionAutoAddNewItems(ctx context.Context, dbSet models.DBPosterSetDetail, includedItems map[string]models.IncludedItem, mediuxSet models.SetRef) {
 	if dbSet.Type != "collection" || !dbSet.AutoAddNewCollectionItems {
-		logging.DevMsgf("Checking for new collection members to add for set %s (ID: %s) type: %s %v", dbSet.Title, dbSet.ID, dbSet.Type, dbSet.AutoAddNewCollectionItems)
 		return
 	}
-	logging.DevMsgf("Checking for new collection members to add for set %s (ID: %s)", dbSet.Title, dbSet.ID)
-
 	ctx, action := logging.AddSubActionToContext(ctx, fmt.Sprintf("Checking for new collection members in set %s (%s)", dbSet.Title, dbSet.ID), logging.LevelDebug)
 	defer action.Complete()
 
@@ -284,7 +267,6 @@ func handleCollectionAutoAddNewItems(ctx context.Context, dbSet models.DBPosterS
 		action.AppendWarning("collection_auto_add_lookup_error", dbErr.Message)
 		return
 	}
-	logging.DevMsgf("Found %d existing items in the database for collection set %s (ID: %s)", len(dbOut.Items), dbSet.Title, dbSet.ID)
 
 	queued := queuedItems(ctx)
 	existing := map[string]struct{}{}
@@ -293,17 +275,17 @@ func handleCollectionAutoAddNewItems(ctx context.Context, dbSet models.DBPosterS
 		existing[key] = struct{}{}
 	}
 
+	added := 0
+	defer func() { action.SetOutcomef("%d new collection members queued", added) }()
 	for _, includedItem := range includedItems {
 		item := includedItem.MediaItem
 		if item.TMDB_ID == "" || item.LibraryTitle == "" {
-			logging.DevMsgf("Skipping included item in collection set %s (ID: %s) because it is missing TMDB ID or Library Title", dbSet.Title, dbSet.ID)
 			continue
 		}
 
 		// Skip items that are already in the database for this set (we only want to add new items that have been added to the collection since the last check)
 		itemKey := item.TMDB_ID + "|" + item.LibraryTitle
 		if _, exists := existing[itemKey]; exists {
-			logging.DevMsgf("Skipping included item in collection set %s (ID: %s) because it is already in the database", dbSet.Title, dbSet.ID)
 			continue
 		}
 
@@ -359,6 +341,7 @@ func handleCollectionAutoAddNewItems(ctx context.Context, dbSet models.DBPosterS
 		}
 
 		existing[itemKey] = struct{}{}
+		added++
 		action.AppendResult("collection_auto_add_queued_item", map[string]any{
 			"tmdb_id":       item.TMDB_ID,
 			"library_title": item.LibraryTitle,

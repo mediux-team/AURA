@@ -183,6 +183,8 @@ func SonarrWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The background run is linked to the webhook's request
+	followUp := logging.FollowUp(ctx)
 	go func(
 		dbItem models.DBSavedItem,
 		payload SonarrWebHookOnUpgradePayload,
@@ -196,16 +198,10 @@ func SonarrWebhookHandler(w http.ResponseWriter, r *http.Request) {
 			eventTypeStr = "Download"
 		}
 
-		bgCtx, bgLd := logging.CreateLoggingContext(context.Background(), "Handle Sonarr Webhook Background Task")
+		bgCtx, bgLd := logging.CreateLoggingContext(followUp, "Handle Sonarr Webhook Background Task")
+		defer bgLd.Recover()
 		bgAction := bgLd.AddAction(fmt.Sprintf("Sonarr Webhook: Processing %s for %s", eventTypeStr, utils.MediaItemInfo(dbItem.MediaItem)), logging.LevelInfo)
 		bgCtx = logging.WithCurrentAction(bgCtx, bgAction)
-
-		// Handle Panic to prevent crashing the app since this is running in the background
-		defer func() {
-			if r := recover(); r != nil {
-				logging.LOGGER.Error().Timestamp().Msgf("PANIC: in SonarrWebhookHandler background processing: %v", r)
-			}
-		}()
 
 		processSonarrDownloadEvent(bgCtx, payload, dbItem)
 		bgAction.Complete()
@@ -301,13 +297,13 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 		// Get the latest set details from MediUX
 		mediuxSet, _, Err := mediux.GetShowSetByID(ctx, dbSet.ID, mediaItem.LibraryTitle, mediaItem.Edition)
 		if Err.Message != "" {
-			logging.LOGGER.Error().Timestamp().Msgf("Error fetching set details from MediUX for set ID %s: %s", dbSet.ID, Err.Message)
+			logging.Event(ctx, logging.LevelError, fmt.Sprintf("Error fetching set details from MediUX for set ID %s: %s", dbSet.ID, Err.Message), nil)
 			continue
 		}
 
 		// If the set doesn't have any images, then we can skip it since there is nothing to download
 		if len(mediuxSet.Images) == 0 {
-			logging.LOGGER.Info().Timestamp().Msgf("Skipping set ID %s because it doesn't have any images", dbSet.ID)
+			logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("Skipping set ID %s because it doesn't have any images", dbSet.ID), nil)
 			continue
 		}
 
@@ -344,7 +340,7 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 				if seasonPosterImage != nil && !seasonInDBItem {
 					imagesToDownload = append(imagesToDownload, *seasonPosterImage)
 				} else {
-					logging.LOGGER.Info().Timestamp().Msgf("No season poster found in set ID %s for season %d, skipping season poster download for this episode", dbSet.ID, seasonNumber)
+					logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("No season poster found in set ID %s for season %d, skipping season poster download for this episode", dbSet.ID, seasonNumber), nil)
 				}
 			}
 
@@ -360,7 +356,7 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 				if specialSeasonPosterImage != nil && !seasonInDBItem {
 					imagesToDownload = append(imagesToDownload, *specialSeasonPosterImage)
 				} else {
-					logging.LOGGER.Info().Timestamp().Msgf("No special season poster found in set ID %s, skipping special season poster download for this episode", dbSet.ID)
+					logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("No special season poster found in set ID %s, skipping special season poster download for this episode", dbSet.ID), nil)
 				}
 			}
 
@@ -376,13 +372,13 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 				if titlecardImage != nil {
 					imagesToDownload = append(imagesToDownload, *titlecardImage)
 				} else {
-					logging.LOGGER.Info().Timestamp().Msgf("No titlecard found in set ID %s for season %d episode %d, skipping titlecard download for this episode", dbSet.ID, seasonNumber, episodeNumber)
+					logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("No titlecard found in set ID %s for season %d episode %d, skipping titlecard download for this episode", dbSet.ID, seasonNumber, episodeNumber), nil)
 				}
 			}
 		}
 
 		if len(imagesToDownload) == 0 {
-			logging.LOGGER.Info().Timestamp().Msgf("No images to download for set ID %s for any of the episodes in the Sonarr payload, skipping", dbSet.ID)
+			logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("No images to download for set ID %s for any of the episodes in the Sonarr payload, skipping", dbSet.ID), nil)
 			continue
 		}
 		actionCheck.AppendResult(fmt.Sprintf("images_to_download_for_set_%s", dbSet.ID), len(imagesToDownload))
@@ -405,6 +401,6 @@ func processSonarrDownloadEvent(ctx context.Context, payload SonarrWebHookOnUpgr
 		return
 	}
 	if Err := downloadqueue.AddToQueue(ctx, models.DBSavedItem{MediaItem: *mediaItem, PosterSets: updates, Source: models.SourceSonarrWebhook}); Err.Message != "" {
-		logging.LOGGER.Error().Timestamp().Str("item", utils.MediaItemInfo(*mediaItem)).Str("error", Err.Message).Msg("Failed to add the Sonarr images to the Download Queue")
+		logging.Event(ctx, logging.LevelError, "Failed to add the Sonarr images to the Download Queue", map[string]any{"item": utils.MediaItemInfo(*mediaItem), "error": Err.Message})
 	}
 }

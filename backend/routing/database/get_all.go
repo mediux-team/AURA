@@ -49,7 +49,6 @@ func GetAllItems(w http.ResponseWriter, r *http.Request) {
 	dbFilter := models.DBFilter{}
 	var response getAllItemsResponse
 
-	getQueryParamsAction := logAction.AddSubAction("Get Query Parameters", logging.LevelDebug)
 	// Query Param - TMDB ID (Search Term)
 	dbFilter.ItemTMDB_ID = r.URL.Query().Get("item_tmdb_id")
 
@@ -91,7 +90,7 @@ func GetAllItems(w http.ResponseWriter, r *http.Request) {
 		filterAutodownload = "all"
 	}
 	if filterAutodownload != "all" && filterAutodownload != "on" && filterAutodownload != "off" && filterAutodownload != "none" {
-		getQueryParamsAction.AppendWarning("message", "Invalid filterAutodownload value, defaulting to 'all'")
+		logAction.AppendWarning("message", "Invalid filterAutodownload value, defaulting to 'all'")
 		filterAutodownload = "all"
 	}
 	dbFilter.Autodownload = filterAutodownload
@@ -114,7 +113,7 @@ func GetAllItems(w http.ResponseWriter, r *http.Request) {
 	// Query Param - Media Item On Server (Filter)
 	dbFilter.MediaItemOnServer = r.URL.Query().Get("media_item_on_server")
 	if dbFilter.MediaItemOnServer != "" && dbFilter.MediaItemOnServer != "true" && dbFilter.MediaItemOnServer != "false" {
-		getQueryParamsAction.AppendWarning("message", "Invalid media_item_on_server value, defaulting to empty (no filter)")
+		logAction.AppendWarning("message", "Invalid media_item_on_server value, defaulting to empty (no filter)")
 		dbFilter.MediaItemOnServer = ""
 	}
 
@@ -141,7 +140,6 @@ func GetAllItems(w http.ResponseWriter, r *http.Request) {
 	}
 	sortOption = r.URL.Query().Get("sort_option")
 	sortOrder = r.URL.Query().Get("sort_order")
-	getQueryParamsAction.Complete()
 	dbFilter.ItemsPerPage = itemsPerPage
 	dbFilter.PageNumber = pageNumber
 	dbFilter.SortOption = sortOption
@@ -172,5 +170,6 @@ func GetAllItems(w http.ResponseWriter, r *http.Request) {
 	response.Items = out.Items
 	response.TotalItems = totalItems
 	response.UniqueCreators = uniqueCreators
+	logAction.SetOutcomef("%d of %d items", len(out.Items), totalItems)
 	httpx.SendResponse(w, ld, response)
 }

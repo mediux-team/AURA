@@ -14,6 +14,7 @@ import (
 
 // SendNotification sends the result of a Download Queue set, sets from other sources use their own notification
 func SendNotification(
+	ctx context.Context,
 	outcome utils.DownloadOutcome,
 	mediaItem models.MediaItem,
 	posterSet models.DBPosterSetDetail,
@@ -24,13 +25,11 @@ func SendNotification(
 ) {
 	// If notifications are disabled, skip
 	if !config.Current.Notifications.Enabled {
-		logging.LOGGER.Debug().Timestamp().Msg("Notifications are disabled, skipping app start notification")
 		return
 	}
 
 	// If notification providers are not configured, skip
 	if len(config.Current.Notifications.Providers) == 0 {
-		logging.LOGGER.Debug().Timestamp().Msg("No notification providers configured, skipping app start notification")
 		return
 	}
 
@@ -59,7 +58,6 @@ func SendNotification(
 
 	// If this notification is disabled, skip
 	if !template.Enabled {
-		logging.LOGGER.Debug().Timestamp().Msg("Download queue notification is disabled, skipping the notification")
 		return
 	}
 
@@ -136,7 +134,7 @@ func SendNotification(
 		}
 	}
 
-	ctx, ld := logging.CreateLoggingContext(context.Background(), "Notification - Send Download Queue Update")
+	ctx, ld := logging.CreateLoggingContext(logging.FollowUp(ctx), "Notification - Send Download Queue Update")
 	logAction := ld.AddAction("Sending Download Queue Notification", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer ld.Log()

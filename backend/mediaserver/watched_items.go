@@ -95,31 +95,47 @@ func CheckWatchedItems(ctx context.Context) (Err logging.LogErrorInfo) {
 		if !found {
 			continue
 		}
-		sets, Err := itemSets(ctx, *item)
-		if Err.Message != "" {
-			logging.LOGGER.Warn().Timestamp().Str("tmdb_id", w.TMDB_ID).Str("library_title", w.LibraryTitle).Str("error", Err.Message).Msg("Couldn't get a watched item's sets")
-			continue
+		if checkWatchedItem(ctx, w, *item, hidden) {
+			notified++
 		}
-		newSets, nowKnown := newWatchedSets(w.KnownSets, sets, hidden)
-		if len(nowKnown) == len(w.KnownSets) {
-			continue
-		}
-		if Err := database.SetWatchedItemKnownSets(ctx, w.TMDB_ID, w.LibraryTitle, w.Edition, nowKnown); Err.Message != "" {
-			logging.LOGGER.Error().Timestamp().Str("tmdb_id", w.TMDB_ID).Str("library_title", w.LibraryTitle).Str("error", Err.Message).Msg("Failed to update a watched item")
-			continue
-		}
-		if len(newSets) == 0 {
-			continue
-		}
-		notified++
-		logging.LOGGER.Info().Timestamp().Str("tmdb_id", w.TMDB_ID).Str("library_title", w.LibraryTitle).Int("new_sets", len(newSets)).Msgf("%s has new sets on MediUX", item.Title)
-		mediaItem := *item
-		saved := SavedSets(mediaItem, sets)
-		logging.Go("Watched Item Notification", func() { sendWatchedItemNotification(mediaItem, newSets, saved) })
 	}
-	logAction.AppendResult("watched_items", len(watched))
-	logAction.AppendResult("notified_items", notified)
+	logAction.SetOutcomef("%d watched items checked, %d with new sets", len(watched), notified)
 	return logging.LogErrorInfo{}
+}
+
+// checkWatchedItem notifies you when the watched item has new sets. It's written as an item run.
+func checkWatchedItem(ctx context.Context, w database.WatchedItem, item models.MediaItem, hidden map[string]bool) (notified bool) {
+	ctx, ld := logging.ItemRun(ctx, utils.MediaItemInfo(item))
+	defer ld.Log()
+	// Debug until the item has new sets
+	step := ld.AddAction(ld.Message, logging.LevelDebug)
+	ctx = logging.WithCurrentAction(ctx, step)
+	defer step.Complete()
+
+	sets, Err := itemSets(ctx, item)
+	if Err.Message != "" {
+		step.AppendWarning("sets", "Couldn't get the item's sets: "+Err.Message)
+		return false
+	}
+	newSets, nowKnown := newWatchedSets(w.KnownSets, sets, hidden)
+	if len(nowKnown) == len(w.KnownSets) {
+		step.SetOutcomef("no new sets, %d sets", len(sets))
+		return false
+	}
+	if Err := database.SetWatchedItemKnownSets(ctx, w.TMDB_ID, w.LibraryTitle, w.Edition, nowKnown); Err.Message != "" {
+		step.SetErrorFromInfo(Err)
+		return false
+	}
+	if len(newSets) == 0 {
+		step.SetOutcome("sets changed, none of them new to you")
+		return false
+	}
+	step.Level = logging.LevelInfo
+	step.SetOutcomef("%d new sets on MediUX", len(newSets))
+	saved := SavedSets(item, sets)
+	followUp := logging.FollowUp(ctx)
+	logging.Go("Watched Item Notification", func() { sendWatchedItemNotification(followUp, item, newSets, saved) })
+	return true
 }
 
 // SavedSets is the item's saved sets, with their titles from its sets on MediUX
@@ -137,7 +153,7 @@ func SavedSets(mediaItem models.MediaItem, sets []models.SetRef) []models.SetRef
 	return saved
 }
 
-func sendWatchedItemNotification(mediaItem models.MediaItem, newSets, saved []models.SetRef) {
+func sendWatchedItemNotification(ctx context.Context, mediaItem models.MediaItem, newSets, saved []models.SetRef) {
 	template := config.Current.Notifications.NotificationTemplate.NewSetsAvailableForSavedItems
 	if !config.Current.Notifications.Enabled || len(config.Current.Notifications.Providers) == 0 || !template.Enabled {
 		return
@@ -160,7 +176,7 @@ func sendWatchedItemNotification(mediaItem models.MediaItem, newSets, saved []mo
 		}
 	}
 
-	ctx, ld := logging.CreateLoggingContext(context.Background(), "Notification - Send Watched Item Update")
+	ctx, ld := logging.CreateLoggingContext(ctx, "Notification - Send Watched Item Update")
 	logAction := ld.AddAction("Sending Watched Item Update Notification", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer ld.Log()

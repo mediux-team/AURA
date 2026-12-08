@@ -9,15 +9,15 @@ import (
 )
 
 func GetMovieSetByID(ctx context.Context, setID string, itemLibraryTitle string, edition string) (set models.SetRef, includedItems map[string]models.IncludedItem, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Movie Set By ID", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Movie Set By ID", logging.LevelDebug)
 	defer logAction.Complete()
 
 	includedItems = map[string]models.IncludedItem{}
 
 	apiMovieSet, Err := getAPISet(ctx, "movie-set", setID)
 	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return set, includedItems, *logAction.Error
+		failStep(logAction, Err)
+		return set, includedItems, Err
 	}
 	if apiMovieSet.Movie == nil {
 		logAction.SetError("MediUX returned a movie set without its movie", "MediUX may have changed its response", map[string]any{"set_id": setID})
@@ -40,5 +40,6 @@ func GetMovieSetByID(ctx context.Context, setID string, itemLibraryTitle string,
 		},
 		ItemIDs: []string{movieID},
 	}
+	logAction.SetOutcomef("%d images by %s", len(set.Images), set.Creator)
 	return set, includedItems, logging.LogErrorInfo{}
 }

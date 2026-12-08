@@ -16,7 +16,7 @@ func (e *EJ) GetMovieCollectionChildrenItems(ctx context.Context, collection *mo
 		"%s: Fetching Collection Children for '%s' | %s [%s | %s]",
 		e.Config.Type,
 		collection.Title, collection.LibraryTitle, collection.TMDB_ID, collection.RatingKey,
-	), logging.LevelDebug)
+	), logging.LevelTrace)
 	defer logAction.Complete()
 
 	Err = logging.LogErrorInfo{}
@@ -79,6 +79,7 @@ func (e *EJ) GetMovieCollectionChildrenItems(ctx context.Context, collection *mo
 	}
 
 	collection.MediaItems = items
+	logAction.SetOutcomef("%d movies", len(items))
 
 	return logging.LogErrorInfo{}
 }

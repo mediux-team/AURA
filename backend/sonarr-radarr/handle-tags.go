@@ -5,6 +5,7 @@ import (
 	"aura/logging"
 	"aura/models"
 	"aura/utils"
+	"cmp"
 	"context"
 	"fmt"
 	"strconv"
@@ -69,13 +70,13 @@ func HandleTags(ctx context.Context, item models.MediaItem, selectedTypes models
 			continue
 		}
 
-		ctx, actionApp := logging.AddSubActionToContext(ctx, fmt.Sprintf("Handling Tags for %s | %s", srApp.Type, srApp.Library), logging.LevelInfo)
+		ctx, actionApp := logging.AddSubActionToContext(ctx, fmt.Sprintf("Handling Tags for %s | %s", srApp.Type, srApp.Library), logging.LevelDebug)
 		defer actionApp.Complete()
 
 		interfaceSR, Err := NewSonarrRadarrInterface(ctx, srApp)
 		if Err.Message != "" {
-			actionApp.SetError("Failed to Create Sonarr/Radarr Interface",
-				"Ensure the Sonarr/Radarr Type, Library, URL, and API Token are set correctly in the config file",
+			actionApp.SetError(fmt.Sprintf("Couldn't set up %s", srApp.Type),
+				"Check its type, library, URL and API key in Settings > Sonarr & Radarr",
 				map[string]any{
 					"type":    srApp.Type,
 					"library": srApp.Library,
@@ -87,24 +88,25 @@ func HandleTags(ctx context.Context, item models.MediaItem, selectedTypes models
 		// Handle updating the item tags
 		Err = interfaceSR.HandleTags(ctx, srApp, item, selectedTypes)
 		if Err.Message != "" {
-			actionApp.SetError("Failed to Update Sonarr/Radarr Item Tags",
-				"Ensure the Sonarr/Radarr server is reachable and the media item exists in the specified library",
+			actionApp.SetError(fmt.Sprintf("Couldn't update the tags in %s: %s", srApp.Type, Err.Message),
+				cmp.Or(Err.Help, fmt.Sprintf("Check that %s is running, and its URL and API key in Settings > Sonarr & Radarr", srApp.Type)),
 				map[string]any{
 					"title":         item.Title,
 					"library_title": item.LibraryTitle,
 					"tmdb_id":       item.TMDB_ID,
+					"url":           srApp.URL,
 				})
 			continue
 		}
 
-		actionApp.AppendResult("status", "Successfully updated item tags")
+		actionApp.Done("tags updated")
 	}
 
 	return Err
 }
 
 func srHandleTags(ctx context.Context, app config.Config_SonarrRadarrApp, item models.MediaItem, selectedTypes models.SelectedTypes) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Handling tags for %s in %s", utils.MediaItemInfo(item), app.Type), logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Handling tags for %s in %s", utils.MediaItemInfo(item), app.Type), logging.LevelDebug)
 	defer logAction.Complete()
 
 	Err = logging.LogErrorInfo{}

@@ -28,6 +28,8 @@ func TestConnection(ctx context.Context, app config.Config_SonarrRadarrApp) (val
 
 func srTestConnection(ctx context.Context, app config.Config_SonarrRadarrApp) (valid bool, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Testing Connection %s | %s", app.Type, app.Library), logging.LevelInfo)
+	// An attempt is shown when it failed
+	logAction.HideEmptySteps()
 	defer logAction.Complete()
 
 	valid = false
@@ -67,6 +69,7 @@ func srTestConnection(ctx context.Context, app config.Config_SonarrRadarrApp) (v
 
 		// Successful connection
 		attemptAction.Complete()
+		logAction.SetOutcome("connected")
 		valid = true
 		return valid, Err
 	}

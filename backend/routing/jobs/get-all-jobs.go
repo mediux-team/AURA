@@ -28,5 +28,6 @@ func GetAllJobs(w http.ResponseWriter, r *http.Request) {
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	var response GetAllJobs_Response
 	response.Jobs = jobs.GetListOfJobs()
+	logAction.SetOutcomef("%d jobs", len(response.Jobs))
 	httpx.SendResponse(w, ld, response)
 }

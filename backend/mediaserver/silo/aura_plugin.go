@@ -164,7 +164,9 @@ func checkAuraPlugin(ctx context.Context, msConfig config.Config_MediaServer, li
 }
 
 // scheduleUnlockAndRefresh unlocks and refreshes the item once its images stop coming in and it has left the Download Queue
-func scheduleUnlockAndRefresh(s *Silo, item models.MediaItem) {
+func scheduleUnlockAndRefresh(ctx context.Context, s *Silo, item models.MediaItem) {
+	// The refresh is linked to the run that first asked for it
+	followUp := logging.FollowUp(ctx)
 	pendingRefreshesMu.Lock()
 	defer pendingRefreshesMu.Unlock()
 
@@ -188,7 +190,7 @@ func scheduleUnlockAndRefresh(s *Silo, item models.MediaItem) {
 
 		// A task, so the app shows the new images once Silo has them
 		tasks.Start(tasks.KindSiloPluginRefresh, fmt.Sprintf("Get %s's images from the aura plugin", item.Title), 0, func(task *tasks.Handle) {
-			if Err := unlockAndRefresh(s, &item); Err.Message != "" {
+			if Err := unlockAndRefresh(followUp, s, &item); Err.Message != "" {
 				task.Fail(errors.New(Err.Message))
 				return
 			}
@@ -205,8 +207,8 @@ type PluginRefreshResult struct {
 }
 
 // unlockAndRefresh unlocks the item's images and refreshes it, so Silo gets them from the plugin
-func unlockAndRefresh(s *Silo, item *models.MediaItem) logging.LogErrorInfo {
-	ctx, ld := logging.CreateLoggingContext(context.Background(), "Silo aura Plugin Refresh")
+func unlockAndRefresh(ctx context.Context, s *Silo, item *models.MediaItem) logging.LogErrorInfo {
+	ctx, ld := logging.CreateLoggingContext(ctx, "Silo aura Plugin Refresh")
 	logAction := ld.AddAction(fmt.Sprintf("Unlock and Refresh %s", item.Title), logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer ld.Log()

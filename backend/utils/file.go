@@ -46,7 +46,7 @@ func GetExtensionFromContentType(contentType string) string {
 }
 
 func ClearAllFilesFromFolder(ctx context.Context, folderPath string) (clearCount int, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Clearing files from folder", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Clearing files from folder", logging.LevelDebug)
 	defer logAction.Complete()
 
 	clearCount = 0

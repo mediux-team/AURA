@@ -97,6 +97,7 @@ func Get(ctx context.Context) (home Home, Err logging.LogErrorInfo) {
 	}
 
 	home.RecentlyAdded = recentlyAdded()
+	logAction.SetOutcomef("%d recently added items", len(home.RecentlyAdded))
 	return home, logging.LogErrorInfo{}
 }
 
@@ -111,7 +112,9 @@ func GetNewSets(ctx context.Context, refresh bool) NewSets {
 			logAction.AppendWarning("refresh", errMessage)
 		}
 	}
-	return newSets(ctx, time.Now())
+	sets := newSets(ctx, time.Now())
+	logAction.SetOutcomef("%d sets in %d days", len(sets.Sets), sets.Days)
+	return sets
 }
 
 // libraryStats counts the movies and shows, once per item and edition in each library, like the Media Items page

@@ -23,7 +23,7 @@ var mediaItemsLibraryColumns = []struct{ name, definition string }{
 func migrate_8_to_9(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v8 to v9", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 8).Int("To Version", 9).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 8, "To Version": 9})
 
 	backupErr := database.Backup(ctx, 8, 9)
 	if backupErr.Message != "" {
@@ -49,6 +49,6 @@ func migrate_8_to_9(ctx context.Context) (Err logging.LogErrorInfo) {
 		}
 	}
 
-	logging.LOGGER.Info().Timestamp().Msg("Database migration v8.0 to v9.0 completed successfully")
+	logging.Event(ctx, logging.LevelInfo, "Database migration v8.0 to v9.0 completed successfully", nil)
 	return logging.LogErrorInfo{}
 }

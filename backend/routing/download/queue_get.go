@@ -45,5 +45,6 @@ func GetAllDownloadQueueItems(w http.ResponseWriter, r *http.Request) {
 		httpx.SendResponse(w, ld, GetAllDownloadQueueItems_Response{})
 		return
 	}
+	logAction.SetOutcomef("%d of %d jobs", len(page.Jobs), page.Total)
 	httpx.SendResponse(w, ld, page)
 }

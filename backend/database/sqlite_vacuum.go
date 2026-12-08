@@ -3,7 +3,6 @@ package database
 import (
 	"aura/logging"
 	"context"
-	"fmt"
 )
 
 func getDBSizeMiB(ctx context.Context, s *SQliteDB) (sizeMiB float64, err error) {
@@ -24,7 +23,7 @@ func getDBSizeMiB(ctx context.Context, s *SQliteDB) (sizeMiB float64, err error)
 }
 
 func (s *SQliteDB) Vacuum(ctx context.Context) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Running VACUUM on Database", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Running VACUUM on Database", logging.LevelDebug)
 	defer logAction.Complete()
 
 	dbSizeCurrent, err := getDBSizeMiB(ctx, s)
@@ -34,7 +33,6 @@ func (s *SQliteDB) Vacuum(ctx context.Context) (Err logging.LogErrorInfo) {
 		})
 		return *logAction.Error
 	}
-	logAction.AppendResult("db_size_current", dbSizeCurrent)
 
 	// Check if freelist_count is greater than 5000
 	var freeListCount int64
@@ -47,10 +45,7 @@ func (s *SQliteDB) Vacuum(ctx context.Context) (Err logging.LogErrorInfo) {
 	}
 
 	if freeListCount < 5000 {
-		logging.Dev().Timestamp().Int64("freelist_count", freeListCount).Msg("Checked freelist_count before VACUUM")
-		logAction.AppendResult("db_size_new", dbSizeCurrent)
-		logAction.AppendResult("freelist_count", freeListCount)
-		logAction.AppendResult("vacuum_performed", false)
+		logAction.SetOutcomef("not needed, %s with %d free pages", mibSize(dbSizeCurrent), freeListCount)
 		return logging.LogErrorInfo{}
 	}
 
@@ -71,9 +66,12 @@ func (s *SQliteDB) Vacuum(ctx context.Context) (Err logging.LogErrorInfo) {
 		return *logAction.Error
 	}
 
-	logAction.AppendResult("db_size_new", dbSizeNew)
-	logAction.AppendResult("freelist_count", freeListCount)
-	logAction.AppendResult("vacuum_performed", true)
-	logging.LOGGER.Info().Timestamp().Str("db_size_current", fmt.Sprintf("%.2f MiB", dbSizeCurrent)).Str("db_size_new", fmt.Sprintf("%.2f MiB", dbSizeNew)).Int64("freelist_count", freeListCount).Msg("VACUUM completed")
+	logAction.Level = logging.LevelInfo
+	logAction.SetOutcomef("%s to %s, %d free pages removed", mibSize(dbSizeCurrent), mibSize(dbSizeNew), freeListCount)
 	return logging.LogErrorInfo{}
+}
+
+// mibSize is a size in MiB as a readable size, like 26.4 MB
+func mibSize(mib float64) string {
+	return logging.FormatBytes(int64(mib * 1024 * 1024))
 }

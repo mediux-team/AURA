@@ -6,9 +6,14 @@ import (
 	"aura/database"
 	"aura/logging"
 	"aura/models"
+	"aura/utils"
+	"aura/utils/httpx"
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -28,11 +33,11 @@ func CheckForNewMediaItems(ctx context.Context) (added int, Err logging.LogError
 
 	// A full load gets the new items too
 	if CurrentLibraryProgress().Running {
-		logAction.AppendResult("skipped", "the libraries are loading")
+		logAction.Done("skipped, the libraries are loading")
 		return 0, logging.LogErrorInfo{}
 	}
 	if cache.LibraryStore.IsEmpty() {
-		logAction.AppendResult("skipped", "the libraries haven't loaded yet")
+		logAction.Done("skipped, the libraries haven't loaded yet")
 		return 0, logging.LogErrorInfo{}
 	}
 
@@ -44,6 +49,9 @@ func CheckForNewMediaItems(ctx context.Context) (added int, Err logging.LogError
 	}
 
 	allNewItems := []models.MediaItem{}
+	addedTo := map[string]int{}
+	// The media server's list of libraries is asked for once
+	ctx = httpx.WithReusedResponses(ctx)
 
 	for _, section := range server.Libraries {
 		found, Err := msClient.GetLibrarySectionDetails(ctx, &section)
@@ -79,7 +87,7 @@ func CheckForNewMediaItems(ctx context.Context) (added int, Err logging.LogError
 				}
 				added += len(newItems)
 				allNewItems = append(allNewItems, newItems...)
-				logAction.AppendResult(fmt.Sprintf("added_to_%s", section.Title), len(newItems))
+				addedTo[section.Title] += len(newItems)
 			}
 
 			// The rest are older than an item aura already has
@@ -90,12 +98,23 @@ func CheckForNewMediaItems(ctx context.Context) (added int, Err logging.LogError
 		}
 	}
 
-	if added > 0 {
-		logging.LOGGER.Info().Timestamp().Int("added", added).Msg("Added new media items from the media server")
-		carryOverToNewItems(ctx, allNewItems, msClient.GetMediaItemDetails)
-		if OnNewItems != nil {
-			OnNewItems(ctx, allNewItems)
-		}
+	if added == 0 {
+		logAction.Done("no new items")
+		return 0, logging.LogErrorInfo{}
+	}
+	names := make([]string, 0, len(allNewItems))
+	for _, item := range allNewItems {
+		names = append(names, utils.MediaItemInfo(item))
+	}
+	logAction.AppendResult("new_items", names)
+	perLibrary := []string{}
+	for _, title := range slices.Sorted(maps.Keys(addedTo)) {
+		perLibrary = append(perLibrary, fmt.Sprintf("%d in %s", addedTo[title], title))
+	}
+	logAction.SetOutcomef("%d new items: %s", added, strings.Join(perLibrary, ", "))
+	carryOverToNewItems(ctx, allNewItems, msClient.GetMediaItemDetails)
+	if OnNewItems != nil {
+		OnNewItems(ctx, allNewItems)
 	}
 	return added, logging.LogErrorInfo{}
 }

@@ -17,7 +17,7 @@ var downloadHistoryColumns = []struct{ name, definition string }{
 func migrate_9_to_10(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v9 to v10", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 9).Int("To Version", 10).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 9, "To Version": 10})
 
 	backupErr := database.Backup(ctx, 9, 10)
 	if backupErr.Message != "" {
@@ -52,6 +52,6 @@ func migrate_9_to_10(ctx context.Context) (Err logging.LogErrorInfo) {
 		logAction.AppendResult("successful_downloads_removed", deleted)
 	}
 
-	logging.LOGGER.Info().Timestamp().Msg("Database migration v9.0 to v10.0 completed successfully")
+	logging.Event(ctx, logging.LevelInfo, "Database migration v9.0 to v10.0 completed successfully", nil)
 	return logging.LogErrorInfo{}
 }

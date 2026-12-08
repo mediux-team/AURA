@@ -16,19 +16,16 @@ func SendAppStartNotification(app_port int, app_name string, app_version string)
 
 	// If notifications are disabled, skip
 	if !config.Current.Notifications.Enabled {
-		logging.LOGGER.Debug().Timestamp().Msg("Notifications are disabled, skipping app start notification")
 		return
 	}
 
 	// If notification providers are not configured, skip
 	if len(config.Current.Notifications.Providers) == 0 {
-		logging.LOGGER.Debug().Timestamp().Msg("No notification providers configured, skipping app start notification")
 		return
 	}
 
 	// If app startup notification is disabled, skip
 	if !config.Current.Notifications.NotificationTemplate.AppStartup.Enabled {
-		logging.LOGGER.Debug().Timestamp().Msg("App startup notification is disabled, skipping app start notification")
 		return
 	}
 

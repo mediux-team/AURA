@@ -110,6 +110,7 @@ func (p *Plex) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) 
 
 	// Mark as found
 	found = true
+	logAction.SetOutcome(utils.MediaItemContents(*item))
 	return found, logging.LogErrorInfo{}
 }
 
@@ -198,6 +199,7 @@ func extractMediaItemFromResponse(ctx context.Context, msConfig config.Config_Me
 		})
 	}
 
+	logAction.SetOutcome(utils.MediaItemContents(*item))
 	return item, Err
 }
 
@@ -277,6 +279,7 @@ func fetchSeasonsAndEpisodesForShow(ctx context.Context, msConfig config.Config_
 	})
 
 	itemInfo.Series = &models.MediaItemSeries{Seasons: seasons}
+	logAction.SetOutcome(utils.MediaItemContents(*itemInfo))
 	return logging.LogErrorInfo{}
 }
 func getGUIDsAndRatingsFromResponse(ctx context.Context, plexGUIDS []PlexTagField, plexRatings []PlexRatings, audienceRating string) ([]models.MediaItemGuid, error) {

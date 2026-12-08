@@ -7,6 +7,7 @@ import (
 	"aura/logging"
 	"aura/models"
 	"aura/tmdb"
+	"aura/utils"
 	"aura/utils/httpx"
 	"context"
 	"fmt"
@@ -28,7 +29,7 @@ func (p *Plex) GetNewestLibrarySectionItems(ctx context.Context, section models.
 func (p *Plex) getLibrarySectionItems(ctx context.Context, section models.LibrarySection, sectionStartIndex string, limit string, newestFirst bool) (items []models.MediaItem, totalSize int, fetched int, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Plex: Fetching Items for Library Section: %s", section.Title,
-	), logging.LevelInfo)
+	), logging.LevelDebug)
 	defer logAction.Complete()
 
 	items = []models.MediaItem{}
@@ -153,7 +154,7 @@ func (p *Plex) getLibrarySectionItems(ctx context.Context, section models.Librar
 			}
 		}
 		if item.TMDB_ID == "" {
-			logging.LOGGER.Warn().Timestamp().Str("item_title", item.Title).Str("library_section", section.Title).Msgf("Skipping item in '%s' as no TMDB ID could be found", section.Title)
+			logAction.AppendWarning("skipped_without_tmdb_id", item.Title)
 			continue // Skip items without TMDB ID
 		}
 
@@ -194,6 +195,7 @@ func (p *Plex) getLibrarySectionItems(ctx context.Context, section models.Librar
 		}
 	}
 
+	logAction.SetOutcome(utils.LibraryPageOutcome(sectionStartIndex, fetched, len(items), totalSize))
 	return items, totalSize, fetched, logging.LogErrorInfo{}
 }
 

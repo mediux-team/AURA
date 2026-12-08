@@ -88,11 +88,11 @@ func recordCheck(ctx context.Context, startedAt time.Time, counts map[string]int
 
 	data, err := json.Marshal(summary)
 	if err != nil {
-		logging.LOGGER.Error().Timestamp().Str("error", err.Error()).Msg("Failed to save the Auto Download check")
+		logging.Event(ctx, logging.LevelError, "Failed to save the Auto Download check", map[string]any{"error": err.Error()})
 		return
 	}
 	if Err := database.SaveAutoDownloadCheck(ctx, string(data)); Err.Message != "" {
-		logging.LOGGER.Error().Timestamp().Str("error", Err.Message).Msg("Failed to save the Auto Download check")
+		logging.Event(ctx, logging.LevelError, "Failed to save the Auto Download check", map[string]any{"error": Err.Message})
 	}
 }
 

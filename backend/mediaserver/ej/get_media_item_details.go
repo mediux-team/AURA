@@ -169,6 +169,7 @@ func (e *EJ) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) (f
 			logAction.AppendWarning("update_on_server_error", updateErr.Message)
 		}
 	}
+	logAction.SetOutcome(utils.MediaItemContents(*item))
 	return found, logging.LogErrorInfo{}
 }
 
@@ -235,6 +236,7 @@ func fetchSeasonsForShow(ctx context.Context, msConfig config.Config_MediaServer
 
 	itemInfo.Series = &models.MediaItemSeries{Seasons: seasons}
 
+	logAction.SetOutcome(utils.MediaItemContents(*itemInfo))
 	return logging.LogErrorInfo{}
 }
 

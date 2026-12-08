@@ -9,7 +9,7 @@ import (
 
 // GetMovieItemSets gets every MediUX movie set for a movie, and adds the movie's info to setItems
 func GetMovieItemSets(ctx context.Context, tmdbID string, itemLibraryTitle string, edition string, setItems *map[string]models.IncludedItem) (sets []models.SetRef, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Movie Item Sets", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Movie Item Sets", logging.LevelDebug)
 	defer logAction.Complete()
 
 	sets = []models.SetRef{}

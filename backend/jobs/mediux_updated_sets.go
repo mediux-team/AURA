@@ -41,8 +41,9 @@ func checkUpdatedSets(ctx context.Context, now time.Time) (checkedItems int, Err
 	if Err.Message != "" {
 		return 0, Err
 	}
-	if truncated {
-		logging.LOGGER.Warn().Timestamp().Msg("MediUX's list of updated sets left some out, AutoDownload checks them on its own schedule")
+	step := logging.CurrentActionFromContext(ctx)
+	if truncated && step != nil {
+		step.AppendWarning("truncated", "MediUX's list of updated sets left some out, AutoDownload checks them on its own schedule")
 	}
 
 	setIDs := map[string]bool{}
@@ -58,6 +59,10 @@ func checkUpdatedSets(ctx context.Context, now time.Time) (checkedItems int, Err
 		if Err.Message != "" {
 			return checkedItems, Err
 		}
+	}
+	// With items checked, the check says how they went
+	if checkedItems == 0 && step != nil {
+		step.SetOutcomef("%d sets changed on MediUX, none of them saved with auto download", len(setIDs))
 	}
 
 	for _, set := range sets {
@@ -77,28 +82,14 @@ func runCheckMediuxForUpdatedSetsJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
 	defer startRun(JobKeyCheckMediuxForUpdatedSets)(&result)
-	defer func() {
-		if r := recover(); r != nil {
-			logging.LOGGER.Error().Timestamp().Interface("recover", r).Msg("PANIC: in CheckMediuxForUpdatedSetsJob")
-		}
-	}()
-	ctx, ld := logging.CreateLoggingContext(ctx, "Cron Job")
+	ctx, ld := logging.CreateLoggingContext(ctx, "Check MediUX for Updated Sets")
+	defer ld.Recover()
 	action := ld.AddAction("Check MediUX for Updated Sets", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
 	// Each MediUX path is asked for once per run
 	ctx = mediux.OncePerRun(ctx)
-	checkedItems, Err := checkUpdatedSets(ctx, time.Now())
-	if Err.Message != "" {
-		logging.LOGGER.Error().Timestamp().Str("error", Err.Message).
-			Str("next_run", nextRunString(JobKeyCheckMediuxForUpdatedSets)).
-			Msg("Error running Check MediUX for Updated Sets Job")
-	} else {
-		action.AppendResult("checked_items", checkedItems)
-		logging.LOGGER.Info().Timestamp().
-			Int("checked_items", checkedItems).
-			Str("next_run", nextRunString(JobKeyCheckMediuxForUpdatedSets)).
-			Msg("Check MediUX for Updated Sets Job Completed")
-	}
+	_, Err := checkUpdatedSets(ctx, time.Now())
+	endJob(ctx, action, JobKeyCheckMediuxForUpdatedSets, Err)
 	result = resultOf(ld, Err.Message)
 	ld.Log()
 }
@@ -116,7 +107,6 @@ func StartCheckMediuxForUpdatedSetsJob() error {
 
 	enabled, spec := config.Current.Jobs.CheckMediuxForUpdatedSets.Resolve(config.JobDefaults.CheckMediuxForUpdatedSets)
 	if !enabled {
-		logging.LOGGER.Info().Timestamp().Msg("Check MediUX for Updated Sets Job Stopped")
 		return nil
 	}
 
@@ -126,9 +116,6 @@ func StartCheckMediuxForUpdatedSetsJob() error {
 		return err
 	}
 
-	logging.LOGGER.Info().Timestamp().
-		Str("cron", spec).
-		Msg("Check MediUX for Updated Sets Job Started")
 	return nil
 }
 
@@ -136,6 +123,6 @@ func RunCheckMediuxForUpdatedSetsJobNow() {
 	go func() {
 		defer logging.RecoverPanic("Check MediUX for Updated Sets Job")
 		recordManualRun(JobKeyCheckMediuxForUpdatedSets)
-		runCheckMediuxForUpdatedSetsJobBody(context.Background())
+		runCheckMediuxForUpdatedSetsJobBody(withManualRun(context.Background()))
 	}()
 }

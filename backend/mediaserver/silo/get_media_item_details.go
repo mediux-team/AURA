@@ -188,6 +188,7 @@ func (s *Silo) GetMediaItemDetails(ctx context.Context, item *models.MediaItem) 
 
 	// Mark as found
 	found = true
+	logAction.SetOutcome(utils.MediaItemContents(*item))
 	return found, logging.LogErrorInfo{}
 }
 
@@ -474,6 +475,7 @@ func fetchSeasonsAndEpisodesForShow(ctx context.Context, msConfig config.Config_
 	})
 
 	itemInfo.Series = &models.MediaItemSeries{Seasons: seasons}
+	logAction.SetOutcome(utils.MediaItemContents(*itemInfo))
 	return logging.LogErrorInfo{}
 }
 

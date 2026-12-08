@@ -6,6 +6,7 @@ import (
 	"aura/logging"
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 )
@@ -42,7 +43,7 @@ func refreshOtherMediaServers() {
 	defer logAction.Complete()
 
 	current := config.Current.Clone()
-	var keep []string
+	var keep, loaded []string
 	for _, server := range current.MediaServers {
 		if server.ID == current.MainMediaServer || !server.Enabled {
 			continue
@@ -50,22 +51,21 @@ func refreshOtherMediaServers() {
 		keep = append(keep, server.ID)
 
 		if connected, _ := connectMediaServer(ctx, &server); !connected {
-			logAction.AppendWarning(server.Name, "Could not connect to the media server")
-			logging.LOGGER.Warn().Timestamp().Str("media_server", server.Name).Str("type", server.Type).
-				Msg("Could not connect to the media server, skipping it until the next refresh")
+			logAction.AppendWarning(server.Name, "Could not connect to the media server, skipping it until the next refresh")
 			continue
 		}
 
 		store := cache.ServerLibraryStore(server.ID)
 		if !loadLibrariesIntoCache(ctx, server, store, false) {
-			logAction.AppendWarning(server.Name, "Could not load the libraries")
-			logging.LOGGER.Warn().Timestamp().Str("media_server", server.Name).Str("type", server.Type).
-				Msg("Could not load the media server's libraries, skipping it until the next refresh")
+			logAction.AppendWarning(server.Name, "Could not load the libraries, skipping it until the next refresh")
 			continue
 		}
-		logging.LOGGER.Info().Timestamp().Str("media_server", server.Name).
-			Int("sections", store.GetSectionsCount()).Int("items", store.GetItemsCount()).
-			Msg("Loaded media server sections and items into cache")
+		loaded = append(loaded, fmt.Sprintf("%s %d items", server.Name, store.GetItemsCount()))
+	}
+	if len(loaded) > 0 {
+		logAction.SetOutcome(strings.Join(loaded, ", "))
+	} else {
+		logAction.SetOutcome("no other media servers loaded")
 	}
 
 	// Remove the caches of media servers that were removed or turned off

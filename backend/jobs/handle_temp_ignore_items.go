@@ -12,12 +12,8 @@ func runHandleTempIgnoredItemsJobBody(ctx context.Context) {
 	// Running until it returns, then how it went
 	result := runResult{err: jobStoppedUnexpectedly}
 	defer startRun(JobKeyHandleTempIgnoredItems)(&result)
-	defer func() {
-		if r := recover(); r != nil {
-			logging.LOGGER.Error().Timestamp().Interface("recover", r).Msg("PANIC: in HandleTempIgnoredItemsJob")
-		}
-	}()
-	ctx, ld := logging.CreateLoggingContext(ctx, "Cron Job")
+	ctx, ld := logging.CreateLoggingContext(ctx, "Check Items for New Sets")
+	defer ld.Recover()
 	action := ld.AddAction("Check Items for New Sets", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
 	// Each MediUX path is asked for once per run
@@ -27,15 +23,7 @@ func runHandleTempIgnoredItemsJobBody(ctx context.Context) {
 	if watchErr := mediaserver.CheckWatchedItems(ctx); Err.Message == "" {
 		Err = watchErr
 	}
-	if Err.Message != "" {
-		logging.LOGGER.Error().Timestamp().Str("error", Err.Message).
-			Str("next_run", nextRunString(JobKeyHandleTempIgnoredItems)).
-			Msg("Error running Check Items for New Sets Job")
-	} else {
-		logging.LOGGER.Info().Timestamp().
-			Str("next_run", nextRunString(JobKeyHandleTempIgnoredItems)).
-			Msg("Check Items for New Sets Job Completed")
-	}
+	endJob(ctx, action, JobKeyHandleTempIgnoredItems, Err)
 	result = resultOf(ld, Err.Message)
 	ld.Log()
 }
@@ -53,7 +41,6 @@ func StartHandleTempIgnoredItemsJob() error {
 
 	enabled, spec := config.Current.Jobs.HandleTempIgnoredItems.Resolve(config.JobDefaults.HandleTempIgnoredItems)
 	if !enabled {
-		logging.LOGGER.Info().Timestamp().Msg("Check Items for New Sets Job Stopped")
 		return nil
 	}
 
@@ -63,9 +50,6 @@ func StartHandleTempIgnoredItemsJob() error {
 		return err
 	}
 
-	logging.LOGGER.Info().Timestamp().
-		Str("cron", spec).
-		Msg("Check Items for New Sets Job Started")
 	return nil
 }
 
@@ -73,6 +57,6 @@ func RunHandleTempIgnoredItemsJobNow() {
 	go func() {
 		defer logging.RecoverPanic("Check Items for New Sets Job")
 		recordManualRun(JobKeyHandleTempIgnoredItems)
-		runHandleTempIgnoredItemsJobBody(context.Background())
+		runHandleTempIgnoredItemsJobBody(withManualRun(context.Background()))
 	}()
 }

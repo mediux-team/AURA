@@ -38,8 +38,7 @@ func makeRequestWithHeaders(ctx context.Context, msConfig config.Config_MediaSer
 			break
 		}
 		delay := getRetryAfterDelay(resp)
-		logging.LOGGER.Debug().Timestamp().Str("url", url).Int("attempt", attempt).
-			Msgf("Silo rate limited the request, retrying in %s", delay)
+		logging.Event(ctx, logging.LevelDebug, fmt.Sprintf("Silo rate limited the request, retrying in %s", delay), map[string]any{"url": url, "attempt": attempt})
 		time.Sleep(delay)
 	}
 	defer resp.Body.Close()

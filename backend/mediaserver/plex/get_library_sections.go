@@ -11,7 +11,7 @@ import (
 )
 
 func (p *Plex) GetLibrarySections(ctx context.Context, msConfig config.Config_MediaServer) (sections []models.LibrarySection, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Plex: Fetching Library Sections", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Plex: Fetching Library Sections", logging.LevelDebug)
 	defer logAction.Complete()
 
 	sections = []models.LibrarySection{}

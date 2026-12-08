@@ -18,7 +18,7 @@ func RebuildMovieAndSeriesTables(ctx context.Context) (Err logging.LogErrorInfo)
 // v17_RebuildMovieAndSeriesTables rebuilds the Movies and Series tables, as renaming MediaItems in the v5 to v6
 // migration moved their foreign keys to MediaItems_old. The rows of deleted items are removed, as the cascades would have.
 func v17_RebuildMovieAndSeriesTables(ctx context.Context, conn *sql.DB) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Rebuilding the Movies and Series tables", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Rebuilding the Movies and Series tables", logging.LevelDebug)
 	defer logAction.Complete()
 
 	tx, err := conn.BeginTx(ctx, nil)

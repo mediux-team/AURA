@@ -2,6 +2,7 @@ package jobs
 
 import (
 	"aura/logging"
+	"context"
 	"testing"
 )
 
@@ -38,5 +39,18 @@ func TestRunTracking(t *testing.T) {
 	finish(&result)
 	if _, _, last := runState(key); last == nil || last.Error != "" || last.Problems != 2 {
 		t.Fatalf("last run = %+v, want no error and 2 problems", last)
+	}
+}
+
+func TestEndJobUsesTheOneOutcomeInIt(t *testing.T) {
+	ld := logging.NewLogData("Refresh")
+	action := ld.AddAction("Refresh", logging.LevelInfo)
+	load := action.AddSubAction("Fetching", logging.LevelDebug)
+	load.AddSubAction("Loading Libraries", logging.LevelDebug).SetOutcome("4 of 4 libraries, 3755 items")
+	load.AddSubAction("Saving", logging.LevelDebug)
+	endJob(withManualRun(context.Background()), action, JobKeyRefreshMediaItemsAndCollections, logging.LogErrorInfo{})
+	ld.Discard()
+	if action.Outcome != "4 of 4 libraries, 3755 items" || action.Result["started"] != "manually" {
+		t.Errorf("outcome %q, result %v", action.Outcome, action.Result)
 	}
 }

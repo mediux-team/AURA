@@ -73,7 +73,7 @@ export const logEntryTitle = (log: LogData, paths: ActionsPaths) => {
 const titleCase = (text: string) => text.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 
 export const logEntrySection = (log: LogData, paths: ActionsPaths) => {
-  if (!log.route?.path) return "Task";
+  if (!log.route?.path) return log.parent_run_id ? "Item" : "Task";
   const key = log.route.action || routeActionKey(log.route.method, log.route.path);
   const section = (paths[key] || paths[log.route.path])?.section;
   return section ? titleCase(section.replace(/_/g, " ")) : "Request";
@@ -149,8 +149,18 @@ export function LogEntryRow({ log, paths, open, onToggle, now, fresh }: LogEntry
   const ago = log.timestamp ? formatTimeAgo(log.timestamp, now) : "";
   const fullDate = formatDateAndTime(log.timestamp);
 
+  const items = log.items ?? {};
+  const itemCount = Object.values(items).reduce((sum, count) => sum + count, 0);
+
   const counts = (
     <>
+      {itemCount > 0 && (
+        <span>
+          {itemCount} {itemCount === 1 ? "item" : "items"}
+          {items.error > 0 && <span className="text-red-400"> · {items.error} failed</span>}
+          {items.warn > 0 && <span className="text-amber-400"> · {items.warn} warned</span>}
+        </span>
+      )}
       {errors > 0 && (
         <span className="text-red-400">
           {errors} {errors === 1 ? "error" : "errors"}
@@ -348,6 +358,7 @@ function StepRow({ step, offset, width }: { step: Step; offset: number; width: n
           )}
           <StatusIcon status={status} className="h-3.5 w-3.5" />
           <span className="truncate text-xs">{action.name}</span>
+          {action.outcome && <span className="truncate text-xs text-muted-foreground">{action.outcome}</span>}
           {action.level && (
             <span className={cn("shrink-0 text-[10px] font-medium uppercase", LEVEL_COLORS[action.level])}>
               {action.level}
@@ -364,8 +375,9 @@ function StepRow({ step, offset, width }: { step: Step; offset: number; width: n
             style={{ left: `${left}%`, width: `max(2px, ${Math.min(Math.max(width, 0), 100 - left)}%)` }}
           />
         </span>
+        {/* Events happened at a moment, they have no duration */}
         <span className="w-14 text-right text-[11px] text-muted-foreground tabular-nums">
-          {action.elapsed_us !== undefined ? formatElapsed(action.elapsed_us) : ""}
+          {action.kind === "event" ? "event" : action.elapsed_us !== undefined ? formatElapsed(action.elapsed_us) : ""}
         </span>
       </button>
 

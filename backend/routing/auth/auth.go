@@ -20,7 +20,7 @@ func GetTokenAuthSecret() (secret string, Err logging.LogErrorInfo) {
 	ctx, ld := logging.CreateLoggingContext(context.Background(), "Application Auth Token Secret Retrieval")
 	defer ld.Log()
 
-	logAction := ld.AddAction("Auth Setup", logging.LevelInfo)
+	logAction := ld.AddAction("Auth Setup", logging.LevelDebug)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	defer logAction.Complete()
 
@@ -29,5 +29,6 @@ func GetTokenAuthSecret() (secret string, Err logging.LogErrorInfo) {
 	if Err.Message != "" {
 		return "", Err
 	}
+	logAction.SetOutcome("sign in secret loaded")
 	return secret, Err
 }

@@ -31,20 +31,18 @@ func RunJob(w http.ResponseWriter, r *http.Request) {
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	var response runJobResponse
 
-	actionGetQueryParams := ld.AddAction("Get all query params", logging.LevelTrace)
 	// Get the Job ID (key) from the URL parameters
 	jobID := r.URL.Query().Get("job_id")
 
 	// Validate the Job ID
 	if jobID == "" {
-		actionGetQueryParams.SetError("Missing Query Parameters", "The job_id query parameter is required",
+		logAction.SetError("Missing Query Parameters", "The job_id query parameter is required",
 			map[string]any{
 				"job_id": jobID,
 			})
 		httpx.SendResponse(w, ld, response)
 		return
 	}
-	actionGetQueryParams.Complete()
 
 	// Trigger the Job
 	actionTriggerJob := ld.AddAction("Trigger Job", logging.LevelInfo)

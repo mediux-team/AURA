@@ -189,10 +189,7 @@ func (s *SQliteDB) UpsertSavedItem(ctx context.Context, newItem models.DBSavedIt
 		return *logAction.Error
 	}
 
-	logging.LOGGER.Info().Timestamp().
-		Str("tmdb_id", newItem.MediaItem.TMDB_ID).
-		Str("library_title", newItem.MediaItem.LibraryTitle).
-		Msg("Upserted SavedItem entry for MediaItem")
+	logging.Event(ctx, logging.LevelTrace, "Upserted SavedItem entry for MediaItem", map[string]any{"tmdb_id": newItem.MediaItem.TMDB_ID, "library_title": newItem.MediaItem.LibraryTitle})
 
 	return logging.LogErrorInfo{}
 }
@@ -240,10 +237,7 @@ func deleteIgnoredEntryForMediaItemIfExists(ctx context.Context, tx *sql.Tx, med
 	}
 
 	logAction.AppendResult("delete_ignore_entry", "deleted")
-	logging.LOGGER.Info().Timestamp().
-		Str("tmdb_id", mediaItem.TMDB_ID).
-		Str("library_title", mediaItem.LibraryTitle).
-		Msg("Deleted IgnoredItem entry for MediaItem during UpsertSavedItem")
+	logging.Event(ctx, logging.LevelTrace, "Deleted IgnoredItem entry for MediaItem during UpsertSavedItem", map[string]any{"tmdb_id": mediaItem.TMDB_ID, "library_title": mediaItem.LibraryTitle})
 
 	return logging.LogErrorInfo{}
 }
@@ -285,11 +279,7 @@ RETURNING id;
 		return 0, *logAction.Error
 	}
 
-	logging.LOGGER.Debug().Timestamp().
-		Str("tmdb_id", mediaItem.TMDB_ID).
-		Str("library_title", mediaItem.LibraryTitle).
-		Int64("media_item_id", rowID).
-		Msg("Upserted MediaItem")
+	logAction.SetOutcomef("saved, row %d", rowID)
 	return rowID, logging.LogErrorInfo{}
 }
 
@@ -322,10 +312,7 @@ ON CONFLICT(media_item_id) DO UPDATE SET
 		return *logAction.Error
 	}
 
-	logging.LOGGER.Debug().Timestamp().
-		Str("tmdb_id", mediaItem.TMDB_ID).
-		Str("library_title", mediaItem.LibraryTitle).
-		Msg("Upserted Movie")
+	logAction.SetOutcome("saved")
 	return logging.LogErrorInfo{}
 }
 
@@ -359,10 +346,7 @@ RETURNING id;
 		return 0, *logAction.Error
 	}
 
-	logging.LOGGER.Debug().Timestamp().
-		Str("tmdb_id", mediaItem.TMDB_ID).
-		Str("library_title", mediaItem.LibraryTitle).
-		Msg("Upserted Series")
+	logAction.SetOutcomef("saved, row %d", seriesRowID)
 	return seriesRowID, logging.LogErrorInfo{}
 }
 

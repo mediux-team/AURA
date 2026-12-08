@@ -194,16 +194,14 @@ func SwitchMainMediaServer(ctx context.Context, serverID string, progress func(s
 	config.MediaServerValid = true
 	config.UpdateLock.Unlock()
 
-	logging.LOGGER.Info().Timestamp().Str("media_server", plan.server.Name).
-		Int("moved", plan.Moved).Int("merged", plan.Merged).Int("not_found", plan.NotFound).
-		Msg("Main media server changed")
+	logging.Event(ctx, logging.LevelInfo, "Main media server changed", map[string]any{"media_server": plan.server.Name, "moved": plan.Moved, "merged": plan.Merged, "not_found": plan.NotFound})
 
 	// Load the new main media server into the main cache, and the others again
 	progress(SwitchStepReloading, len(plan.Items), len(plan.Items))
 	cache.LibraryStore.ClearAllSections()
 	cache.CollectionsStore.ClearAllCollections()
 	if Err := database.SaveCollections(ctx, nil); Err.Message != "" {
-		logging.LOGGER.Warn().Timestamp().Str("error", Err.Message).Msg("Failed to remove the old main media server's collections")
+		logging.Event(ctx, logging.LevelWarn, "Failed to remove the old main media server's collections", map[string]any{"error": Err.Message})
 	}
 	GetAllLibrarySectionsAndItems(ctx, true)
 	return plan, logging.LogErrorInfo{}

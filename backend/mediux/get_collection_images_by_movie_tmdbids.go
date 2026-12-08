@@ -10,7 +10,7 @@ import (
 // GetCollectionImagesByMovieTMDBIDs gets the MediUX sets with images for a collection itself,
 // from the collection of the first of its movies MediUX knows
 func GetCollectionImagesByMovieTMDBIDs(ctx context.Context, tmdbIDs []string) (collectionSets []models.SetRef, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Collection Images By Movie TMDB IDs", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Collection Images By Movie TMDB IDs", logging.LevelDebug)
 	defer logAction.Complete()
 
 	collectionSets = []models.SetRef{}

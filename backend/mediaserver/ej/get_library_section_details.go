@@ -14,7 +14,7 @@ import (
 func (e *EJ) GetLibrarySectionDetails(ctx context.Context, library *models.LibrarySection) (found bool, Err logging.LogErrorInfo) {
 	serverType := e.Config.Type
 
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Fetching Details for Library Section: %s from %s Media Server", library.Title, serverType), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("%s: Fetching Details for Library Section: %s", serverType, library.Title), logging.LevelDebug)
 	defer logAction.Complete()
 
 	found = false
@@ -30,7 +30,8 @@ func (e *EJ) GetLibrarySectionDetails(ctx context.Context, library *models.Libra
 	URL := u.String()
 
 	// Make the HTTP Request to EJ
-	resp, respBody, Err := makeRequest(ctx, e.Config, URL, "GET", nil)
+	// Every library's details come from the same lists, they're asked for once a load
+	resp, respBody, Err := makeRequest(httpx.Reusable(ctx), e.Config, URL, "GET", nil)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return found, *logAction.Error
@@ -44,13 +45,16 @@ func (e *EJ) GetLibrarySectionDetails(ctx context.Context, library *models.Libra
 		return found, Err
 	}
 
-	logAction.AppendResult("total_sections", len(ejResp.Items))
+	unsupportedType := ""
 	for _, item := range ejResp.Items {
 		if item.CollectionType == "" {
 			item.CollectionType = "mixed"
 		}
+		// The server's other kinds of libraries, like home videos, aren't used
 		if item.CollectionType != "movies" && item.CollectionType != "tvshows" && item.CollectionType != "mixed" {
-			logAction.AppendWarning(fmt.Sprintf("skipped '%s'", item.Name), map[string]string{"collection_type": item.CollectionType})
+			if strings.EqualFold(item.Name, library.Title) {
+				unsupportedType = item.CollectionType
+			}
 			continue
 		}
 		if strings.EqualFold(item.Name, library.Title) {
@@ -64,7 +68,12 @@ func (e *EJ) GetLibrarySectionDetails(ctx context.Context, library *models.Libra
 			break
 		}
 	}
-	if !found {
+	switch {
+	case unsupportedType != "":
+		logAction.SetError(fmt.Sprintf("'%s' is a %s library, aura only uses movie and show libraries", library.Title, unsupportedType),
+			fmt.Sprintf("Remove it from the %s libraries in Settings", serverType), map[string]any{"library": library.Title, "collection_type": unsupportedType})
+		return found, *logAction.Error
+	case !found:
 		logAction.SetError("Library section not found", fmt.Sprintf("Ensure the library section '%s' exists on the %s server.", library.Title, serverType), map[string]any{
 			"LibrarySectionTitle": library.Title,
 		})
@@ -80,7 +89,7 @@ func (e *EJ) GetLibrarySectionDetails(ctx context.Context, library *models.Libra
 	URL = u.String()
 
 	// Make the HTTP Request to EJ for section path
-	resp, respBody, Err = makeRequest(ctx, e.Config, URL, "GET", nil)
+	resp, respBody, Err = makeRequest(httpx.Reusable(ctx), e.Config, URL, "GET", nil)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return found, *logAction.Error
@@ -116,5 +125,8 @@ func (e *EJ) GetLibrarySectionDetails(ctx context.Context, library *models.Libra
 		}
 	}
 
+	if found {
+		logAction.SetOutcomef("%s library, %d folders", library.Type, len(library.Paths))
+	}
 	return found, logging.LogErrorInfo{}
 }

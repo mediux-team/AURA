@@ -19,12 +19,11 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 
 	defer func() {
 		if r := recover(); r != nil {
-			logging.LOGGER.Error().
-				Timestamp().
-				Str("item", utils.MediaItemInfo(dbItem.MediaItem)).
-				Interface("recover", r).
-				Str("stack", string(debug.Stack())).
-				Msg("PANIC: in handleShow for AutoDownload Check")
+			if ld := logging.LogDataFromContext(ctx); ld != nil {
+				ld.AddPanic(r, debug.Stack())
+			} else {
+				logging.WritePanic("AutoDownload Check: "+utils.MediaItemInfo(dbItem.MediaItem), r, debug.Stack())
+			}
 			result = AutoDownloadResult{
 				Item:           utils.MediaItemInfo(dbItem.MediaItem),
 				OverallResult:  "error",
@@ -145,13 +144,6 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 		"changed_episodes_count": len(changes.ChangedEpisodes),
 	})
 	actionCheckChanges.Complete()
-	logging.Dev().Timestamp().
-		Bool("changed_rating_key", changes.RatingKeyChanged).
-		Bool("changed_path", changes.PathChanged).
-		Int("added_seasons_count", len(changes.AddedSeasons)).
-		Int("added_episodes_count", len(changes.AddedEpisodes)).
-		Int("changed_episodes_count", len(changes.ChangedEpisodes)).
-		Msgf("Change details for %s", utils.MediaItemInfo(dbItem.MediaItem))
 
 	for _, dbSet := range dbItem.PosterSets {
 		var setResult AutoDownloadSetResult
@@ -178,8 +170,7 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 		// Get the latest set details from MediUX
 		mediuxSet, _, Err := mediux.GetShowSetByID(ctx, dbSet.ID, mediaItem.LibraryTitle, mediaItem.Edition)
 		if Err.Message != "" {
-			setResult.Result = "error"
-			setResult.Reason = "Failed to get latest set details from MediUX: " + Err.Message
+			setResult.Result, setResult.Reason = setFetchFailed(dbSet.ID, Err)
 			result.Sets = append(result.Sets, setResult)
 			continue
 		}
@@ -354,10 +345,6 @@ func handleShow(ctx context.Context, mediaItem models.MediaItem, dbItem models.D
 			result.Sets = append(result.Sets, setResult)
 			continue
 		}
-		logging.Dev().Timestamp().
-			Int("total_images_in_set", len(mediuxSet.Images)).
-			Int("images_to_redownload", len(imagesToRedownload)).
-			Msgf("Image check results for set %s", dbSet.ID)
 
 		// Only the images that changed are downloaded
 		updates = append(updates, queuedUpdate(dbSet, mediuxSet.PosterSet, imagesToRedownload))

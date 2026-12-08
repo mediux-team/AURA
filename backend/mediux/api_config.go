@@ -59,7 +59,7 @@ func loadAPIConfig(ctx context.Context) {
 
 	var cfg apiConfig
 	if _, Err := getAPI(ctx, "/config", &cfg, nil); Err.Message != "" {
-		logging.LOGGER.Warn().Timestamp().Str("error", Err.Message).Msg("Failed to read the MediUX config, using the defaults")
+		logging.Event(ctx, logging.LevelWarn, "Failed to read the MediUX config, using the defaults", map[string]any{"error": Err.Message})
 		// Try again in a few minutes
 		loadedConfig.Lock()
 		loadedConfig.readAt = time.Now().Add(5*time.Minute - apiConfigRefresh)

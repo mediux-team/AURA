@@ -13,6 +13,8 @@ import (
 
 func (ej *EJ) TestConnection(ctx context.Context, msConfig config.Config_MediaServer) (connectionOK bool, serverName string, serverVersion string, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("%s: Checking Media Server Connection", msConfig.Type), logging.LevelDebug)
+	// An attempt is shown when it failed
+	logAction.HideEmptySteps()
 	defer logAction.Complete()
 
 	connectionOK = false
@@ -80,6 +82,7 @@ func (ej *EJ) TestConnection(ctx context.Context, msConfig config.Config_MediaSe
 		}
 
 		connectionOK = true
+		logAction.SetOutcomef("connected to %s, %s %s", serverName, msConfig.Type, serverVersion)
 		return connectionOK, serverName, serverVersion, logging.LogErrorInfo{}
 	}
 

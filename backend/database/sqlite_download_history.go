@@ -169,7 +169,7 @@ WHERE tmdb_id = ? AND library_title = ? AND edition = ? AND set_id = ? AND next_
 }
 
 func (s *SQliteDB) GetDownloadHistory(ctx context.Context, search string, limit, offset int) (entries []DownloadHistoryEntry, total int, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Download History", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Download History", logging.LevelTrace)
 	defer logAction.Complete()
 
 	entries = []DownloadHistoryEntry{}
@@ -218,7 +218,7 @@ LIMIT ? OFFSET ?;
 
 // GetDownloadHistoryEntry returns one Download History entry by ID
 func (s *SQliteDB) GetDownloadHistoryEntry(ctx context.Context, id int64) (entry DownloadHistoryEntry, found bool, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Get Download History Entry %d", id), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Get Download History Entry %d", id), logging.LevelTrace)
 	defer logAction.Complete()
 
 	if s == nil || s.conn == nil {
@@ -293,6 +293,7 @@ ORDER BY next_retry_at ASC;`)
 		logAction.SetError("DB: iterate DownloadHistory rows failed", err.Error(), map[string]any{"error": err.Error()})
 		return entries, *logAction.Error
 	}
+	logAction.SetOutcomef("%d due", len(entries))
 	return entries, logging.LogErrorInfo{}
 }
 
@@ -352,7 +353,7 @@ func (s *SQliteDB) execDownloadHistory(ctx context.Context, name, query string, 
 }
 
 func (s *SQliteDB) DeleteDownloadHistoryEntry(ctx context.Context, id int64) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Delete Download History Entry %d", id), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Delete Download History Entry %d", id), logging.LevelTrace)
 	defer logAction.Complete()
 
 	if s == nil || s.conn == nil {
@@ -370,7 +371,7 @@ func (s *SQliteDB) DeleteDownloadHistoryEntry(ctx context.Context, id int64) (Er
 }
 
 func (s *SQliteDB) DeleteAllDownloadHistory(ctx context.Context) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Delete All Download History", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Delete All Download History", logging.LevelTrace)
 	defer logAction.Complete()
 
 	if s == nil || s.conn == nil {
@@ -389,7 +390,7 @@ func (s *SQliteDB) DeleteAllDownloadHistory(ctx context.Context) (Err logging.Lo
 
 // DeleteDownloadHistoryForSet removes an item's failures for a set that downloaded without any, and its failures before any set was downloaded
 func (s *SQliteDB) DeleteDownloadHistoryForSet(ctx context.Context, tmdbID, libraryTitle, edition, setID string) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Delete Download History for Set %s", setID), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Delete Download History for Set %s", setID), logging.LevelTrace)
 	defer logAction.Complete()
 
 	if s == nil || s.conn == nil {

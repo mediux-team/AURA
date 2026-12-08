@@ -255,12 +255,12 @@ func creatorStats(creators []database.DownloadEventGroup, favorites []string) (s
 
 // imageCacheSize is the size and number of the MediUX images cached on disk
 func imageCacheSize(ctx context.Context) (bytes int64, files int) {
-	_, logAction := logging.AddSubActionToContext(ctx, "Getting the Image Cache Size", logging.LevelInfo)
+	_, logAction := logging.AddSubActionToContext(ctx, "Getting the Image Cache Size", logging.LevelDebug)
 	defer logAction.Complete()
 	bytes, files = folderSize(mediux.FullTempImageFolder, mediux.OptimizedTempImageFolder, mediux.ThumbsTempImageFolder)
 	logAction.AppendResult("workers", folderSizeWorkers)
 	logAction.AppendResult("files", files)
-	logAction.AppendResult("bytes", bytes)
+	logAction.AppendResult("size", logging.FormatBytes(bytes))
 	return bytes, files
 }
 
@@ -309,7 +309,7 @@ func addSiloEpisodes(ctx context.Context, server config.Config_MediaServer, libr
 		}
 		episodes, Err := siloLibraryEpisodeCount(ctx, server, libraries[i].ID)
 		if Err.Message != "" {
-			logging.LOGGER.Debug().Timestamp().Str("library", libraries[i].Title).Str("error", Err.Message).Msg("Failed to get the episodes of a Silo library")
+			logging.Event(ctx, logging.LevelDebug, "Failed to get the episodes of a Silo library", map[string]any{"library": libraries[i].Title, "error": Err.Message})
 			continue
 		}
 		libraries[i].Episodes = episodes

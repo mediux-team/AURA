@@ -10,15 +10,15 @@ import (
 
 // GetMovieCollectionSetByID gets a collection set's movies and their images. With itemOnly, only the tmdbID movie's.
 func GetMovieCollectionSetByID(ctx context.Context, setID string, tmdbID string, itemLibraryTitle string, edition string, itemOnly bool) (set models.SetRef, includedItems map[string]models.IncludedItem, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Movie Collection Set By Set ID", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Movie Collection Set By Set ID", logging.LevelDebug)
 	defer logAction.Complete()
 
 	includedItems = map[string]models.IncludedItem{}
 
 	apiCollectionSet, Err := getAPISet(ctx, "collection-set", setID)
 	if Err.Message != "" {
-		logAction.SetErrorFromInfo(Err)
-		return set, includedItems, *logAction.Error
+		failStep(logAction, Err)
+		return set, includedItems, Err
 	}
 	if apiCollectionSet.Collection == nil {
 		logAction.SetError("MediUX returned a collection set without its collection", "MediUX may have changed its response", map[string]any{"collection_set_id": setID})
@@ -61,5 +61,6 @@ func GetMovieCollectionSetByID(ctx context.Context, setID string, tmdbID string,
 		},
 		ItemIDs: itemIDs,
 	}
+	logAction.SetOutcomef("%d images by %s", len(set.Images), set.Creator)
 	return set, includedItems, logging.LogErrorInfo{}
 }

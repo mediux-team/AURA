@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"reflect"
 	"slices"
@@ -153,6 +154,8 @@ func UpdateAppConfigSection(w http.ResponseWriter, r *http.Request) {
 	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
 	logAction := ld.AddAction(fmt.Sprintf("Update Config Section: %s", sectionName), logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
+	// Checks that passed without anything to say are left out
+	logAction.HideEmptySteps()
 
 	var response updateConfigSectionResponse
 
@@ -267,6 +270,7 @@ func decodeConfigSectionChanges(ctx context.Context, body io.ReadCloser, target 
 		logAction.SetError(fmt.Sprintf("Invalid changes for config section '%s'", sectionName), "Use the same field names as the config, e.g. {\"url\": \"http://plex:32400\"}", map[string]any{"error": err.Error()})
 		return *logAction.Error
 	}
+	logAction.SetOutcome("changed: " + strings.Join(slices.Sorted(maps.Keys(changes)), ", "))
 	return logging.LogErrorInfo{}
 }
 

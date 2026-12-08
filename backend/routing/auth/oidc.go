@@ -84,7 +84,7 @@ func InitOIDC(ctx context.Context) (Err logging.LogErrorInfo) {
 	}
 	oidcIDVerifier = provider.Verifier(&oidc.Config{ClientID: cfg.ClientID})
 
-	logging.LOGGER.Info().Timestamp().Str("issuer_url", cfg.IssuerURL).Msg("OIDC initialized successfully")
+	logging.LOGGER.Debug().Timestamp().Str("issuer_url", cfg.IssuerURL).Msg("OIDC initialized successfully")
 	return logging.LogErrorInfo{}
 }
 

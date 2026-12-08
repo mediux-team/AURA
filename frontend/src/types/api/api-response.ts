@@ -7,12 +7,16 @@ export interface APIResponse<T> {
 
 export interface LogData {
   status: string;
+  run_id?: string; // Tells this run apart from others with the same name
+  parent_run_id?: string; // The run this one is an item of, like a job's run
+  parent_run?: string; // The name of the run this one is an item of
   level: string;
   message: string;
   name: string;
   timestamp: string;
   elapsed_us: number;
   route?: LogRouteInfo;
+  items?: Record<string, number>; // How the run's item runs went, by status
   actions?: LogAction[];
   time: string;
 }
@@ -43,6 +47,8 @@ export interface LogRouteInfo {
 
 export interface LogAction {
   name: string;
+  kind?: string; // "event" for something that happened, empty for a step
+  outcome?: string; // What the step did, in a few words
   status: string;
   level?: string;
   warnings?: Record<string, unknown>;

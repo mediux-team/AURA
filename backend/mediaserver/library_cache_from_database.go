@@ -11,7 +11,7 @@ import (
 
 // LoadLibraryCacheFromDatabase fills the main library cache with the saved items that are on the server
 func LoadLibraryCacheFromDatabase(ctx context.Context) (loaded int) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Loading the library cache from the database", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Loading the library cache from the database", logging.LevelDebug)
 	defer logAction.Complete()
 
 	items, Err := database.GetLibraryItemsOnServer(ctx)

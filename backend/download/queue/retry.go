@@ -58,18 +58,21 @@ func RetryFailedDownload(ctx context.Context, historyID int64) (title string, Er
 
 // retryDueDownloads adds the failed downloads due for an automatic retry back to the Download Queue
 func retryDueDownloads(ctx context.Context) {
-	ctx, ld := logging.CreateLoggingContext(ctx, "Download Queue Worker")
+	ctx, ld := logging.CreateLoggingContext(logging.WithQuiet(ctx), "Download Queue Worker")
 	logAction := ld.AddAction("Retry Failed Downloads", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 
 	entries, Err := getDueRetries(ctx)
 	if Err.Message == "" && len(entries) == 0 {
+		ld.Discard()
 		return
 	}
 	// MediUX asked aura to slow down, the retries wait until it allows them
 	if until := mediuxPaused(); !until.IsZero() && Err.Message == "" {
+		ld.Discard()
 		return
 	}
+	ld.Show()
 	defer ld.Log()
 	defer logAction.Complete()
 

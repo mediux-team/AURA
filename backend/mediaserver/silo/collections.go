@@ -62,6 +62,15 @@ func getLibraryCollections(ctx context.Context, msConfig config.Config_MediaServ
 
 // libraryID asks Silo for the ID of one of aura's libraries, the config only has its title
 func (s *Silo) libraryID(ctx context.Context, libraryTitle string) (string, logging.LogErrorInfo) {
+	// The library cache has it, so Silo isn't asked for its libraries again for every collection
+	store := cache.LibraryStore
+	if !s.Config.IsMain() {
+		store = cache.ServerLibraryStore(s.Config.ID)
+	}
+	if cached, found := store.GetSectionByTitle(libraryTitle); found && cached.ID != "" {
+		return cached.ID, logging.LogErrorInfo{}
+	}
+
 	section := models.LibrarySection{LibrarySectionBase: models.LibrarySectionBase{Title: libraryTitle}}
 	found, Err := s.GetLibrarySectionDetails(ctx, &section)
 	if Err.Message != "" {
@@ -79,6 +88,7 @@ func (s *Silo) GetMovieCollections(ctx context.Context, library models.LibrarySe
 
 	collections = []models.CollectionItem{}
 	if library.Type != "movie" {
+		logAction.SetOutcome("not a movie library")
 		return collections, logging.LogErrorInfo{}
 	}
 
@@ -110,6 +120,7 @@ func (s *Silo) GetMovieCollections(ctx context.Context, library models.LibrarySe
 
 		collections = append(collections, collectionItem)
 	}
+	logAction.SetOutcomef("%d collections", len(collections))
 	return collections, logging.LogErrorInfo{}
 }
 
@@ -117,7 +128,7 @@ func (s *Silo) GetMovieCollectionChildrenItems(ctx context.Context, collection *
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Silo: Fetching Collection Children for '%s' | %s [%s | %s]",
 		collection.Title, collection.LibraryTitle, collection.TMDB_ID, collection.RatingKey,
-	), logging.LevelDebug)
+	), logging.LevelTrace)
 	defer logAction.Complete()
 
 	libraryID, Err := s.libraryID(ctx, collection.LibraryTitle)
@@ -182,6 +193,7 @@ func (s *Silo) GetMovieCollectionChildrenItems(ctx context.Context, collection *
 	}
 
 	collection.MediaItems = items
+	logAction.SetOutcomef("%d movies", len(items))
 	return logging.LogErrorInfo{}
 }
 

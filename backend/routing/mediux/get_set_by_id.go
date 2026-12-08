@@ -38,7 +38,6 @@ func GetSetByID(w http.ResponseWriter, r *http.Request) {
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	var response GetSetByID_Response
 
-	actionGetQueryParams := logAction.AddSubAction("Get all query params", logging.LevelTrace)
 	// Get the following information from the URL
 	// Set ID
 	// Library Section
@@ -51,7 +50,7 @@ func GetSetByID(w http.ResponseWriter, r *http.Request) {
 	edition := r.URL.Query().Get("edition")
 	// Validate the set ID, library section, item type, and TMDB ID
 	if setID == "" || itemLibraryTitle == "" || (setType != "" && setType != "show" && setType != "movie" && setType != "collection") {
-		actionGetQueryParams.SetError("Missing Query Parameters", "One or more required query parameters are missing or invalid",
+		logAction.SetError("Missing Query Parameters", "One or more required query parameters are missing or invalid",
 			map[string]any{
 				"set_id":           setID,
 				"set_type":         setType,
@@ -60,7 +59,6 @@ func GetSetByID(w http.ResponseWriter, r *http.Request) {
 		httpx.SendResponse(w, ld, response)
 		return
 	}
-	actionGetQueryParams.Complete()
 
 	set, includedItems, Err := getSetByType(ctx, setID, setType, tmdbID, itemLibraryTitle, edition)
 	if Err.Message != "" {

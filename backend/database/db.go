@@ -370,7 +370,7 @@ func UpsertSavedItem(ctx context.Context, newItem models.DBSavedItem) (Err loggi
 				otherMediaItem = otherItem.Clone()
 			}
 			if (newItem.MediaItem.Type == "movie" && otherMediaItem.Movie == nil) || (newItem.MediaItem.Type == "show" && otherMediaItem.Series == nil) {
-				logSharedLibraryError(logging.LogErrorInfo{Message: "The item's file in this library isn't known, so its sets weren't saved here"},
+				logSharedLibraryError(ctx, logging.LogErrorInfo{Message: "The item's file in this library isn't known, so its sets weren't saved here"},
 					newItem.MediaItem.TMDB_ID, otherItem.LibraryTitle)
 				continue
 			}
@@ -796,7 +796,7 @@ func getSiloSharedLibraryTitles(tmdbID, libraryTitle, edition string) []string {
 func applyToSharedLibraries(ctx context.Context, tmdbID, libraryTitle, edition string, change func(otherLibraryTitle string) logging.LogErrorInfo) {
 	otherLibraryTitles := getSiloSharedLibraryTitles(tmdbID, libraryTitle, edition)
 	for _, otherLibraryTitle := range otherLibraryTitles {
-		logSharedLibraryError(change(otherLibraryTitle), tmdbID, otherLibraryTitle)
+		logSharedLibraryError(ctx, change(otherLibraryTitle), tmdbID, otherLibraryTitle)
 	}
 	syncLibraryCache(ctx, tmdbID, edition, append(otherLibraryTitles, libraryTitle)...)
 }
@@ -818,12 +818,12 @@ func syncLibraryCache(ctx context.Context, tmdbID, edition string, libraryTitles
 }
 
 // logSharedLibraryError logs a failed change in another library without failing the original change
-func logSharedLibraryError(Err logging.LogErrorInfo, tmdbID, libraryTitle string) {
+func logSharedLibraryError(ctx context.Context, Err logging.LogErrorInfo, tmdbID, libraryTitle string) {
 	if Err.Message == "" {
 		return
 	}
-	logging.LOGGER.Warn().Timestamp().Str("tmdb_id", tmdbID).Str("library_title", libraryTitle).Str("error", Err.Message).
-		Msg("Failed to apply the change to the same Silo item in another library")
+	logging.Event(ctx, logging.LevelWarn, "Failed to apply the change to the same Silo item in "+libraryTitle,
+		map[string]any{"tmdb_id": tmdbID, "library_title": libraryTitle, "error": Err.Message})
 }
 
 func MoveMediaItems(ctx context.Context, moves []MediaItemMove) (Err logging.LogErrorInfo) {

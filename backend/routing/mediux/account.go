@@ -21,7 +21,18 @@ func GetMediuxAccount(w http.ResponseWriter, r *http.Request) {
 	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
 	logAction := ld.AddAction("Get MediUX Account", logging.LevelDebug)
 	ctx = logging.WithCurrentAction(ctx, logAction)
-	httpx.SendResponse(w, ld, mediux.GetAccountStatus(ctx))
+	status := mediux.GetAccountStatus(ctx)
+	switch {
+	case status.Pending != nil:
+		logAction.SetOutcome("waiting for the sign in to be approved")
+	case status.Connected:
+		logAction.SetOutcome("signed in as " + status.Username)
+	case status.NeedsReconnect:
+		logAction.SetOutcome("needs to sign in again")
+	default:
+		logAction.SetOutcome("not signed in")
+	}
+	httpx.SendResponse(w, ld, status)
 }
 
 // StartMediuxSignIn godoc

@@ -7,7 +7,7 @@ import (
 )
 
 func (s *SQliteDB) GetCurrentVersion(ctx context.Context) (version int, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting Current Database Version", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting Current Database Version", logging.LevelTrace)
 	defer logAction.Complete()
 
 	version = 0
@@ -16,7 +16,7 @@ func (s *SQliteDB) GetCurrentVersion(ctx context.Context) (version int, Err logg
 	var tableName string
 	checkTableErr := s.conn.QueryRowContext(ctx, "SELECT name FROM sqlite_master WHERE type='table' AND name='VERSION';").Scan(&tableName)
 	if checkTableErr == sql.ErrNoRows {
-		logAction.AppendWarning("VERSION table does not exist. Assuming version 0.", nil)
+		logAction.SetOutcome("no VERSION table yet, version 0")
 		return version, logging.LogErrorInfo{}
 	} else if checkTableErr != nil {
 		logAction.SetError("Failed to check for VERSION table", "", map[string]any{
@@ -34,5 +34,6 @@ func (s *SQliteDB) GetCurrentVersion(ctx context.Context) (version int, Err logg
 		}
 	}
 
+	logAction.SetOutcomef("version %d", version)
 	return version, logging.LogErrorInfo{}
 }

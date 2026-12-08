@@ -16,7 +16,7 @@ var downloadRetryColumns = []struct{ name, definition string }{
 func migrate_10_to_11(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v10 to v11", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 10).Int("To Version", 11).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 10, "To Version": 11})
 
 	backupErr := database.Backup(ctx, 10, 11)
 	if backupErr.Message != "" {
@@ -42,6 +42,6 @@ func migrate_10_to_11(ctx context.Context) (Err logging.LogErrorInfo) {
 		}
 	}
 
-	logging.LOGGER.Info().Timestamp().Msg("Database migration v10.0 to v11.0 completed successfully")
+	logging.Event(ctx, logging.LevelInfo, "Database migration v10.0 to v11.0 completed successfully", nil)
 	return logging.LogErrorInfo{}
 }

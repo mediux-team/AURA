@@ -6,7 +6,7 @@ import (
 )
 
 func (s *SQliteDB) GetCountSavedSets(ctx context.Context) (count int, logErr logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting Count of Saved Sets", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting Count of Saved Sets", logging.LevelTrace)
 	defer logAction.Complete()
 
 	count = 0

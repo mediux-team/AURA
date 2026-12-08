@@ -16,55 +16,44 @@ import (
 )
 
 func (config *Config) Validate(ctx context.Context) {
-	_, logAction := logging.AddSubActionToContext(ctx, "Validating Config", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Validating Config", logging.LevelDebug)
+	// Only the sections with something to say are shown
+	logAction.HideEmptySteps()
 	defer logAction.Complete()
 
-	// Top-level action
-	// Sub-action: Auth Config
-	isAuthValid := ValidateAuth(ctx, &config.Auth)
-
-	// Sub-action: Logging Config
-	isLoggingValid := ValidateLogging(ctx, &config.Logging)
-
-	// // Sub-action: MediaServer Config
-	isMediaServerValid := ValidateMediaServer(ctx, &config.MediaServer)
-
-	// Sub-action: MediaServers Config
-	isMediaServersValid := ValidateMediaServers(ctx, config.MediaServers, config.MainMediaServer)
-
-	// Sub-action: MediUX Config
-	isMediuxValid := ValidateMediux(ctx, &config.Mediux)
-
-	// Sub-action: Jobs Config
-	isJobsValid := ValidateJobs(ctx, &config.Jobs)
-
-	// Sub-action: Backups Config
-	isBackupsValid := ValidateBackups(ctx, &config.Backups)
-
-	// Sub-action: Images Config
-	isImagesValid := ValidateImages(ctx, &config.Images, config.MediaServer)
-
-	// Sub-action: Notifications Config
-	isNotificationsValid := ValidateNotifications(ctx, &config.Notifications)
-
-	// Sub-action: SonarrRadarr Config
-	isSonarrRadarrValid := ValidateSonarrRadarr(ctx, &config.SonarrRadarr, config.MediaServer)
-
-	// Sub-action: LabelsAndTags Config
-	isLabelsAndTagsValid := ValidateLabelsAndTags(ctx, &config.LabelsAndTags)
-
-	// Sub-action: UserPreferences Config
-	isUserPreferencesValid := ValidateUserPreferences(ctx, &config.UserPreferences)
-
-	// If any validation failed, set status to error
-	if !isAuthValid || !isLoggingValid || !isMediaServerValid || !isMediaServersValid || !isMediuxValid || !isJobsValid || !isBackupsValid || !isImagesValid || !isNotificationsValid || !isSonarrRadarrValid || !isLabelsAndTagsValid || !isUserPreferencesValid {
-		logAction.SetError("Config validation failed", "One or more config sections are invalid", nil)
-		Valid = false
-	} else {
-		logging.SetLogLevel(config.Logging.Level)
-		Valid = true
+	// Each section's check is a step of this one
+	sections := []struct {
+		name  string
+		valid bool
+	}{
+		{"Auth", ValidateAuth(ctx, &config.Auth)},
+		{"Logging", ValidateLogging(ctx, &config.Logging)},
+		{"Media Server", ValidateMediaServer(ctx, &config.MediaServer)},
+		{"Media Servers", ValidateMediaServers(ctx, config.MediaServers, config.MainMediaServer)},
+		{"MediUX", ValidateMediux(ctx, &config.Mediux)},
+		{"Jobs", ValidateJobs(ctx, &config.Jobs)},
+		{"Backups", ValidateBackups(ctx, &config.Backups)},
+		{"Images", ValidateImages(ctx, &config.Images, config.MediaServer)},
+		{"Notifications", ValidateNotifications(ctx, &config.Notifications)},
+		{"Sonarr and Radarr", ValidateSonarrRadarr(ctx, &config.SonarrRadarr, config.MediaServer)},
+		{"Labels and Tags", ValidateLabelsAndTags(ctx, &config.LabelsAndTags)},
+		{"User Preferences", ValidateUserPreferences(ctx, &config.UserPreferences)},
+	}
+	invalid := []string{}
+	for _, section := range sections {
+		if !section.valid {
+			invalid = append(invalid, section.name)
+		}
 	}
 
+	if len(invalid) > 0 {
+		logAction.SetError("Config validation failed: "+strings.Join(invalid, ", "), "Fix these sections in Settings", nil)
+		Valid = false
+		return
+	}
+	logging.SetLogLevel(config.Logging.Level)
+	logAction.SetOutcomef("%d sections valid", len(sections))
+	Valid = true
 }
 
 func ValidateAuth(ctx context.Context, Auth *Config_Auth) bool {
@@ -151,7 +140,7 @@ func ValidateLogging(ctx context.Context, Logging *Config_Logging) bool {
 	// Check if Logging.Level is set
 	if Logging.Level == "" {
 		Logging.Level = "INFO" // Default to INFO if not set
-		logging.LOGGER.Warn().Timestamp().Msg("Logging.Level not set, defaulting to 'INFO'")
+		logAction.AppendWarning("config", "Logging.Level not set, defaulting to 'INFO'")
 	}
 
 	// Set Logging.Level to uppercase for comparison
@@ -266,11 +255,11 @@ func ValidateMediux(ctx context.Context, Mediux *Config_Mediux) bool {
 	// Check if Mediux.DownloadQuality is set
 	if Mediux.DownloadQuality == "" {
 		Mediux.DownloadQuality = "optimized"
-		logging.LOGGER.Warn().Timestamp().Msg("Mediux.DownloadQuality not set, defaulting to 'optimized'")
+		logAction.AppendWarning("config", "Mediux.DownloadQuality not set, defaulting to 'optimized'")
 		logAction.AppendWarning("message", "Mediux.DownloadQuality not set, defaulting to 'optimized'")
 	} else if Mediux.DownloadQuality != "original" && Mediux.DownloadQuality != "optimized" {
 		Mediux.DownloadQuality = "optimized"
-		logging.LOGGER.Warn().Timestamp().Msg("Mediux.DownloadQuality invalid, defaulting to 'optimized'")
+		logAction.AppendWarning("config", "Mediux.DownloadQuality invalid, defaulting to 'optimized'")
 		logAction.AppendWarning("message", "Mediux.DownloadQuality invalid, defaulting to 'optimized'")
 	}
 
@@ -336,7 +325,7 @@ func ValidateJobSetting(ctx context.Context, job *Config_JobSetting, def JobSett
 	// Check if the job's cron expression is set
 	if job.Cron == "" {
 		job.Cron = def.Cron
-		logging.LOGGER.Warn().Timestamp().Str("cron", def.Cron).Msg("Job Cron not set, defaulting to its built-in schedule")
+		logAction.AppendWarning("config", "Job Cron not set, defaulting to its built-in schedule")
 		logAction.AppendWarning("message", fmt.Sprintf("Job Cron not set, defaulting to '%s'", def.Cron))
 	}
 
@@ -433,7 +422,7 @@ func ValidateNotifications(ctx context.Context, Notifications *Config_Notificati
 	// A footer with a variable that doesn't exist uses the built-in one
 	if !validateTemplateVariables(Notifications.Footer, AllowedTemplateVariables(TemplateTypeFooter)) {
 		message := "Notifications.Footer contains invalid variables, defaulting to the built-in footer"
-		logging.LOGGER.Warn().Timestamp().Msg(message)
+		logAction.AppendWarning("config", message)
 		logAction.AppendWarning("footer", message)
 		Notifications.Footer = DefaultNotificationFooter
 	}
@@ -466,7 +455,7 @@ func ValidateNotifications(ctx context.Context, Notifications *Config_Notificati
 // validateNotificationTemplate uses the built-in parts of a template that are missing or have unknown variables
 func validateNotificationTemplate(logAction *logging.LogAction, name, templateType string, template *Config_CustomNotification, fallback Config_CustomNotification) {
 	warn := func(message string) {
-		logging.LOGGER.Warn().Timestamp().Msg(message)
+		logAction.AppendWarning("config", message)
 		logAction.AppendWarning("message", message)
 	}
 	if *template == (Config_CustomNotification{}) {
@@ -723,7 +712,7 @@ func ValidateLabelsAndTags(ctx context.Context, LabelsAndTags *Config_LabelsAndT
 		for _, app := range LabelsAndTags.Applications {
 			if app.Application == "Plex" {
 				if !stringSliceContains(app.Remove, "Overlay") {
-					logging.LOGGER.Warn().Timestamp().Msg("LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload is true, but 'Overlay' is not in the remove list for the Plex application. This setting will have no effect unless 'Overlay' is added to the remove list for the Plex application.")
+					logAction.AppendWarning("config", "LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload is true, but 'Overlay' is not in the remove list for the Plex application. This setting will have no effect unless 'Overlay' is added to the remove list for the Plex application.")
 					logAction.AppendWarning("message", "LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload is true, but 'Overlay' is not in the remove list for the Plex application. This setting will have no effect unless 'Overlay' is added to the remove list for the Plex application.")
 					LabelsAndTags.RemoveOverlayLabelOnlyOnPosterDownload = false
 					break

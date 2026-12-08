@@ -10,7 +10,7 @@ import (
 func migrate_14_to_15(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v14 to v15", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 14).Int("To Version", 15).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 14, "To Version": 15})
 
 	backupErr := database.Backup(ctx, 14, 15)
 	if backupErr.Message != "" {
@@ -25,6 +25,6 @@ func migrate_14_to_15(ctx context.Context) (Err logging.LogErrorInfo) {
 		return Err
 	}
 
-	logging.LOGGER.Info().Timestamp().Int("download_events", events).Msg("Database migration v14.0 to v15.0 completed successfully")
+	logging.Event(ctx, logging.LevelInfo, "Database migration v14.0 to v15.0 completed successfully", map[string]any{"download_events": events})
 	return logging.LogErrorInfo{}
 }

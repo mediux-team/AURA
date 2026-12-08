@@ -34,7 +34,7 @@ func TestCheckSavedCollections(t *testing.T) {
 		get    func(context.Context, string) (mediux.CollectionSet, logging.LogErrorInfo)
 		movies func(context.Context, string) ([]string, logging.LogErrorInfo)
 		find   func(string, string, []string) (cache.CollectionMatch, bool)
-		skip   func(*savedCollection, collectionUpdate, string)
+		skip   func(context.Context, *savedCollection, collectionUpdate, string)
 		add    func(context.Context, models.DBSavedItem) logging.LogErrorInfo
 	}{listSavedCollections, setSavedCollection, getCollectionSet, getCollectionMovieIDs, findSavedCollection, sendSkippedCollection, addToQueue}
 	t.Cleanup(func() {
@@ -55,7 +55,7 @@ func TestCheckSavedCollections(t *testing.T) {
 		return []string{"438631", "693134"}, logging.LogErrorInfo{}
 	}
 	findSavedCollection = func(string, string, []string) (cache.CollectionMatch, bool) { return match, true }
-	sendSkippedCollection = func(*savedCollection, collectionUpdate, string) { skipped++ }
+	sendSkippedCollection = func(context.Context, *savedCollection, collectionUpdate, string) { skipped++ }
 	addToQueue = func(_ context.Context, item models.DBSavedItem) logging.LogErrorInfo {
 		queued = append(queued, item)
 		return logging.LogErrorInfo{}

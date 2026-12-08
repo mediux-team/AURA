@@ -16,7 +16,7 @@ type PagedSavedItems struct {
 }
 
 func (s *SQliteDB) GetAllSavedSets(ctx context.Context, filter models.DBFilter) (out PagedSavedItems, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting All Saved Sets from Database", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting All Saved Sets from Database", logging.LevelTrace)
 	defer logAction.Complete()
 
 	Err = logging.LogErrorInfo{}
@@ -313,6 +313,7 @@ LIMIT ? OFFSET ?;
 		return out, *logAction.Error
 	}
 
+	logAction.SetOutcomef("%d saved items", len(out.Items))
 	return out, Err
 }
 

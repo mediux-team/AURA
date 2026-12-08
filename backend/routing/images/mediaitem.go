@@ -25,12 +25,11 @@ func GetMediaItemImage(w http.ResponseWriter, r *http.Request) {
 	logAction := ld.AddAction("Get Media Item Image From Media Server", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 
-	actionGetQueryParams := logAction.AddSubAction("Get Query Params", logging.LevelDebug)
 	ratingKey := r.URL.Query().Get("rating_key")
 	imageRatingKey := r.URL.Query().Get("image_rating_key")
 	imageType := r.URL.Query().Get("image_type")
 	if ratingKey == "" || imageType == "" {
-		actionGetQueryParams.SetError("Missing Query Parameters", "One or more required query parameters are missing",
+		logAction.SetError("Missing Query Parameters", "One or more required query parameters are missing",
 			map[string]any{
 				"rating_key":       ratingKey,
 				"image_rating_key": imageRatingKey,
@@ -39,7 +38,7 @@ func GetMediaItemImage(w http.ResponseWriter, r *http.Request) {
 		httpx.SendResponse(w, ld, nil)
 		return
 	} else if imageType != "poster" && imageType != "backdrop" && imageType != "thumb" && imageType != "logo" {
-		actionGetQueryParams.SetError("Invalid Query Parameters", "Image type must be 'poster', 'backdrop', 'thumb' or 'logo'",
+		logAction.SetError("Invalid Query Parameters", "Image type must be 'poster', 'backdrop', 'thumb' or 'logo'",
 			map[string]any{
 				"rating_key":       ratingKey,
 				"image_rating_key": imageRatingKey,
@@ -48,7 +47,6 @@ func GetMediaItemImage(w http.ResponseWriter, r *http.Request) {
 		httpx.SendResponse(w, ld, nil)
 		return
 	}
-	actionGetQueryParams.Complete()
 
 	// Get the matching media item from the cache
 	item, found := cache.LibraryStore.GetMediaItemByRatingKey(ratingKey)
@@ -95,11 +93,10 @@ func GetCollectionItemImage(w http.ResponseWriter, r *http.Request) {
 	logAction := ld.AddAction("Get Collection Item Image From Media Server", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, logAction)
 
-	actionGetQueryParams := logAction.AddSubAction("Get Query Params", logging.LevelDebug)
 	ratingKey := r.URL.Query().Get("rating_key")
 	imageType := r.URL.Query().Get("image_type")
 	if ratingKey == "" || imageType == "" {
-		actionGetQueryParams.SetError("Missing Query Parameters", "One or more required query parameters are missing",
+		logAction.SetError("Missing Query Parameters", "One or more required query parameters are missing",
 			map[string]any{
 				"rating_key": ratingKey,
 				"image_type": imageType,
@@ -107,7 +104,7 @@ func GetCollectionItemImage(w http.ResponseWriter, r *http.Request) {
 		httpx.SendResponse(w, ld, nil)
 		return
 	} else if imageType != "poster" && imageType != "backdrop" {
-		actionGetQueryParams.SetError("Invalid Query Parameters", "Image type must be either 'poster' or 'backdrop'",
+		logAction.SetError("Invalid Query Parameters", "Image type must be either 'poster' or 'backdrop'",
 			map[string]any{
 				"rating_key": ratingKey,
 				"image_type": imageType,
@@ -115,7 +112,6 @@ func GetCollectionItemImage(w http.ResponseWriter, r *http.Request) {
 		httpx.SendResponse(w, ld, nil)
 		return
 	}
-	actionGetQueryParams.Complete()
 
 	// Get the matching collection item from the cache
 	item, found := cache.CollectionsStore.GetCollectionByRatingKey(ratingKey)

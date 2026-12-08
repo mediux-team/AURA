@@ -35,7 +35,8 @@ func SendWebhookMessage(ctx context.Context, provider *config.Config_Notificatio
 		return *logAction.Error
 	}
 
-	httpResp, respBody, Err := httpx.MakeHTTPRequest(ctx, provider.URL, http.MethodPost, provider.Headers, 60, payloadBytes, provider.URL)
+	// The webhook's token can be in its path
+	httpResp, respBody, Err := httpx.MakeHTTPRequest(httpx.WithHiddenPath(ctx), provider.URL, http.MethodPost, provider.Headers, 60, payloadBytes, "Webhook")
 	if Err.Message != "" {
 		return Err
 	}
@@ -44,7 +45,7 @@ func SendWebhookMessage(ctx context.Context, provider *config.Config_Notificatio
 	if httpResp.StatusCode < 200 || httpResp.StatusCode > 299 {
 		logAction.SetError("Failed to send Webhook message", "Received non-2xx response from Webhook URL", map[string]any{
 			"status_code": httpResp.StatusCode,
-			"response":    string(respBody),
+			"response":    httpx.RedactURLInText(string(respBody), provider.URL),
 		})
 		return *logAction.Error
 	}

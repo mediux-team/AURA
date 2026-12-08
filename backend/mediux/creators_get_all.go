@@ -56,7 +56,7 @@ func GetAllCreators(ctx context.Context) (creators []models.MediuxCreatorInfo, E
 		cache.MediuxCreators.StoreMediuxCreators(creators)
 	}
 	keepIndexNames(listed, skipped == 0)
-	logging.LOGGER.Info().Timestamp().Int("mediux_creators", len(creators)).Msg("Loaded MediUX creators into cache")
+	logAction.SetOutcomef("%d creators with sets", len(creators))
 
 	// Old usernames are only renamed with the whole index, so a username in a skipped chunk isn't taken for an old one
 	if skipped == 0 {

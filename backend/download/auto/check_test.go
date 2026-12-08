@@ -111,3 +111,50 @@ func TestCheckItemsRunsSeveralAtOnce(t *testing.T) {
 		t.Errorf("counts = %v, want 3 success, 1 error and 1 warning", counts)
 	}
 }
+
+func TestEachItemIsARunOfTheCheck(t *testing.T) {
+	oldCheck := checkItem
+	t.Cleanup(func() { checkItem = oldCheck })
+	itemRuns := map[string]*logging.LogData{}
+	var mu sync.Mutex
+	checkItem = func(ctx context.Context, item models.DBSavedItem) AutoDownloadResult {
+		mu.Lock()
+		itemRuns[item.MediaItem.TMDB_ID] = logging.LogDataFromContext(ctx)
+		mu.Unlock()
+		switch item.MediaItem.TMDB_ID {
+		case "bad":
+			return AutoDownloadResult{OverallResult: "error", OverallMessage: "Media Item not found in cache"}
+		case "same":
+			return AutoDownloadResult{OverallResult: "skipped", OverallMessage: "All sets were skipped"}
+		}
+		return AutoDownloadResult{OverallResult: "success", OverallMessage: "1 sets were successful"}
+	}
+
+	ctx, job := logging.CreateLoggingContext(context.Background(), "AutoDownload Check")
+	items := []models.DBSavedItem{
+		{MediaItem: models.MediaItem{TMDB_ID: "good", Title: "Heat"}},
+		{MediaItem: models.MediaItem{TMDB_ID: "bad", Title: "Alien"}},
+		{MediaItem: models.MediaItem{TMDB_ID: "same", Title: "Up"}},
+	}
+	checkItems(ctx, items, models.SourceAutoDownload)
+
+	for id, run := range itemRuns {
+		if run == nil || run == job || run.ParentID != job.ID {
+			t.Fatalf("item %s run = %+v, want an item run of the check", id, run)
+		}
+	}
+	good, bad, same := itemRuns["good"].Actions[0], itemRuns["bad"].Actions[0], itemRuns["same"].Actions[0]
+	if good.Outcome != "1 sets were successful" || good.Level != logging.LevelInfo {
+		t.Errorf("good = %q at %s", good.Outcome, good.Level)
+	}
+	if bad.Status != logging.StatusError || bad.Error == nil || bad.Error.Message != "Media Item not found in cache" {
+		t.Errorf("bad = %s, %+v", bad.Status, bad.Error)
+	}
+	// An item with nothing to download is only shown at the debug level
+	if same.Level != logging.LevelDebug || same.Outcome != "All sets were skipped" {
+		t.Errorf("same = %q at %s", same.Outcome, same.Level)
+	}
+	if job.Items["success"] != 2 || job.Items["error"] != 1 {
+		t.Errorf("job items = %v", job.Items)
+	}
+}

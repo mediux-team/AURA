@@ -61,8 +61,8 @@ func Configure(r *chi.Mux) {
 	// Logging Middleware: Custom logging middleware
 	r.Use(LoggingMiddleware)
 
-	// Middleware for recovering from panics
-	r.Use(middleware.Recoverer)
+	// Middleware for recovering from panics, written with the request's log
+	r.Use(recoverPanics)
 }
 
 func removeExtraSlashes(next http.Handler) http.Handler {

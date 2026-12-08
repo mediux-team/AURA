@@ -244,7 +244,7 @@ func (s *SQliteDB) DeleteAllPosterSetsForMediaItem(ctx context.Context, tmdbID, 
 }
 
 func (s *SQliteDB) DeleteMediaItemAndIgnoredStatus(ctx context.Context, tmdbID, libraryTitle, edition string) logging.LogErrorInfo {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Deleting MediaItem and Ignored status", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Deleting MediaItem and Ignored status", logging.LevelTrace)
 	defer logAction.Complete()
 
 	tx, err := s.conn.BeginTx(ctx, nil)

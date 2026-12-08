@@ -10,7 +10,7 @@ import (
 func migrate_17_to_18(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v17 to v18", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 17).Int("To Version", 18).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 17, "To Version": 18})
 
 	backupErr := database.Backup(ctx, 17, 18)
 	if backupErr.Message != "" {
@@ -32,6 +32,6 @@ func migrate_17_to_18(ctx context.Context) (Err logging.LogErrorInfo) {
 		}
 	}
 
-	logging.LOGGER.Info().Timestamp().Msg("Database migration v17.0 to v18.0 completed successfully")
+	logging.Event(ctx, logging.LevelInfo, "Database migration v17.0 to v18.0 completed successfully", nil)
 	return logging.LogErrorInfo{}
 }

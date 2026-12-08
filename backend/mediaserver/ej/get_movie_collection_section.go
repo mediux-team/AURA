@@ -12,7 +12,7 @@ import (
 )
 
 func GetMovieCollectionSection(ctx context.Context, msConfig config.Config_MediaServer) (section models.LibrarySection, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("%s: Get Movie Collection Section", msConfig.Type), logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("%s: Get Movie Collection Section", msConfig.Type), logging.LevelDebug)
 
 	section = models.LibrarySection{}
 	Err = logging.LogErrorInfo{}

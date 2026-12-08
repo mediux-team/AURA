@@ -28,7 +28,8 @@ func (p *Plex) GetLibrarySectionDetails(ctx context.Context, library *models.Lib
 	URL := u.String()
 
 	// Make the HTTP Request to Plex
-	resp, respBody, Err := makeRequest(ctx, p.Config, URL, "GET", nil)
+	// Every library's details come from the same list, it's asked for once a load
+	resp, respBody, Err := makeRequest(httpx.Reusable(ctx), p.Config, URL, "GET", nil)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return found, *logAction.Error
@@ -64,5 +65,6 @@ func (p *Plex) GetLibrarySectionDetails(ctx context.Context, library *models.Lib
 		return false, *logAction.Error
 	}
 
+	logAction.SetOutcomef("%s library, %d folders", library.Type, len(library.Paths))
 	return found, logging.LogErrorInfo{}
 }

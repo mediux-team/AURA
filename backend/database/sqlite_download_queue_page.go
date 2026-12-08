@@ -39,7 +39,7 @@ func queueJobMatchArgs(search string) []any {
 // GetDownloadQueuePage gets one page of the Download Queue. source is a source to show only its jobs, or empty for every job.
 // search shows only the jobs matching it. Sources and AllTotal are always of the whole queue. limit -1 is every job.
 func (s *SQliteDB) GetDownloadQueuePage(ctx context.Context, source, search string, limit, offset int) (page DownloadQueuePage, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get a Page of the Download Queue", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get a Page of the Download Queue", logging.LevelTrace)
 	defer logAction.Complete()
 
 	page = DownloadQueuePage{Jobs: []DownloadQueueJob{}, Processing: []DownloadQueueJob{}, Sources: map[string]int{}}
@@ -174,6 +174,7 @@ func (s *SQliteDB) GetDownloadQueueJobIDs(ctx context.Context) (ids []int64, Err
 		logAction.SetError("DB: reading Download Queue Job IDs failed", err.Error(), map[string]any{"error": err.Error()})
 		return ids, *logAction.Error
 	}
+	logAction.SetOutcomef("%d jobs", len(ids))
 	return ids, logging.LogErrorInfo{}
 }
 

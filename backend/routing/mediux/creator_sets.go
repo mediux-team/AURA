@@ -72,6 +72,8 @@ func GetCreatorSets(w http.ResponseWriter, r *http.Request) {
 	})
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
+	} else {
+		logAction.SetOutcomef("%d of %d %s", len(result.Sets)+len(result.Boxsets), result.Total, result.Tab)
 	}
 	httpx.SendResponse(w, ld, result)
 }

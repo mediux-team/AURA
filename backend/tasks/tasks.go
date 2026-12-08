@@ -95,7 +95,7 @@ func Start(kind, title string, total int, run func(task *Handle)) Task {
 	go func() {
 		defer func() {
 			if r := recover(); r != nil {
-				logging.LOGGER.Error().Timestamp().Interface("recover", r).Str("stack", string(debug.Stack())).Str("task", title).Msg("PANIC: in a background task")
+				logging.WritePanic("Task: "+title, r, debug.Stack())
 				handle.Fail(fmt.Errorf("unexpected error: %v", r))
 			}
 		}()

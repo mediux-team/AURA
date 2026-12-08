@@ -7,7 +7,7 @@ import (
 )
 
 func (s *SQliteDB) CreateTables(ctx context.Context) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Creating Database Tables", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Creating Database Tables", logging.LevelDebug)
 	defer logAction.Complete()
 
 	Err = logging.LogErrorInfo{}

@@ -17,7 +17,7 @@ import (
 )
 
 func (s *SQliteDB) Backup(ctx context.Context, currentVersion, newVersion int) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Backing up SQLite Database", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Backing up SQLite Database", logging.LevelDebug)
 	defer logAction.Complete()
 
 	Err = logging.LogErrorInfo{}
@@ -102,7 +102,7 @@ func backupNamePattern() *regexp.Regexp {
 
 // CreateBackup writes a backup of the database to the backups folder, then deletes the oldest backups so only keep are left
 func (s *SQliteDB) CreateBackup(ctx context.Context, keep int) (backup DatabaseBackup, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Backing Up Database", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Backing Up Database", logging.LevelDebug)
 	defer logAction.Complete()
 
 	backupMu.Lock()
@@ -131,7 +131,7 @@ func (s *SQliteDB) CreateBackup(ctx context.Context, keep int) (backup DatabaseB
 	}
 	backup = DatabaseBackup{Name: name, Size: info.Size(), CreatedAt: now}
 	logAction.AppendResult("backup", name)
-	logAction.AppendResult("size", info.Size())
+	logAction.AppendResult("size", logging.FormatBytes(info.Size()))
 
 	deleted, err := pruneBackups(keep)
 	if err != nil {

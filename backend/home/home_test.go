@@ -8,6 +8,7 @@ import (
 	"aura/mediux"
 	"aura/models"
 	"context"
+	"sync"
 	"testing"
 	"time"
 )
@@ -80,8 +81,12 @@ func TestNewSets(t *testing.T) {
 	collectionReads := []string{}
 	previousCollectionSet := getCollectionSet
 	t.Cleanup(func() { getCollectionSet = previousCollectionSet })
+	var readsMu sync.Mutex
 	getCollectionSet = func(_ context.Context, setID string) ([]string, *models.ImageFile, logging.LogErrorInfo) {
+		// Read from several goroutines at once
+		readsMu.Lock()
 		collectionReads = append(collectionReads, setID)
+		readsMu.Unlock()
 		switch setID {
 		case "collection":
 			return []string{"999", "605", "603"}, &models.ImageFile{ID: "collection-cover"}, logging.LogErrorInfo{}

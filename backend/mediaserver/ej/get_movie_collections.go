@@ -111,5 +111,6 @@ func (e *EJ) GetMovieCollections(ctx context.Context, library models.LibrarySect
 	}
 	logging.DevMsgf("Total collections found: %d", len(collections))
 
+	logAction.SetOutcomef("%d collections", len(collections))
 	return collections, logging.LogErrorInfo{}
 }

@@ -1,14 +1,10 @@
 package config
 
 import (
-	"aura/logging"
 	"context"
 )
 
 func (config *Config) SanitizeConfig(ctx context.Context) *Config {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Sanitizing Configuration", logging.LevelTrace)
-	defer logAction.Complete()
-
 	if config == nil {
 		return &Config{}
 	}

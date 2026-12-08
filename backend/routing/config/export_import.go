@@ -68,7 +68,7 @@ func ExportAppConfig(w http.ResponseWriter, r *http.Request) {
 	}
 
 	logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Bool("redacted", redacted).Msg("Config exported")
+	logAction.AppendResult("redacted", redacted)
 
 	w.Header().Set("Content-Type", "application/x-yaml; charset=utf-8")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
@@ -131,7 +131,7 @@ func ImportAppConfig(w http.ResponseWriter, r *http.Request) {
 
 	response = updateFullConfig(ctx, ld, logAction, newConfig, false)
 	if ld.Status != logging.StatusError && logAction.Error == nil {
-		logging.LOGGER.Info().Timestamp().Msg("Config imported")
+		logging.Event(ctx, logging.LevelInfo, "Config imported", nil)
 	}
 	httpx.SendResponse(w, ld, response)
 }

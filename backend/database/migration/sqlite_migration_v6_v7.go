@@ -12,7 +12,7 @@ import (
 func migrate_6_to_7(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v6 to v7", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 6).Int("To Version", 7).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 6, "To Version": 7})
 
 	Err = logging.LogErrorInfo{}
 
@@ -100,6 +100,6 @@ CREATE INDEX IF NOT EXISTS idx_downloadhistory_status_created ON DownloadHistory
 		return *logAction.Error
 	}
 
-	logging.LOGGER.Info().Timestamp().Msg("Database migration v6.0 to v7.0 completed successfully")
+	logging.Event(ctx, logging.LevelInfo, "Database migration v6.0 to v7.0 completed successfully", nil)
 	return Err
 }

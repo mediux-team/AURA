@@ -98,7 +98,7 @@ func setupOtherMediaServersTest(t *testing.T) (calls *[]string, details *int) {
 }
 
 func applyImage(item models.MediaItem) {
-	applyToOtherMediaServers(item, "the poster image", nil, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
+	applyToOtherMediaServers(context.Background(), item, "the poster image", nil, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
 		return msClient.DownloadApplyImageToMediaItem(ctx, otherItem, models.ImageFile{Type: "poster"})
 	})
 }
@@ -153,10 +153,10 @@ func TestRatingsAndLabelsOnOtherMediaServers(t *testing.T) {
 	calls, _ := setupOtherMediaServersTest(t)
 	item := models.MediaItem{TMDB_ID: "1", Type: "movie", LibraryTitle: "Movies"}
 
-	applyToOtherMediaServers(item, "the rating", supportsRating, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
+	applyToOtherMediaServers(context.Background(), item, "the rating", supportsRating, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
 		return msClient.RateMediaItem(ctx, otherItem, 8)
 	})
-	applyToOtherMediaServers(item, "labels", isPlex, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
+	applyToOtherMediaServers(context.Background(), item, "labels", isPlex, func(ctx context.Context, msClient MediaServerInterface, otherItem *models.MediaItem) logging.LogErrorInfo {
 		return msClient.AddLabelToMediaItem(ctx, *otherItem, models.SelectedTypes{}, false)
 	})
 

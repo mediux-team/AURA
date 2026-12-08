@@ -45,7 +45,7 @@ func GetImage(ctx context.Context, image models.ImageFile, imageQuality ImageQua
 	// Serve the image from the cache folder when it is there
 	if config.Current.Images.CacheImages.Enabled {
 		if cached, cachedType, found := readCachedImage(folderPath, fileNameBase); found {
-			logAction.AppendResult("size", len(cached))
+			logAction.AppendResult("size", logging.FormatBytes(int64(len(cached))))
 			logAction.AppendResult("imageType", cachedType)
 			logAction.AppendResult("source", "cache")
 			return cached, cachedType, Err
@@ -92,7 +92,7 @@ func GetImage(ctx context.Context, image models.ImageFile, imageQuality ImageQua
 	imageType = respContentType
 	imageData = respBody
 
-	logAction.AppendResult("size", len(imageData))
+	logAction.AppendResult("size", logging.FormatBytes(int64(len(imageData))))
 	logAction.AppendResult("imageType", respContentType)
 	logAction.AppendResult("source", "MediUX")
 
@@ -195,7 +195,7 @@ func GetAvatarImage(ctx context.Context, avatarID string) (imageData []byte, ima
 	imageType = respContentType
 	imageData = respBody
 
-	logAction.AppendResult("size", len(imageData))
+	logAction.AppendResult("size", logging.FormatBytes(int64(len(imageData))))
 	logAction.AppendResult("imageType", respContentType)
 
 	return imageData, imageType, Err

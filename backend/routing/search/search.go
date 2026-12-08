@@ -7,6 +7,7 @@ import (
 	"aura/mediux"
 	"aura/models"
 	"aura/utils/httpx"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -69,7 +70,7 @@ func HandleSearch(w http.ResponseWriter, r *http.Request) {
 		var err error
 		yearFilterInt, err = strconv.Atoi(yearFilter)
 		if err != nil {
-			logging.LOGGER.Warn().Timestamp().Msgf("Invalid year filter: %s", yearFilter)
+			logging.Event(ctx, logging.LevelWarn, fmt.Sprintf("Invalid year filter: %s", yearFilter), nil)
 			hasYearFilter = false
 		}
 	}
@@ -186,11 +187,7 @@ func HandleSearch(w http.ResponseWriter, r *http.Request) {
 		response.SavedSets = out.Items
 	}
 
-	logging.LOGGER.Trace().Timestamp().
-		Int("found_media_items", len(response.MediaItems)).
-		Int("found_mediux_creators", len(response.MediuxCreators)).
-		Int("found_saved_sets", len(response.SavedSets)).
-		Msg("Search completed")
+	logging.Event(ctx, logging.LevelTrace, "Search completed", map[string]any{"found_media_items": len(response.MediaItems), "found_mediux_creators": len(response.MediuxCreators), "found_saved_sets": len(response.SavedSets)})
 
 	httpx.SendResponse(w, ld, response)
 }

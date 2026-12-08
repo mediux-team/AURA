@@ -15,7 +15,7 @@ func (p *Plex) GetMovieCollectionChildrenItems(ctx context.Context, collection *
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf(
 		"Plex: Fetching Collection Children for '%s' | %s [%s | %s]",
 		collection.Title, collection.LibraryTitle, collection.TMDB_ID, collection.RatingKey,
-	), logging.LevelDebug)
+	), logging.LevelTrace)
 	defer logAction.Complete()
 
 	Err = logging.LogErrorInfo{}
@@ -77,5 +77,6 @@ func (p *Plex) GetMovieCollectionChildrenItems(ctx context.Context, collection *
 	}
 
 	collection.MediaItems = items
+	logAction.SetOutcomef("%d movies", len(items))
 	return logging.LogErrorInfo{}
 }

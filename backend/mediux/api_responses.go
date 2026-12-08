@@ -165,12 +165,12 @@ func flushKeptResponses(ctx context.Context) {
 	}
 	if len(responses) > 0 || len(usedURLs) > 0 {
 		if Err := saveKeptResponses(ctx, responses, usedURLs); Err.Message != "" && database.Client != nil {
-			logging.LOGGER.Warn().Timestamp().Str("error", Err.Message).Msg("Failed to keep the MediUX responses")
+			logging.Event(ctx, logging.LevelWarn, "Failed to keep the MediUX responses", map[string]any{"error": Err.Message})
 		}
 	}
 	if trim {
 		if _, Err := trimKeptResponses(ctx, maxKeptResponseBytes); Err.Message != "" && database.Client != nil {
-			logging.LOGGER.Warn().Timestamp().Str("error", Err.Message).Msg("Failed to trim the kept MediUX responses")
+			logging.Event(ctx, logging.LevelWarn, "Failed to trim the kept MediUX responses", map[string]any{"error": Err.Message})
 		}
 	}
 }

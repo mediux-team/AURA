@@ -72,7 +72,7 @@ RETURNING id;
 
 // ClaimNextDownloadQueueJob claims the first waiting job, skipping items that already have a job running
 func (s *SQliteDB) ClaimNextDownloadQueueJob(ctx context.Context, workerID string) (job DownloadQueueJob, found bool, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Claim Next Download Queue Job", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Claim Next Download Queue Job", logging.LevelTrace)
 	defer logAction.Complete()
 
 	if s == nil || s.conn == nil {
@@ -103,6 +103,7 @@ RETURNING id, tmdb_id, library_title, edition, media_item_title, payload, status
 		&payload, &job.Status, &job.CreatedAt, &job.StartedAt,
 	)
 	if err == sql.ErrNoRows {
+		logAction.SetOutcome("no job waiting")
 		return DownloadQueueJob{}, false, logging.LogErrorInfo{}
 	}
 	if err != nil {
@@ -120,7 +121,7 @@ RETURNING id, tmdb_id, library_title, edition, media_item_title, payload, status
 }
 
 func (s *SQliteDB) FinishDownloadQueueJob(ctx context.Context, jobID int64, status string, message string, errs, warnings []string) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Finish Download Queue Job %d (%s)", jobID, status), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Finish Download Queue Job %d (%s)", jobID, status), logging.LevelTrace)
 	defer logAction.Complete()
 
 	if s == nil || s.conn == nil {
@@ -161,7 +162,7 @@ WHERE id = ?;
 }
 
 func (s *SQliteDB) GetAllDownloadQueueJobs(ctx context.Context) (jobs []DownloadQueueJob, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Get All Download Queue Jobs", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Get All Download Queue Jobs", logging.LevelTrace)
 	defer logAction.Complete()
 
 	jobs = []DownloadQueueJob{}
@@ -215,7 +216,7 @@ ORDER BY created_at ASC, id ASC;
 }
 
 func (s *SQliteDB) DeleteDownloadQueueJob(ctx context.Context, jobID int64) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Delete Download Queue Job %d", jobID), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Delete Download Queue Job %d", jobID), logging.LevelTrace)
 	defer logAction.Complete()
 
 	if s == nil || s.conn == nil {
@@ -233,7 +234,7 @@ func (s *SQliteDB) DeleteDownloadQueueJob(ctx context.Context, jobID int64) (Err
 }
 
 func (s *SQliteDB) DeleteAllDownloadQueueJobs(ctx context.Context) (Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Delete All Download Queue Jobs", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Delete All Download Queue Jobs", logging.LevelTrace)
 	defer logAction.Complete()
 
 	if s == nil || s.conn == nil {
@@ -253,7 +254,7 @@ func (s *SQliteDB) DeleteAllDownloadQueueJobs(ctx context.Context) (Err logging.
 
 // MoveDownloadQueueJobToTop makes a waiting job the next one to run, and returns whether it was waiting
 func (s *SQliteDB) MoveDownloadQueueJobToTop(ctx context.Context, jobID int64) (moved bool, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Move Download Queue Job %d to the Top", jobID), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Move Download Queue Job %d to the Top", jobID), logging.LevelTrace)
 	defer logAction.Complete()
 
 	if s == nil || s.conn == nil {
@@ -277,7 +278,7 @@ WHERE id = ? AND status = 'pending';
 
 // MoveDownloadQueueJobAheadOfOthers puts a waiting job before the waiting jobs that weren't added from the download window
 func (s *SQliteDB) MoveDownloadQueueJobAheadOfOthers(ctx context.Context, jobID int64) (moved bool, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Move Download Queue Job %d ahead of the other jobs", jobID), logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Move Download Queue Job %d ahead of the other jobs", jobID), logging.LevelTrace)
 	defer logAction.Complete()
 
 	if s == nil || s.conn == nil {
@@ -308,7 +309,7 @@ WHERE id = ? AND status = 'pending' AND EXISTS (
 // ResetInterruptedDownloadQueueJobs puts jobs another worker was processing back in the queue.
 // They were stopped part way when aura restarted, so they run again from the start.
 func (s *SQliteDB) ResetInterruptedDownloadQueueJobs(ctx context.Context, workerID string) (count int64, Err logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Reset Interrupted Download Queue Jobs", logging.LevelDebug)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Reset Interrupted Download Queue Jobs", logging.LevelTrace)
 	defer logAction.Complete()
 
 	result, err := s.conn.ExecContext(ctx, `

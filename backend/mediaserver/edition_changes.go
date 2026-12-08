@@ -140,9 +140,7 @@ func moveToNewEditions(ctx context.Context, changes []editionChange) map[string]
 		cache.LibraryStore.RemoveMediaItem(old.LibraryTitle, old.TMDB_ID, old.Edition)
 		moved[editionKey(newItem.LibraryTitle, newItem.TMDB_ID, newItem.Edition)] = true
 		logAction.AppendResult(name, map[string]any{"old_edition": old.Edition, "new_edition": newItem.Edition, "same_item": change.sameItem})
-		logging.LOGGER.Info().Timestamp().Str("tmdb_id", old.TMDB_ID).Str("library_title", old.LibraryTitle).
-			Str("old_edition", old.Edition).Str("new_edition", newItem.Edition).
-			Msg("Moved the saved sets of a movie to its new edition")
+		logging.Event(ctx, logging.LevelInfo, "Moved the saved sets of a movie to its new edition", map[string]any{"tmdb_id": old.TMDB_ID, "library_title": old.LibraryTitle, "old_edition": old.Edition, "new_edition": newItem.Edition})
 
 		// The same item still has its images
 		if OnEditionChanged != nil && !change.sameItem {

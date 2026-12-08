@@ -31,7 +31,7 @@ func DecodeResponseToJSON(ctx context.Context, body []byte, out any, structName 
 				fmt.Sprintf("Check the type of field '%s' (expected %s, got %s)", e.Field, e.Type.String(), e.Value),
 				errorDetails,
 			)
-			logging.LOGGER.Error().Timestamp().Err(err).Msgf("Type error for field `%s` in struct `%s`: expected %s, got %s", e.Field, structName, e.Type.String(), e.Value)
+			logging.Event(ctx, logging.LevelError, fmt.Sprintf("Type error for field `%s` in struct `%s`: expected %s, got %s", e.Field, structName, e.Type.String(), e.Value), map[string]any{"error": err.Error()})
 		case *json.SyntaxError:
 			errorDetails["offset"] = e.Offset
 			logAction.SetError(
@@ -39,7 +39,7 @@ func DecodeResponseToJSON(ctx context.Context, body []byte, out any, structName 
 				fmt.Sprintf("Syntax error at offset %d in struct '%s'", e.Offset, structName),
 				errorDetails,
 			)
-			logging.LOGGER.Error().Timestamp().Err(err).Msgf("JSON syntax error at offset %d in struct `%s`", e.Offset, structName)
+			logging.Event(ctx, logging.LevelError, fmt.Sprintf("JSON syntax error at offset %d in struct `%s`", e.Offset, structName), map[string]any{"error": err.Error()})
 		case *json.InvalidUnmarshalError:
 			errorDetails["type"] = e.Type.String()
 			logAction.SetError(
@@ -47,7 +47,7 @@ func DecodeResponseToJSON(ctx context.Context, body []byte, out any, structName 
 				fmt.Sprintf("Invalid unmarshal to type %s in struct '%s'", e.Type.String(), structName),
 				errorDetails,
 			)
-			logging.LOGGER.Error().Timestamp().Err(err).Msgf("Invalid unmarshal to type %s in struct `%s`", e.Type.String(), structName)
+			logging.Event(ctx, logging.LevelError, fmt.Sprintf("Invalid unmarshal to type %s in struct `%s`", e.Type.String(), structName), map[string]any{"error": err.Error()})
 		case *json.UnsupportedTypeError:
 			errorDetails["type"] = e.Type.String()
 			logAction.SetError(
@@ -55,14 +55,14 @@ func DecodeResponseToJSON(ctx context.Context, body []byte, out any, structName 
 				fmt.Sprintf("Unsupported type %s in struct '%s'", e.Type.String(), structName),
 				errorDetails,
 			)
-			logging.LOGGER.Error().Timestamp().Err(err).Msgf("Unsupported type %s in struct `%s`", e.Type.String(), structName)
+			logging.Event(ctx, logging.LevelError, fmt.Sprintf("Unsupported type %s in struct `%s`", e.Type.String(), structName), map[string]any{"error": err.Error()})
 		default:
 			logAction.SetError(
 				"Failed to decode the JSON response body",
 				fmt.Sprintf("Ensure that the JSON is correct for %s", structName),
 				errorDetails,
 			)
-			logging.LOGGER.Error().Timestamp().Err(err).Msgf("Failed to decode JSON response into struct `%s`", structName)
+			logging.Event(ctx, logging.LevelError, fmt.Sprintf("Failed to decode JSON response into struct `%s`", structName), map[string]any{"error": err.Error()})
 		}
 		return *logAction.Error
 	}

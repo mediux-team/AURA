@@ -69,5 +69,6 @@ func (p *Plex) GetMovieCollections(ctx context.Context, library models.LibrarySe
 		collections = append(collections, collectionItem)
 	}
 
+	logAction.SetOutcomef("%d collections", len(collections))
 	return collections, logging.LogErrorInfo{}
 }

@@ -15,6 +15,7 @@ import (
 )
 
 var LOGGER *zerolog.Logger                      // Global logger instance
+var runLogger *zerolog.Logger                   // Writes each run's line, to the log file only
 var LogFolder string                            // Global log folder path
 var LogLevel zerolog.Level = zerolog.DebugLevel // -1: Trace, 0: Debug, 1: Info, 2: Warn, 3: Error
 var LogFilePath string                          // Global log file path
@@ -31,6 +32,17 @@ func (w *logFileWriter) Write(p []byte) (int, error) {
 	w.mu.RLock()
 	defer w.mu.RUnlock()
 	return w.file.Write(p)
+}
+
+// ClearLogFile empties the current log file. The file is closed first, so the next line goes at the top
+// instead of where the file ended, which would leave the start full of zero bytes.
+func ClearLogFile() error {
+	logFile.mu.Lock()
+	defer logFile.mu.Unlock()
+	if err := logFile.file.Close(); err != nil {
+		return err
+	}
+	return os.Truncate(LogFilePath, 0)
 }
 
 // setKeep replaces the log file writer if the keep settings changed. 0 keeps the current value.
@@ -133,35 +145,27 @@ func init() {
 	// Create a console writer for pretty printing to console
 	consoleWriter := zerolog.ConsoleWriter{
 		Out:        os.Stdout,
-		TimeFormat: "2006/01/02 15:04:05",
+		NoColor:    !consoleColor,
+		TimeFormat: consoleTimeFormat,
 		FormatLevel: func(i any) string {
-			if s, ok := i.(string); ok {
-				switch strings.ToLower(s) {
-				case "error":
-					return "\033[31m[ERROR]\033[0m" // Red
-				case "warn":
-					return "\033[33m[WARN]\033[0m" // Yellow
-				case "info":
-					return "\033[32m[INFO]\033[0m" // Green
-				case "debug":
-					return "\033[36m[DEBUG]\033[0m" // Cyan
-				case "trace":
-					return "\033[35m[TRACE]\033[0m" // Magenta
-				default:
-					return fmt.Sprintf("[%s]", strings.ToUpper(s))
-				}
-			}
-			return fmt.Sprintf("[%v]", i)
+			return levelLabel(strings.ToLower(fmt.Sprint(i)))
 		},
 	}
 
-	// Combine log file writer and console writer
-	multi := zerolog.MultiLevelWriter(logFile, consoleWriter)
+	// Lines go to the log file and the console. A run's line only goes to the file, the console shows its steps as they end.
+	var console io.Writer = consoleWriter
+	runOut := io.Writer(logFile)
+	if consoleJSON {
+		console = os.Stdout
+		runOut = zerolog.MultiLevelWriter(logFile, os.Stdout)
+	}
 
 	// Use the global LogLevel
 	zerolog.SetGlobalLevel(LogLevel)
-	logger := zerolog.New(multi).Level(LogLevel)
+	logger := zerolog.New(zerolog.MultiLevelWriter(logFile, console)).Level(LogLevel)
 	LOGGER = &logger
+	runs := zerolog.New(runOut).Level(LogLevel)
+	runLogger = &runs
 }
 
 // ApplyLogLevel applies the current LogLevel to the global logger.
@@ -170,6 +174,10 @@ func ApplyLogLevel() {
 	if LOGGER != nil {
 		l := LOGGER.Level(LogLevel)
 		LOGGER = &l
+	}
+	if runLogger != nil {
+		l := runLogger.Level(LogLevel)
+		runLogger = &l
 	}
 }
 

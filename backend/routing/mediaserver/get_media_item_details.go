@@ -41,12 +41,11 @@ func GetMediaItemDetails(w http.ResponseWriter, r *http.Request) {
 	ctx = logging.WithCurrentAction(ctx, logAction)
 	var response GetMediaItemDetails_Response
 
-	actionGetQueryParams := logAction.AddSubAction("Get Query Params", logging.LevelTrace)
 	ratingKey := r.URL.Query().Get("rating_key")
 	returnType := r.URL.Query().Get("return_type")
 	libraryTitle := r.URL.Query().Get("library_title")
 	if ratingKey == "" {
-		actionGetQueryParams.SetError("Missing query parameter: rating_key", "Make sure to provide a valid rating_key", nil)
+		logAction.SetError("Missing query parameter: rating_key", "Make sure to provide a valid rating_key", nil)
 		httpx.SendResponse(w, ld, response)
 		return
 	}
@@ -66,7 +65,7 @@ func GetMediaItemDetails(w http.ResponseWriter, r *http.Request) {
 		mediaItem, found = cache.LibraryStore.GetMediaItemByRatingKey(ratingKey)
 	}
 	if !found {
-		actionGetQueryParams.SetError("Media item not found in cache", "Make sure the rating_key is correct and the media server is connected", map[string]any{
+		logAction.SetError("Media item not found in cache", "Make sure the rating_key is correct and the media server is connected", map[string]any{
 			"rating_key": ratingKey,
 		})
 		httpx.SendResponse(w, ld, response)

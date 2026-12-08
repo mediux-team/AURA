@@ -40,13 +40,14 @@ type ImageFileWithReason struct {
 }
 
 func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
-	ctx, getAllItemAction := logging.AddSubActionToContext(ctx, " Getting all saved sets for AutoDownload Check", logging.LevelInfo)
-	out, Err := database.GetAllSavedSets(ctx, models.DBFilter{ItemsPerPage: -1})
+	// The rest of the check isn't part of this step
+	getCtx, getAllItemAction := logging.AddSubActionToContext(ctx, "Getting all saved sets for AutoDownload Check", logging.LevelDebug)
+	out, Err := database.GetAllSavedSets(getCtx, models.DBFilter{ItemsPerPage: -1})
 	if Err.Message != "" {
 		getAllItemAction.Complete()
 		return Err
 	}
-	getAllItemAction.Complete()
+	getAllItemAction.Donef("%d saved items", len(out.Items))
 
 	mediaserver.GetAllLibrarySectionsAndItems(ctx, true)
 
@@ -56,11 +57,11 @@ func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
 	startedAt := time.Now()
 	counts, outcomes := checkSavedItems(ctx, out.Items, models.SourceAutoDownload)
 	recordCheck(ctx, startedAt, counts, outcomes)
-	logging.LOGGER.Info().Timestamp().Int("error_count", counts["error"]).
-		Int("warning_count", counts["warning"]).
-		Int("success_count", counts["success"]).
-		Int("skipped_count", counts["skipped"]).
-		Msg("Completed AutoDownload Check for all items")
+	if step := logging.CurrentActionFromContext(ctx); step != nil {
+		step.SetOutcomef("%d items checked: %d queued, %d with warnings, %d failed, %d unchanged",
+			counts["error"]+counts["warning"]+counts["success"]+counts["skipped"],
+			counts["success"], counts["warning"], counts["error"], counts["skipped"])
+	}
 
 	// The saved collections' own images
 	CheckSavedCollections(ctx, nil, models.SourceAutoDownload)
@@ -70,13 +71,13 @@ func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
 // CheckItemsWithSets checks the saved items with an auto-download set in setIDs.
 // It returns how many items were checked.
 func CheckItemsWithSets(ctx context.Context, setIDs map[string]bool) (checked int, Err logging.LogErrorInfo) {
-	ctx, getAllItemAction := logging.AddSubActionToContext(ctx, "Getting saved sets that changed on MediUX", logging.LevelInfo)
-	out, Err := database.GetAllSavedSets(ctx, models.DBFilter{ItemsPerPage: -1})
+	getCtx, getAllItemAction := logging.AddSubActionToContext(ctx, "Getting saved sets that changed on MediUX", logging.LevelDebug)
+	out, Err := database.GetAllSavedSets(getCtx, models.DBFilter{ItemsPerPage: -1})
 	if Err.Message != "" {
 		getAllItemAction.Complete()
 		return 0, Err
 	}
-	getAllItemAction.Complete()
+	getAllItemAction.Donef("%d saved items", len(out.Items))
 
 	var changed []models.DBSavedItem
 	for _, item := range out.Items {
@@ -94,11 +95,10 @@ func CheckItemsWithSets(ctx context.Context, setIDs map[string]bool) (checked in
 	}
 
 	counts, _ := checkSavedItems(ctx, changed, models.SourceUpdatedSets)
-	logging.LOGGER.Info().Timestamp().Int("error_count", counts["error"]).
-		Int("warning_count", counts["warning"]).
-		Int("success_count", counts["success"]).
-		Int("skipped_count", counts["skipped"]).
-		Msg("Completed AutoDownload Check for sets that changed on MediUX")
+	if step := logging.CurrentActionFromContext(ctx); step != nil {
+		step.SetOutcomef("%d items with changed sets checked: %d queued, %d with warnings, %d failed, %d unchanged",
+			len(changed), counts["success"], counts["warning"], counts["error"], counts["skipped"])
+	}
 	return len(changed), logging.LogErrorInfo{}
 }
 
@@ -145,15 +145,20 @@ func checkItems(run context.Context, items []models.DBSavedItem, source string) 
 	for range min(checkItemsAtOnce, len(items)) {
 		wg.Go(func() {
 			for item := range next {
-				itemCtx, ld := logging.CreateLoggingContext(context.Background(), "AutoDownload - Check For Updates")
-				itemAction := ld.AddAction(fmt.Sprintf("Checking Item %s", utils.MediaItemInfo(item.MediaItem)), logging.LevelInfo)
+				// Each item is written as soon as it's checked, linked to the check's run
+				itemCtx, ld := logging.ItemRun(run, utils.MediaItemInfo(item.MediaItem))
+				// Debug until it turns out the item had something to download, so its steps stay at debug too
+				itemAction := ld.AddAction(ld.Message, logging.LevelDebug)
+				for key, id := range utils.MediaItemIDs(item.MediaItem) {
+					itemAction.AppendResult(key, id)
+				}
 				itemCtx = WithSource(logging.WithCurrentAction(itemCtx, itemAction), source)
-				itemCtx = mediux.SameRun(run, itemCtx)
 				if source == models.SourceAutoDownload {
 					itemCtx = mediux.ReuseUnchanged(itemCtx)
 				}
 				result := checkItem(itemCtx, item)
 				itemAction.AppendResult("outcomes", result)
+				endItemStep(itemAction, result)
 				ld.Log()
 
 				mu.Lock()
@@ -171,6 +176,33 @@ func checkItems(run context.Context, items []models.DBSavedItem, source string) 
 	close(next)
 	wg.Wait()
 	return counts, outcomes
+}
+
+// endItemStep says how the item's check went. An item with nothing to download is only shown at the debug level.
+func endItemStep(step *logging.LogAction, result AutoDownloadResult) {
+	switch result.OverallResult {
+	case "success":
+		step.Level = logging.LevelInfo
+	case "error":
+		// The error of a step in it is said with this, otherwise this is the error
+		if step.Status != logging.StatusError {
+			step.SetError(result.OverallMessage, "", nil)
+			return
+		}
+	case "warning":
+		// Each set's warning says what to do about it
+		warned := false
+		for _, set := range result.Sets {
+			if set.Result == "warning" {
+				step.AppendWarning("set_"+set.ID, set.Reason)
+				warned = true
+			}
+		}
+		if !warned {
+			step.AppendWarning("result", result.OverallMessage)
+		}
+	}
+	step.Done(result.OverallMessage)
 }
 
 // sourceKey is the context key of what started a check
@@ -196,12 +228,11 @@ func CheckItem(ctx context.Context, dbItem models.DBSavedItem) (result AutoDownl
 
 	defer func() {
 		if r := recover(); r != nil {
-			logging.LOGGER.Error().
-				Timestamp().
-				Str("item", utils.MediaItemInfo(dbItem.MediaItem)).
-				Interface("recover", r).
-				Str("stack", string(debug.Stack())).
-				Msg("PANIC: in CheckItem for AutoDownload Check")
+			if ld := logging.LogDataFromContext(ctx); ld != nil {
+				ld.AddPanic(r, debug.Stack())
+			} else {
+				logging.WritePanic("AutoDownload Check: "+utils.MediaItemInfo(dbItem.MediaItem), r, debug.Stack())
+			}
 			result = AutoDownloadResult{
 				Item:           utils.MediaItemInfo(dbItem.MediaItem),
 				OverallResult:  "error",
@@ -521,4 +552,12 @@ func checkImageDates(
 
 	check.Outcome = "skipped"
 	check.Reason = "No changes detected"
+}
+
+// setFetchFailed is a set's result when MediUX didn't send it. A set removed from MediUX is a warning that says what to do.
+func setFetchFailed(setID string, Err logging.LogErrorInfo) (result, reason string) {
+	if mediux.IsNotFound(Err) {
+		return "warning", fmt.Sprintf("Set %s is no longer on MediUX. Remove it from the item's saved sets, or pick another set.", setID)
+	}
+	return "error", "Failed to get latest set details from MediUX: " + Err.Message
 }

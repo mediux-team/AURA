@@ -18,7 +18,7 @@ import (
 func migrate_0_to_1(ctx context.Context) (Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Migrating Database from v0 to v1", logging.LevelInfo)
 	defer logAction.Complete()
-	logging.LOGGER.Info().Timestamp().Int("From Version", 0).Int("To Version", 1).Msg("Starting database migration")
+	logging.Event(ctx, logging.LevelInfo, "Starting database migration", map[string]any{"From Version": 0, "To Version": 1})
 
 	Err = logging.LogErrorInfo{}
 
@@ -755,12 +755,12 @@ func v0_1_ConvertOldSavedItems(ctx context.Context, conn *sql.DB) logging.LogErr
 	rows.Close()
 
 	for _, item := range items {
-		logging.LOGGER.Debug().Timestamp().Str("Media Item ID", item.MediaItemID).Str("Poster Set ID", item.PosterSetID).Msg("Migration (0-1): Processing Saved Item from DB")
+		logging.Event(ctx, logging.LevelDebug, "Migration (0-1): Processing Saved Item from DB", map[string]any{"Media Item ID": item.MediaItemID, "Poster Set ID": item.PosterSetID})
 
 		// Get MediaItem struct from JSON
 		mediaItem, mediaItemPassed := v0_1_MediaItemJSONToMediaItem(item.MediaItemJSON)
 		if !mediaItemPassed {
-			logging.LOGGER.Warn().Timestamp().Str("Media Item ID", item.MediaItemID).Msg("Migration (0-1): Skipping Saved Item due to invalid MediaItem JSON")
+			logging.Event(ctx, logging.LevelWarn, "Migration (0-1): Skipping Saved Item due to invalid MediaItem JSON", map[string]any{"Media Item ID": item.MediaItemID})
 			results["SavedItemFails"]++
 			continue
 		}
@@ -768,7 +768,7 @@ func v0_1_ConvertOldSavedItems(ctx context.Context, conn *sql.DB) logging.LogErr
 		// Get PosterSet struct from JSON
 		posterSet, posterSetPassed := v0_1_PosterSetJSONToPosterSet(item.PosterSetJSON)
 		if !posterSetPassed {
-			logging.LOGGER.Warn().Timestamp().Str("Poster Set ID", item.PosterSetID).Msg("Migration (0-1): Skipping Saved Item due to invalid PosterSet JSON")
+			logging.Event(ctx, logging.LevelWarn, "Migration (0-1): Skipping Saved Item due to invalid PosterSet JSON", map[string]any{"Poster Set ID": item.PosterSetID})
 			results["SavedItemFails"]++
 			continue
 		}
@@ -901,7 +901,7 @@ func v0_1_ConvertOldSavedItems(ctx context.Context, conn *sql.DB) logging.LogErr
 
 		// Check we have the minimum required information
 		if mediaItem.TMDB_ID == "" || mediaItem.LibraryTitle == "" || partialFound == 1 {
-			logging.LOGGER.Debug().Timestamp().Str("Media Item ID", item.MediaItemID).Str("TMDB ID", mediaItem.TMDB_ID).Msg("Migration (0-1): Trying to get missing Media Item info from cache")
+			logging.Event(ctx, logging.LevelDebug, "Migration (0-1): Trying to get missing Media Item info from cache", map[string]any{"Media Item ID": item.MediaItemID, "TMDB ID": mediaItem.TMDB_ID})
 			// Try and get the media item from the cache
 			mediaItemFromCache, exist := cache.LibraryStore.GetMediaItemFromSectionByTitleAndYear(mediaItem.LibraryTitle, mediaItem.Title, mediaItem.Year)
 			if exist {

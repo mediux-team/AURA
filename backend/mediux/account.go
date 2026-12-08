@@ -230,7 +230,7 @@ func connectAccount(ctx context.Context, token tokenResponse) logging.LogErrorIn
 	}
 	clearFollowedAndHidden()
 	go SignInChanged()
-	logging.LOGGER.Info().Timestamp().Str("username", account.Username).Msg("Signed in to MediUX")
+	logging.Event(ctx, logging.LevelInfo, "Signed in to MediUX", map[string]any{"username": account.Username})
 	return logging.LogErrorInfo{}
 }
 
@@ -355,6 +355,7 @@ func accessToken(ctx context.Context, forceRefresh bool) (token string, signedIn
 		logAction.SetErrorFromInfo(Err)
 		return "", true, *logAction.Error
 	}
+	logAction.SetOutcomef("refreshed, good until %s", connection.AccessExpires.Local().Format("15:04"))
 	return connection.AccessToken, true, logging.LogErrorInfo{}
 }
 

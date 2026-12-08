@@ -6,7 +6,7 @@ import (
 )
 
 func (s *SQliteDB) GetAllUniqueCreators(ctx context.Context) (creators []string, logErr logging.LogErrorInfo) {
-	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting All Unique Creators from Saved Sets", logging.LevelInfo)
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting All Unique Creators from Saved Sets", logging.LevelTrace)
 	defer logAction.Complete()
 
 	creators = []string{}
@@ -37,5 +37,6 @@ func (s *SQliteDB) GetAllUniqueCreators(ctx context.Context) (creators []string,
 		return creators, *logAction.Error
 	}
 
+	logAction.SetOutcomef("%d creators", len(creators))
 	return creators, logErr
 }
