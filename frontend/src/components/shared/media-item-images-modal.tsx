@@ -39,7 +39,8 @@ export function ViewCurrentImagesModal({ mediaItem, isOpen, onClose }: ViewCurre
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[85vh] w-[calc(100vw-1rem)] max-w-3xl overflow-x-hidden overflow-y-auto p-4 sm:p-6">
+      {/* One column no wider than the window, so a long title is cut short instead of widening it */}
+      <DialogContent className="max-h-[85vh] w-[calc(100vw-1rem)] max-w-3xl grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto p-4 sm:p-6">
         {/* Header */}
         <div className="flex items-center gap-4 pr-8">
           <AssetImage
