@@ -218,6 +218,20 @@ html [data-sonner-toaster] [data-sonner-toast][data-styled="false"] {
 	margin-inline: auto;
 	width: min(var(--width), 100%);
 }
+/* Progress toasts keep one size while their count and item change */
+html [data-sonner-toaster] [data-sonner-toast][data-styled="true"].progress-toast {
+	width: min(var(--width), calc(100vw - 2rem));
+	font-variant-numeric: tabular-nums;
+}
+html [data-sonner-toaster] [data-sonner-toast].progress-toast [data-content] {
+	flex: 1;
+	min-width: 0;
+}
+html [data-sonner-toaster] [data-sonner-toast].progress-toast :is([data-title], [data-description]) {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
 /* On phones, keep the toaster inside its side offsets so toasts are centered */
 @media (max-width: 600px) {
 	html [data-sonner-toaster] {

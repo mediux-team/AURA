@@ -4,6 +4,8 @@ import (
 	"aura/logging"
 	"aura/models"
 	"context"
+	"slices"
+	"strings"
 )
 
 // GetCollectionImagesByTMDBID gets the MediUX sets with images for a collection itself, by the collection's TMDB ID
@@ -33,9 +35,36 @@ func collectionImageSets(ctx context.Context, collectionID string) (collectionSe
 	if Err.Message != "" || len(summaries) == 0 {
 		return collectionSets, false, Err
 	}
-	bodies, Err := getSetBodies(ctx, "collection-set", summaries)
+	collectionSets, Err = collectionImageSetsFrom(ctx, collectionID, summaries)
 	if Err.Message != "" {
 		return collectionSets, false, Err
+	}
+	markSavedCollectionTypes(ctx, collectionSets)
+	return collectionSets, true, logging.LogErrorInfo{}
+}
+
+// CollectionImageSetsBy are a collection's sets by the creators that have images for the collection itself.
+// Only those creators' sets are got from MediUX.
+func CollectionImageSetsBy(ctx context.Context, collectionID string, creators []string) ([]models.SetRef, logging.LogErrorInfo) {
+	summaries, Err := getTitleSets(ctx, "collections", collectionID)
+	if Err.Message != "" {
+		return nil, Err
+	}
+	summaries = slices.DeleteFunc(summaries, func(summary apiSetSummary) bool {
+		return !slices.ContainsFunc(creators, func(creator string) bool { return strings.EqualFold(creator, summary.Creator.Username) })
+	})
+	if len(summaries) == 0 {
+		return nil, logging.LogErrorInfo{}
+	}
+	return collectionImageSetsFrom(ctx, collectionID, summaries)
+}
+
+// collectionImageSetsFrom are the sets of the summaries that have images for the collection itself
+func collectionImageSetsFrom(ctx context.Context, collectionID string, summaries []apiSetSummary) ([]models.SetRef, logging.LogErrorInfo) {
+	collectionSets := []models.SetRef{}
+	bodies, Err := getSetBodies(ctx, "collection-set", summaries)
+	if Err.Message != "" {
+		return collectionSets, Err
 	}
 
 	for _, body := range bodies {
@@ -55,6 +84,5 @@ func collectionImageSets(ctx context.Context, collectionID string) (collectionSe
 			CollectionID: collectionID,
 		})
 	}
-	markSavedCollectionTypes(ctx, collectionSets)
-	return collectionSets, true, logging.LogErrorInfo{}
+	return collectionSets, logging.LogErrorInfo{}
 }

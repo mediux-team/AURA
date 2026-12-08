@@ -109,6 +109,76 @@ definitions:
         description: Items a better set was added to the Download Queue for
         type: integer
     type: object
+  collectionsuggest.FavoriteImages:
+    properties:
+      creator:
+        type: string
+      set_id:
+        type: string
+      set_title:
+        type: string
+      types:
+        description: collection_poster, collection_backdrop
+        items:
+          type: string
+        type: array
+    type: object
+  collectionsuggest.Pick:
+    properties:
+      library_title:
+        type: string
+      tmdb_id:
+        description: The TMDB collection
+        type: string
+    type: object
+  collectionsuggest.Suggestion:
+    properties:
+      images:
+        description: The images from your favorite creators, from the scan
+        items:
+          $ref: '#/definitions/collectionsuggest.FavoriteImages'
+        type: array
+      library_title:
+        type: string
+      movie_count:
+        description: How many movies the TMDB collection has
+        type: integer
+      movies:
+        description: The library's movies from it, the collection is created with
+          them
+        items:
+          $ref: '#/definitions/models.NewCollectionMovie'
+        type: array
+      poster:
+        allOf:
+        - $ref: '#/definitions/models.ImageFile'
+        description: The favorite creator's collection poster, for a preview
+      set_count:
+        description: How many sets MediUX has for it
+        type: integer
+      title:
+        type: string
+      tmdb_id:
+        description: The TMDB collection
+        type: string
+    type: object
+  collectionsuggest.Suggestions:
+    properties:
+      movies_checked:
+        description: How many movies the last scan checked
+        type: integer
+      scan:
+        allOf:
+        - $ref: '#/definitions/tasks.Task'
+        description: The scan running now
+      scanned_at:
+        description: When the last scan finished, none before the first
+        type: string
+      suggestions:
+        items:
+          $ref: '#/definitions/collectionsuggest.Suggestion'
+        type: array
+    type: object
   config.Config:
     properties:
       auth:
@@ -935,6 +1005,15 @@ definitions:
       set_id:
         type: string
       set_title:
+        type: string
+    type: object
+  database.SavedCollectionKey:
+    properties:
+      collection_title:
+        type: string
+      collection_tmdb_id:
+        type: string
+      library_title:
         type: string
     type: object
   downloadqueue.Status:
@@ -2655,6 +2734,22 @@ definitions:
         description: How many backups are kept
         type: integer
     type: object
+  routes_db.deleteSavedCollectionsRequest:
+    properties:
+      collections:
+        items:
+          $ref: '#/definitions/database.SavedCollectionKey'
+        type: array
+    type: object
+  routes_db.deleteSavedCollectionsResponse:
+    properties:
+      collections:
+        description: Collections deleted
+        type: integer
+      images:
+        description: Saved images removed
+        type: integer
+    type: object
   routes_db.getAllItemsResponse:
     properties:
       items:
@@ -3104,6 +3199,24 @@ definitions:
   routes_ms.RefreshMediaItemMetadata_Response:
     properties:
       refreshed:
+        type: boolean
+    type: object
+  routes_ms.collectionSuggestionsTaskResponse:
+    properties:
+      task:
+        allOf:
+        - $ref: '#/definitions/tasks.Task'
+        description: Follow it with the app's events stream
+    type: object
+  routes_ms.createSuggestedCollectionsRequest:
+    properties:
+      collections:
+        items:
+          $ref: '#/definitions/collectionsuggest.Pick'
+        type: array
+      download_images:
+        description: Queue each created collection's poster and backdrop from your
+          favorite creators
         type: boolean
     type: object
   routes_ms.getLibrarySectionOptionsRequest:
@@ -3717,6 +3830,9 @@ definitions:
     type: object
   tasks.Task:
     properties:
+      cancelled:
+        description: Stopped because it was cancelled
+        type: boolean
       current:
         description: The item being worked on
         type: string
@@ -4572,6 +4688,45 @@ paths:
       - SessionCookie: []
       - ApiKeyAuth: []
       summary: Update Saved Collection
+      tags:
+      - Database
+  /api/db/collections/delete:
+    post:
+      consumes:
+      - application/json
+      description: Removes many saved collections' images from the database at once,
+        for Bulk Edit. The images stay on the media server collections.
+      parameters:
+      - description: The saved collections
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/routes_db.deleteSavedCollectionsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_db.deleteSavedCollectionsResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Delete Saved Collections
       tags:
       - Database
   /api/db/creators:
@@ -6373,6 +6528,145 @@ paths:
       - SessionCookie: []
       - ApiKeyAuth: []
       summary: Get All Movie Collection Children Items And Posters
+      tags:
+      - MediaServer
+  /api/mediaserver/collections/suggestions:
+    get:
+      description: 'The collections the last scan found that the main media server''s
+        movie libraries could have: TMDB collections with sets on MediUX, with at
+        least 2 of their movies in a library and no collection there that matches.
+        The ones created since are left out. scan is the scan running now. They''re
+        kept until the next scan or a restart.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/collectionsuggest.Suggestions'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Get Collection Suggestions
+      tags:
+      - MediaServer
+  /api/mediaserver/collections/suggestions/create:
+    post:
+      consumes:
+      - application/json
+      description: Create the picked suggestions on the main media server as a background
+        task, each with the library's movies from its TMDB collection. New movies
+        from the collections are added as they arrive. With download_images, each
+        created collection's poster and backdrop from your favorite creators are added
+        to the Download Queue, for the collection types in the library's Download
+        Defaults. The task's result is { created, existing, images }.
+      parameters:
+      - description: The suggestions to create, by TMDB collection and library
+        in: body
+        name: req
+        required: true
+        schema:
+          $ref: '#/definitions/routes_ms.createSuggestedCollectionsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_ms.collectionSuggestionsTaskResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Create Suggested Collections
+      tags:
+      - MediaServer
+  /api/mediaserver/collections/suggestions/scan:
+    post:
+      description: Look for collections the main media server's movie libraries could
+        have, as a background task. It looks up each movie's TMDB collection on MediUX,
+        so the first scan takes a few minutes. When a scan is running, that one is
+        returned. Get the suggestions with GET /api/mediaserver/collections/suggestions
+        once it's done. The task's result is { movies_checked, suggestions }.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_ms.collectionSuggestionsTaskResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Scan for Collection Suggestions
+      tags:
+      - MediaServer
+  /api/mediaserver/collections/suggestions/scan/cancel:
+    post:
+      description: Stop the running scan. The last scan's suggestions are kept. The
+        task ends with cancelled true. task is empty when no scan is running.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/httpx.JSONResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/routes_ms.collectionSuggestionsTaskResponse'
+              type: object
+        "401":
+          description: Unauthorized (only when Auth.Enabled=true)
+          schema:
+            $ref: '#/definitions/httpx.UnauthorizedResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpx.JSONResponse'
+      security:
+      - SessionCookie: []
+      - ApiKeyAuth: []
+      summary: Cancel the Collection Suggestions Scan
       tags:
       - MediaServer
   /api/mediaserver/item:

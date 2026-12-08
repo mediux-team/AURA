@@ -1328,6 +1328,72 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/db/collections/delete": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Removes many saved collections' images from the database at once, for Bulk Edit. The images stay on the media server collections.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Delete Saved Collections",
+                "parameters": [
+                    {
+                        "description": "The saved collections",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_db.deleteSavedCollectionsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.deleteSavedCollectionsResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/db/creators": {
             "get": {
                 "security": [
@@ -4235,6 +4301,228 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/mediaserver/collections/suggestions": {
+            "get": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "The collections the last scan found that the main media server's movie libraries could have: TMDB collections with sets on MediUX, with at least 2 of their movies in a library and no collection there that matches. The ones created since are left out. scan is the scan running now. They're kept until the next scan or a restart.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "MediaServer"
+                ],
+                "summary": "Get Collection Suggestions",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/collectionsuggest.Suggestions"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/mediaserver/collections/suggestions/create": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Create the picked suggestions on the main media server as a background task, each with the library's movies from its TMDB collection. New movies from the collections are added as they arrive. With download_images, each created collection's poster and backdrop from your favorite creators are added to the Download Queue, for the collection types in the library's Download Defaults. The task's result is { created, existing, images }.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "MediaServer"
+                ],
+                "summary": "Create Suggested Collections",
+                "parameters": [
+                    {
+                        "description": "The suggestions to create, by TMDB collection and library",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_ms.createSuggestedCollectionsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_ms.collectionSuggestionsTaskResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/mediaserver/collections/suggestions/scan": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Look for collections the main media server's movie libraries could have, as a background task. It looks up each movie's TMDB collection on MediUX, so the first scan takes a few minutes. When a scan is running, that one is returned. Get the suggestions with GET /api/mediaserver/collections/suggestions once it's done. The task's result is { movies_checked, suggestions }.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "MediaServer"
+                ],
+                "summary": "Scan for Collection Suggestions",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_ms.collectionSuggestionsTaskResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/mediaserver/collections/suggestions/scan/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Stop the running scan. The last scan's suggestions are kept. The task ends with cancelled true. task is empty when no scan is running.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "MediaServer"
+                ],
+                "summary": "Cancel the Collection Suggestions Scan",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_ms.collectionSuggestionsTaskResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/mediaserver/item": {
             "get": {
                 "security": [
@@ -6616,6 +6904,111 @@ const docTemplate = `{
                 }
             }
         },
+        "collectionsuggest.FavoriteImages": {
+            "type": "object",
+            "properties": {
+                "creator": {
+                    "type": "string"
+                },
+                "set_id": {
+                    "type": "string"
+                },
+                "set_title": {
+                    "type": "string"
+                },
+                "types": {
+                    "description": "collection_poster, collection_backdrop",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "collectionsuggest.Pick": {
+            "type": "object",
+            "properties": {
+                "library_title": {
+                    "type": "string"
+                },
+                "tmdb_id": {
+                    "description": "The TMDB collection",
+                    "type": "string"
+                }
+            }
+        },
+        "collectionsuggest.Suggestion": {
+            "type": "object",
+            "properties": {
+                "images": {
+                    "description": "The images from your favorite creators, from the scan",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/collectionsuggest.FavoriteImages"
+                    }
+                },
+                "library_title": {
+                    "type": "string"
+                },
+                "movie_count": {
+                    "description": "How many movies the TMDB collection has",
+                    "type": "integer"
+                },
+                "movies": {
+                    "description": "The library's movies from it, the collection is created with them",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.NewCollectionMovie"
+                    }
+                },
+                "poster": {
+                    "description": "The favorite creator's collection poster, for a preview",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.ImageFile"
+                        }
+                    ]
+                },
+                "set_count": {
+                    "description": "How many sets MediUX has for it",
+                    "type": "integer"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "tmdb_id": {
+                    "description": "The TMDB collection",
+                    "type": "string"
+                }
+            }
+        },
+        "collectionsuggest.Suggestions": {
+            "type": "object",
+            "properties": {
+                "movies_checked": {
+                    "description": "How many movies the last scan checked",
+                    "type": "integer"
+                },
+                "scan": {
+                    "description": "The scan running now",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/tasks.Task"
+                        }
+                    ]
+                },
+                "scanned_at": {
+                    "description": "When the last scan finished, none before the first",
+                    "type": "string"
+                },
+                "suggestions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/collectionsuggest.Suggestion"
+                    }
+                }
+            }
+        },
         "config.Config": {
             "type": "object",
             "properties": {
@@ -7844,6 +8237,20 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "set_title": {
+                    "type": "string"
+                }
+            }
+        },
+        "database.SavedCollectionKey": {
+            "type": "object",
+            "properties": {
+                "collection_title": {
+                    "type": "string"
+                },
+                "collection_tmdb_id": {
+                    "type": "string"
+                },
+                "library_title": {
                     "type": "string"
                 }
             }
@@ -10359,6 +10766,30 @@ const docTemplate = `{
                 }
             }
         },
+        "routes_db.deleteSavedCollectionsRequest": {
+            "type": "object",
+            "properties": {
+                "collections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/database.SavedCollectionKey"
+                    }
+                }
+            }
+        },
+        "routes_db.deleteSavedCollectionsResponse": {
+            "type": "object",
+            "properties": {
+                "collections": {
+                    "description": "Collections deleted",
+                    "type": "integer"
+                },
+                "images": {
+                    "description": "Saved images removed",
+                    "type": "integer"
+                }
+            }
+        },
         "routes_db.getAllItemsResponse": {
             "type": "object",
             "properties": {
@@ -11055,6 +11486,34 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "refreshed": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "routes_ms.collectionSuggestionsTaskResponse": {
+            "type": "object",
+            "properties": {
+                "task": {
+                    "description": "Follow it with the app's events stream",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/tasks.Task"
+                        }
+                    ]
+                }
+            }
+        },
+        "routes_ms.createSuggestedCollectionsRequest": {
+            "type": "object",
+            "properties": {
+                "collections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/collectionsuggest.Pick"
+                    }
+                },
+                "download_images": {
+                    "description": "Queue each created collection's poster and backdrop from your favorite creators",
                     "type": "boolean"
                 }
             }
@@ -11972,6 +12431,10 @@ const docTemplate = `{
         "tasks.Task": {
             "type": "object",
             "properties": {
+                "cancelled": {
+                    "description": "Stopped because it was cancelled",
+                    "type": "boolean"
+                },
                 "current": {
                     "description": "The item being worked on",
                     "type": "string"

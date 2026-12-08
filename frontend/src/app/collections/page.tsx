@@ -3,9 +3,11 @@
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { GetSavedCollections } from "@/services/database/saved-collections";
 import { GetMovieCollections } from "@/services/mediaserver/get-movie-collections";
+import { Sparkles } from "lucide-react";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { CollectionSuggestionsModal } from "@/components/shared/collection-suggestions-modal";
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterCollections } from "@/components/shared/filter-collections";
@@ -13,6 +15,7 @@ import Loader from "@/components/shared/loader";
 import HomeMediaItemCard, { HOME_CARD_GRID_GAP } from "@/components/shared/media-item-card";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
+import { Button } from "@/components/ui/button";
 
 import { log } from "@/lib/logger";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
@@ -53,6 +56,9 @@ export default function CollectionsPage() {
   // The collections with saved images, by library and rating key
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
 
+  // The collections your movie libraries could have
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+
   // State to track the CollectionsPageStore values
   const {
     filteredLibraries,
@@ -79,6 +85,7 @@ export default function CollectionsPage() {
     currentPage * itemsPerPage
   );
   const totalPages = Math.ceil(filteredAndSortedCollectionItems.length / itemsPerPage);
+  const hasCollections = collectionItems.some((item) => item.child_count > 0);
 
   // Set sortOption to "title" if its not title, numberOfItems
   useEffect(() => {
@@ -214,8 +221,8 @@ export default function CollectionsPage() {
     <div className="flex items-center justify-center">
       {fullyLoaded ? (
         <div className="pb-4 px-4 sm:px-10 w-full">
-          {/* Filter & Sort Controls */}
-          <div className="w-full flex items-center justify-center mb-4 mt-4">
+          {/* Filter & Sort Controls, and the collections to create */}
+          <div className="w-full flex flex-wrap items-center justify-center gap-2 mb-4 mt-4">
             <FilterCollections
               librarySections={[...new Set(collectionItems.map((item) => item.library_title || "Unknown"))]}
               filteredLibraries={filteredLibraries}
@@ -230,11 +237,26 @@ export default function CollectionsPage() {
               itemsPerPage={itemsPerPage}
               setItemsPerPage={setItemsPerPage}
             />
+            <Button variant="outline" className="cursor-pointer gap-2" onClick={() => setSuggestionsOpen(true)}>
+              <Sparkles className="h-4 w-4" />
+              Collections to Create
+            </Button>
           </div>
+          <CollectionSuggestionsModal
+            open={suggestionsOpen}
+            onOpenChange={setSuggestionsOpen}
+            onCreated={() => void fetchCollections(true)}
+          />
 
           {/* No collections on the media server yet */}
-          {!collectionItems.some((item) => item.child_count > 0) && (
-            <p className="mt-10 text-center text-muted-foreground">Your media server has no collections yet.</p>
+          {!hasCollections && (
+            <div className="mt-10 flex flex-col items-center gap-3 text-center">
+              <p className="text-muted-foreground">Your media server has no collections yet.</p>
+              <Button className="cursor-pointer gap-2" onClick={() => setSuggestionsOpen(true)}>
+                <Sparkles className="h-4 w-4" />
+                Find collections to create
+              </Button>
+            </div>
           )}
 
           {/* Grid of Cards */}
@@ -264,14 +286,16 @@ export default function CollectionsPage() {
           </ResponsiveGrid>
 
           {/* Pagination */}
-          <CustomPagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            setCurrentPage={setCurrentPage}
-            scrollToTop={true}
-            filterItemsLength={filteredAndSortedCollectionItems.length}
-            itemsPerPage={itemsPerPage}
-          />
+          {hasCollections && (
+            <CustomPagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              setCurrentPage={setCurrentPage}
+              scrollToTop={true}
+              filterItemsLength={filteredAndSortedCollectionItems.length}
+              itemsPerPage={itemsPerPage}
+            />
+          )}
 
           {/* Refresh Button */}
           <RefreshButton onClick={() => void handleRefresh()} refreshing={refreshing} />

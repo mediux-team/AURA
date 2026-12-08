@@ -277,6 +277,17 @@ func (msc *MediaServerCollectionsCache) FindCollectionForMovie(collectionTMDBID,
 	return models.CollectionItem{}, false
 }
 
+// HasMatchInLibrary is whether the library has a collection that matches the TMDB collection, for a movie in it.
+// A bigger collection like a franchise box set isn't a match.
+func (msc *MediaServerCollectionsCache) HasMatchInLibrary(collectionTMDBID, collectionTitle, libraryTitle, movieTMDBID string, collectionMovieTMDBIDs []string) bool {
+	for _, ranked := range msc.rankCollectionsForMovie(collectionTMDBID, collectionTitle, libraryTitle, movieTMDBID, collectionMovieTMDBIDs) {
+		if ranked.match && ranked.collection.LibraryTitle == libraryTitle {
+			return true
+		}
+	}
+	return false
+}
+
 // CollectionsForMovie are the media server collections a MediUX collection's images can apply to, for a movie in it.
 // They have the movie or the same TMDB ID. In the movie's library, a collection without the movie is used too when it
 // matches, like one with the MediUX collection's other movies. The ones that match come first, then the same TMDB ID, then

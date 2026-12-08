@@ -118,3 +118,24 @@ func TestProgressIsThrottledButTheEndIsAlwaysSent(t *testing.T) {
 		t.Errorf("the end should have every item done, got %d", last.Done)
 	}
 }
+
+func TestCancel(t *testing.T) {
+	reset(t)
+	ch := Subscribe()
+	defer Unsubscribe(ch)
+
+	started := Start(KindCollectionSuggestions, "Scan", 0, func(task *Handle) {
+		<-task.Context().Done()
+		task.Fail(task.Context().Err())
+	})
+	if !Cancel(started.ID) {
+		t.Fatal("Cancel = false for a running task")
+	}
+	got := waitFor(t, ch, func(task Task) bool { return task.ID == started.ID && !task.Running })
+	if !got.Cancelled || got.Error != "" {
+		t.Errorf("cancelled = %+v, want cancelled with no error", got)
+	}
+	if Cancel(started.ID) {
+		t.Error("Cancel = true for a finished task")
+	}
+}

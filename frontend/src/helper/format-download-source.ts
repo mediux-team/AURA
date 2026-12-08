@@ -4,6 +4,7 @@ const SOURCE_LABELS: Record<string, string> = {
   download_queue: "Download Window", // The old Add to Queue button
   favorite_creators_new_item: "Favorite Creators, New Item",
   favorite_creators_all_items: "Favorite Creators, All Items",
+  favorite_creators_new_collection: "Favorite Creators, New Collection",
   auto_upgrade: "Upgrades",
   manual_upgrade: "Upgrade to Favorite Creators",
   silo_plugin: "Silo Plugin",

@@ -5,7 +5,9 @@ export type BackgroundTaskKind =
   | "saved_sets_bulk"
   | "refresh_metadata"
   | "silo_plugin_refresh"
-  | "retry_all_failed";
+  | "retry_all_failed"
+  | "collection_suggestions"
+  | "create_collections";
 
 // A piece of work aura runs in the background, so it doesn't depend on a request staying open
 export interface BackgroundTask<Result = unknown> {
@@ -20,6 +22,7 @@ export interface BackgroundTask<Result = unknown> {
   failed: number; // Items that couldn't be done
   errors: string[]; // The first few errors
   error?: string; // Why the task stopped before the end
+  cancelled?: boolean; // Stopped because it was cancelled
   result?: Result; // What the task did, once it has finished
   started_at: string;
   finished_at?: string;

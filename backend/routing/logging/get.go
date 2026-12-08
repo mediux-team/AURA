@@ -383,6 +383,22 @@ var possible_actions_paths = map[string]structActionLabelSection{
 		Label:   "Add to Collection",
 		Section: "MEDIA SERVER",
 	},
+	"GET:/api/mediaserver/collections/suggestions": {
+		Label:   "Get Collection Suggestions",
+		Section: "MEDIA SERVER",
+	},
+	"POST:/api/mediaserver/collections/suggestions/scan": {
+		Label:   "Scan for Collection Suggestions",
+		Section: "MEDIA SERVER",
+	},
+	"POST:/api/mediaserver/collections/suggestions/scan/cancel": {
+		Label:   "Cancel the Collection Suggestions Scan",
+		Section: "MEDIA SERVER",
+	},
+	"POST:/api/mediaserver/collections/suggestions/create": {
+		Label:   "Create Suggested Collections",
+		Section: "MEDIA SERVER",
+	},
 	"GET:/api/mediaserver/collections/item": {
 		Label:   "Get All Collection Children Items",
 		Section: "MEDIA SERVER",

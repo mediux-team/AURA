@@ -49,21 +49,22 @@ type DownloadEvent struct {
 // NewDownloadEvent starts an event for a set of an item
 // sourceLabels is the name of each source, the same as on the Download Queue page
 var sourceLabels = map[string]string{
-	SourceDownloadWindow:           "Download Window",
-	SourceDownloadQueue:            "Download Window",
-	SourceFavoriteCreatorsNewItem:  "Favorite Creators, New Item",
-	SourceFavoriteCreatorsAllItems: "Favorite Creators, All Items",
-	SourceAutoUpgrade:              "Upgrades",
-	SourceManualUpgrade:            "Upgrade to Favorite Creators",
-	SourceSiloPlugin:               "Silo Plugin",
-	SourceAutoDownload:             "Auto Download",
-	SourceUpdatedSets:              "Updated Sets Job",
-	SourceAutoRecheck:              "Auto Download Recheck",
-	SourceSonarrWebhook:            "Sonarr Webhook",
-	SourcePlexRefresh:              "Plex refresh",
-	SourceRetry:                    "Retry",
-	SourceRedownload:               "Redownload",
-	SourceBulkRedownload:           "Bulk Redownload",
+	SourceDownloadWindow:                "Download Window",
+	SourceDownloadQueue:                 "Download Window",
+	SourceFavoriteCreatorsNewItem:       "Favorite Creators, New Item",
+	SourceFavoriteCreatorsAllItems:      "Favorite Creators, All Items",
+	SourceFavoriteCreatorsNewCollection: "Favorite Creators, New Collection",
+	SourceAutoUpgrade:                   "Upgrades",
+	SourceManualUpgrade:                 "Upgrade to Favorite Creators",
+	SourceSiloPlugin:                    "Silo Plugin",
+	SourceAutoDownload:                  "Auto Download",
+	SourceUpdatedSets:                   "Updated Sets Job",
+	SourceAutoRecheck:                   "Auto Download Recheck",
+	SourceSonarrWebhook:                 "Sonarr Webhook",
+	SourcePlexRefresh:                   "Plex refresh",
+	SourceRetry:                         "Retry",
+	SourceRedownload:                    "Redownload",
+	SourceBulkRedownload:                "Bulk Redownload",
 }
 
 // DownloadSource is what added a Download Queue job. A job that doesn't say, from an older version or the API, and the old Add to Queue are the Download Window.

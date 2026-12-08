@@ -206,3 +206,9 @@ func CollectionInfo(ctx context.Context, collectionTMDBID string) (title string,
 	}
 	return collection.Title, movieIDs, logging.LogErrorInfo{}
 }
+
+// CollectionSetCount is how many MediUX sets a TMDB collection has. The title index answers for one with none.
+func CollectionSetCount(ctx context.Context, collectionTMDBID string) (int, logging.LogErrorInfo) {
+	summaries, Err := getTitleSets(ctx, "collections", collectionTMDBID)
+	return len(summaries), Err
+}

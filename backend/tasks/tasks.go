@@ -5,6 +5,7 @@ package tasks
 
 import (
 	"aura/logging"
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
@@ -22,6 +23,8 @@ const (
 	KindRefreshMetadata       = "refresh_metadata"
 	KindSiloPluginRefresh     = "silo_plugin_refresh"
 	KindRetryAllFailed        = "retry_all_failed"
+	KindCollectionSuggestions = "collection_suggestions"
+	KindCreateCollections     = "create_collections"
 )
 
 // maxTaskErrors is how many errors a task keeps, the rest are in the log
@@ -36,19 +39,22 @@ const progressInterval = 250 * time.Millisecond
 // Task is a piece of work aura runs in the background
 type Task struct {
 	ID         string     `json:"id"`
-	Kind       string     `json:"kind"`              // What the task does, like saved_sets_bulk
-	Title      string     `json:"title"`             // What the task is doing, for the app's notifications
-	Running    bool       `json:"running"`           //
-	Step       string     `json:"step,omitempty"`    // The step the task is on, if it has steps
-	Current    string     `json:"current,omitempty"` // The item being worked on
-	Done       int        `json:"done"`              // Items done
-	Total      int        `json:"total"`             // Items to do
-	Failed     int        `json:"failed"`            // Items that couldn't be done
-	Errors     []string   `json:"errors"`            // The first few errors
-	Error      string     `json:"error,omitempty"`   // Why the task stopped before the end
-	Result     any        `json:"result,omitempty"`  // What the task did, once it has finished
-	StartedAt  time.Time  `json:"started_at"`        //
+	Kind       string     `json:"kind"`                // What the task does, like saved_sets_bulk
+	Title      string     `json:"title"`               // What the task is doing, for the app's notifications
+	Running    bool       `json:"running"`             //
+	Step       string     `json:"step,omitempty"`      // The step the task is on, if it has steps
+	Current    string     `json:"current,omitempty"`   // The item being worked on
+	Done       int        `json:"done"`                // Items done
+	Total      int        `json:"total"`               // Items to do
+	Failed     int        `json:"failed"`              // Items that couldn't be done
+	Errors     []string   `json:"errors"`              // The first few errors
+	Error      string     `json:"error,omitempty"`     // Why the task stopped before the end
+	Cancelled  bool       `json:"cancelled,omitempty"` // Stopped because it was cancelled
+	Result     any        `json:"result,omitempty"`    // What the task did, once it has finished
+	StartedAt  time.Time  `json:"started_at"`          //
 	FinishedAt *time.Time `json:"finished_at,omitempty"`
+
+	cancelRequested bool
 }
 
 // Event is a change to a task, or the tasks when the app's events stream connects
@@ -69,29 +75,36 @@ var (
 	tasks       = map[string]*Task{}
 	subscribers = map[chan Task]struct{}{}
 	lastSent    = map[string]time.Time{} // When each running task's progress was last sent
+	cancels     = map[string]context.CancelFunc{}
 )
 
 // Handle updates a running task
 type Handle struct {
-	id string
+	id  string
+	ctx context.Context
 }
 
 // ID is the task's ID
 func (h *Handle) ID() string { return h.id }
 
+// Context is done when the task is cancelled
+func (h *Handle) Context() context.Context { return h.ctx }
+
 // Start starts tracking a task and runs it in the background. run is given the task to update.
 // A panic in run ends the task with an error, so aura keeps running.
 func Start(kind, title string, total int, run func(task *Handle)) Task {
 	task := &Task{ID: newID(), Kind: kind, Title: title, Running: true, Total: total, Errors: []string{}, StartedAt: time.Now()}
+	ctx, cancel := context.WithCancel(context.Background())
 
 	mu.Lock()
 	removeOldTasks()
 	tasks[task.ID] = task
+	cancels[task.ID] = cancel
 	started := task.copy()
 	publishLocked(started)
 	mu.Unlock()
 
-	handle := &Handle{id: task.ID}
+	handle := &Handle{id: task.ID, ctx: ctx}
 	go func() {
 		defer func() {
 			if r := recover(); r != nil {
@@ -161,10 +174,32 @@ func (h *Handle) end(update func(task *Task)) {
 		return
 	}
 	update(task)
+	// A cancelled task's error is from being cancelled
+	if task.cancelRequested {
+		task.Cancelled, task.Error = true, ""
+	}
 	now := time.Now()
 	task.Running, task.Current, task.FinishedAt = false, "", &now
 	delete(lastSent, h.id)
+	if cancel, ok := cancels[h.id]; ok {
+		cancel()
+		delete(cancels, h.id)
+	}
 	publishLocked(task.copy())
+}
+
+// Cancel asks a running task to stop. The task stops when it next checks its Context.
+func Cancel(id string) bool {
+	mu.Lock()
+	defer mu.Unlock()
+	task, ok := tasks[id]
+	cancel, found := cancels[id]
+	if !ok || !task.Running || !found {
+		return false
+	}
+	task.cancelRequested = true
+	cancel()
+	return true
 }
 
 // Get returns a task

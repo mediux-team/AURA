@@ -6,10 +6,12 @@
 - When a collection you have is missing some of its movies, like one without the first movie, the Download Modal picks it and adds the missing movies when you download a collection image. It says which movies it adds.
 - Added Add to Collection to a movie's Actions, to add the movie to a collection you have for it that doesn't have it yet. No images are downloaded.
 - The Collections page's Sort & Filter now has Saved, to show only the collections with saved collection images, or only the ones without.
+- Added "Collections to Create" to the Collections page. It scans your movie libraries for collections that have sets on MediUX and at least 2 of their movies in a library, but no collection on your media server yet. Pick the ones you want and aura creates them in the background, with the poster and backdrop from your favorite creators when they have one.
 
 ### Changed
 
 - The Collections page stays in the menu when your media server has no collections, so you can still create them.
+- Progress notifications, like Redownload saved sets, keep one size while the count changes, so the text doesn't jump. On phones they're shorter.
 
 ### Fixed
 
