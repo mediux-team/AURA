@@ -140,6 +140,7 @@ UserPreferences.FavoriteCreators: []string
 UserPreferences.HomePage: string
 UserPreferences.LibraryDownloadDefaults: map[string][]string
 UserPreferences.PageViews: map[string]map[string]interface {}
+UserPreferences.RotateSearchHints: bool
 UserPreferences.ShowDateModified: bool
 UserPreferences.ShowOnlyDownloadDefaults: bool
 UserPreferences.SimultaneousDownloads: int

@@ -106,6 +106,18 @@ func TestParseConfigYAMLDefaultAutoUpgrade(t *testing.T) {
 	}
 }
 
+func TestRotateSearchHintsDefaultsToOn(t *testing.T) {
+	// Saved configs from before it was added keep the hints rotating
+	cfg, _, _ := ConfigFromValues(map[string]string{})
+	if !cfg.UserPreferences.RotateSearchHints {
+		t.Error("RotateSearchHints should default to true")
+	}
+	cfg, _, _ = ConfigFromValues(map[string]string{"UserPreferences.RotateSearchHints": "false"})
+	if cfg.UserPreferences.RotateSearchHints {
+		t.Error("RotateSearchHints false should be kept")
+	}
+}
+
 func TestParseConfigYAMLOlderSimultaneousDownloads(t *testing.T) {
 	// An older config file has Simultaneous Downloads in Mediux
 	cfg, err := ParseConfigYAML([]byte(`

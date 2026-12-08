@@ -79,6 +79,7 @@ export const defaultAppConfig = (): AppConfig =>
       download_defaults: DOWNLOAD_DEFAULT_TYPE_OPTIONS.map((option) => option.value),
       show_only_download_defaults: false,
       show_date_modified: false,
+      rotate_search_hints: true,
       default_auto_add_new_collection_items: false,
       default_auto_upgrade: true,
       default_collection_auto_download: true,

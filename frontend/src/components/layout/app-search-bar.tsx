@@ -125,16 +125,18 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   // Phones only cycle on the Dashboard and Media Items, where there's room for it
   const isHome = pathname.startsWith("/dashboard") || pathname.startsWith("/media-items");
   const reduceMotion = useReducedMotion();
-  const showHint = !searchInput && hintIndex >= 0;
+  // Off in User Preferences shows the plain placeholder
+  const rotateSearchHints = useUserPreferencesStore((state) => state.rotateSearchHints);
+  const showHint = rotateSearchHints && !searchInput && hintIndex >= 0;
   useEffect(() => {
-    if (searchInput) return;
+    if (searchInput || !rotateSearchHints) return;
     // Each tick checks the screen size, so turning a tablet or resizing the window switches it
     const bigScreen = window.matchMedia(PLACEHOLDER_HINTS_QUERY);
     const cycles = () => isHome || bigScreen.matches;
     setHintTick(cycles() ? 0 : -1);
     const timer = setInterval(() => setHintTick((tick) => (cycles() ? tick + 1 : -1)), PLACEHOLDER_HINT_MS);
     return () => clearInterval(timer);
-  }, [searchInput, isHome]);
+  }, [searchInput, isHome, rotateSearchHints]);
 
   // Search Results States
   const [searchResultMediaItems, setSearchResultMediaitems] = useState<MediaItem[]>([]);

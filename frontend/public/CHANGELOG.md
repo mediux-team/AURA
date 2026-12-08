@@ -1,5 +1,9 @@
 ## [1.0.3] - 2026-12-08
 
+### Added
+
+- Added Rotating Search Hints to Settings > User Preferences > Display. Turn it off to show just Search in the search bar, instead of cycling through Media Items, Collections, Saved Sets and Creators.
+
 ### Changed
 
 - The console and docker logs now show each step of a job as soon as it finishes, on one readable line, instead of one large block when the job ends. Set `LOG_FORMAT=json` to print the log file's lines instead, or `NO_COLOR` to turn the colors off.

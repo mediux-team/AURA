@@ -44,6 +44,8 @@ export function UserPreferencesCard() {
   const setShowOnlyDownloadDefaults = useUserPreferencesStore((state) => state.setShowOnlyDownloadDefaults);
   const showDateModified = useUserPreferencesStore((state) => state.showDateModified);
   const setShowDateModified = useUserPreferencesStore((state) => state.setShowDateModified);
+  const rotateSearchHints = useUserPreferencesStore((state) => state.rotateSearchHints);
+  const setRotateSearchHints = useUserPreferencesStore((state) => state.setRotateSearchHints);
   const defaultAddToDBOnly = useUserPreferencesStore((state) => state.defaultAddToDBOnly);
   const setDefaultAddToDBOnly = useUserPreferencesStore((state) => state.setDefaultAddToDBOnly);
   const defaultAutoAddNewCollectionItems = useUserPreferencesStore((state) => state.defaultAutoAddNewCollectionItems);
@@ -220,6 +222,12 @@ export function UserPreferencesCard() {
           }
           checked={showDateModified}
           onCheckedChange={setShowDateModified}
+        />
+        <PreferenceSwitch
+          label="Rotating Search Hints"
+          description="The search bar cycles through what it searches, like Media Items and Creators. Off shows just Search."
+          checked={rotateSearchHints}
+          onCheckedChange={setRotateSearchHints}
         />
       </PreferenceCard>
 

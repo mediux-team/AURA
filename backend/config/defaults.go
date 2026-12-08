@@ -122,6 +122,7 @@ func DefaultUserPreferences() Config_UserPreferences {
 		PageViews:                        map[string]map[string]any{},
 		SimultaneousDownloads:            DefaultSimultaneousDownloads,
 		HomePage:                         HomePages[0],
+		RotateSearchHints:                true,
 	}
 }
 

@@ -672,6 +672,10 @@ definitions:
         description: Each page's sort and filter options, by page, so they're the
           same on every device.
         type: object
+      rotate_search_hints:
+        description: Whether the search bar's placeholder cycles through what it searches.
+          Defaults to true.
+        type: boolean
       show_date_modified:
         description: Whether to show the date modified on poster sets.
         type: boolean

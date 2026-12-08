@@ -7339,6 +7339,10 @@ const docTemplate = `{
                         "additionalProperties": {}
                     }
                 },
+                "rotate_search_hints": {
+                    "description": "Whether the search bar's placeholder cycles through what it searches. Defaults to true.",
+                    "type": "boolean"
+                },
                 "show_date_modified": {
                     "description": "Whether to show the date modified on poster sets.",
                     "type": "boolean"

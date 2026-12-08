@@ -364,6 +364,13 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
   },
   {
     sectionId: "user-preferences",
+    label: "Rotating Search Hints",
+    description: "Cycle what the search bar searches in its placeholder",
+    keywords: ["search", "placeholder", "rotating", "animation", "hint", "text"],
+    configPath: "rotate_search_hints",
+  },
+  {
+    sectionId: "user-preferences",
     label: "Automatically Download Images for New Items",
     description: "Automatically download images for new items",
     keywords: ["download", "new items", "auto download"],

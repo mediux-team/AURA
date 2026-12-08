@@ -348,4 +348,5 @@ type Config_UserPreferences struct {
 	PageViews                        map[string]map[string]any `json:"page_views" yaml:"PageViews,omitempty"`                                         // Each page's sort and filter options, by page, so they're the same on every device.
 	SimultaneousDownloads            int                       `json:"simultaneous_downloads" yaml:"SimultaneousDownloads"`                           // How many images each download gets at once, and how many Download Queue jobs run at once. The settings page offers 1 to 5. Defaults to 3.
 	HomePage                         string                    `json:"home_page" yaml:"HomePage"`                                                     // The page aura opens on, one of HomePages. Defaults to dashboard.
+	RotateSearchHints                bool                      `json:"rotate_search_hints" yaml:"RotateSearchHints"`                                  // Whether the search bar's placeholder cycles through what it searches. Defaults to true.
 }
