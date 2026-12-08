@@ -1,3 +1,11 @@
+## [1.0.5] - 2026-12-08
+
+### Fixed
+
+- Fixed issue where Discord notifications sent close together, like during a Download Queue run, failed with a rate limit error. aura now waits for Discord's rate limit and sends them again.
+
+---
+
 ## [1.0.4] - 2026-12-08
 
 ### Added

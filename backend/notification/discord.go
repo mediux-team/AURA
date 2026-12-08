@@ -6,9 +6,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
+	"sync"
+	"time"
 )
 
 const auraLogoURL = "https://raw.githubusercontent.com/mediux-team/aura/master/frontend/public/aura_logo.png"
@@ -116,24 +121,113 @@ func SendDiscordEmbed(ctx context.Context, provider *config.Config_Notification_
 		return *logAction.Error
 	}
 
-	resp, err := http.Post(provider.Webhook, "application/json", bytes.NewBuffer(bodyBytes))
+	status, err := postDiscord(ctx, provider.Webhook, bodyBytes)
 	if err != nil {
 		logAction.SetError("Failed to send Discord message",
 			"An error occurred while sending the message to Discord",
 			map[string]any{"error": err.Error()})
 		return *logAction.Error
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusNoContent {
+	if status == http.StatusTooManyRequests {
 		logAction.SetError("Failed to send Discord message",
-			"Received non-204 response from Discord",
-			map[string]any{
-				"status_code": resp.StatusCode,
-			})
+			"Discord is rate limiting the webhook, too many notifications were sent at once",
+			map[string]any{"status_code": status})
+		return *logAction.Error
+	}
+	if status < 200 || status > 299 {
+		logAction.SetError("Failed to send Discord message",
+			fmt.Sprintf("Discord answered with status %d", status),
+			map[string]any{"status_code": status})
 		return *logAction.Error
 	}
 
 	logAction.SetOutcome("sent")
 	return logging.LogErrorInfo{}
+}
+
+const (
+	discordRetries = 5           // How many times a rate limited message is sent again
+	discordMaxWait = time.Minute // The longest wait for Discord's rate limit before giving up
+)
+
+// Discord messages go one at a time, each webhook waiting for its rate limit
+var (
+	discordMu      sync.Mutex
+	discordReadyAt = map[string]time.Time{} // When each webhook can be sent to again
+)
+
+// postDiscord sends the body to the webhook, waiting and sending again while Discord rate limits it
+func postDiscord(ctx context.Context, webhook string, body []byte) (int, error) {
+	discordMu.Lock()
+	defer discordMu.Unlock()
+
+	for attempt := 0; ; attempt++ {
+		if err := sleepContext(ctx, time.Until(discordReadyAt[webhook])); err != nil {
+			return 0, err
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, webhook, bytes.NewReader(body))
+		if err != nil {
+			return 0, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return 0, err
+		}
+		respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+		resp.Body.Close()
+
+		// No requests left until the limit resets
+		if resp.Header.Get("X-RateLimit-Remaining") == "0" {
+			discordReadyAt[webhook] = time.Now().Add(seconds(resp.Header.Get("X-RateLimit-Reset-After")))
+		}
+		if resp.StatusCode != http.StatusTooManyRequests {
+			return resp.StatusCode, nil
+		}
+		wait := discordRetryAfter(resp.Header, respBody)
+		discordReadyAt[webhook] = time.Now().Add(wait)
+		if attempt == discordRetries || wait > discordMaxWait {
+			return resp.StatusCode, nil
+		}
+	}
+}
+
+// discordRetryAfter is how long a 429 says to wait, from its body, else its headers, else a second
+func discordRetryAfter(header http.Header, body []byte) time.Duration {
+	var limited struct {
+		RetryAfter float64 `json:"retry_after"`
+	}
+	if json.Unmarshal(body, &limited) == nil && limited.RetryAfter > 0 {
+		return time.Duration(limited.RetryAfter * float64(time.Second))
+	}
+	for _, name := range []string{"X-RateLimit-Reset-After", "Retry-After"} {
+		if wait := seconds(header.Get(name)); wait > 0 {
+			return wait
+		}
+	}
+	return time.Second
+}
+
+// seconds is a header's seconds, like "1.5", 0 when it isn't a number
+func seconds(value string) time.Duration {
+	n, err := strconv.ParseFloat(value, 64)
+	if err != nil || n < 0 {
+		return 0
+	}
+	return time.Duration(n * float64(time.Second))
+}
+
+// sleepContext waits, or stops when the context is done
+func sleepContext(ctx context.Context, wait time.Duration) error {
+	if wait <= 0 {
+		return nil
+	}
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }

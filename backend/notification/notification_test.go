@@ -171,3 +171,64 @@ func TestSendPushoverMessageFailsWhenTheImageCantBeDownloaded(t *testing.T) {
 		t.Error("an image that can't be downloaded should fail")
 	}
 }
+
+func TestSendDiscordRateLimit(t *testing.T) {
+	// Rate limited twice, then sent, with no requests left for 100ms after
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if requests <= 2 {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_, _ = w.Write([]byte(`{"message": "You are being rate limited.", "retry_after": 0.02, "global": false}`))
+			return
+		}
+		w.Header().Set("X-RateLimit-Remaining", "0")
+		w.Header().Set("X-RateLimit-Reset-After", "0.1")
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(server.Close)
+	provider := &config.Config_Notification_Discord{Webhook: server.URL}
+
+	if Err := SendDiscordEmbed(testContext(), provider, Message{Body: "Hello"}); Err.Message != "" || requests != 3 {
+		t.Fatalf("sent after %d requests: %s", requests, Err.Message)
+	}
+	// The next message waits for the limit to reset
+	start := time.Now()
+	if Err := SendDiscordEmbed(testContext(), provider, Message{Body: "Again"}); Err.Message != "" {
+		t.Fatalf("second message: %s", Err.Message)
+	}
+	if waited := time.Since(start); waited < 80*time.Millisecond {
+		t.Errorf("waited %s, want the 100ms reset", waited)
+	}
+}
+
+func TestSendDiscordAlwaysLimited(t *testing.T) {
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		w.Header().Set("Retry-After", "0")
+		w.Header().Set("X-RateLimit-Reset-After", "0.01")
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	t.Cleanup(server.Close)
+
+	Err := SendDiscordEmbed(testContext(), &config.Config_Notification_Discord{Webhook: server.URL}, Message{Body: "Hello"})
+	if Err.Message == "" || requests != discordRetries+1 {
+		t.Errorf("%d requests, error %q, want it to give up after %d", requests, Err.Message, discordRetries+1)
+	}
+}
+
+func TestDiscordRetryAfter(t *testing.T) {
+	header := http.Header{}
+	header.Set("Retry-After", "3")
+	if wait := discordRetryAfter(header, []byte(`{"retry_after": 1.5}`)); wait != 1500*time.Millisecond {
+		t.Errorf("body wait = %s", wait)
+	}
+	if wait := discordRetryAfter(header, nil); wait != 3*time.Second {
+		t.Errorf("header wait = %s", wait)
+	}
+	if wait := discordRetryAfter(http.Header{}, nil); wait != time.Second {
+		t.Errorf("default wait = %s", wait)
+	}
+}
