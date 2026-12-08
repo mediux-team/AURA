@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -99,7 +100,17 @@ func decodeAPIResponse(apiPath string, body []byte, data any, meta any) logging.
 // getAPIBody gets a path's body, from the kept copy when MediUX says it hasn't changed.
 // With a version, a kept copy of the same version is used without asking MediUX.
 func getAPIBody(ctx context.Context, apiPath, version string) (body []byte, status int, Err logging.LogErrorInfo) {
+	// MediUX didn't have it a little while ago
+	if status, Err, found := knownMiss(apiPath); found {
+		return nil, status, Err
+	}
+
 	cached, isCached := cachedFor(ctx, apiPath)
+	// MediUX was already asked for it during this run
+	if isCached && askedThisRun(ctx, apiPath) {
+		markUsed(apiPath)
+		return cached.body, http.StatusOK, logging.LogErrorInfo{}
+	}
 	// A background job uses a title's kept copy while the title index says it hasn't changed
 	if version == "" && isCached && reusesUnchanged(ctx) {
 		if stamp := titleVersion(apiPath, cached.body); stamp != "" && stamp == cached.version {
@@ -115,6 +126,20 @@ func getAPIBody(ctx context.Context, apiPath, version string) (body []byte, stat
 		return cached.body, http.StatusOK, logging.LogErrorInfo{}
 	}
 
+	// Callers asking for the same path at once share one request
+	result := shareRequest(ctx, apiPath, version, func(ctx context.Context) fetchResult {
+		body, status, Err := fetchAPIBody(ctx, apiPath, version)
+		return fetchResult{body: body, status: status, Err: Err}
+	})
+	if result.Err.Message == "" {
+		markAskedThisRun(ctx, apiPath)
+	}
+	return result.body, result.status, result.Err
+}
+
+// fetchAPIBody asks MediUX for a path, with the kept copy's ETag so MediUX can answer that it hasn't changed
+func fetchAPIBody(ctx context.Context, apiPath, version string) (body []byte, status int, Err logging.LogErrorInfo) {
+	cached, isCached := cachedFor(ctx, apiPath)
 	for attempt := 0; ; attempt++ {
 		if Err := waitForPause(ctx); Err.Message != "" {
 			return nil, http.StatusTooManyRequests, Err
@@ -164,7 +189,12 @@ func getAPIBody(ctx context.Context, apiPath, version string) (body []byte, stat
 			}
 			return nil, status, slowDownError(until)
 		default:
-			return nil, status, apiErrorInfo(apiPath, status, respBody)
+			Err := apiErrorInfo(apiPath, status, respBody)
+			// Not asked for again for a while
+			if isMiss(status) {
+				rememberMiss(apiPath, status, Err)
+			}
+			return nil, status, Err
 		}
 	}
 }
@@ -187,6 +217,10 @@ func apiErrorInfo(apiPath string, status int, body []byte) logging.LogErrorInfo 
 		info.Help = "It isn't on MediUX, or is no longer public"
 	case http.StatusGone:
 		info.Help = "It was removed from MediUX"
+	case http.StatusBadRequest:
+		if strings.HasPrefix(apiPath, "/users/") {
+			info.Help = "Usernames from the old MediUX site, like ones with dots, may not be on the new site"
+		}
 	}
 	return info
 }

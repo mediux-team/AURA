@@ -4,7 +4,6 @@ import (
 	"aura/cache"
 	"aura/logging"
 	"context"
-	"net/http"
 	"net/url"
 	"strings"
 	"sync"
@@ -53,7 +52,7 @@ func CreatorAvatarID(ctx context.Context, username string) (string, logging.LogE
 	avatarID := ""
 	status, Err := getAPI(ctx, "/users/"+url.PathEscape(key), &profile, nil)
 	switch {
-	case status == http.StatusNotFound || status == http.StatusGone:
+	case isMiss(status):
 	case Err.Message != "":
 		return "", Err
 	case profile.Avatar != nil:

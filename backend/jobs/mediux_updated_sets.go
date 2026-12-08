@@ -85,6 +85,8 @@ func runCheckMediuxForUpdatedSetsJobBody(ctx context.Context) {
 	ctx, ld := logging.CreateLoggingContext(ctx, "Cron Job")
 	action := ld.AddAction("Check MediUX for Updated Sets", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
+	// Each MediUX path is asked for once per run
+	ctx = mediux.OncePerRun(ctx)
 	checkedItems, Err := checkUpdatedSets(ctx, time.Now())
 	if Err.Message != "" {
 		logging.LOGGER.Error().Timestamp().Str("error", Err.Message).

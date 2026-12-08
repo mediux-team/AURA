@@ -4,6 +4,7 @@ import (
 	"aura/config"
 	"aura/logging"
 	"aura/mediaserver"
+	"aura/mediux"
 	"context"
 )
 
@@ -19,6 +20,8 @@ func runHandleTempIgnoredItemsJobBody(ctx context.Context) {
 	ctx, ld := logging.CreateLoggingContext(ctx, "Cron Job")
 	action := ld.AddAction("Check Items for New Sets", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
+	// Each MediUX path is asked for once per run
+	ctx = mediux.OncePerRun(ctx)
 	Err := mediaserver.HandleTempIgnoredItems(ctx)
 	// Saved items set to Notify on New Sets
 	if watchErr := mediaserver.CheckWatchedItems(ctx); Err.Message == "" {

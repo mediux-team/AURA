@@ -67,8 +67,11 @@ func GetAllCreatorSets(ctx context.Context, username string) (creatorSets models
 	userPath := "/users/" + url.PathEscape(strings.ToLower(username))
 	var profile apiCreatorProfile
 	if status, Err := getAPI(ctx, userPath, &profile, nil); Err.Message != "" {
-		if status == http.StatusNotFound {
+		switch status {
+		case http.StatusNotFound:
 			Err.Help = "The creator isn't on MediUX, or was renamed"
+		case http.StatusBadRequest:
+			Err.Help = "The username isn't one the new MediUX site takes, like old usernames with dots. Check the creator's new username on MediUX."
 		}
 		logAction.SetErrorFromInfo(Err)
 		return creatorSets, *logAction.Error

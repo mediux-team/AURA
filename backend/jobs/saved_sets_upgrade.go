@@ -4,6 +4,7 @@ import (
 	"aura/config"
 	autodownload "aura/download/auto"
 	"aura/logging"
+	"aura/mediux"
 	"context"
 )
 
@@ -19,6 +20,8 @@ func runUpgradeSavedSetsJobBody(ctx context.Context) {
 	ctx, ld := logging.CreateLoggingContext(ctx, "Cron Job")
 	action := ld.AddAction("Upgrade Saved Sets", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
+	// Each MediUX path is asked for once per run
+	ctx = mediux.OncePerRun(ctx)
 	_, Err := autodownload.UpgradeSavedSets(ctx)
 	if Err.Message != "" {
 		logging.LOGGER.Error().Timestamp().Str("error", Err.Message).

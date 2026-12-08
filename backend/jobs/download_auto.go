@@ -4,6 +4,7 @@ import (
 	"aura/config"
 	autodownload "aura/download/auto"
 	"aura/logging"
+	"aura/mediux"
 	"context"
 	"runtime/debug"
 )
@@ -24,6 +25,8 @@ func runAutoDownloadJobBody(ctx context.Context) {
 	ctx, ld := logging.CreateLoggingContext(ctx, "Cron Job")
 	action := ld.AddAction("AutoDownload Check", logging.LevelInfo)
 	ctx = logging.WithCurrentAction(ctx, action)
+	// Each MediUX path is asked for once per run
+	ctx = mediux.OncePerRun(ctx)
 	Err := autodownload.CheckAllItems(ctx)
 	if Err.Message != "" {
 		logging.LOGGER.Error().Timestamp().Str("error", Err.Message).

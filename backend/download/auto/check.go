@@ -54,7 +54,7 @@ func CheckAllItems(ctx context.Context) (Err logging.LogErrorInfo) {
 	refreshIndex(ctx)
 
 	startedAt := time.Now()
-	counts, outcomes := checkSavedItems(out.Items, models.SourceAutoDownload)
+	counts, outcomes := checkSavedItems(ctx, out.Items, models.SourceAutoDownload)
 	recordCheck(ctx, startedAt, counts, outcomes)
 	logging.LOGGER.Info().Timestamp().Int("error_count", counts["error"]).
 		Int("warning_count", counts["warning"]).
@@ -93,7 +93,7 @@ func CheckItemsWithSets(ctx context.Context, setIDs map[string]bool) (checked in
 		return 0, logging.LogErrorInfo{}
 	}
 
-	counts, _ := checkSavedItems(changed, models.SourceUpdatedSets)
+	counts, _ := checkSavedItems(ctx, changed, models.SourceUpdatedSets)
 	logging.LOGGER.Info().Timestamp().Int("error_count", counts["error"]).
 		Int("warning_count", counts["warning"]).
 		Int("success_count", counts["success"]).
@@ -103,8 +103,8 @@ func CheckItemsWithSets(ctx context.Context, setIDs map[string]bool) (checked in
 }
 
 // checkSavedItems checks the saved items, and returns how many items had each result, and each item that wasn't skipped.
-// source is what started the check.
-func checkSavedItems(items []models.DBSavedItem, source string) (map[string]int, []CheckedItem) {
+// source is what started the check, and the items are checked in ctx's run.
+func checkSavedItems(ctx context.Context, items []models.DBSavedItem, source string) (map[string]int, []CheckedItem) {
 	// Silo has one item for every library it is in, and saving its sets saves them in the other libraries,
 	// so an item checked in one library isn't checked again in the others
 	toCheck := make([]models.DBSavedItem, 0, len(items))
@@ -122,7 +122,7 @@ func checkSavedItems(items []models.DBSavedItem, source string) (map[string]int,
 		toCheck = append(toCheck, item)
 	}
 
-	counts, outcomes := checkItems(toCheck, source)
+	counts, outcomes := checkItems(ctx, toCheck, source)
 	counts["skipped"] += skippedSilo
 	return counts, outcomes
 }
@@ -133,8 +133,8 @@ const checkItemsAtOnce = 10
 var checkItem = CheckItem
 
 // checkItems checks the saved items several at once, so a slow item doesn't hold up the rest.
-// It returns how many items had each result, and each item that wasn't skipped.
-func checkItems(items []models.DBSavedItem, source string) (map[string]int, []CheckedItem) {
+// It returns how many items had each result, and each item that wasn't skipped. The items are checked in run's run.
+func checkItems(run context.Context, items []models.DBSavedItem, source string) (map[string]int, []CheckedItem) {
 	counts := map[string]int{}
 	outcomes := []CheckedItem{}
 	var (
@@ -148,6 +148,7 @@ func checkItems(items []models.DBSavedItem, source string) (map[string]int, []Ch
 				itemCtx, ld := logging.CreateLoggingContext(context.Background(), "AutoDownload - Check For Updates")
 				itemAction := ld.AddAction(fmt.Sprintf("Checking Item %s", utils.MediaItemInfo(item.MediaItem)), logging.LevelInfo)
 				itemCtx = WithSource(logging.WithCurrentAction(itemCtx, itemAction), source)
+				itemCtx = mediux.SameRun(run, itemCtx)
 				if source == models.SourceAutoDownload {
 					itemCtx = mediux.ReuseUnchanged(itemCtx)
 				}
