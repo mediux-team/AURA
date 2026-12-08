@@ -10,6 +10,9 @@ import type { TYPE_SORT_ORDER_OPTIONS } from "@/types/ui-options";
 
 type Direction = "next" | "previous";
 
+// Whether the collections have saved collection images
+export type CollectionsSavedFilter = "" | "saved" | "not_saved";
+
 interface CollectionsHome_PageStore
   extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>, PaginationStore<number, number> {
   // Filters
@@ -17,6 +20,8 @@ interface CollectionsHome_PageStore
   setFilteredAndSortedCollectionItems: (items: CollectionItem[]) => void;
   filteredLibraries: string[];
   setFilteredLibraries: (libraries: string[]) => void;
+  savedFilter: CollectionsSavedFilter;
+  setSavedFilter: (filter: CollectionsSavedFilter) => void;
 
   getAdjacentCollectionItem: (currentRatingKey: string, direction: Direction) => CollectionItem | null;
 
@@ -53,6 +58,9 @@ export const useCollectionsPageStore = create<CollectionsHome_PageStore>()(
       filteredLibraries: [],
       setFilteredLibraries: (libraries) => set({ filteredLibraries: libraries }),
 
+      savedFilter: "",
+      setSavedFilter: (filter) => set({ savedFilter: filter }),
+
       /**
        * Retrieves adjacent collection item (wrap-around) from the Collections page store's
        * filteredAndSortedCollectionItems array.
@@ -88,6 +96,7 @@ export const useCollectionsPageStore = create<CollectionsHome_PageStore>()(
           itemsPerPage: 20,
           filteredAndSortedCollectionItems: [],
           filteredLibraries: [],
+          savedFilter: "",
           previousCollectionItem: null,
           nextCollectionItem: null,
           hasHydrated: false,
@@ -102,6 +111,7 @@ export const useCollectionsPageStore = create<CollectionsHome_PageStore>()(
         currentPage: state.currentPage,
         itemsPerPage: state.itemsPerPage,
         filteredLibraries: state.filteredLibraries,
+        savedFilter: state.savedFilter,
       }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();
@@ -111,4 +121,10 @@ export const useCollectionsPageStore = create<CollectionsHome_PageStore>()(
 );
 
 // The sort and filter options are the same on every device
-syncPageView("collections", useCollectionsPageStore, ["sortOption", "sortOrder", "itemsPerPage", "filteredLibraries"]);
+syncPageView("collections", useCollectionsPageStore, [
+  "sortOption",
+  "sortOrder",
+  "itemsPerPage",
+  "filteredLibraries",
+  "savedFilter",
+]);

@@ -44,7 +44,7 @@ import { DeepResetAllStores } from "@/lib/stores/clear-all-stores";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useFailedDownloadsStore } from "@/lib/stores/global-store-failed-downloads";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
-import { useHasCollections, useOnboardingStore } from "@/lib/stores/global-store-onboarding";
+import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useQueueWaitingStore } from "@/lib/stores/global-store-queue-waiting";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
@@ -118,7 +118,6 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
   const { latestVersion, isNewerVersion } = useAppVersion(version);
 
   // Collections are hidden when the media server has none
-  const hasCollections = useHasCollections();
 
   // The page chosen in User Preferences, where the logo goes
   const homePage = useHomePage();
@@ -226,7 +225,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
         filteredCreators: [],
       });
     },
-    "/collections": () => useCollectionsPageStore.setState({ currentPage: 1, filteredLibraries: [] }),
+    "/collections": () => useCollectionsPageStore.setState({ currentPage: 1, filteredLibraries: [], savedFilter: "" }),
     "/download-queue": () => useDownloadQueuePageStore.getState().clearFilters(),
   };
   const handleNavClick = (href: string) => {
@@ -368,16 +367,13 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       active: isMediaItemsPage || isMediaPage,
     },
     { href: "/saved-sets", label: "Saved Sets", icon: BookmarkIcon, active: pathName.startsWith("/saved-sets") },
-    ...(hasCollections
-      ? [
-          {
-            href: "/collections",
-            label: "Collections",
-            icon: LayoutGrid,
-            active: pathName.startsWith("/collections") || isCollectionItemPage,
-          },
-        ]
-      : []),
+    // Shown without collections too, so they can be created
+    {
+      href: "/collections",
+      label: "Collections",
+      icon: LayoutGrid,
+      active: pathName.startsWith("/collections") || isCollectionItemPage,
+    },
     {
       href: "/download-queue",
       label: "Queue",

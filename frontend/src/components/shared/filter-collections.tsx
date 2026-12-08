@@ -2,6 +2,7 @@
 
 import {
   type ActiveFilter,
+  ChoiceChips,
   FilterPanel,
   FilterSection,
   PerPageField,
@@ -11,12 +12,20 @@ import {
 } from "@/components/shared/filter-panel";
 
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
+import type { CollectionsSavedFilter } from "@/lib/stores/page-store-collections";
+
+const SAVED_OPTIONS: { value: Exclude<CollectionsSavedFilter, "">; label: string }[] = [
+  { value: "saved", label: "Saved" },
+  { value: "not_saved", label: "Not saved" },
+];
 
 type CollectionsFilterProps = {
   // Filtering
   librarySections: string[];
   filteredLibraries: string[];
   setFilteredLibraries: (libs: string[]) => void;
+  savedFilter: CollectionsSavedFilter;
+  setSavedFilter: (filter: CollectionsSavedFilter) => void;
 
   // Sorting
   sortOption: string;
@@ -34,6 +43,8 @@ export function FilterCollections({
   librarySections,
   filteredLibraries,
   setFilteredLibraries,
+  savedFilter,
+  setSavedFilter,
   sortOption,
   setSortOption,
   sortOrder,
@@ -49,6 +60,11 @@ export function FilterCollections({
     setCurrentPage(1);
   };
 
+  const changeSaved = (filter: CollectionsSavedFilter) => {
+    setSavedFilter(filter);
+    setCurrentPage(1);
+  };
+
   const activeFilters: ActiveFilter[] = [
     ...(searchQuery ? [{ key: "search", label: `“${searchQuery}”`, onRemove: () => setSearchQuery("") }] : []),
     ...filteredLibraries.map((library) => ({
@@ -56,11 +72,21 @@ export function FilterCollections({
       label: library,
       onRemove: () => changeLibraries(filteredLibraries.filter((l) => l !== library)),
     })),
+    ...(savedFilter
+      ? [
+          {
+            key: "saved",
+            label: SAVED_OPTIONS.find((o) => o.value === savedFilter)?.label ?? savedFilter,
+            onRemove: () => changeSaved(""),
+          },
+        ]
+      : []),
   ];
 
   const clearAll = () => {
     setSearchQuery("");
     changeLibraries([]);
+    setSavedFilter("");
   };
 
   return (
@@ -84,6 +110,10 @@ export function FilterCollections({
           onSortOptionChange={setSortOption}
           onSortOrderChange={setSortOrder}
         />
+      </FilterSection>
+
+      <FilterSection title="Saved" hint="Saved collections have collection images saved in aura.">
+        <ChoiceChips options={SAVED_OPTIONS} value={savedFilter} onChange={changeSaved} anyLabel="Any" />
       </FilterSection>
 
       <FilterSection title="Per page">

@@ -5,6 +5,11 @@
 - The Download Modal for a collection set now has Apply to, to pick which collection on your media server gets its collection images. Auto Download keeps using the collection you picked.
 - When a collection you have is missing some of its movies, like one without the first movie, the Download Modal picks it and adds the missing movies when you download a collection image. It says which movies it adds.
 - Added Add to Collection to a movie's Actions, to add the movie to a collection you have for it that doesn't have it yet. No images are downloaded.
+- The Collections page's Sort & Filter now has Saved, to show only the collections with saved collection images, or only the ones without.
+
+### Changed
+
+- The Collections page stays in the menu when your media server has no collections, so you can still create them.
 
 ### Fixed
 

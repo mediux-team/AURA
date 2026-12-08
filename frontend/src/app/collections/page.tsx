@@ -57,6 +57,8 @@ export default function CollectionsPage() {
   const {
     filteredLibraries,
     setFilteredLibraries,
+    savedFilter,
+    setSavedFilter,
     currentPage,
     setCurrentPage,
     itemsPerPage,
@@ -112,10 +114,6 @@ export default function CollectionsPage() {
       }
 
       const fetchedCollectionItems = response.data?.collections || [];
-      if (fetchedCollectionItems.length === 0) {
-        setError(ReturnErrorMessage("No Collection Items found in Media Server"));
-        return false;
-      }
 
       log("INFO", "Collections Page", "Fetched Collection Items:", `Fetched ${fetchedCollectionItems.length} items`, {
         fetchedCollectionItems,
@@ -178,6 +176,13 @@ export default function CollectionsPage() {
         items = items.filter((item) => item.library_title && filteredLibraries.includes(item.library_title));
       }
 
+      // Filter by whether the collection images are saved
+      if (savedFilter) {
+        items = items.filter(
+          (item) => savedKeys.has(`${item.library_title}|${item.rating_key}`) === (savedFilter === "saved")
+        );
+      }
+
       // Filter out items by search
       const filteredItems = searchItems(items, searchQuery, {
         getTitle: (item) => item.title,
@@ -190,7 +195,16 @@ export default function CollectionsPage() {
     };
 
     filterAndSortItems();
-  }, [collectionItems, filteredLibraries, sortOption, sortOrder, setFilteredAndSortedCollectionItems, searchQuery]);
+  }, [
+    collectionItems,
+    filteredLibraries,
+    savedFilter,
+    savedKeys,
+    sortOption,
+    sortOrder,
+    setFilteredAndSortedCollectionItems,
+    searchQuery,
+  ]);
 
   if (error) {
     return <ErrorMessage error={error} />;
@@ -206,6 +220,8 @@ export default function CollectionsPage() {
               librarySections={[...new Set(collectionItems.map((item) => item.library_title || "Unknown"))]}
               filteredLibraries={filteredLibraries}
               setFilteredLibraries={setFilteredLibraries}
+              savedFilter={savedFilter}
+              setSavedFilter={setSavedFilter}
               sortOption={sortOption}
               setSortOption={setSortOption}
               sortOrder={sortOrder}
@@ -216,13 +232,20 @@ export default function CollectionsPage() {
             />
           </div>
 
+          {/* No collections on the media server yet */}
+          {!collectionItems.some((item) => item.child_count > 0) && (
+            <p className="mt-10 text-center text-muted-foreground">Your media server has no collections yet.</p>
+          )}
+
           {/* Grid of Cards */}
           <ResponsiveGrid size="regular" className={HOME_CARD_GRID_GAP}>
-            {paginatedItems.length === 0 && fullyLoaded && (searchQuery || filteredLibraries.length > 0) ? (
+            {paginatedItems.length === 0 &&
+            fullyLoaded &&
+            (searchQuery || filteredLibraries.length > 0 || savedFilter) ? (
               <div className="col-span-full text-center text-red-500">
                 <ErrorMessage
                   error={ReturnErrorMessage<string>(
-                    `No collection items found${searchQuery ? ` matching "${searchQuery}"` : ""} in ${
+                    `No${savedFilter === "saved" ? " saved" : savedFilter === "not_saved" ? " unsaved" : ""} collection items found${searchQuery ? ` matching "${searchQuery}"` : ""} in ${
                       filteredLibraries.length > 0 ? filteredLibraries.join(", ") : "any library"
                     }`
                   )}
