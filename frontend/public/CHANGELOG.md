@@ -10,6 +10,7 @@
 - Auto Download now writes each item to the Logs page as soon as it's checked, and the job's entry shows how many items failed or warned. Items with nothing to download only show at the Debug log level.
 - Labels and tags that couldn't be added after a download, like when Sonarr or Radarr is down, now show as a warning instead of an error.
 - Auto Download now warns when a saved set is no longer on MediUX, and says to remove it or pick another set.
+- The Logs page is easier to read on phones. Each step shows its whole name and what it did on two lines, with shorter names inside steps that already say them, and only warnings and errors are labeled.
 
 ### Fixed
 

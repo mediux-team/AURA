@@ -4,7 +4,7 @@ import { formatDateAndTime, formatTimeAgo } from "@/helper/format-date-last-upda
 import { AlertTriangle, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, Download, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -232,14 +232,27 @@ interface Step {
   action: LogAction;
   depth: number;
   path: string;
+  parentName: string;
 }
 
-// flattenSteps lists every step in order, with how deep it is
-const flattenSteps = (actions: LogAction[] | undefined, depth = 0, parent = ""): Step[] =>
+// flattenSteps lists every step in order, with how deep it is and the step it's in
+const flattenSteps = (actions: LogAction[] | undefined, depth = 0, parent = "", parentName = ""): Step[] =>
   (actions ?? []).flatMap((action, i) => {
     const path = `${parent}${i}.`;
-    return [{ action, depth, path }, ...flattenSteps(action.sub_actions, depth + 1, path)];
+    return [{ action, depth, path, parentName }, ...flattenSteps(action.sub_actions, depth + 1, path, action.name)];
   });
+
+// shortStepName is the name shown on phones, without what the step it's in already says,
+// like "Fetching Items: Movies" for "Plex: Fetching Items for Library Section: Movies" in "Loading Libraries: Plex"
+const shortStepName = (name: string, parentName: string) => {
+  let short = name.replace(" for Library Section: ", ": ").replace(/ \[(?:ID|RatingKey): [^\]]*\]$/, "");
+  const site = /^([A-Za-z][\w ]{0,19}): /.exec(short);
+  if (site && parentName.includes(site[1])) short = short.slice(site[0].length);
+  return short;
+};
+
+// Phones only show the levels that stand out, the icon already says how the step went
+const quietLevel = (level?: string) => level !== "warn" && level !== "error";
 
 const hasDetail = (action: LogAction) =>
   !!action.error ||
@@ -336,34 +349,59 @@ function StepRow({ step, offset, width }: { step: Step; offset: number; width: n
   const [open, setOpen] = useState(!!action.error);
   const status: EntryStatus = action.status === "error" ? "error" : action.status === "warn" ? "warn" : "success";
   const left = Math.min(Math.max(isFinite(offset) ? offset : 0, 0), 99.5);
+  const shortName = shortStepName(action.name, step.parentName);
+  const chevron = (
+    <ChevronRight className={cn("h-3 w-3 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
+  );
 
   return (
-    <div>
+    <div style={{ "--depth": depth } as CSSProperties}>
       <button
         type="button"
         disabled={!detail}
         onClick={() => setOpen((prev) => !prev)}
         className={cn(
-          "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-1 text-left sm:grid-cols-[minmax(0,1fr)_minmax(6rem,32%)_auto]",
+          "relative grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-2 rounded-md px-2 py-1.5 text-left sm:grid-cols-[minmax(0,1fr)_minmax(6rem,32%)_auto] sm:items-center sm:gap-3 sm:py-1",
           detail ? "cursor-pointer hover:bg-muted/50" : "cursor-default"
         )}
       >
-        <span className="flex min-w-0 items-center gap-1.5" style={{ paddingLeft: depth * 14 }}>
+        {/* On phones, a line for each step it's in instead of a wide indent */}
+        {depth > 0 && (
+          <span
+            aria-hidden
+            className="absolute inset-y-0 left-3 w-[calc(var(--depth)*10px)] bg-[repeating-linear-gradient(to_right,var(--border)_0_1px,transparent_1px_10px)] sm:hidden"
+          />
+        )}
+        <span className="flex min-w-0 items-start gap-1.5 pl-[calc(var(--depth)*10px)] sm:items-center sm:pl-[calc(var(--depth)*14px)]">
           {detail ? (
-            <ChevronRight
-              className={cn("h-3 w-3 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")}
-            />
+            <span className="hidden sm:block">{chevron}</span>
           ) : (
-            <span className="w-3 shrink-0" />
+            <span className="hidden w-3 shrink-0 sm:block" />
           )}
-          <StatusIcon status={status} className="h-3.5 w-3.5" />
-          <span className="truncate text-xs">{action.name}</span>
-          {action.outcome && <span className="truncate text-xs text-muted-foreground">{action.outcome}</span>}
-          {action.level && (
-            <span className={cn("shrink-0 text-[10px] font-medium uppercase", LEVEL_COLORS[action.level])}>
-              {action.level}
+          <StatusIcon status={status} className="mt-px h-3.5 w-3.5 shrink-0 sm:mt-0" />
+          {/* Phones show the name and outcome on two lines, wrapped. Bigger screens keep them on one line. */}
+          <span className="min-w-0 flex-1 text-xs sm:flex sm:items-center sm:gap-1.5">
+            <span className="break-words sm:order-1 sm:min-w-0 sm:truncate" title={action.name}>
+              <span className="sm:hidden">{shortName}</span>
+              <span className="hidden sm:inline">{action.name}</span>
             </span>
-          )}
+            {action.level && (
+              <span
+                className={cn(
+                  "ml-1.5 shrink-0 text-[10px] font-medium uppercase sm:order-3 sm:ml-0",
+                  LEVEL_COLORS[action.level],
+                  quietLevel(action.level) && "hidden sm:inline"
+                )}
+              >
+                {action.level}
+              </span>
+            )}
+            {action.outcome && (
+              <span className="block break-words text-muted-foreground sm:order-2 sm:min-w-0 sm:truncate">
+                {action.outcome}
+              </span>
+            )}
+          </span>
         </span>
         {/* The bar, from when the step started to when it finished */}
         <span className="relative hidden h-1.5 rounded-full bg-muted sm:block">
@@ -375,14 +413,21 @@ function StepRow({ step, offset, width }: { step: Step; offset: number; width: n
             style={{ left: `${left}%`, width: `max(2px, ${Math.min(Math.max(width, 0), 100 - left)}%)` }}
           />
         </span>
-        {/* Events happened at a moment, they have no duration */}
-        <span className="w-14 text-right text-[11px] text-muted-foreground tabular-nums">
-          {action.kind === "event" ? "event" : action.elapsed_us !== undefined ? formatElapsed(action.elapsed_us) : ""}
+        <span className="flex items-center gap-1 self-start sm:self-center">
+          {/* Events happened at a moment, they have no duration */}
+          <span className="text-right text-[11px] text-muted-foreground tabular-nums sm:w-14">
+            {action.kind === "event"
+              ? "event"
+              : action.elapsed_us !== undefined
+                ? formatElapsed(action.elapsed_us)
+                : ""}
+          </span>
+          {detail && <span className="sm:hidden">{chevron}</span>}
         </span>
       </button>
 
       {open && detail && (
-        <div className="space-y-2 px-2 pt-1 pb-2" style={{ paddingLeft: depth * 14 + 26 }}>
+        <div className="space-y-2 px-2 pt-1 pb-2 pl-[calc(var(--depth)*10px_+_28px)] sm:pl-[calc(var(--depth)*14px_+_26px)]">
           {action.error && (
             <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-2.5 text-xs">
               <p className="font-medium text-red-400">{action.error.message}</p>
@@ -419,11 +464,12 @@ function StepRow({ step, offset, width }: { step: Step; offset: number; width: n
 // KeyValues shows an object as names and values, with longer values as JSON
 function KeyValues({ values }: { values: Record<string, unknown> }) {
   return (
-    <dl className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1">
+    // On phones each name is above its value, so long names leave the value room
+    <dl className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,auto)_minmax(0,1fr)]">
       {Object.entries(values).map(([key, value]) => (
         <div key={key} className="contents">
-          <dt className="truncate font-mono text-[11px] text-muted-foreground">{key}</dt>
-          <dd className="min-w-0 text-foreground">
+          <dt className="font-mono text-[11px] break-all text-muted-foreground sm:truncate">{key}</dt>
+          <dd className="min-w-0 text-foreground max-sm:mb-1.5">
             {value === null || value === undefined ? (
               <span className="text-muted-foreground">none</span>
             ) : typeof value === "object" ? (
