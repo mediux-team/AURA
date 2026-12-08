@@ -3159,7 +3159,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "The sets made or updated on MediUX in the last 7 days for items on the main media server. MediUX's feed is kept and read again in the background every 10 minutes, or right away with refresh.",
+                "description": "The sets made or updated on MediUX in the last 7 days, for items on the main media server that don't have them saved, or with scope=all every set. MediUX's feed is kept and read again in the background every 10 minutes, or right away with refresh.",
                 "produces": [
                     "application/json"
                 ],
@@ -3172,6 +3172,57 @@ const docTemplate = `{
                         "type": "boolean",
                         "description": "Read MediUX's feed now instead of using the kept copy",
                         "name": "refresh",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "library",
+                            "all"
+                        ],
+                        "type": "string",
+                        "description": "library (default) for your items, all for every set",
+                        "name": "scope",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "movie",
+                            "show",
+                            "collection"
+                        ],
+                        "type": "string",
+                        "description": "Only sets of this type",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only sets for items not on the main media server",
+                        "name": "not_in_library",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Only creators whose username has this text",
+                        "name": "creator",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Newest first, without favorite creators first",
+                        "name": "newest_first",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "The page, from 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Sets on each page, 24 when not given, at most 100",
+                        "name": "per_page",
                         "in": "query"
                     }
                 ],
@@ -8052,11 +8103,34 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "in_library": {
+                    "description": "The item, or one of a collection's movies, is on the main media server",
+                    "type": "boolean"
+                },
                 "item": {
-                    "$ref": "#/definitions/library.Item"
+                    "description": "Empty when the item isn't on the main media server",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/library.Item"
+                        }
+                    ]
+                },
+                "item_title": {
+                    "description": "The movie, show or collection the set is for, as MediUX names it",
+                    "type": "string"
+                },
+                "item_tmdb_id": {
+                    "type": "string"
+                },
+                "item_year": {
+                    "type": "integer"
                 },
                 "new": {
                     "description": "Made in the last days, not only updated",
+                    "type": "boolean"
+                },
+                "saved": {
+                    "description": "The set is saved for the item",
                     "type": "boolean"
                 },
                 "set_creator": {
@@ -8087,11 +8161,21 @@ const docTemplate = `{
                     "description": "Why MediUX's feed couldn't be read",
                     "type": "string"
                 },
+                "page": {
+                    "type": "integer"
+                },
+                "per_page": {
+                    "type": "integer"
+                },
                 "sets": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/home.NewSet"
                     }
+                },
+                "total": {
+                    "description": "The sets matching the query, on every page",
+                    "type": "integer"
                 }
             }
         },

@@ -1143,10 +1143,27 @@ definitions:
         - $ref: '#/definitions/models.ImageFile'
         description: The set's poster, or another of its images, nil when MediUX couldn't
           be read
+      in_library:
+        description: The item, or one of a collection's movies, is on the main media
+          server
+        type: boolean
       item:
-        $ref: '#/definitions/library.Item'
+        allOf:
+        - $ref: '#/definitions/library.Item'
+        description: Empty when the item isn't on the main media server
+      item_title:
+        description: The movie, show or collection the set is for, as MediUX names
+          it
+        type: string
+      item_tmdb_id:
+        type: string
+      item_year:
+        type: integer
       new:
         description: Made in the last days, not only updated
+        type: boolean
+      saved:
+        description: The set is saved for the item
         type: boolean
       set_creator:
         type: string
@@ -1167,10 +1184,17 @@ definitions:
       error:
         description: Why MediUX's feed couldn't be read
         type: string
+      page:
+        type: integer
+      per_page:
+        type: integer
       sets:
         items:
           $ref: '#/definitions/home.NewSet'
         type: array
+      total:
+        description: The sets matching the query, on every page
+        type: integer
     type: object
   home.RecentItem:
     properties:
@@ -5625,14 +5649,50 @@ paths:
       - Dashboard
   /api/home/new-sets:
     get:
-      description: The sets made or updated on MediUX in the last 7 days for items
-        on the main media server. MediUX's feed is kept and read again in the background
-        every 10 minutes, or right away with refresh.
+      description: The sets made or updated on MediUX in the last 7 days, for items
+        on the main media server that don't have them saved, or with scope=all every
+        set. MediUX's feed is kept and read again in the background every 10 minutes,
+        or right away with refresh.
       parameters:
       - description: Read MediUX's feed now instead of using the kept copy
         in: query
         name: refresh
         type: boolean
+      - description: library (default) for your items, all for every set
+        enum:
+        - library
+        - all
+        in: query
+        name: scope
+        type: string
+      - description: Only sets of this type
+        enum:
+        - movie
+        - show
+        - collection
+        in: query
+        name: type
+        type: string
+      - description: Only sets for items not on the main media server
+        in: query
+        name: not_in_library
+        type: boolean
+      - description: Only creators whose username has this text
+        in: query
+        name: creator
+        type: string
+      - description: Newest first, without favorite creators first
+        in: query
+        name: newest_first
+        type: boolean
+      - description: The page, from 1
+        in: query
+        name: page
+        type: integer
+      - description: Sets on each page, 24 when not given, at most 100
+        in: query
+        name: per_page
+        type: integer
       produces:
       - application/json
       responses:

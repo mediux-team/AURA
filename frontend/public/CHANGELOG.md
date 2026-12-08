@@ -4,6 +4,7 @@
 
 - Added Rotating Search Hints to Settings > User Preferences > Display. Turn it off to show just Search in the search bar, instead of cycling through Media Items, Collections, Saved Sets and Creators.
 - Favorite creators now have a small badge with their rank.
+- New Sets on the Dashboard now shows Everything, every set made or updated on MediUX lately, newest first. Switch to Your Items for only the sets for your items, or turn on Favorites first to show favorite creators' sets first. Sets for items not in your library open on MediUX.
 
 ### Changed
 

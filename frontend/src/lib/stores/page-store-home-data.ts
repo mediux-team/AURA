@@ -10,7 +10,7 @@ interface HomeData_PageStore {
   home: Home | null;
   setHome: (home: Home) => void;
   newSets: HomeNewSets | null;
-  setNewSets: (newSets: HomeNewSets) => void;
+  setNewSets: (newSets: HomeNewSets | null) => void;
 
   // Hydration and Clear
   hasHydrated: boolean;

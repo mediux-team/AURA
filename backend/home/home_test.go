@@ -109,8 +109,9 @@ func TestNewSets(t *testing.T) {
 	// Set a's cover is kept, b's can't be read
 	t.Cleanup(func() { coverCache.covers = nil })
 	coverCache.covers = map[string]*models.ImageFile{"a|" + now.Add(-time.Hour).String(): {ID: "cover"}}
+	testCovers(t)
 
-	result := newSets(context.Background(), now)
+	result := newSets(context.Background(), now, NewSetsQuery{})
 	if result.Error != "" {
 		t.Fatalf("unexpected error %q", result.Error)
 	}
@@ -134,6 +135,92 @@ func TestNewSets(t *testing.T) {
 		collection.Image == nil || collection.Image.ID != "collection-cover" {
 		t.Errorf("collection set = %+v", collection)
 	}
+
+	// Newest first leaves the favorite creator's set where its date puts it
+	newest := newSets(context.Background(), now, NewSetsQuery{NewestFirst: true})
+	if len(newest.Sets) != 3 || newest.Sets[0].SetID == "b" {
+		t.Errorf("newest first = %+v", newest.Sets)
+	}
+	for i := 1; i < len(newest.Sets); i++ {
+		if newest.Sets[i].UpdatedAt.After(newest.Sets[i-1].UpdatedAt) {
+			t.Errorf("set %s is newer than the one before it", newest.Sets[i].SetID)
+		}
+	}
+}
+
+// testCovers reads every cover but b's from a stand-in for MediUX
+func testCovers(t *testing.T) {
+	t.Helper()
+	previous := getSetCover
+	t.Cleanup(func() { getSetCover = previous })
+	getSetCover = func(_ context.Context, _ string, setID string) (*models.ImageFile, logging.LogErrorInfo) {
+		if setID == "b" {
+			return nil, logging.LogErrorInfo{Message: "MediUX returned 500"}
+		}
+		return &models.ImageFile{ID: setID + "-cover"}, logging.LogErrorInfo{}
+	}
+}
+
+func TestNewSetsEverything(t *testing.T) {
+	testLibrary(t)
+	testCovers(t)
+	t.Cleanup(func() { coverCache.covers = nil })
+	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	testFeed(t, now, []mediux.ChangedSet{
+		{ID: "a", Type: "movie", ItemTMDB_ID: "603", Creator: "someone", UpdatedAt: now.Add(-time.Hour)},
+		{ID: "saved", Type: "movie", ItemTMDB_ID: "604", Creator: "someone", UpdatedAt: now.Add(-2 * time.Hour)},
+		{ID: "ignored", Type: "movie", ItemTMDB_ID: "605", Creator: "Other", UpdatedAt: now.Add(-3 * time.Hour)},
+		{ID: "missing", Type: "movie", ItemTMDB_ID: "999", ItemTitle: "Dune", ItemYear: 2021, Creator: "someone", UpdatedAt: now.Add(-4 * time.Hour)},
+		{ID: "missing-show", Type: "show", ItemTMDB_ID: "998", Creator: "someone", UpdatedAt: now.Add(-5 * time.Hour)},
+		{ID: "hidden", Type: "movie", ItemTMDB_ID: "999", Creator: "HiddenOne", UpdatedAt: now},
+	})
+	feedCache.hidden = map[string]bool{"hiddenone": true}
+
+	all := newSets(context.Background(), now, NewSetsQuery{All: true})
+	if all.Total != 5 || len(all.Sets) != 5 {
+		t.Fatalf("got %d of %d sets, want every set but the hidden creator's: %+v", len(all.Sets), all.Total, all.Sets)
+	}
+	// The saved and always ignored items are shown too, the missing ones without an item
+	saved, missing := all.Sets[1], all.Sets[3]
+	if !saved.InLibrary || !saved.Saved || saved.Item.RatingKey != "2" {
+		t.Errorf("saved set = %+v", saved)
+	}
+	if missing.InLibrary || missing.Item.RatingKey != "" || missing.ItemTitle != "Dune" || missing.ItemYear != 2021 ||
+		missing.Image == nil || missing.Image.ID != "missing-cover" {
+		t.Errorf("missing set = %+v", missing)
+	}
+
+	// Filters and pages
+	notInLibrary := newSets(context.Background(), now, NewSetsQuery{All: true, NotInLibrary: true})
+	if notInLibrary.Total != 2 || notInLibrary.Sets[0].SetID != "missing" {
+		t.Errorf("not in library = %+v", notInLibrary.Sets)
+	}
+	shows := newSets(context.Background(), now, NewSetsQuery{All: true, Type: "show"})
+	if shows.Total != 1 || shows.Sets[0].SetID != "missing-show" {
+		t.Errorf("shows = %+v", shows.Sets)
+	}
+	byCreator := newSets(context.Background(), now, NewSetsQuery{All: true, Creator: "OTH"})
+	if byCreator.Total != 1 || byCreator.Sets[0].SetID != "ignored" {
+		t.Errorf("by creator = %+v", byCreator.Sets)
+	}
+	page := newSets(context.Background(), now, NewSetsQuery{All: true, Page: 2, PerPage: 2})
+	if page.Total != 5 || len(page.Sets) != 2 || page.Sets[0].SetID != "ignored" || page.Page != 2 {
+		t.Errorf("page 2 = %+v", page)
+	}
+	past := newSets(context.Background(), now, NewSetsQuery{All: true, Page: 9, PerPage: 2})
+	if past.Total != 5 || len(past.Sets) != 0 {
+		t.Errorf("a page past the end = %+v", past)
+	}
+
+	// Your items only, as before
+	library := newSets(context.Background(), now, NewSetsQuery{})
+	if library.Total != 1 || library.Sets[0].SetID != "a" || !library.Sets[0].InLibrary {
+		t.Errorf("your items = %+v", library.Sets)
+	}
+	// Covers read for one page are kept for the others
+	if len(coverCache.covers) != 5 {
+		t.Errorf("kept %d covers, want the 5 movie and show sets shown", len(coverCache.covers))
+	}
 }
 
 func TestNewSetsCachedFeed(t *testing.T) {
@@ -146,14 +233,14 @@ func TestNewSetsCachedFeed(t *testing.T) {
 
 	// A feed read a minute ago is used without asking MediUX
 	testFeed(t, now.Add(-time.Minute), []mediux.ChangedSet{{ID: "a", Type: "movie", ItemTMDB_ID: "603", UpdatedAt: now}})
-	if result := newSets(context.Background(), now); len(result.Sets) != 1 || refreshes != 0 {
+	if result := newSets(context.Background(), now, NewSetsQuery{}); len(result.Sets) != 1 || refreshes != 0 {
 		t.Fatalf("got %d sets and %d refreshes from the cached feed, want 1 and 0", len(result.Sets), refreshes)
 	}
 
 	// An old feed is still used right away, and read again once in the background
 	feedCache.readAt = now.Add(-newSetsCache - time.Minute)
 	for range 2 {
-		if result := newSets(context.Background(), now); len(result.Sets) != 1 {
+		if result := newSets(context.Background(), now, NewSetsQuery{}); len(result.Sets) != 1 {
 			t.Fatalf("got %d sets from the old feed, want 1", len(result.Sets))
 		}
 	}

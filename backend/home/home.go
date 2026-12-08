@@ -101,9 +101,10 @@ func Get(ctx context.Context) (home Home, Err logging.LogErrorInfo) {
 	return home, logging.LogErrorInfo{}
 }
 
-// GetNewSets is the sets made or updated on MediUX lately for items on the main media server, apart from the rest of the Home page as it waits on MediUX.
+// GetNewSets is the sets made or updated on MediUX lately, for items on the main media server or every item with query.All.
+// It's apart from the rest of the Home page as it waits on MediUX.
 // With refresh, MediUX's feed is read now instead of using the kept copy.
-func GetNewSets(ctx context.Context, refresh bool) NewSets {
+func GetNewSets(ctx context.Context, refresh bool, query NewSetsQuery) NewSets {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting New Sets for the Home Page", logging.LevelDebug)
 	defer logAction.Complete()
 	if refresh {
@@ -112,8 +113,8 @@ func GetNewSets(ctx context.Context, refresh bool) NewSets {
 			logAction.AppendWarning("refresh", errMessage)
 		}
 	}
-	sets := newSets(ctx, time.Now())
-	logAction.SetOutcomef("%d sets in %d days", len(sets.Sets), sets.Days)
+	sets := newSets(ctx, time.Now(), query)
+	logAction.SetOutcomef("%d of %d sets in %d days", len(sets.Sets), sets.Total, sets.Days)
 	return sets
 }
 

@@ -81,7 +81,12 @@ export interface HomeActivity {
 // A set made or updated on MediUX lately, for an item on the main media server
 // A collection set is shown for one of its movies
 export interface HomeNewSet {
-  item: LibraryItem;
+  item: LibraryItem; // Empty when the item isn't on the main media server
+  in_library?: boolean; // The item, or one of a collection's movies, is on the main media server
+  saved?: boolean; // The set is saved for the item
+  item_tmdb_id?: string;
+  item_title?: string; // The movie, show or collection the set is for, as MediUX names it
+  item_year?: number;
   set_id: string;
   set_title: string;
   set_type: string; // movie, show or collection
@@ -96,7 +101,23 @@ export interface HomeNewSet {
 export interface HomeNewSets {
   days: number;
   sets: HomeNewSet[];
+  total?: number; // The sets matching the query, on every page
+  page?: number;
+  per_page?: number;
   error?: string; // Why MediUX's feed couldn't be read
+}
+
+// Your items are the main media server's items without the set saved, everything is every set on MediUX
+export type HomeNewSetsScope = "library" | "all";
+
+export interface HomeNewSetsQuery {
+  scope?: HomeNewSetsScope;
+  type?: "" | "movie" | "show" | "collection";
+  not_in_library?: boolean; // Only sets for items not on the main media server
+  creator?: string; // Part of the creator's username
+  newest_first?: boolean; // Newest first, without favorite creators first
+  page?: number;
+  per_page?: number;
 }
 
 // A movie or show added to the main media server lately, or a show with a new episode, that has MediUX sets but none saved

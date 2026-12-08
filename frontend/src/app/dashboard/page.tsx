@@ -4,16 +4,17 @@ import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import { GetHome, GetHomeNewSets } from "@/services/home/get";
 import { SlidersHorizontal } from "lucide-react";
 
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
 import { AutoDownloadCard, HomeActivityList } from "@/components/home/home-activity";
 import { CarouselArrows } from "@/components/home/home-carousel";
-import { HomeNewSets } from "@/components/home/home-new-sets";
+import { FavoritesFirstSwitch, HomeNewSets } from "@/components/home/home-new-sets";
 import { HomeRecentlyAdded } from "@/components/home/home-recently-added";
 import { HomeStats, showMediaItems } from "@/components/home/home-stats";
 import { ErrorMessage } from "@/components/shared/error-message";
+import { SegmentedControl } from "@/components/shared/filter-panel";
 import { MediuxLink } from "@/components/shared/mediux-link";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { Button } from "@/components/ui/button";
@@ -34,17 +35,23 @@ import { type HomeSection, useHomeSectionsStore } from "@/lib/stores/page-store-
 import { useRefreshing } from "@/hooks/use-refreshing";
 
 import type { APIResponse } from "@/types/api/api-response";
+import type { HomeNewSetsScope } from "@/types/home";
 
 // The sections, in the order they're shown
 const SECTIONS: { id: HomeSection; label: string }[] = [
   { id: "stats", label: "Numbers" },
-  { id: "new_sets", label: "New Sets for Your Items" },
+  { id: "new_sets", label: "New Sets" },
   { id: "recently_added", label: "Recently Added with No Saved Set" },
   { id: "activity", label: "Recent Activity" },
 ];
 
 // How long after a download finishes the page loads again, so a burst of downloads loads it once
 const RELOAD_DELAY_MS = 2000;
+
+const NEW_SETS_SCOPES: { value: HomeNewSetsScope; label: string }[] = [
+  { value: "all", label: "Everything" },
+  { value: "library", label: "Your Items" },
+];
 
 // A section's title, with what's beside it
 function SectionHeader({
@@ -61,7 +68,7 @@ function SectionHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-3 flex items-end justify-between gap-3">
+    <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <h2 className="text-lg font-semibold">
           {href ? (
@@ -93,6 +100,13 @@ export default function DashboardPage() {
   const hiddenSections = useHomeSectionsStore((state) => state.hiddenSections);
   const setSectionHidden = useHomeSectionsStore((state) => state.setSectionHidden);
   const shown = (section: HomeSection) => !hiddenSections.includes(section);
+  const newSetsScope = useHomeSectionsStore((state) => state.newSetsScope);
+  const setNewSetsScope = useHomeSectionsStore((state) => state.setNewSetsScope);
+  const favoritesFirst = useHomeSectionsStore((state) => state.newSetsFavoritesFirst);
+  // An answer for a scope or order that's no longer picked is dropped
+  const newSetsView = `${newSetsScope}|${favoritesFirst}`;
+  const viewRef = useRef({ scope: newSetsScope, favoritesFirst, key: newSetsView });
+  viewRef.current = { scope: newSetsScope, favoritesFirst, key: newSetsView };
 
   const loadHome = useCallback(async () => {
     const response = await GetHome();
@@ -107,7 +121,9 @@ export default function DashboardPage() {
 
   const loadNewSets = useCallback(
     async (refresh = false) => {
-      const response = await GetHomeNewSets(refresh);
+      const view = viewRef.current;
+      const response = await GetHomeNewSets(refresh, { scope: view.scope, newest_first: !view.favoritesFirst });
+      if (view.key !== viewRef.current.key) return true;
       if (response.status === "error") {
         setNewSets({ days: 7, sets: [], error: response.error?.message || "Unknown error" });
         return false;
@@ -127,6 +143,15 @@ export default function DashboardPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Another scope or order shows its own sets, loading while they come
+  const [loadedView, setLoadedView] = useState(newSetsView);
+  useEffect(() => {
+    if (newSetsView === loadedView) return;
+    setLoadedView(newSetsView);
+    setNewSets(null);
+    void loadNewSets();
+  }, [newSetsView, loadedView, setNewSets, loadNewSets]);
 
   // Refresh reads New Sets from MediUX now, instead of the copy kept for 10 minutes
   const [refreshing, refresh] = useRefreshing(
@@ -219,18 +244,31 @@ export default function DashboardPage() {
             </div>
           ))}
 
-        {/* New sets for your items */}
-        {/* Hidden when MediUX has no new sets for your items */}
-        {shown("new_sets") && (!newSets || newSets.sets.length > 0 || newSets.error) && (
+        {/* New sets for your items, or every new set */}
+        {shown("new_sets") && (
           <section>
             <SectionHeader
-              title="New Sets for Your Items"
+              title={newSetsScope === "all" ? "New Sets on MediUX" : "New Sets for Your Items"}
               description={
                 <>
-                  Made or updated on <MediuxLink /> in the last {newSets?.days ?? 7} days. Favorite creators first.
+                  {newSetsScope === "all" ? "Every set made or updated on " : "Made or updated on "}
+                  <MediuxLink /> in the last {newSets?.days ?? 7} days.{" "}
+                  {favoritesFirst ? "Favorite creators first." : "Newest first."}
                 </>
               }
-              action={newSets && newSets.sets.length > 0 ? <CarouselArrows api={newSetsApi} /> : undefined}
+              action={
+                <div className="flex flex-wrap items-center gap-3">
+                  <FavoritesFirstSwitch />
+                  <SegmentedControl
+                    options={NEW_SETS_SCOPES}
+                    value={newSetsScope}
+                    onChange={setNewSetsScope}
+                    ariaLabel="New Sets to show"
+                    className="w-52"
+                  />
+                  {newSets && newSets.sets.length > 0 && <CarouselArrows api={newSetsApi} />}
+                </div>
+              }
             />
             {newSets ? (
               <HomeNewSets newSets={newSets} setApi={setNewSetsApi} />

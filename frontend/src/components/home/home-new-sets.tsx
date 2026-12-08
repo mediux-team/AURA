@@ -1,6 +1,10 @@
 "use client";
 
 import { formatTimeAgo } from "@/helper/format-date-last-updates";
+import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
+import { ImageOff } from "lucide-react";
+
+import { type ReactNode, useId } from "react";
 
 import Link from "next/link";
 
@@ -10,16 +14,36 @@ import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { MediuxLink } from "@/components/shared/mediux-link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { CarouselApi } from "@/components/ui/carousel";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
 import { cn } from "@/lib/cn";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
+import { useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
 
 import type { HomeNewSet, HomeNewSets as HomeNewSetsData } from "@/types/home";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 
+// Older saved answers don't say, and only had items in the library
+const inLibrary = (set: HomeNewSet) => set.in_library ?? true;
+
+// The title the set is for, with the year when it's known
+export const newSetTitle = (set: HomeNewSet) => {
+  if (inLibrary(set)) return set.item.title;
+  const title = set.item_title || set.set_title;
+  return set.item_year ? `${title} (${set.item_year})` : title;
+};
+
 // The set's own image in a poster frame, else the item's poster
 function NewSetImage({ set }: { set: HomeNewSet }) {
   const image = set.image;
+  if (!image && !inLibrary(set)) {
+    return (
+      <div className="flex aspect-[2/3] w-full items-center justify-center text-muted-foreground">
+        <ImageOff className="h-6 w-6" />
+      </div>
+    );
+  }
   if (!image) {
     return <AssetImage image={set.item as MediaItem} imageType="item" className="w-full" frame={false} />;
   }
@@ -40,36 +64,65 @@ function NewSetImage({ set }: { set: HomeNewSet }) {
   );
 }
 
-// One new set, opening its item's page at the set
-function NewSetCard({ set }: { set: HomeNewSet }) {
-  const item = set.item;
+const cardClass =
+  "group flex w-full flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary-dynamic)]";
+
+// The item's page at the set, or the set on MediUX when the item isn't in the library
+function NewSetLink({ set, children }: { set: HomeNewSet; children: ReactNode }) {
   const setMediaItem = useMediaStore((state) => state.setMediaItem);
+  const site = useMediuxSiteLink();
+  if (!inLibrary(set)) {
+    return (
+      <a
+        href={mediuxSetURL(site, set.set_type, set.set_id)}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={`${set.set_title} on MediUX`}
+        className={cardClass}
+      >
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link
+      href={`/media-item/#set-${encodeURIComponent(set.set_id)}`}
+      onClick={() => setMediaItem(set.item as MediaItem)}
+      title={set.set_title}
+      className={cardClass}
+    >
+      {children}
+    </Link>
+  );
+}
+
+const badgeClass =
+  "inline-flex h-5 items-center rounded-full bg-black/70 px-1.5 text-[11px] font-semibold backdrop-blur-sm";
+
+// One new set, opening its item's page at the set
+export function NewSetCard({ set }: { set: HomeNewSet }) {
+  const title = newSetTitle(set);
 
   return (
     <div className="flex w-full flex-col gap-1">
-      <Link
-        href={`/media-item/#set-${encodeURIComponent(set.set_id)}`}
-        onClick={() => setMediaItem(item as MediaItem)}
-        title={set.set_title}
-        className="group flex w-full flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary-dynamic)]"
-      >
+      <NewSetLink set={set}>
         {/* The set's image */}
         <div className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 transition duration-300 group-hover:-translate-y-1 group-hover:ring-[var(--primary-dynamic)]/60">
           <NewSetImage set={set} />
-          {set.set_type === "collection" && (
-            <span className="absolute top-1.5 left-1.5 inline-flex h-5 items-center rounded-full bg-black/70 px-1.5 text-[11px] font-semibold text-violet-300 backdrop-blur-sm">
-              Collection Set
-            </span>
-          )}
+          <div className="absolute inset-x-1.5 top-1.5 flex flex-wrap gap-1">
+            {set.set_type === "collection" && <span className={cn(badgeClass, "text-violet-300")}>Collection Set</span>}
+            {set.saved && <span className={cn(badgeClass, "text-green-400")}>Saved</span>}
+            {!inLibrary(set) && <span className={cn(badgeClass, "text-amber-300")}>Not in library</span>}
+          </div>
         </div>
 
         {/* Title, new or updated, and when */}
         <div className="flex min-w-0 flex-col gap-1 px-0.5">
           <span
-            title={item.title}
+            title={title}
             className="truncate text-[13px] font-semibold leading-snug transition-colors group-hover:text-[var(--primary-dynamic)] sm:text-sm"
           >
-            {item.title}
+            {title}
           </span>
           <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
             <span
@@ -83,7 +136,7 @@ function NewSetCard({ set }: { set: HomeNewSet }) {
             <span className="truncate">{formatTimeAgo(set.updated_at)}</span>
           </span>
         </div>
-      </Link>
+      </NewSetLink>
 
       {/* The creator, opening their page */}
       <Link
@@ -101,14 +154,45 @@ function NewSetCard({ set }: { set: HomeNewSet }) {
   );
 }
 
-// The sets made or updated on MediUX lately for items on the media server, in a carousel
+// Favorite creators' sets first, or newest first, the same on the Dashboard and the New Sets page
+export function FavoritesFirstSwitch({ onChange }: { onChange?: () => void }) {
+  const id = useId();
+  const favoritesFirst = useHomeSectionsStore((state) => state.newSetsFavoritesFirst);
+  const setFavoritesFirst = useHomeSectionsStore((state) => state.setNewSetsFavoritesFirst);
+  return (
+    <div className="flex items-center gap-2">
+      <Switch
+        id={id}
+        checked={favoritesFirst}
+        onCheckedChange={(checked) => {
+          setFavoritesFirst(checked);
+          onChange?.();
+        }}
+        className="cursor-pointer"
+      />
+      <Label htmlFor={id} className="cursor-pointer text-sm whitespace-nowrap">
+        Favorites first
+      </Label>
+    </div>
+  );
+}
+
+// Why MediUX's feed couldn't be read
+export function NewSetsError({ error }: { error: string }) {
+  return (
+    <p className="text-sm text-muted-foreground">
+      Couldn&apos;t get the new sets from <MediuxLink />: {error}
+    </p>
+  );
+}
+
+// The sets made or updated on MediUX lately, in a carousel
 export function HomeNewSets({ newSets, setApi }: { newSets: HomeNewSetsData; setApi: (api: CarouselApi) => void }) {
   if (newSets.error) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Couldn&apos;t get the new sets from <MediuxLink />: {newSets.error}
-      </p>
-    );
+    return <NewSetsError error={newSets.error} />;
+  }
+  if (newSets.sets.length === 0) {
+    return <p className="text-sm text-muted-foreground">No new sets in the last {newSets.days} days.</p>;
   }
   return (
     <HomeCarousel setApi={setApi}>

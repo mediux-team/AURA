@@ -21,17 +21,35 @@ const (
 	coverReads   = 4                // How many set covers are read from MediUX at once
 )
 
-// NewSets is the sets made or updated on MediUX lately, for items on the main media server
+// NewSets is the sets made or updated on MediUX lately, for items on the main media server or for every item
 type NewSets struct {
-	Days  int      `json:"days"`
-	Sets  []NewSet `json:"sets"`
-	Error string   `json:"error,omitempty"` // Why MediUX's feed couldn't be read
+	Days    int      `json:"days"`
+	Sets    []NewSet `json:"sets"`
+	Total   int      `json:"total"` // The sets matching the query, on every page
+	Page    int      `json:"page"`
+	PerPage int      `json:"per_page"`
+	Error   string   `json:"error,omitempty"` // Why MediUX's feed couldn't be read
 }
 
-// NewSet is a set made or updated on MediUX, for an item on the main media server.
-// A collection set is shown for one of its movies.
+// NewSetsQuery is which new sets are wanted
+type NewSetsQuery struct {
+	All          bool   // Every set in MediUX's feed, not only sets for the main media server's items that don't have them saved
+	Type         string // movie, show or collection, empty for every type
+	NotInLibrary bool   // Only sets for items not on the main media server
+	Creator      string // Part of the creator's username
+	NewestFirst  bool   // Newest first, without favorite creators first
+	Page         int    // From 1
+	PerPage      int    // newSetsLimit when 0
+}
+
+// NewSet is a set made or updated on MediUX. A collection set is shown for one of its movies on the main media server.
 type NewSet struct {
-	Item          library.Item      `json:"item"`
+	Item          library.Item      `json:"item"`       // Empty when the item isn't on the main media server
+	InLibrary     bool              `json:"in_library"` // The item, or one of a collection's movies, is on the main media server
+	Saved         bool              `json:"saved"`      // The set is saved for the item
+	ItemTMDB_ID   string            `json:"item_tmdb_id"`
+	ItemTitle     string            `json:"item_title"` // The movie, show or collection the set is for, as MediUX names it
+	ItemYear      int               `json:"item_year,omitempty"`
 	SetID         string            `json:"set_id"`
 	SetTitle      string            `json:"set_title"`
 	SetType       string            `json:"set_type"` // movie, show or collection
@@ -80,6 +98,9 @@ var feedCache struct {
 
 // Reads a collection set's movies and cover, replaced in tests
 var getCollectionSet = mediux.GetCollectionSetMovies
+
+// Reads a set's cover, replaced in tests
+var getSetCover = mediux.GetSetCover
 
 // Reads the feed again without waiting for it, replaced in tests
 var refreshInBackground = func() { go refreshFeed() }
@@ -181,12 +202,19 @@ func refreshFeed() {
 	}
 }
 
-// newSets is the movie, show and collection sets from MediUX's feed for items on the main media server.
-// Sets already saved for the item, sets by creators you hide on MediUX, and items that are always ignored are left out.
+// newSets is the movie, show and collection sets from MediUX's feed, for the main media server's items or for every item.
+// Sets by creators you hide on MediUX are left out. For your items only, sets already saved for the item and items
+// that are always ignored are left out too.
 // A collection set is shown for the first of its movies on the media server that doesn't have it saved.
 // Favorite creators come first, then the newest.
-func newSets(ctx context.Context, now time.Time) NewSets {
-	result := NewSets{Days: newSetsDays, Sets: []NewSet{}}
+func newSets(ctx context.Context, now time.Time, query NewSetsQuery) NewSets {
+	if query.Page < 1 {
+		query.Page = 1
+	}
+	if query.PerPage < 1 {
+		query.PerPage = newSetsLimit
+	}
+	result := NewSets{Days: newSetsDays, Sets: []NewSet{}, Page: query.Page, PerPage: query.PerPage}
 	feed, hidden, collections, errMessage := changedSets(ctx, now)
 	if errMessage != "" {
 		result.Error = errMessage
@@ -194,31 +222,34 @@ func newSets(ctx context.Context, now time.Time) NewSets {
 	}
 
 	since := now.AddDate(0, 0, -newSetsDays)
+	creator := strings.ToLower(strings.TrimSpace(query.Creator))
 	seen := map[string]bool{}
 	for _, set := range feed {
 		if seen[set.ID] || hidden[strings.ToLower(set.Creator)] {
+			continue
+		}
+		if (query.Type != "" && set.Type != query.Type) || (creator != "" && !strings.Contains(strings.ToLower(set.Creator), creator)) {
 			continue
 		}
 		var item *models.MediaItem
 		var cover *models.ImageFile
 		switch set.Type {
 		case "movie", "show":
-			item = unsavedItem(set.ItemTMDB_ID, set.Type, set.ID)
+			item = setItem(set.ItemTMDB_ID, set.Type, set.ID, query.All)
 		case "collection":
 			collection := collections[set.ID]
-			for _, movieID := range collection.movieIDs {
-				if item = unsavedItem(movieID, "movie", set.ID); item != nil {
-					break
-				}
-			}
+			item = collectionItem(collection.movieIDs, set.ID, query.All)
 			cover = collection.cover
 		}
-		if item == nil {
+		if (item == nil && !query.All) || (item != nil && query.NotInLibrary) {
 			continue
 		}
 		seen[set.ID] = true
-		result.Sets = append(result.Sets, NewSet{
-			Item:          library.ItemOf(item),
+		newSet := NewSet{
+			InLibrary:     item != nil,
+			ItemTMDB_ID:   set.ItemTMDB_ID,
+			ItemTitle:     set.ItemTitle,
+			ItemYear:      set.ItemYear,
 			SetID:         set.ID,
 			SetTitle:      set.Title,
 			SetType:       set.Type,
@@ -228,11 +259,19 @@ func newSets(ctx context.Context, now time.Time) NewSets {
 			DownloadCount: set.DownloadCount,
 			UpdatedAt:     set.UpdatedAt,
 			Image:         cover,
-		})
+		}
+		if item != nil {
+			newSet.Item = library.ItemOf(item)
+			newSet.Saved = hasSavedSet(item.DBSavedSets, set.ID)
+		}
+		result.Sets = append(result.Sets, newSet)
 	}
 
 	sort.SliceStable(result.Sets, func(i, j int) bool {
 		a, b := result.Sets[i], result.Sets[j]
+		if query.NewestFirst {
+			return a.UpdatedAt.After(b.UpdatedAt)
+		}
 		if (a.FavoriteRank > 0) != (b.FavoriteRank > 0) {
 			return a.FavoriteRank > 0
 		}
@@ -241,11 +280,52 @@ func newSets(ctx context.Context, now time.Time) NewSets {
 		}
 		return a.UpdatedAt.After(b.UpdatedAt)
 	})
-	if len(result.Sets) > newSetsLimit {
-		result.Sets = result.Sets[:newSetsLimit]
-	}
-	addCovers(ctx, result.Sets)
+	result.Total = len(result.Sets)
+	start := min((query.Page-1)*query.PerPage, result.Total)
+	result.Sets = result.Sets[start:min(start+query.PerPage, result.Total)]
+	addCovers(ctx, result.Sets, feed)
 	return result
+}
+
+// setItem is the movie or show the set is for. With all, an item that has the set saved or is always ignored is used too.
+func setItem(tmdbID, itemType, setID string, all bool) *models.MediaItem {
+	if item := unsavedItem(tmdbID, itemType, setID); item != nil || !all {
+		return item
+	}
+	return anyItem(tmdbID, itemType)
+}
+
+// collectionItem is the first of a collection set's movies on the media server, one without the set saved first
+func collectionItem(movieIDs []string, setID string, all bool) *models.MediaItem {
+	for _, movieID := range movieIDs {
+		if item := unsavedItem(movieID, "movie", setID); item != nil {
+			return item
+		}
+	}
+	if !all {
+		return nil
+	}
+	for _, movieID := range movieIDs {
+		if item := anyItem(movieID, "movie"); item != nil {
+			return item
+		}
+	}
+	return nil
+}
+
+// anyItem is the item in the first library that has it, nil when there's none
+func anyItem(tmdbID, itemType string) *models.MediaItem {
+	if tmdbID == "" {
+		return nil
+	}
+	items := cache.LibraryStore.GetMediaItemsByTMDBID(tmdbID)
+	slices.SortStableFunc(items, func(a, b models.MediaItem) int { return strings.Compare(a.LibraryTitle, b.LibraryTitle) })
+	for _, item := range items {
+		if item.Type == itemType {
+			return &item
+		}
+	}
+	return nil
 }
 
 // unsavedItem is the item in the first library that has it, without the set saved, nil when there's none.
@@ -273,8 +353,8 @@ var coverCache struct {
 }
 
 // addCovers adds each movie and show set's cover, reading the ones not kept yet from MediUX.
-// Collection sets already have theirs.
-func addCovers(ctx context.Context, sets []NewSet) {
+// Collection sets already have theirs. Covers are kept while their set is in the feed.
+func addCovers(ctx context.Context, sets []NewSet, feed []mediux.ChangedSet) {
 	key := func(set NewSet) string { return set.SetID + "|" + set.UpdatedAt.String() }
 
 	coverCache.Lock()
@@ -298,7 +378,7 @@ func addCovers(ctx context.Context, sets []NewSet) {
 			defer wait.Done()
 			reads <- struct{}{}
 			defer func() { <-reads }()
-			cover, Err := mediux.GetSetCover(ctx, set.SetType, set.SetID)
+			cover, Err := getSetCover(ctx, set.SetType, set.SetID)
 			if Err.Message != "" {
 				return // Read again next time
 			}
@@ -314,7 +394,16 @@ func addCovers(ctx context.Context, sets []NewSet) {
 			sets[i].Image = covers[key(sets[i])]
 		}
 	}
-	// Only the sets shown now are kept
+	// The covers of sets still in the feed are kept, for the other pages and the Dashboard
+	inFeed := map[string]bool{}
+	for _, set := range feed {
+		inFeed[set.ID+"|"+set.UpdatedAt.String()] = true
+	}
+	for k, cover := range kept {
+		if _, found := covers[k]; !found && inFeed[k] {
+			covers[k] = cover
+		}
+	}
 	coverCache.Lock()
 	coverCache.covers = covers
 	coverCache.Unlock()
