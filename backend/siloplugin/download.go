@@ -9,7 +9,6 @@ import (
 	"aura/models"
 	"context"
 	"fmt"
-	"strings"
 	"sync"
 )
 
@@ -172,10 +171,5 @@ func hasTypes(have, want models.SelectedTypes) bool {
 }
 
 func isFavorite(ctx context.Context, username string) bool {
-	for _, favorite := range getFavorites(ctx) {
-		if strings.EqualFold(favorite, username) {
-			return true
-		}
-	}
-	return false
+	return getFavorites(ctx).Has(username)
 }

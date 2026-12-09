@@ -65,7 +65,7 @@ const (
 
 // Set in tests
 var (
-	getFavorites      = autodownload.FavoriteCreators
+	getFavorites      = autodownload.FavoriteOrder
 	getMovieSets      = mediux.GetMovieItemSets
 	getCollectionSets = mediux.GetMovieItemCollectionSets
 	getShowSets       = mediux.GetShowItemSets
@@ -321,7 +321,7 @@ func typeOwners(sets []models.SetRef, claimed map[string]models.SelectedTypes, f
 // favoriteCreators is the favorite creators, lowercase
 func favoriteCreators(ctx context.Context) map[string]bool {
 	favorites := map[string]bool{}
-	for _, username := range getFavorites(ctx) {
+	for _, username := range getFavorites(ctx).Main {
 		favorites[strings.ToLower(username)] = true
 	}
 	return favorites

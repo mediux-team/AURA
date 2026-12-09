@@ -133,6 +133,21 @@ func renameConfigCreators(ctx context.Context, newName func(string) (string, boo
 	}
 	newConfig.UserPreferences.FavoriteCreators = favorites
 
+	// The same for each image type's own list
+	for imageType, usernames := range newConfig.UserPreferences.FavoriteCreatorsByType {
+		list := []string{}
+		seen := map[string]bool{}
+		for _, username := range usernames {
+			username = rename(username)
+			if seen[strings.ToLower(username)] {
+				continue
+			}
+			seen[strings.ToLower(username)] = true
+			list = append(list, username)
+		}
+		newConfig.UserPreferences.FavoriteCreatorsByType[imageType] = list
+	}
+
 	if view, found := newConfig.UserPreferences.PageViews["saved_sets"]; found {
 		if filtered, isList := view["filteredCreators"].([]any); isList {
 			creators := make([]any, len(filtered))

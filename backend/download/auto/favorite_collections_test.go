@@ -24,20 +24,20 @@ func TestPickCollectionImages(t *testing.T) {
 		set("6", "second", 900, day, "collection_poster"),
 	}
 	// The best favorite's most downloaded, newest set has the poster, the next favorite's set with both fills in the backdrop
-	picks := pickCollectionImages(sets, []string{"first", "second"}, []string{"collection_poster", "collection_backdrop"})
+	picks := pickCollectionImages(sets, models.FavoriteOrder{Main: []string{"first", "second"}}, []string{"collection_poster", "collection_backdrop"})
 	if len(picks) != 2 || picks[0].Set.ID != "4" || len(picks[0].Images) != 1 ||
 		picks[1].Set.ID != "1" || len(picks[1].Images) != 1 || picks[1].Images[0].Type != "collection_backdrop" {
 		t.Errorf("picks = %+v", picks)
 	}
 
 	// A creator's set with both beats their more downloaded set with one
-	picks = pickCollectionImages(sets, []string{"second"}, []string{"collection_poster", "collection_backdrop"})
+	picks = pickCollectionImages(sets, models.FavoriteOrder{Main: []string{"second"}}, []string{"collection_poster", "collection_backdrop"})
 	if len(picks) != 1 || picks[0].Set.ID != "1" || len(picks[0].Images) != 2 {
 		t.Errorf("one set with both: picks = %+v", picks)
 	}
 
 	// Only the types in the Download Defaults
-	picks = pickCollectionImages(sets, []string{"second"}, []string{"collection_backdrop"})
+	picks = pickCollectionImages(sets, models.FavoriteOrder{Main: []string{"second"}}, []string{"collection_backdrop"})
 	if len(picks) != 1 || picks[0].Set.ID != "1" || len(picks[0].Images) != 1 || picks[0].Images[0].Type != "collection_backdrop" {
 		t.Errorf("backdrop only: picks = %+v", picks)
 	}

@@ -289,10 +289,10 @@ func TestFindUpgradeAndMissingTypesFilters(t *testing.T) {
 		}
 		return setIDs(result)
 	}
-	if got := find(Query{InDB: "upgradeAvailable", Favorites: []string{"Creator", "lower"}}); !slices.Equal(got, []string{"showB"}) {
+	if got := find(Query{InDB: "upgradeAvailable", Favorites: models.FavoriteOrder{Main: []string{"Creator", "lower"}}}); !slices.Equal(got, []string{"showB"}) {
 		t.Errorf("upgrade available = %v, want [showB]", got)
 	}
-	if got := find(Query{InDB: "upgradeAvailable", Favorites: []string{"lower", "creator"}}); len(got) != 0 {
+	if got := find(Query{InDB: "upgradeAvailable", Favorites: models.FavoriteOrder{Main: []string{"lower", "creator"}}}); len(got) != 0 {
 		t.Errorf("upgrade from a higher ranked creator = %v, want none", got)
 	}
 	if got := find(Query{InDB: "missingTypes", DownloadDefaults: func(string) []string { return []string{"poster", "backdrop"} }}); !slices.Equal(got, []string{"showA"}) {
@@ -397,5 +397,21 @@ func TestFindLoadsImagesForThePageOnly(t *testing.T) {
 	}
 	if len(requested) != 0 {
 		t.Errorf("requested again = %v, want the kept images", requested)
+	}
+}
+
+func TestCanUpgradeByType(t *testing.T) {
+	item := models.MediaItem{DBSavedSets: []models.DBSavedSet{
+		{ID: "saved", Creator: "lower", SelectedTypes: models.SelectedTypes{Titlecard: true}},
+	}}
+	order := models.FavoriteOrder{Main: []string{"lower", "creator"}, ByType: map[string][]string{"titlecard": {"creator", "lower"}}}
+	f := filter{query: Query{Username: "creator", Favorites: order}}
+	// creator ranks below lower in the main list, but above it for titlecards
+	if !f.canUpgrade(item) {
+		t.Error("titlecards from a lower ranked creator for titlecards should be upgradable")
+	}
+	item.DBSavedSets[0].SelectedTypes.Poster = true
+	if f.canUpgrade(item) {
+		t.Error("the poster ranks higher in the main list, so the set isn't upgradable")
 	}
 }

@@ -99,6 +99,24 @@ func TestTemplateVarsUpgrade(t *testing.T) {
 	}
 }
 
+func TestTemplateVarsUpgradeByTypeList(t *testing.T) {
+	set := models.DBPosterSetDetail{
+		PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{Creator: "Recker_Man"}},
+		Upgrades: []models.TypeUpgrade{
+			{Type: "poster", FromCreator: "willtong93", FromFavorite: true},
+			{Type: "season_poster", FromCreator: "willtong93", FromFavorite: true, TypeList: true},
+			{Type: "titlecard", FromCreator: "willtong93", FromFavorite: true, TypeList: true},
+		},
+	}
+	vars := TemplateVars_Upgrade(models.MediaItem{Title: "A Knight of the Seven Kingdoms"}, set, DownloadOutcome{})
+	// The types ranked by their own lists say so
+	want := "Moved Poster from willtong93 to Recker_Man, who ranks higher in your favorite creators.\n" +
+		"Moved Season Posters and Titlecards from willtong93 to Recker_Man, who ranks higher in your favorite creators for Season Posters and Titlecards."
+	if !strings.HasPrefix(vars["Reason"], want) {
+		t.Errorf("reason %q", vars["Reason"])
+	}
+}
+
 func TestRetryLine(t *testing.T) {
 	config.AppName = "aura"
 	one := []models.ImageFile{{Type: "backdrop"}}

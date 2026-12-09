@@ -22,6 +22,24 @@ func TestValidateUserPreferencesFavoriteCreators(t *testing.T) {
 	}
 }
 
+func TestValidateUserPreferencesFavoriteCreatorsByType(t *testing.T) {
+	ctx, ld := logging.CreateLoggingContext(context.Background(), "test")
+	ctx = logging.WithCurrentAction(ctx, ld.AddAction("test", logging.LevelInfo))
+
+	prefs := Config_UserPreferences{FavoriteCreatorsByType: map[string][]string{
+		"titlecard": {" benno ", "", "Benno", "willtong93"},
+		"poster":    {" "},
+		"logo":      {"benno"},
+	}}
+	if !ValidateUserPreferences(ctx, &prefs) {
+		t.Fatal("the preferences should be valid")
+	}
+	// Blank and repeated names go, an empty list and an unknown type are removed
+	if len(prefs.FavoriteCreatorsByType) != 1 || !slices.Equal(prefs.FavoriteCreatorsByType["titlecard"], []string{"benno", "willtong93"}) {
+		t.Errorf("favorite creators by type = %q", prefs.FavoriteCreatorsByType)
+	}
+}
+
 func TestValidateUserPreferencesPageViews(t *testing.T) {
 	ctx, ld := logging.CreateLoggingContext(context.Background(), "test")
 	ctx = logging.WithCurrentAction(ctx, ld.AddAction("test", logging.LevelInfo))

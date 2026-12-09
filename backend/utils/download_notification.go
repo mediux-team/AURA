@@ -198,6 +198,7 @@ func upgradeWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetail) []
 	type group struct {
 		from     string
 		favorite bool
+		typeList bool // The types' own favorite creator lists ranked them
 		types    []string
 	}
 	groups := []group{}
@@ -211,9 +212,9 @@ func upgradeWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetail) []
 			added = append(added, name)
 			continue
 		}
-		i := slices.IndexFunc(groups, func(g group) bool { return g.from == u.FromCreator })
+		i := slices.IndexFunc(groups, func(g group) bool { return g.from == u.FromCreator && g.typeList == u.TypeList })
 		if i == -1 {
-			groups = append(groups, group{from: u.FromCreator, favorite: u.FromFavorite})
+			groups = append(groups, group{from: u.FromCreator, favorite: u.FromFavorite, typeList: u.TypeList})
 			i = len(groups) - 1
 		}
 		groups[i].types = append(groups[i].types, name)
@@ -221,7 +222,9 @@ func upgradeWhy(mediaItem models.MediaItem, setItem models.DBPosterSetDetail) []
 	lines := []string{}
 	for _, g := range groups {
 		line := fmt.Sprintf("Moved %s from %s to %s", joinNames(g.types), g.from, setItem.Creator)
-		if g.favorite {
+		if g.favorite && g.typeList {
+			line += ", who ranks higher in your favorite creators for " + joinNames(g.types)
+		} else if g.favorite {
 			line += ", who ranks higher in your favorite creators"
 		}
 		lines = append(lines, line+".")

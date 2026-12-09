@@ -38,7 +38,7 @@ func useTestSecret(t *testing.T, secret string) {
 func useFavorites(t *testing.T, usernames ...string) {
 	previous := getFavorites
 	t.Cleanup(func() { getFavorites = previous })
-	getFavorites = func(context.Context) []string { return usernames }
+	getFavorites = func(context.Context) models.FavoriteOrder { return models.FavoriteOrder{Main: usernames} }
 }
 
 // useDownloadDefaults sets the Download Defaults

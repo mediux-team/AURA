@@ -10,13 +10,17 @@ import (
 
 // RankSets orders an item's sets: saved sets first, then favorite creator rank, then the most downloaded, then newest
 func RankSets(ctx context.Context, item models.MediaItem, sets []models.SetRef) []models.SetRef {
+	return RankSetsBy(item, sets, favoriteOrder(ctx, config.Current.UserPreferences).Main)
+}
+
+// RankSetsBy is RankSets with the favorites given, ranked best first
+func RankSetsBy(item models.MediaItem, sets []models.SetRef, favorites []string) []models.SetRef {
 	saved := map[string]bool{}
 	for _, set := range item.DBSavedSets {
 		saved[set.ID] = true
 	}
 
 	// A favorite's rank is its place in the list, creators that aren't favorites come after them
-	favorites := favoriteCreators(ctx, config.Current.UserPreferences.FavoriteCreators)
 	creatorRank := func(username string) int {
 		if i := slices.IndexFunc(favorites, func(name string) bool { return strings.EqualFold(name, username) }); i >= 0 {
 			return i

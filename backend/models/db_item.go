@@ -119,6 +119,7 @@ type TypeUpgrade struct {
 	Type         string `json:"type"`
 	FromCreator  string `json:"from_creator,omitempty"`  // Empty when the item didn't have the type
 	FromFavorite bool   `json:"from_favorite,omitempty"` // Whether FromCreator is a favorite creator, who ranks lower
+	TypeList     bool   `json:"type_list,omitempty"`     // Whether the type's own favorite creator list ranked them
 }
 
 // QueuedImage is one of a set's images for a Download Queue job to download, and why

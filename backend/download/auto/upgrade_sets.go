@@ -60,7 +60,8 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem, source string) (result
 	defer favoriteCreatorsMu.Unlock()
 
 	prefs := config.Current.UserPreferences
-	favorites := favoriteCreators(ctx, prefs.FavoriteCreators)
+	order := favoriteOrder(ctx, prefs)
+	favorites := order.All()
 	if len(favorites) == 0 {
 		logAction.AppendResult("skipped", "there are no favorite creators")
 		return result, logging.LogErrorInfo{}
@@ -71,16 +72,6 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem, source string) (result
 		return result, Err
 	}
 	queued := queuedItems(ctx)
-
-	// rankOf is the creator's rank from 0, a creator who isn't a favorite ranks last
-	rankOf := func(username string) int {
-		for rank, favorite := range favorites {
-			if strings.EqualFold(favorite, username) {
-				return rank
-			}
-		}
-		return len(favorites)
-	}
 
 	wanted := map[string]bool{}
 	for _, item := range only {
@@ -111,7 +102,7 @@ func UpgradeSets(ctx context.Context, only []UpgradeItem, source string) (result
 		result.Checked++
 
 		defaults := DownloadDefaultTypes(item.MediaItem.LibraryTitle)
-		upgrades := upgradeItemTypes(item, defaults.ForSetType(item.MediaItem.Type), setsByRank, rankOf)
+		upgrades := upgradeItemTypes(item, defaults.ForSetType(item.MediaItem.Type), order, favorites, setsByRank)
 		if len(upgrades) == 0 {
 			continue
 		}
@@ -202,17 +193,17 @@ func itemSetsByRank(ctx context.Context, logAction *logging.LogAction, favorites
 	return setsByRank
 }
 
-// upgradeItemTypes returns the sets to save for the image types that a higher ranked favorite creator has.
+// upgradeItemTypes returns the sets to save for the image types that a higher ranked favorite creator has, in each type's own order.
 // A set that's already saved keeps its other types.
-func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, setsByRank []map[string][]models.SetRef,
-	rankOf func(username string) int) []models.DBPosterSetDetail {
+func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, order models.FavoriteOrder, favorites []string,
+	setsByRank []map[string][]models.SetRef) []models.DBPosterSetDetail {
 	// The creator rank of each type the item has, the set that has it, and the types of sets with Auto Upgrade off
 	heldRank := map[string]int{}
 	heldBy := map[string]int{}
 	kept := map[string]bool{}
 	for i, set := range item.PosterSets {
 		for _, imageType := range typeNames(set.SelectedTypes) {
-			heldRank[imageType] = rankOf(set.Creator)
+			heldRank[imageType] = order.Rank(imageType, set.Creator)
 			heldBy[imageType] = i
 			kept[imageType] = kept[imageType] || set.NoAutoUpgrade
 		}
@@ -221,7 +212,7 @@ func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, se
 	// The Download Defaults the item doesn't have yet rank last, so any favorite creator's set adds them
 	for _, imageType := range typeNames(defaults) {
 		if _, held := heldRank[imageType]; !held {
-			heldRank[imageType] = rankOf("")
+			heldRank[imageType] = order.Rank(imageType, "")
 		}
 	}
 
@@ -232,7 +223,7 @@ func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, se
 		if !held || kept[imageType] {
 			continue
 		}
-		best, bestRank, found := bestSet(item.MediaItem, setsByRank, func(set models.SetRef) bool {
+		best, bestRank, found := bestSet(item.MediaItem, setsByRank, typeRanks(order, favorites, imageType), func(set models.SetRef) bool {
 			return slices.Contains(typeNames(setImageTypes(item.MediaItem, set.PosterSet)), imageType)
 		})
 		if !found || bestRank >= rank {
@@ -256,7 +247,8 @@ func upgradeItemTypes(item models.DBSavedItem, defaults models.SelectedTypes, se
 		reason := models.TypeUpgrade{Type: imageType}
 		if from, had := heldBy[imageType]; had {
 			reason.FromCreator = item.PosterSets[from].Creator
-			reason.FromFavorite = rank < rankOf("")
+			reason.FromFavorite = rank < order.Rank(imageType, "")
+			_, reason.TypeList = order.ByType[imageType]
 			moved[from] = append(moved[from], imageType)
 			if len(moved[from]) == len(typeNames(item.PosterSets[from].SelectedTypes)) && item.PosterSets[from].ID != best.ID {
 				upgrades[i].RemovedSets = append(upgrades[i].RemovedSets, reason.FromCreator)

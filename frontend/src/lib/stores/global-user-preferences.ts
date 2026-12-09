@@ -35,6 +35,7 @@ interface UserPreferences {
   autoDownloadNewItems: boolean;
   autoUpgradeSets: boolean;
   favoriteCreators: string[]; // MediUX usernames ranked best first
+  favoriteCreatorsByType: Partial<Record<TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS, string[]>>; // An image type's own favorite creators, ranked best first
   pageViews: Record<string, PageView>; // Each page's sort and filter options, by page
   simultaneousDownloads: number; // How many images each download gets at once, and how many queue jobs run at once
   homePage: HomePage; // The page aura opens on
@@ -74,6 +75,8 @@ interface UserPreferencesStore extends UserPreferences {
   setAutoDownloadNewItems: (autoDownloadNewItems: boolean) => void;
   setAutoUpgradeSets: (autoUpgradeSets: boolean) => void;
   setFavoriteCreators: (favoriteCreators: string[]) => void;
+  // An image type's own favorite creators, or null to use Your Favorite Creators
+  setFavoriteCreatorsForType: (imageType: TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS, favoriteCreators: string[] | null) => void;
   setPageView: (page: PageViewPage, view: PageView) => void;
   setSimultaneousDownloads: (simultaneousDownloads: number) => void;
   setHomePage: (homePage: HomePage) => void;
@@ -97,6 +100,7 @@ const defaultPreferences = (): UserPreferences => ({
   autoDownloadNewItems: false,
   autoUpgradeSets: false,
   favoriteCreators: [],
+  favoriteCreatorsByType: {},
   pageViews: {},
   simultaneousDownloads: DEFAULT_SIMULTANEOUS_DOWNLOADS,
   homePage: DEFAULT_HOME_PAGE,
@@ -115,6 +119,7 @@ const toServerPreferences = (preferences: UserPreferences): AppConfigUserPrefere
   auto_download_new_items: preferences.autoDownloadNewItems,
   auto_upgrade_sets: preferences.autoUpgradeSets,
   favorite_creators: preferences.favoriteCreators,
+  favorite_creators_by_type: preferences.favoriteCreatorsByType,
   page_views: preferences.pageViews,
   simultaneous_downloads: preferences.simultaneousDownloads,
   home_page: preferences.homePage,
@@ -133,6 +138,7 @@ const fromServerPreferences = (preferences: AppConfigUserPreferences): UserPrefe
   autoDownloadNewItems: preferences.auto_download_new_items ?? false,
   autoUpgradeSets: preferences.auto_upgrade_sets ?? false,
   favoriteCreators: preferences.favorite_creators ?? [],
+  favoriteCreatorsByType: preferences.favorite_creators_by_type ?? {},
   pageViews: preferences.page_views ?? {},
   simultaneousDownloads: preferences.simultaneous_downloads || DEFAULT_SIMULTANEOUS_DOWNLOADS,
   homePage: isHomePage(preferences.home_page) ? preferences.home_page : DEFAULT_HOME_PAGE,
@@ -240,6 +246,15 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         set({ favoriteCreators });
         queueServerSave();
       },
+      setFavoriteCreatorsForType: (imageType, favoriteCreators) => {
+        set((state) => {
+          const favoriteCreatorsByType = { ...state.favoriteCreatorsByType };
+          if (favoriteCreators && favoriteCreators.length > 0) favoriteCreatorsByType[imageType] = favoriteCreators;
+          else delete favoriteCreatorsByType[imageType];
+          return { favoriteCreatorsByType };
+        });
+        queueServerSave();
+      },
       setPageView: (page, view) => {
         set((state) => ({ pageViews: { ...state.pageViews, [page]: view } }));
         queueServerSave();
@@ -277,6 +292,7 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         autoDownloadNewItems: state.autoDownloadNewItems,
         autoUpgradeSets: state.autoUpgradeSets,
         favoriteCreators: state.favoriteCreators,
+        favoriteCreatorsByType: state.favoriteCreatorsByType,
         pageViews: state.pageViews,
         simultaneousDownloads: state.simultaneousDownloads,
         homePage: state.homePage,
@@ -315,6 +331,7 @@ const syncFromServer = () => {
     autoDownloadNewItems: store.autoDownloadNewItems ?? false,
     autoUpgradeSets: store.autoUpgradeSets ?? false,
     favoriteCreators: store.favoriteCreators ?? [],
+    favoriteCreatorsByType: store.favoriteCreatorsByType ?? {},
     pageViews: store.pageViews ?? {},
     simultaneousDownloads: store.simultaneousDownloads || DEFAULT_SIMULTANEOUS_DOWNLOADS,
     homePage: isHomePage(store.homePage) ? store.homePage : DEFAULT_HOME_PAGE,

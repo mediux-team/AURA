@@ -724,6 +724,14 @@ definitions:
         items:
           type: string
         type: array
+      favorite_creators_by_type:
+        additionalProperties:
+          items:
+            type: string
+          type: array
+        description: An image type's own favorite creators, ranked best first, by
+          type. Types without one use FavoriteCreators.
+        type: object
       home_page:
         description: The page aura opens on, one of HomePages. Defaults to dashboard.
         type: string
@@ -2423,6 +2431,9 @@ definitions:
         type: boolean
       type:
         type: string
+      type_list:
+        description: Whether the type's own favorite creator list ranked them
+        type: boolean
     type: object
   plex.PlexServerConnections:
     properties:

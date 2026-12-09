@@ -2,6 +2,7 @@ package config
 
 import (
 	"aura/logging"
+	"aura/models"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -678,6 +679,30 @@ func ValidateUserPreferences(ctx context.Context, UserPreferences *Config_UserPr
 		favoriteCreators = append(favoriteCreators, username)
 	}
 	UserPreferences.FavoriteCreators = favoriteCreators
+
+	// An image type's own list, the same way
+	for imageType, usernames := range UserPreferences.FavoriteCreatorsByType {
+		if !slices.Contains(models.FavoriteImageTypes, imageType) {
+			logAction.AppendWarning("message", fmt.Sprintf("UserPreferences.FavoriteCreatorsByType: '%s' is not a valid image type, removing it", imageType))
+			delete(UserPreferences.FavoriteCreatorsByType, imageType)
+			continue
+		}
+		list := []string{}
+		seen := map[string]bool{}
+		for _, username := range usernames {
+			username = strings.TrimSpace(username)
+			if username == "" || seen[strings.ToLower(username)] {
+				continue
+			}
+			seen[strings.ToLower(username)] = true
+			list = append(list, username)
+		}
+		if len(list) == 0 {
+			delete(UserPreferences.FavoriteCreatorsByType, imageType)
+			continue
+		}
+		UserPreferences.FavoriteCreatorsByType[imageType] = list
+	}
 
 	// Each page's saved sort and filter options, only for known pages and not too large
 	pageViews := map[string]map[string]any{}

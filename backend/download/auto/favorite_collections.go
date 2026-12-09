@@ -30,7 +30,8 @@ func FavoriteCollectionImages(ctx context.Context, collectionID, libraryTitle st
 	if len(wanted) == 0 {
 		return nil, logging.LogErrorInfo{}
 	}
-	favorites := FavoriteCreators(ctx)
+	order := FavoriteOrder(ctx)
+	favorites := order.All()
 	if len(favorites) == 0 {
 		return nil, logging.LogErrorInfo{}
 	}
@@ -38,15 +39,12 @@ func FavoriteCollectionImages(ctx context.Context, collectionID, libraryTitle st
 	if Err.Message != "" || len(sets) == 0 {
 		return nil, Err
 	}
-	return pickCollectionImages(sets, favorites, wanted), logging.LogErrorInfo{}
+	return pickCollectionImages(sets, order, wanted), logging.LogErrorInfo{}
 }
 
-// pickCollectionImages takes each wanted type from the first set that has it, by creator rank, the most wanted types,
-// downloads, then newest
-func pickCollectionImages(sets []models.SetRef, favorites []string, wanted []string) []CollectionImagesPick {
-	rank := func(creator string) int {
-		return slices.IndexFunc(favorites, func(name string) bool { return strings.EqualFold(name, creator) })
-	}
+// pickCollectionImages takes each wanted type from the first set that has it, by the creator's rank for the type, the most wanted types,
+// downloads, then newest. The poster and backdrop use the poster and backdrop lists.
+func pickCollectionImages(sets []models.SetRef, order models.FavoriteOrder, wanted []string) []CollectionImagesPick {
 	wantedTypes := func(set models.SetRef) int {
 		n := 0
 		for _, imageType := range wanted {
@@ -56,8 +54,9 @@ func pickCollectionImages(sets []models.SetRef, favorites []string, wanted []str
 		}
 		return n
 	}
+	// By the creator's rank in the Favorite Creators, then the most wanted types, the most downloaded, then newest
 	slices.SortStableFunc(sets, func(a, b models.SetRef) int {
-		if r := rank(a.Creator) - rank(b.Creator); r != 0 {
+		if r := order.Rank("", a.Creator) - order.Rank("", b.Creator); r != 0 {
 			return r
 		}
 		if t := wantedTypes(b) - wantedTypes(a); t != 0 {
@@ -68,29 +67,31 @@ func pickCollectionImages(sets []models.SetRef, favorites []string, wanted []str
 		}
 		return b.DateCreated.Compare(a.DateCreated)
 	})
+
+	// Each type from the first set that has it, by the creator's rank for the type
 	picks := []CollectionImagesPick{}
-	for _, set := range sets {
-		if rank(set.Creator) == -1 {
-			continue
-		}
-		pick := CollectionImagesPick{Set: set.BaseSetInfo}
-		for _, imageType := range wanted {
-			i := slices.IndexFunc(set.Images, func(image models.ImageFile) bool { return image.Type == imageType })
-			if i != -1 {
-				pick.Images = append(pick.Images, set.Images[i])
+	for _, imageType := range wanted {
+	creators:
+		for _, username := range order.For(imageType) {
+			for _, set := range sets {
+				i := slices.IndexFunc(set.Images, func(image models.ImageFile) bool { return image.Type == imageType })
+				if !strings.EqualFold(set.Creator, username) || i == -1 {
+					continue
+				}
+				if p := slices.IndexFunc(picks, func(pick CollectionImagesPick) bool { return pick.Set.ID == set.ID }); p != -1 {
+					picks[p].Images = append(picks[p].Images, set.Images[i])
+				} else {
+					picks = append(picks, CollectionImagesPick{Set: set.BaseSetInfo, Images: []models.ImageFile{set.Images[i]}})
+				}
+				break creators
 			}
 		}
-		if len(pick.Images) == 0 {
-			continue
-		}
-		picks = append(picks, pick)
-		wanted = slices.DeleteFunc(wanted, func(imageType string) bool {
-			return slices.ContainsFunc(pick.Images, func(image models.ImageFile) bool { return image.Type == imageType })
-		})
-		if len(wanted) == 0 {
-			break
-		}
 	}
+	// In the sets' order
+	place := func(pick CollectionImagesPick) int {
+		return slices.IndexFunc(sets, func(set models.SetRef) bool { return set.ID == pick.Set.ID })
+	}
+	slices.SortStableFunc(picks, func(a, b CollectionImagesPick) int { return place(a) - place(b) })
 	return picks
 }
 

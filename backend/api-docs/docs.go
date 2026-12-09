@@ -7827,6 +7827,16 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "favorite_creators_by_type": {
+                    "description": "An image type's own favorite creators, ranked best first, by type. Types without one use FavoriteCreators.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
                 "home_page": {
                     "description": "The page aura opens on, one of HomePages. Defaults to dashboard.",
                     "type": "string"
@@ -10304,6 +10314,10 @@ const docTemplate = `{
                 },
                 "type": {
                     "type": "string"
+                },
+                "type_list": {
+                    "description": "Whether the type's own favorite creator list ranked them",
+                    "type": "boolean"
                 }
             }
         },

@@ -100,6 +100,7 @@ func TestRenameStoredCreators(t *testing.T) {
 		[]string{"preston.f22", "OldName", "Kept", "zukk.17", "never.on.mediux"},
 		map[string]string{"2": "OldName", "3": "Kept"})
 	config.Current.UserPreferences.FavoriteCreators = []string{"Kept", "preston.f22", "PrestonF22", "OldName"}
+	config.Current.UserPreferences.FavoriteCreatorsByType = map[string][]string{"titlecard": {"OldName", "Kept"}}
 	config.Current.UserPreferences.PageViews = map[string]map[string]any{"saved_sets": {"filteredCreators": []any{"preston.f22", "Kept"}}}
 
 	renameStoredCreators(testContext(), listed)
@@ -116,6 +117,9 @@ func TestRenameStoredCreators(t *testing.T) {
 	// A renamed favorite already in the list keeps its best rank
 	if got := savedConfig.UserPreferences.FavoriteCreators; !slices.Equal(got, []string{"Kept", "prestonf22", "NewName"}) {
 		t.Errorf("favorites = %v", got)
+	}
+	if got := savedConfig.UserPreferences.FavoriteCreatorsByType["titlecard"]; !slices.Equal(got, []string{"NewName", "Kept"}) {
+		t.Errorf("titlecard favorites = %v", got)
 	}
 	if got := config.Current.UserPreferences.PageViews["saved_sets"]["filteredCreators"]; !slices.Equal(got.([]any), []any{"prestonf22", "Kept"}) {
 		t.Errorf("saved sets filter = %v", got)

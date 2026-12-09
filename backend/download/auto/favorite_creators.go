@@ -50,7 +50,8 @@ func DownloadFromFavoriteCreators(ctx context.Context, items []models.MediaItem,
 		logAction.AppendResult("skipped", "Automatically Download Images for New Items is off")
 		return result, logging.LogErrorInfo{}
 	}
-	favorites := favoriteCreators(ctx, prefs.FavoriteCreators)
+	order := favoriteOrder(ctx, prefs)
+	favorites := order.All()
 	if len(favorites) == 0 {
 		logAction.AppendResult("skipped", "there are no favorite creators")
 		return result, logging.LogErrorInfo{}
@@ -65,14 +66,14 @@ func DownloadFromFavoriteCreators(ctx context.Context, items []models.MediaItem,
 		}
 		result.Checked++
 
-		sets := setsForTypes(ctx, logAction, item, favorites, setsByRank, selectedTypes(prefs.DownloadDefaultsFor(item.LibraryTitle)))
+		sets := setsForTypes(ctx, logAction, item, order, favorites, setsByRank, selectedTypes(prefs.DownloadDefaultsFor(item.LibraryTitle)))
 		if len(sets) == 0 {
 			result.NoSet++
 			continue
 		}
 		// Why each set was picked, for the notification
 		for i := range sets {
-			pick := models.FavoritePick{Followed: !slices.ContainsFunc(prefs.FavoriteCreators, func(name string) bool { return strings.EqualFold(name, sets[i].Creator) })}
+			pick := models.FavoritePick{Followed: !inFavoriteLists(prefs, sets[i].Creator)}
 			if i > 0 {
 				pick.FillsFor = sets[0].Creator
 			}
@@ -101,17 +102,16 @@ func DownloadFromFavoriteCreators(ctx context.Context, items []models.MediaItem,
 	return result, logging.LogErrorInfo{}
 }
 
-// FavoriteCreators is the favorite creators from the User Preferences, then followed creators, without hidden ones
-func FavoriteCreators(ctx context.Context) []string {
-	return favoriteCreators(ctx, config.Current.UserPreferences.FavoriteCreators)
+// FavoriteOrder is the favorite creators from the User Preferences, and each image type's own list, then followed creators, without hidden ones
+func FavoriteOrder(ctx context.Context) models.FavoriteOrder {
+	return favoriteOrder(ctx, config.Current.UserPreferences)
 }
 
-// favoriteCreators is the ranked favorites, then followed creators not in the list, without hidden ones
-func favoriteCreators(ctx context.Context, ranked []string) []string {
-	favorites := slices.Clone(ranked)
+// favoriteOrder is the ranked favorites and each type's own list, each with the followed creators not in it after, without hidden ones
+func favoriteOrder(ctx context.Context, prefs config.Config_UserPreferences) models.FavoriteOrder {
 	creators, Err := getFollowing(ctx)
 	if Err.Message != "" {
-		return favorites
+		creators = nil
 	}
 	hidden := map[string]bool{}
 	for _, creator := range creators {
@@ -119,12 +119,52 @@ func favoriteCreators(ctx context.Context, ranked []string) []string {
 			hidden[strings.ToLower(creator.Username)] = true
 		}
 	}
-	for _, creator := range creators {
-		if creator.Follow && !creator.Hide && !slices.ContainsFunc(favorites, func(name string) bool { return strings.EqualFold(name, creator.Username) }) {
-			favorites = append(favorites, creator.Username)
+	withFollowed := func(ranked []string) []string {
+		favorites := slices.Clone(ranked)
+		for _, creator := range creators {
+			if creator.Follow && !creator.Hide && !slices.ContainsFunc(favorites, func(name string) bool { return strings.EqualFold(name, creator.Username) }) {
+				favorites = append(favorites, creator.Username)
+			}
+		}
+		return slices.DeleteFunc(favorites, func(name string) bool { return hidden[strings.ToLower(name)] })
+	}
+
+	order := models.FavoriteOrder{Main: withFollowed(prefs.FavoriteCreators)}
+	for imageType, ranked := range prefs.FavoriteCreatorsByType {
+		if len(ranked) == 0 {
+			continue
+		}
+		if order.ByType == nil {
+			order.ByType = map[string][]string{}
+		}
+		order.ByType[imageType] = withFollowed(ranked)
+	}
+	return order
+}
+
+// inFavoriteLists is whether the creator is in the Favorite Creators or an image type's own list
+func inFavoriteLists(prefs config.Config_UserPreferences, username string) bool {
+	same := func(name string) bool { return strings.EqualFold(name, username) }
+	if slices.ContainsFunc(prefs.FavoriteCreators, same) {
+		return true
+	}
+	for _, ranked := range prefs.FavoriteCreatorsByType {
+		if slices.ContainsFunc(ranked, same) {
+			return true
 		}
 	}
-	return slices.DeleteFunc(favorites, func(name string) bool { return hidden[strings.ToLower(name)] })
+	return false
+}
+
+// typeRanks is the places in favorites of the image type's creators, best first
+func typeRanks(order models.FavoriteOrder, favorites []string, imageType string) []int {
+	ranks := []int{}
+	for _, username := range order.For(imageType) {
+		if i := slices.IndexFunc(favorites, func(name string) bool { return strings.EqualFold(name, username) }); i != -1 {
+			ranks = append(ranks, i)
+		}
+	}
+	return ranks
 }
 
 // mediuxLookups is how many requests for sets go to MediUX at once
@@ -230,75 +270,100 @@ func queuedItems(ctx context.Context) map[string]bool {
 	return queued
 }
 
-// setsForTypes is the best ranked set with the wanted types it has, then the next sets for the types still missing.
-// The best set also keeps the wanted types no set has, so they're downloaded if it adds them later.
-func setsForTypes(ctx context.Context, logAction *logging.LogAction, item models.MediaItem, favorites []string,
+// setsForTypes takes each wanted type from the best ranked set that has it, in the type's own creator order.
+// The sets are in rank order. A wanted type no set has stays with the first set from a creator in its list, so it's downloaded if the set adds it later.
+func setsForTypes(ctx context.Context, logAction *logging.LogAction, item models.MediaItem, order models.FavoriteOrder, favorites []string,
 	setsByRank []map[string][]models.SetRef, wanted models.SelectedTypes) []models.DBPosterSetDetail {
 	wanted = wanted.ForSetType(item.Type)
-	missing := wanted
-	sets := []models.DBPosterSetDetail{}
-	for rank, byItem := range setsByRank {
-		for _, set := range rankedSets(item, byItem, nil) {
-			if missing == (models.SelectedTypes{}) {
-				break
-			}
-			// The creator's sets don't have their images yet
-			if set.Images == nil {
-				loaded, Err := getSetImages(ctx, favorites[rank], []models.SetRef{set})
-				if Err.Message != "" {
-					logAction.AppendWarning(fmt.Sprintf("%s_images", item.Title), Err.Message)
+
+	// The creators' sets get their images once
+	loaded := map[string]models.SetRef{}
+	failed := map[string]bool{}
+	withImages := func(rank int, set models.SetRef) (models.SetRef, bool) {
+		if set.Images != nil {
+			return set, true
+		}
+		key := set.Type + "|" + set.ID
+		if done, found := loaded[key]; found {
+			return done, true
+		}
+		if failed[key] {
+			return set, false
+		}
+		got, Err := getSetImages(ctx, favorites[rank], []models.SetRef{set})
+		if Err.Message != "" {
+			logAction.AppendWarning(fmt.Sprintf("%s_images", item.Title), Err.Message)
+			failed[key] = true
+			return set, false
+		}
+		set = got[0]
+		if set.Type == "collection" && item.Type == "movie" {
+			set = collectionSetForItem(set, item.TMDB_ID)
+		}
+		loaded[key] = set
+		return set, true
+	}
+
+	// The set each type comes from, with its creator's rank and its place in the creator's sets
+	type pick struct {
+		rank, place int
+		set         models.SetRef
+		types       []string
+	}
+	picks := []pick{}
+	for _, imageType := range typeNames(wanted) {
+	creators:
+		for _, rank := range typeRanks(order, favorites, imageType) {
+			for place, set := range rankedSets(item, setsByRank[rank], nil) {
+				set, ok := withImages(rank, set)
+				if !ok || !slices.Contains(typeNames(setImageTypes(item, set.PosterSet)), imageType) {
 					continue
 				}
-				set = loaded[0]
-				if set.Type == "collection" && item.Type == "movie" {
-					set = collectionSetForItem(set, item.TMDB_ID)
+				if i := slices.IndexFunc(picks, func(p pick) bool { return p.set.ID == set.ID }); i != -1 {
+					picks[i].types = append(picks[i].types, imageType)
+				} else {
+					picks = append(picks, pick{rank: rank, place: place, set: set, types: []string{imageType}})
 				}
+				break creators
 			}
-			types := bothTypes(missing, setImageTypes(item, set.PosterSet))
-			if types == (models.SelectedTypes{}) {
-				continue
-			}
-			sets = append(sets, models.DBPosterSetDetail{PosterSet: set.PosterSet, SelectedTypes: types, AutoDownload: true})
-			missing = withoutTypes(missing, types)
 		}
 	}
-	if len(sets) > 0 {
-		for _, set := range sets[1:] {
-			wanted = withoutTypes(wanted, set.SelectedTypes)
+	slices.SortStableFunc(picks, func(a, b pick) int {
+		if a.rank != b.rank {
+			return a.rank - b.rank
 		}
-		sets[0].SelectedTypes = wanted
+		return a.place - b.place
+	})
+
+	// A wanted type no set has goes to the first set from a creator in its list
+	for _, imageType := range typeNames(wanted) {
+		if slices.ContainsFunc(picks, func(p pick) bool { return slices.Contains(p.types, imageType) }) {
+			continue
+		}
+		if i := slices.IndexFunc(picks, func(p pick) bool { return order.Rank(imageType, p.set.Creator) < len(order.For(imageType)) }); i != -1 {
+			picks[i].types = append(picks[i].types, imageType)
+		}
+	}
+
+	sets := []models.DBPosterSetDetail{}
+	for _, p := range picks {
+		sets = append(sets, models.DBPosterSetDetail{PosterSet: p.set.PosterSet, SelectedTypes: selectedTypes(p.types), AutoDownload: true})
 	}
 	return sets
 }
 
-// bothTypes is the types in a and b
-func bothTypes(a, b models.SelectedTypes) models.SelectedTypes {
-	return models.SelectedTypes{
-		Poster:              a.Poster && b.Poster,
-		Backdrop:            a.Backdrop && b.Backdrop,
-		SeasonPoster:        a.SeasonPoster && b.SeasonPoster,
-		SpecialSeasonPoster: a.SpecialSeasonPoster && b.SpecialSeasonPoster,
-		Titlecard:           a.Titlecard && b.Titlecard,
-	}
-}
-
-// withoutTypes is the types in a that aren't in b
-func withoutTypes(a, b models.SelectedTypes) models.SelectedTypes {
-	return models.SelectedTypes{
-		Poster:              a.Poster && !b.Poster,
-		Backdrop:            a.Backdrop && !b.Backdrop,
-		SeasonPoster:        a.SeasonPoster && !b.SeasonPoster,
-		SpecialSeasonPoster: a.SpecialSeasonPoster && !b.SpecialSeasonPoster,
-		Titlecard:           a.Titlecard && !b.Titlecard,
-	}
-}
-
-// bestSet returns the best ranked creator's most popular set for the item, unranked sets last, and the creator's rank from 0.
+// bestSet returns the best ranked creator's most popular set for the item, unranked sets last, and the creator's place in ranks from 0.
+// ranks is the creators to check, best first, nil for all of them in order.
 // A movie can also come from a collection set, after the creator's movie sets. has, when given, keeps only the sets it returns true for.
-func bestSet(item models.MediaItem, setsByRank []map[string][]models.SetRef, has func(set models.SetRef) bool) (models.SetRef, int, bool) {
-	for rank, byItem := range setsByRank {
-		if candidates := rankedSets(item, byItem, has); len(candidates) > 0 {
-			return candidates[0], rank, true
+func bestSet(item models.MediaItem, setsByRank []map[string][]models.SetRef, ranks []int, has func(set models.SetRef) bool) (models.SetRef, int, bool) {
+	if ranks == nil {
+		for rank := range setsByRank {
+			ranks = append(ranks, rank)
+		}
+	}
+	for place, rank := range ranks {
+		if candidates := rankedSets(item, setsByRank[rank], has); len(candidates) > 0 {
+			return candidates[0], place, true
 		}
 	}
 	return models.SetRef{}, 0, false

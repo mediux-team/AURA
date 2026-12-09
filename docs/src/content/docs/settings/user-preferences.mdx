@@ -93,6 +93,14 @@ Creators you follow on MediUX are always favorites, and have a pink heart. To re
 
 **Suggested from your saved sets** lists the creators of sets you've saved, with how many sets you've saved from each. Click **Add** (**+** on a phone) to add one.
 
+### Favorite Creators by Image Type
+
+Give an image type its own ranked list, for example one creator for posters and another for title cards. Pick the type above the list, then click **Use a Different Order**. **All Types** shows your main list. The list starts as a copy of your favorite creators, and you change it the same way.
+
+Only the creators in a type's own list are used for that type, then the creators you follow on MediUX. A type without its own list uses your favorite creators. Collection posters and backdrops use the Poster and Backdrop lists. Click **Use All Types** under a type's list to remove it.
+
+Automatic downloads, upgrades, the images for collections aura creates and the Silo plugin all use these lists.
+
 ### Automatically Download Images for New Items
 
 When a new movie or show is added to your libraries, aura looks for a set from your favorite creators, starting with your top creator. When a creator has more than one set for it, the one downloaded most on MediUX is used. If it finds one, it saves the set and adds it to the [Download Queue](/AURA/how-to-use/download-queue/), using your download defaults.
@@ -142,6 +150,9 @@ UserPreferences:
   FavoriteCreators:
     - creator-one
     - creator-two
+  FavoriteCreatorsByType:
+    titlecard:
+      - creator-two
 ```
 
 - **`LibraryDownloadDefaults`** is each library's own image types, by its name on the main media server. Collection images aren't set per library, they always come from `DownloadDefaults`.

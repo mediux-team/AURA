@@ -1,5 +1,9 @@
 ## [1.0.6] - 2026-12-09
 
+### Added
+
+- Favorite Creators can have a different order for each image type, like one creator for posters and another for titlecards.
+
 ### Fixed
 
 - Fixed issue where connecting to MediUX during setup failed with "no such table: MediuxConnection" when upgrading from an older version.

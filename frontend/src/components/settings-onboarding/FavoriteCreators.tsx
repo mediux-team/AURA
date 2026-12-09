@@ -18,6 +18,7 @@ import Link from "next/link";
 import { HelpTip, PreferenceCard, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
 import { CreatorAvatar } from "@/components/shared/creator-avatar";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
+import { ChoiceChips } from "@/components/shared/filter-panel";
 import { MediuxLink } from "@/components/shared/mediux-link";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 
 import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
+import { DOWNLOAD_IMAGE_TYPE_OPTIONS, type TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS } from "@/types/ui-options";
 
 // How long typing has to stop before asking for matching creators
 const SUGGEST_DELAY_MS = 200;
@@ -66,8 +68,6 @@ export function FavoriteCreatorsCard() {
     if (missing.length > 0) setFavoriteCreators([...favoriteCreators, ...missing]);
   }, [autoDownloadNewItems, followed, favoriteCreators, savedFavoriteCreators, setFavoriteCreators]);
 
-  const [input, setInput] = useState("");
-  const [suggestions, setSuggestions] = useState<MediuxCreatorInfo[]>([]);
   const [savedSetCreators, setSavedSetCreators] = useState<CreatorSetCount[]>([]);
   const [runningForAll, setRunningForAll] = useState(false);
 
@@ -103,49 +103,23 @@ export function FavoriteCreatorsCard() {
     void GetSavedSetCreators().then((response) => setSavedSetCreators(response.data?.creators ?? []));
   }, []);
 
-  const isFavorite = (username: string) => favoriteCreators.some((favorite) => sameName(favorite, username));
+  // The list shown: "" for All Types, or an image type's own list
+  const favoriteCreatorsByType = useUserPreferencesStore((state) => state.favoriteCreatorsByType);
+  const setFavoriteCreatorsForType = useUserPreferencesStore((state) => state.setFavoriteCreatorsForType);
+  const [listType, setListType] = useState<"" | TYPE_DOWNLOAD_IMAGE_TYPE_OPTIONS>("");
+  const typeLabel = DOWNLOAD_IMAGE_TYPE_OPTIONS.find((option) => option.value === listType)?.label ?? "";
+  // Undefined when the type uses All Types
+  const shownList = listType ? favoriteCreatorsByType?.[listType] : favoriteCreators;
+  const setShownList = (creators: string[] | null) =>
+    listType ? setFavoriteCreatorsForType(listType, creators) : setFavoriteCreators(creators ?? []);
 
-  // Suggest MediUX creators while typing
-  useEffect(() => {
-    const query = input.trim();
-    if (!query) return;
-    const timer = setTimeout(async () => {
-      const response = await HandleSearch({
-        searchQuery: query,
-        searchMediaItems: false,
-        searchCollectionItems: false,
-        searchMediuxCreators: true,
-        searchSavedSets: false,
-      });
-      setSuggestions(response.data?.mediux_creators ?? []);
-    }, SUGGEST_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [input]);
-
-  const shownSuggestions = input.trim() ? suggestions.filter((creator) => !isFavorite(creator.username)) : [];
-  const savedSetSuggestions = savedSetCreators.filter((creator) => !isFavorite(creator.username));
+  const isListed = (username: string) => (shownList ?? []).some((name) => sameName(name, username));
+  const savedSetSuggestions = shownList ? savedSetCreators.filter((creator) => !isListed(creator.username)) : [];
 
   const add = (username: string) => {
-    if (!username || isFavorite(username)) return;
-    setFavoriteCreators([...favoriteCreators, username]);
-    setInput("");
-    setSuggestions([]);
+    if (!shownList || !username || isListed(username)) return;
+    setShownList([...shownList, username]);
   };
-
-  // Only MediUX creators can be added, so a typed name has to match one
-  const addTyped = () => {
-    const match = shownSuggestions.find((creator) => creator.username.toLowerCase() === input.trim().toLowerCase());
-    if (match) add(match.username);
-  };
-
-  const move = (index: number, by: number) => {
-    const next = [...favoriteCreators];
-    const [creator] = next.splice(index, 1);
-    next.splice(index + by, 0, creator);
-    setFavoriteCreators(next);
-  };
-
-  const remove = (index: number) => setFavoriteCreators(favoriteCreators.filter((_, i) => i !== index));
 
   return (
     <PreferenceCard
@@ -219,103 +193,60 @@ export function FavoriteCreatorsCard() {
                   Creators you follow on <MediuxLink /> are always favorites. To remove one, unfollow them on{" "}
                   <MediuxLink />.
                 </p>
+                <p>
+                  Pick an image type to give it its own list, like one creator for posters and another for titlecards.
+                  Only the creators in its list are used for that type, then the creators you follow. Collection posters
+                  and backdrops use the Poster and Backdrop lists.
+                </p>
               </HelpTip>
             </div>
 
-            {/* Add a creator */}
-            <div className="relative">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addTyped();
-                  }
-                }}
-                placeholder="Add a creator by MediUX username"
-                aria-label="Add a favorite creator"
-              />
-              {shownSuggestions.length > 0 && (
-                <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border bg-background shadow-lg">
-                  {shownSuggestions.map((creator) => (
-                    <button
-                      key={creator.id || creator.username}
-                      type="button"
-                      className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
-                      onClick={() => add(creator.username)}
-                    >
-                      <CreatorAvatar username={creator.username} className="h-6 w-6" />
-                      <span className="truncate">{creator.username}</span>
-                      {creator.follow && (
-                        <span className="ml-auto">
-                          <FollowedOnMediux />
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            {/* The number is how many creators a type's own list has */}
+            <ChoiceChips
+              options={DOWNLOAD_IMAGE_TYPE_OPTIONS.map((option) => ({
+                value: option.value,
+                label: option.label,
+                count: favoriteCreatorsByType?.[option.value]?.length,
+              }))}
+              value={listType}
+              onChange={setListType}
+              anyLabel="All Types"
+            />
 
-            {/* Ranked creators */}
-            {favoriteCreators.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No favorite creators yet.</p>
+            {shownList ? (
+              <>
+                <CreatorSearchInput
+                  key={listType}
+                  isListed={isListed}
+                  onAdd={add}
+                  ariaLabel={listType ? `Add a favorite creator for ${typeLabel}s` : "Add a favorite creator"}
+                />
+                <RankedCreators
+                  creators={shownList}
+                  onChange={setShownList}
+                  isFollowed={isFollowed}
+                  empty="No favorite creators yet."
+                />
+                {listType && (
+                  <Button variant="outline" size="sm" className="cursor-pointer" onClick={() => setShownList(null)}>
+                    Use All Types for {typeLabel}s
+                  </Button>
+                )}
+              </>
             ) : (
-              <ol className="divide-y divide-border/50 rounded-lg ring-1 ring-inset ring-border/60">
-                {favoriteCreators.map((username, index) => (
-                  <li key={username} className="flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3">
-                    <span className="w-4 shrink-0 text-right text-sm font-semibold text-muted-foreground sm:w-6">
-                      {index + 1}
-                    </span>
-                    <CreatorAvatar username={username} className="h-8 w-8 shrink-0" />
-                    <Link
-                      href={`/creator/${username}`}
-                      className="min-w-0 truncate text-sm hover:text-primary hover:underline"
-                    >
-                      {username}
-                    </Link>
-                    {isFollowed(username) && <FollowedOnMediux />}
-                    <div className="ml-auto flex shrink-0 items-center sm:gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 cursor-pointer sm:h-8 sm:w-8"
-                        disabled={index === 0}
-                        onClick={() => move(index, -1)}
-                        aria-label={`Move ${username} up`}
-                      >
-                        <ArrowUp className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 cursor-pointer sm:h-8 sm:w-8"
-                        disabled={index === favoriteCreators.length - 1}
-                        onClick={() => move(index, 1)}
-                        aria-label={`Move ${username} down`}
-                      >
-                        <ArrowDown className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 cursor-pointer text-destructive sm:h-8 sm:w-8"
-                        disabled={isFollowed(username)}
-                        title={
-                          isFollowed(username)
-                            ? "Followed on MediUX. Unfollow them on MediUX to remove them"
-                            : undefined
-                        }
-                        onClick={() => remove(index)}
-                        aria-label={`Remove ${username}`}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 ring-1 ring-inset ring-border/60">
+                <p className="text-sm text-muted-foreground">{typeLabel}s use the All Types list.</p>
+                {/* Starts as a copy of the All Types list */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="cursor-pointer"
+                  onClick={() => setShownList([...favoriteCreators])}
+                  disabled={favoriteCreators.length === 0}
+                >
+                  Use a Different Order
+                </Button>
+              </div>
             )}
 
             {/* Suggestions from the saved sets */}
@@ -371,6 +302,186 @@ export function FavoriteCreatorsCard() {
         )}
       </div>
     </PreferenceCard>
+  );
+}
+
+// Search MediUX creators to add one. Only MediUX creators can be added, so a typed name has to match one.
+function CreatorSearchInput({
+  isListed,
+  onAdd,
+  ariaLabel,
+}: {
+  isListed: (username: string) => boolean;
+  onAdd: (username: string) => void;
+  ariaLabel: string;
+}) {
+  const [input, setInput] = useState("");
+  const [suggestions, setSuggestions] = useState<MediuxCreatorInfo[]>([]);
+
+  // Suggest MediUX creators while typing
+  useEffect(() => {
+    const query = input.trim();
+    if (!query) return;
+    const timer = setTimeout(async () => {
+      const response = await HandleSearch({
+        searchQuery: query,
+        searchMediaItems: false,
+        searchCollectionItems: false,
+        searchMediuxCreators: true,
+        searchSavedSets: false,
+      });
+      setSuggestions(response.data?.mediux_creators ?? []);
+    }, SUGGEST_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [input]);
+
+  const shownSuggestions = input.trim() ? suggestions.filter((creator) => !isListed(creator.username)) : [];
+
+  const add = (username: string) => {
+    if (!username || isListed(username)) return;
+    onAdd(username);
+    setInput("");
+    setSuggestions([]);
+  };
+
+  const addTyped = () => {
+    const match = shownSuggestions.find((creator) => sameName(creator.username, input.trim()));
+    if (match) add(match.username);
+  };
+
+  return (
+    <div className="relative">
+      <Input
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            addTyped();
+          }
+        }}
+        placeholder="Add a creator by MediUX username"
+        aria-label={ariaLabel}
+      />
+      {shownSuggestions.length > 0 && (
+        <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border bg-background shadow-lg">
+          {shownSuggestions.map((creator) => (
+            <button
+              key={creator.id || creator.username}
+              type="button"
+              className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
+              onClick={() => add(creator.username)}
+            >
+              <CreatorAvatar username={creator.username} className="h-6 w-6" />
+              <span className="truncate">{creator.username}</span>
+              {creator.follow && (
+                <span className="ml-auto">
+                  <FollowedOnMediux />
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Creators ranked best first, with arrows to change the order. Followed creators can't be removed.
+function RankedCreators({
+  creators,
+  onChange,
+  isFollowed,
+  empty,
+}: {
+  creators: string[];
+  onChange: (creators: string[]) => void;
+  isFollowed: (username: string) => boolean;
+  empty: string;
+}) {
+  const move = (index: number, by: number) => {
+    const next = [...creators];
+    const [creator] = next.splice(index, 1);
+    next.splice(index + by, 0, creator);
+    onChange(next);
+  };
+
+  if (creators.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  return (
+    <ol className="divide-y divide-border/50 rounded-lg ring-1 ring-inset ring-border/60">
+      {creators.map((username, index) => (
+        <RankedCreator
+          key={username}
+          username={username}
+          rank={index + 1}
+          last={index === creators.length - 1}
+          followed={isFollowed(username)}
+          onMove={(by) => move(index, by)}
+          onRemove={() => onChange(creators.filter((_, i) => i !== index))}
+        />
+      ))}
+    </ol>
+  );
+}
+
+// One creator in a ranked list
+function RankedCreator({
+  username,
+  rank,
+  last,
+  followed,
+  onMove,
+  onRemove,
+}: {
+  username: string;
+  rank: number;
+  last: boolean;
+  followed: boolean;
+  onMove: (by: number) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <li className="flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3">
+      <span className="w-4 shrink-0 text-right text-sm font-semibold text-muted-foreground sm:w-6">{rank}</span>
+      <CreatorAvatar username={username} className="h-8 w-8 shrink-0" />
+      <Link href={`/creator/${username}`} className="min-w-0 truncate text-sm hover:text-primary hover:underline">
+        {username}
+      </Link>
+      {followed && <FollowedOnMediux />}
+      <div className="ml-auto flex shrink-0 items-center sm:gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 cursor-pointer sm:h-8 sm:w-8"
+          disabled={rank === 1}
+          onClick={() => onMove(-1)}
+          aria-label={`Move ${username} up`}
+        >
+          <ArrowUp className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 cursor-pointer sm:h-8 sm:w-8"
+          disabled={last}
+          onClick={() => onMove(1)}
+          aria-label={`Move ${username} down`}
+        >
+          <ArrowDown className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 cursor-pointer text-destructive sm:h-8 sm:w-8"
+          disabled={followed}
+          title={followed ? "Followed on MediUX. Unfollow them on MediUX to remove them" : undefined}
+          onClick={onRemove}
+          aria-label={`Remove ${username}`}
+        >
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
+    </li>
   );
 }
 

@@ -386,8 +386,8 @@ const ENTRIES: Omit<SettingsSearchEntry, "sectionLabel">[] = [
   {
     sectionId: "user-preferences",
     label: "Your Favorite Creators",
-    description: "List of your favorite MediUX creators",
-    keywords: ["favorite", "creators", "mediux"],
+    description: "List of your favorite MediUX creators, and a different order for each image type",
+    keywords: ["favorite", "creators", "mediux", "order", "rank", "image type", "poster", "backdrop", "titlecard"],
     configPath: "favorite_creators",
   },
 

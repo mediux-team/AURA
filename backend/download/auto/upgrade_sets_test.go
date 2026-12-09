@@ -246,12 +246,12 @@ func TestBestSetMovieSetsBeforeCollectionSets(t *testing.T) {
 		testSet("collection", "a", "collection", 1, day, "1", "2"),
 		testSet("movie", "a", "movie", 0, day, "1"),
 	}}
-	set, _, found := bestSet(models.MediaItem{TMDB_ID: "1", Type: "movie"}, []map[string][]models.SetRef{byItem}, nil)
+	set, _, found := bestSet(models.MediaItem{TMDB_ID: "1", Type: "movie"}, []map[string][]models.SetRef{byItem}, nil, nil)
 	if !found || set.ID != "movie" {
 		t.Errorf("best set = %q, %v, want the creator's movie set", set.ID, found)
 	}
 	// A show never gets a collection set
-	if _, _, found := bestSet(models.MediaItem{TMDB_ID: "1", Type: "show"}, []map[string][]models.SetRef{byItem}, nil); found {
+	if _, _, found := bestSet(models.MediaItem{TMDB_ID: "1", Type: "show"}, []map[string][]models.SetRef{byItem}, nil, nil); found {
 		t.Error("a show got a collection set")
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"aura/creator"
 	autodownload "aura/download/auto"
 	"aura/logging"
+	"aura/models"
 	"aura/utils/httpx"
 	"net/http"
 	"strconv"
@@ -50,9 +51,9 @@ func GetCreatorSets(w http.ResponseWriter, r *http.Request) {
 
 	inDB := query.Get("in_db")
 	// Only the upgrade filter needs the favorite creators
-	var favorites []string
+	var favorites models.FavoriteOrder
 	if inDB == "upgradeAvailable" {
-		favorites = autodownload.FavoriteCreators(ctx)
+		favorites = autodownload.FavoriteOrder(ctx)
 	}
 
 	result, Err := creator.Find(ctx, cache.LibraryStore, creator.Query{

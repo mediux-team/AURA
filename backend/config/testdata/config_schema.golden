@@ -137,6 +137,7 @@ UserPreferences.DefaultAutoUpgrade: bool
 UserPreferences.DefaultCollectionAutoDownload: bool
 UserPreferences.DownloadDefaults: []string
 UserPreferences.FavoriteCreators: []string
+UserPreferences.FavoriteCreatorsByType: map[string][]string
 UserPreferences.HomePage: string
 UserPreferences.LibraryDownloadDefaults: map[string][]string
 UserPreferences.PageViews: map[string]map[string]interface {}

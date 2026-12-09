@@ -155,7 +155,7 @@ type Query struct {
 	PerPage  int
 	Refresh  bool // Get the sets from MediUX again
 
-	Favorites        []string                           // The favorite creators ranked best first, for upgradeAvailable
+	Favorites        models.FavoriteOrder               // The favorite creators ranked best first, and each image type's own list, for upgradeAvailable
 	DownloadDefaults func(libraryTitle string) []string // The image types to download for an item in the library, for missingTypes
 }
 
@@ -464,21 +464,28 @@ func (f filter) setSaved(set models.SetRef) bool {
 	})
 }
 
-// rankOf is the creator's rank among the favorites from 0, a creator who isn't a favorite ranks last
-func (f filter) rankOf(username string) int {
-	if i := slices.IndexFunc(f.query.Favorites, func(name string) bool { return strings.EqualFold(name, username) }); i != -1 {
-		return i
-	}
-	return len(f.query.Favorites)
-}
-
-// canUpgrade is whether the item is saved only from creators ranked below this one, so Auto Upgrade would move it here
+// canUpgrade is whether the item is saved only from creators ranked below this one, for each type they have, so Auto Upgrade would move it here
 func (f filter) canUpgrade(item models.MediaItem) bool {
 	if len(item.DBSavedSets) == 0 || f.savedFromCreator(item) {
 		return false
 	}
-	rank := f.rankOf(f.query.Username)
-	return all(item.DBSavedSets, func(saved models.DBSavedSet) bool { return f.rankOf(saved.Creator) > rank })
+	ranksBelow := func(imageType, creator string) bool {
+		return f.query.Favorites.Rank(imageType, creator) > f.query.Favorites.Rank(imageType, f.query.Username)
+	}
+	return all(item.DBSavedSets, func(saved models.DBSavedSet) bool {
+		types := 0
+		for imageType, selected := range typeFlags(saved.SelectedTypes) {
+			if !selected {
+				continue
+			}
+			types++
+			if !ranksBelow(imageType, saved.Creator) {
+				return false
+			}
+		}
+		// A set without types uses the Favorite Creators
+		return types > 0 || ranksBelow("", saved.Creator)
+	})
 }
 
 // missingTypes is whether the item is saved with this set, but the set has a Download Defaults type for it that no saved set downloads
