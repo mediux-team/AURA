@@ -1,3 +1,11 @@
+## [1.0.6] - 2026-12-09
+
+### Fixed
+
+- Fixed issue where connecting to MediUX during setup failed with "no such table: MediuxConnection" when upgrading from an older version.
+
+---
+
 ## [1.0.5] - 2026-12-08
 
 ### Changed

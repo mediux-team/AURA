@@ -62,6 +62,15 @@ func runBootstrap() (success bool) {
 	config.SetAppLoadingStep("Loading Configuration")
 	config.Load(ctx)
 
+	// Migrate now, so setup can use the new tables. Before v2 a migration needs the media server, so those wait for the warmup.
+	if !newDB {
+		if version, Err := database.GetCurrentVersion(ctx); Err.Message == "" && version >= 2 && version < database.LATEST_DB_VERSION {
+			config.SetAppLoadingStep("Running Database Migrations")
+			migrationsCompleted, _ := migration.RunMigrations()
+			logAction.AppendResult("migrations", migrationsCompleted)
+		}
+	}
+
 	// Warn while AURA_DISABLE_AUTH is set, so it isn't left on by accident
 	if config.AuthDisabledByEnv() {
 		logAction.AppendWarning("authentication", fmt.Sprintf("Authentication is turned off by %s. Anyone who can reach aura can use it. Remove %s once you have access again.", config.DisableAuthEnv, config.DisableAuthEnv))
@@ -168,8 +177,8 @@ func runWarmup() (success bool) {
 	config.SetAppLoadingStep("Preloading MediUX Items with Sets into Cache")
 	mediux.PreLoadMediuxItemsWithSets(ctx)
 
-	// Database-Migration: If not a new DB, run migrations
-	// The database is initialized in runBootstrap
+	// Database-Migration: for databases before v2, which need the media server, or a migration that failed in runBootstrap.
+	// Nothing runs when the database is up to date.
 	if !databaseIsNew {
 		config.SetAppLoadingStep("Running Database Migrations")
 		migrationsCompleted, _ := migration.RunMigrations()
