@@ -39,6 +39,7 @@ import {
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FilterSavedCollections } from "@/components/shared/filter-saved-collections";
 import { ITEM_CARD_GRID, ItemCard } from "@/components/shared/item-card";
+import { RefreshButton } from "@/components/shared/refresh-button";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -69,6 +70,7 @@ import { useTask } from "@/lib/stores/global-store-tasks";
 import { useSavedCollectionsPageStore } from "@/lib/stores/page-store-saved-collections";
 
 import { searchItems } from "@/hooks/search-query";
+import { useRefreshing } from "@/hooks/use-refreshing";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { ImageFile } from "@/types/media-and-posters/sets";
@@ -122,6 +124,7 @@ export function SavedCollections() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<APIResponse<unknown> | null>(null);
 
+  // false when the collections couldn't be loaded
   const load = useCallback(async () => {
     const response = await GetSavedCollections();
     if (response.status === "error") {
@@ -131,7 +134,16 @@ export function SavedCollections() {
       setCollections(response.data?.collections ?? []);
     }
     setLoading(false);
+    return response.status !== "error";
   }, []);
+
+  // A refresh keeps the page showing, with its progress at the top
+  const [refreshing, handleRefresh] = useRefreshing(load, {
+    title: "Loading saved collections",
+    doneTitle: "Saved collections loaded",
+    errorTitle: "Could not load saved collections",
+    detail: "From the database",
+  });
 
   useEffect(() => {
     void load();
@@ -288,6 +300,7 @@ export function SavedCollections() {
         <p className="text-sm text-muted-foreground">
           Download a collection set&apos;s poster or backdrop, and the collection will appear here.
         </p>
+        <RefreshButton onClick={() => void handleRefresh()} refreshing={refreshing} />
       </div>
     );
   }
@@ -351,6 +364,9 @@ export function SavedCollections() {
         filterItemsLength={shown.length}
         itemsPerPage={itemsPerPage}
       />
+
+      {/* Refresh Button */}
+      <RefreshButton onClick={() => void handleRefresh()} refreshing={refreshing} />
 
       {/* Bulk Edit: the picked collections are deleted together */}
       {bulkEditMode && (
