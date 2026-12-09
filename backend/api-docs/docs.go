@@ -1328,6 +1328,72 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/db/collections/bulk": {
+            "post": {
+                "security": [
+                    {
+                        "SessionCookie": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "Run a Bulk Edit action on saved collections as one background task: recheck, redownload, upgrade, auto_download_on or auto_download_off. The task's result is a savedsets.CollectionsBulkResult. Follow it with GET /api/events.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Database"
+                ],
+                "summary": "Bulk Edit Saved Collections",
+                "parameters": [
+                    {
+                        "description": "The action and the saved collections",
+                        "name": "req",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/routes_db.collectionsBulkRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/httpx.JSONResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/routes_db.bulkResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized (only when Auth.Enabled=true)",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.UnauthorizedResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/httpx.JSONResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/db/collections/delete": {
             "post": {
                 "security": [
@@ -10753,6 +10819,21 @@ const docTemplate = `{
                             "$ref": "#/definitions/tasks.Task"
                         }
                     ]
+                }
+            }
+        },
+        "routes_db.collectionsBulkRequest": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "description": "recheck, redownload, upgrade, auto_download_on or auto_download_off",
+                    "type": "string"
+                },
+                "collections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/database.SavedCollectionKey"
+                    }
                 }
             }
         },

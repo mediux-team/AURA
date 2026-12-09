@@ -20,6 +20,7 @@ const (
 	KindMainMediaServerSwitch = "main_media_server_switch"
 	KindMediaServerSync       = "media_server_sync"
 	KindSavedSetsBulk         = "saved_sets_bulk"
+	KindSavedCollectionsBulk  = "saved_collections_bulk"
 	KindRefreshMetadata       = "refresh_metadata"
 	KindSiloPluginRefresh     = "silo_plugin_refresh"
 	KindRetryAllFailed        = "retry_all_failed"

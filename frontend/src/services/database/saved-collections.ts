@@ -5,6 +5,7 @@ import { ReturnErrorMessage } from "@/services/api-error-return";
 import { log } from "@/lib/logger";
 
 import type { APIResponse } from "@/types/api/api-response";
+import type { BackgroundTask } from "@/types/tasks";
 
 // SavedCollectionImage is a collection's poster or backdrop, saved from a collection set
 export interface SavedCollectionImage {
@@ -90,6 +91,43 @@ export const DeleteSavedCollection = async (
   } catch (error) {
     log("ERROR", "API - DB", "Saved Collections", "Failed to delete the saved collection", error);
     return ReturnErrorMessage<SavedCollectionKey>(error);
+  }
+};
+
+// The Saved Collections Bulk Edit actions the server runs, besides delete
+export type CollectionsBulkAction = "recheck" | "redownload" | "upgrade" | "auto_download_on" | "auto_download_off";
+
+// What a Saved Collections Bulk Edit action did
+export interface CollectionsBulkResult {
+  action: CollectionsBulkAction;
+  done: number; // Collections the action was done for
+  queued: number; // Download Queue jobs added
+}
+
+// BulkEditSavedCollections runs a Bulk Edit action on the saved collections as one background task
+export const BulkEditSavedCollections = async (
+  action: CollectionsBulkAction,
+  collections: SavedCollectionKey[]
+): Promise<APIResponse<{ task: BackgroundTask<CollectionsBulkResult> }>> => {
+  try {
+    const response = await apiClient.post<APIResponse<{ task: BackgroundTask<CollectionsBulkResult> }>>(
+      `/db/collections/bulk`,
+      {
+        action,
+        collections: collections.map((c) => ({
+          library_title: c.library_title,
+          collection_tmdb_id: c.collection_tmdb_id,
+          collection_title: c.collection_title,
+        })),
+      }
+    );
+    if (response.data.status === "error") {
+      throw new Error(response.data.error?.message || "Unknown error starting the Bulk Edit action");
+    }
+    return response.data;
+  } catch (error) {
+    log("ERROR", "API - DB", "Saved Collections", "Failed to start the Bulk Edit action", error);
+    return ReturnErrorMessage<{ task: BackgroundTask<CollectionsBulkResult> }>(error);
   }
 };
 

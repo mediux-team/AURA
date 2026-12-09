@@ -106,4 +106,46 @@ func TestCheckSavedCollections(t *testing.T) {
 	if len(matched) != 1 || matched[0] != "726871|55" {
 		t.Errorf("matched = %v, want the picked collection kept", matched)
 	}
+
+	// Redownload queues every saved image, with the reason Redownload
+	dune := database.SavedCollectionKey{LibraryTitle: "Movies", CollectionTitle: "Dune Collection"}
+	queued = nil
+	if n, err := RedownloadSavedCollection(testContext(), dune); err != nil || n != 1 || len(queued[0].CollectionImages.Images) != 2 ||
+		queued[0].CollectionImages.OnlyImages[0].ReasonTitle != "Redownload" || queued[0].Source != models.SourceBulkRedownload {
+		t.Errorf("redownload: queued %d, err %v, jobs %+v", n, err, queued)
+	}
+
+	// Recheck works with Auto Download off, and says when a collection isn't saved
+	saved[0].AutoDownload, saved[1].AutoDownload = false, false
+	queued = nil
+	if n, err := RecheckSavedCollection(testContext(), dune); err != nil || n != 1 || len(queued[0].CollectionImages.Images) != 1 {
+		t.Errorf("recheck with Auto Download off: queued %d, err %v", n, err)
+	}
+	if _, err := RecheckSavedCollection(testContext(), database.SavedCollectionKey{LibraryTitle: "Movies", CollectionTitle: "Missing"}); err == nil {
+		t.Error("recheck of a collection that isn't saved: no error")
+	}
+}
+
+func TestUpgradePicks(t *testing.T) {
+	order := models.FavoriteOrder{Main: []string{"top", "middle", "low"}}
+	group := &savedCollection{images: []database.SavedCollection{
+		{ImageType: "collection_poster", SetID: "1", SetCreator: "middle"},
+		{ImageType: "collection_backdrop", SetID: "2", SetCreator: "top"},
+	}}
+	picks := []CollectionImagesPick{
+		// A higher ranked creator for the poster, but not the backdrop
+		{Set: models.BaseSetInfo{ID: "9", Creator: "top"}, Images: []models.ImageFile{{Type: "collection_poster"}, {Type: "collection_backdrop"}}},
+		// The saved set itself
+		{Set: models.BaseSetInfo{ID: "2", Creator: "top"}, Images: []models.ImageFile{{Type: "collection_backdrop"}}},
+	}
+	got := upgradePicks(group, picks, order)
+	if len(got) != 1 || got[0].Set.ID != "9" || len(got[0].Images) != 1 || got[0].Images[0].Type != "collection_poster" {
+		t.Errorf("upgrades = %+v, want only set 9's poster", got)
+	}
+
+	// Nothing ranks higher
+	group.images[0].SetCreator = "top"
+	if got := upgradePicks(group, picks, order); len(got) != 0 {
+		t.Errorf("upgrades = %+v, want none", got)
+	}
 }

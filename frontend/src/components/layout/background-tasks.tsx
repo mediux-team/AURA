@@ -11,7 +11,12 @@ import { useTasksStore } from "@/lib/stores/global-store-tasks";
 import type { BackgroundTask } from "@/types/tasks";
 
 // The kinds of tasks with no window of their own, so their progress shows in a notification
-const PROGRESS_TOAST_KINDS: BackgroundTask["kind"][] = ["saved_sets_bulk", "retry_all_failed", "create_collections"];
+const PROGRESS_TOAST_KINDS: BackgroundTask["kind"][] = [
+  "saved_sets_bulk",
+  "saved_collections_bulk",
+  "retry_all_failed",
+  "create_collections",
+];
 
 // The kinds of tasks with a window that shows their progress, notified while it's closed
 const WINDOW_PROGRESS_KINDS: BackgroundTask["kind"][] = ["collection_suggestions"];
@@ -79,12 +84,40 @@ export const showProgressToast = (task: BackgroundTask) => {
 };
 
 // The text of a finished task, the scan says what it found
-const finishedText = (task: BackgroundTask) => {
+const finishedText = (task: BackgroundTask): { title: string; description?: string } => {
   if (task.kind === "collection_suggestions") {
     const found = (task.result as { suggestions?: number } | undefined)?.suggestions ?? 0;
-    return found === 1 ? "Found 1 collection to create" : `Found ${found.toLocaleString()} collections to create`;
+    return {
+      title: found === 1 ? "Found 1 collection to create" : `Found ${found.toLocaleString()} collections to create`,
+    };
   }
-  return `${task.title} finished`;
+  if (task.kind === "saved_collections_bulk") return collectionsFinishedText(task);
+  return { title: `${task.title} finished` };
+};
+
+// A Saved Collections Bulk Edit says what it did, and how many downloads it queued
+const collectionsFinishedText = (task: BackgroundTask): { title: string; description?: string } => {
+  const result = (task.result as { action?: string; done?: number; queued?: number } | undefined) ?? {};
+  const done = result.done ?? 0;
+  const queued = result.queued ?? 0;
+  const collections = `${done} ${done === 1 ? "collection" : "collections"}`;
+  const downloads = `${queued} ${queued === 1 ? "download" : "downloads"} added to the Download Queue`;
+  switch (result.action) {
+    case "recheck":
+      return { title: `Rechecked ${collections}`, description: queued > 0 ? downloads : "No updated images" };
+    case "redownload":
+      return { title: `Redownloaded ${collections}`, description: downloads };
+    case "upgrade":
+      return {
+        title: `Upgraded ${collections}`,
+        description: queued > 0 ? downloads : "Already from your favorite creators",
+      };
+    case "auto_download_on":
+      return { title: `Auto Download is on for ${collections}` };
+    case "auto_download_off":
+      return { title: `Auto Download is off for ${collections}` };
+  }
+  return { title: `${task.title} finished` };
 };
 
 // Tells you when a background task finishes, wherever you are in the app, and keeps the tasks store up to date
@@ -110,8 +143,14 @@ export function BackgroundTasks() {
       if (!seenRunning.has(task.id) || notified.has(task.id)) return;
       notified.add(task.id);
 
-      // The progress toast's Cancel goes when it ends
-      const options = { id: task.id, duration: 8000, description: undefined as string | undefined, action: undefined };
+      // The progress toast's Cancel and one-line text go when it ends
+      const options = {
+        id: task.id,
+        duration: 8000,
+        description: undefined as string | undefined,
+        action: undefined,
+        className: undefined,
+      };
       // The window shows how it ended
       if (WINDOW_PROGRESS_KINDS.includes(task.kind) && shownInWindow(task) && !task.error) {
         toast.dismiss(task.id);
@@ -122,12 +161,13 @@ export function BackgroundTasks() {
       } else if (task.error) {
         toast.error(`${task.title} didn't finish`, { ...options, description: task.error });
       } else if (task.failed > 0) {
-        toast.warning(`${task.title} finished, ${task.failed} couldn't be done`, {
+        toast.warning(`${task.title}: ${task.failed} couldn't be done`, {
           ...options,
           description: task.errors.slice(0, 3).join("\n"),
         });
       } else if (!QUIET_KINDS.includes(task.kind)) {
-        toast.success(finishedText(task), options);
+        const { title, description } = finishedText(task);
+        toast.success(title, { ...options, description });
       }
     };
 

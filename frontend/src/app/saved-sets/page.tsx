@@ -862,7 +862,7 @@ const SavedSetsPage: React.FC = () => {
                 <Separator orientation="vertical" className="h-5" />
 
                 <Select value={bulkEditSelectedAction} onValueChange={(value) => setBulkEditSelectedAction(value)}>
-                  <SelectTrigger className="h-8 w-[190px] rounded-full border-0 text-xs shadow-none focus-visible:ring-1">
+                  <SelectTrigger className="h-8 w-auto min-w-[150px] rounded-full border-0 text-xs shadow-none focus-visible:ring-1">
                     <SelectValue placeholder="Choose an action" />
                   </SelectTrigger>
                   <SelectContent className="z-102">

@@ -3,16 +3,32 @@
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { makePlural } from "@/helper/make_plural";
 import {
+  BulkEditSavedCollections,
   DeleteSavedCollection,
   DeleteSavedCollections,
   GetSavedCollections,
   SetSavedCollectionAutoDownload,
 } from "@/services/database/saved-collections";
-import type { SavedCollection } from "@/services/database/saved-collections";
-import { Delete, LayoutGrid, MoreHorizontal, RefreshCcw, RefreshCwOff, Trash2 } from "lucide-react";
+import type {
+  CollectionsBulkAction,
+  CollectionsBulkResult,
+  SavedCollection,
+} from "@/services/database/saved-collections";
+import {
+  ArrowBigUpDash,
+  CloudCheck,
+  CloudDownload,
+  CloudOff,
+  Delete,
+  LayoutGrid,
+  MoreHorizontal,
+  RefreshCcw,
+  RefreshCwOff,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { CustomPagination } from "@/components/shared/custom-pagination";
@@ -34,17 +50,29 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 
 import { cn } from "@/lib/cn";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
+import { useTask } from "@/lib/stores/global-store-tasks";
 import { useSavedCollectionsPageStore } from "@/lib/stores/page-store-saved-collections";
 
 import { searchItems } from "@/hooks/search-query";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { ImageFile } from "@/types/media-and-posters/sets";
+import type { BackgroundTask } from "@/types/tasks";
 
 const IMAGE_LABELS: Record<string, string> = {
   collection_poster: "Poster",
@@ -53,6 +81,38 @@ const IMAGE_LABELS: Record<string, string> = {
 
 const sameCollection = (a: SavedCollection, b: SavedCollection) =>
   a.library_title === b.library_title && a.collection_title === b.collection_title;
+
+// The Bulk Edit actions, grouped like the Saved Sets ones
+const BULK_ACTION_GROUPS: { group: string; actions: { value: CollectionsBulkAction | "delete"; label: string }[] }[] = [
+  {
+    group: "Autodownload",
+    actions: [
+      { value: "recheck", label: "Force Autodownload Recheck" },
+      { value: "auto_download_on", label: "Enable Autodownload" },
+      { value: "auto_download_off", label: "Disable Autodownload" },
+    ],
+  },
+  {
+    group: "Downloads",
+    actions: [
+      { value: "redownload", label: "Force Redownload" },
+      { value: "upgrade", label: "Upgrade to Favorite Creators" },
+    ],
+  },
+  {
+    group: "Danger Zone",
+    actions: [{ value: "delete", label: "Delete Selected Collections" }],
+  },
+];
+
+// The run button's icon for each action
+const BULK_ACTION_ICONS: Record<CollectionsBulkAction, typeof RefreshCcw> = {
+  recheck: RefreshCcw,
+  auto_download_on: CloudCheck,
+  auto_download_off: CloudOff,
+  redownload: CloudDownload,
+  upgrade: ArrowBigUpDash,
+};
 
 const keyOf = (c: SavedCollection) => `${c.library_title}|${c.collection_title}`;
 
@@ -102,6 +162,7 @@ export function SavedCollections() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const toggleBulkEdit = () => {
     setSelected(new Set());
+    setBulkAction("");
     setBulkEditMode(!bulkEditMode);
   };
   const toggleSelected = (collection: SavedCollection) =>
@@ -122,6 +183,33 @@ export function SavedCollections() {
     setCollections((current) => current.filter((c) => !selected.has(keyOf(c))));
     setSelected(new Set());
     setBulkEditMode(false);
+  };
+
+  // The Bulk Edit action running on the server. Once it finishes, the collections are loaded again.
+  const [bulkAction, setBulkAction] = useState<CollectionsBulkAction | "delete" | "">("");
+  const [bulkTaskID, setBulkTaskID] = useState<string | null>(null);
+  const bulkTask = useTask(bulkTaskID) as BackgroundTask<CollectionsBulkResult> | undefined;
+  useEffect(() => {
+    if (!bulkTask || bulkTask.running) return;
+    const action = bulkTask.result?.action;
+    if (action === "auto_download_on" || action === "auto_download_off") setSelected(new Set());
+    setBulkTaskID(null);
+    void load();
+  }, [bulkTask, load]);
+  const runBulkAction = async (
+    action: CollectionsBulkAction,
+    picked: SavedCollection[] = collections.filter((c) => selected.has(keyOf(c)))
+  ) => {
+    if (bulkTask?.running) {
+      toast.warning("Wait for the last action to finish");
+      return;
+    }
+    const response = await BulkEditSavedCollections(action, picked);
+    if (response.status === "error" || !response.data) {
+      toast.error(response.error?.message || "Could not start the Bulk Edit action");
+      return;
+    }
+    setBulkTaskID(response.data.task.id);
   };
 
   const { searchQuery } = useSearchQueryStore();
@@ -246,6 +334,7 @@ export function SavedCollections() {
               key={`${collection.library_title}|${collection.collection_title}`}
               collection={collection}
               setAutoDownload={setAutoDownload}
+              runAction={(action) => void runBulkAction(action, [collection])}
               remove={remove}
               selected={bulkEditMode ? selected.has(keyOf(collection)) : undefined}
               onSelect={bulkEditMode ? () => toggleSelected(collection) : undefined}
@@ -271,19 +360,50 @@ export function SavedCollections() {
               {selected.size} selected
             </Badge>
             <Separator orientation="vertical" className="h-5" />
-            <ConfirmDestructiveDialogActionButton
-              onConfirm={removeSelected}
-              title="Delete the saved collections?"
-              description={`You are about to delete ${selected.size} saved ${makePlural(selected.size, "collection")}. Their images stay on your media server, but aura stops keeping them up to date. This can't be undone.`}
-              confirmText={`Yes, delete ${selected.size} ${makePlural(selected.size, "collection")}`}
-              cancelText="Cancel"
-              variant="destructive"
-              disabled={selected.size === 0}
-              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs text-white"
-            >
-              <Trash2 className="h-4 w-4" />
-              Delete
-            </ConfirmDestructiveDialogActionButton>
+            <Select value={bulkAction} onValueChange={(value) => setBulkAction(value as typeof bulkAction)}>
+              <SelectTrigger className="h-8 w-auto min-w-[150px] rounded-full border-0 text-xs shadow-none focus-visible:ring-1">
+                <SelectValue placeholder="Choose an action" />
+              </SelectTrigger>
+              <SelectContent className="z-102">
+                {BULK_ACTION_GROUPS.map((group, index) => (
+                  <React.Fragment key={group.group}>
+                    {index > 0 && <SelectSeparator />}
+                    <SelectGroup>
+                      <SelectLabel>{group.group}</SelectLabel>
+                      {group.actions.map((action) => (
+                        <SelectItem key={action.value} value={action.value}>
+                          {action.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </React.Fragment>
+                ))}
+              </SelectContent>
+            </Select>
+            {bulkAction && bulkAction !== "delete" && (
+              <Button
+                size="icon"
+                className="h-8 w-8 shrink-0 cursor-pointer rounded-full"
+                disabled={selected.size === 0 || !!bulkTask?.running}
+                onClick={() => void runBulkAction(bulkAction)}
+              >
+                {React.createElement(BULK_ACTION_ICONS[bulkAction], { className: "h-4 w-4" })}
+              </Button>
+            )}
+            {bulkAction === "delete" && (
+              <ConfirmDestructiveDialogActionButton
+                onConfirm={removeSelected}
+                title="Delete the saved collections?"
+                description={`You are about to delete ${selected.size} saved ${makePlural(selected.size, "collection")}. Their images stay on your media server, but aura stops keeping them up to date. This can't be undone.`}
+                confirmText={`Yes, delete ${selected.size} ${makePlural(selected.size, "collection")}`}
+                cancelText="Cancel"
+                variant="destructive"
+                disabled={selected.size === 0}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-0 text-white"
+              >
+                <Trash2 className="h-4 w-4" />
+              </ConfirmDestructiveDialogActionButton>
+            )}
           </div>
         </div>
       )}
@@ -295,12 +415,14 @@ export function SavedCollections() {
 function SavedCollectionCard({
   collection,
   setAutoDownload,
+  runAction,
   remove,
   selected,
   onSelect,
 }: {
   collection: SavedCollection;
   setAutoDownload: (collection: SavedCollection, on: boolean) => Promise<void>;
+  runAction: (action: "recheck" | "redownload" | "upgrade") => void;
   remove: (collection: SavedCollection) => Promise<void>;
   selected?: boolean;
   onSelect?: () => void; // Set in Bulk Edit
@@ -370,6 +492,18 @@ function SavedCollectionCard({
             >
               {collection.auto_download ? <RefreshCwOff className="ml-2" /> : <RefreshCcw className="ml-2" />}
               {collection.auto_download ? "Turn Auto Download Off" : "Turn Auto Download On"}
+            </DropdownMenuItem>
+            <DropdownMenuItem className="cursor-pointer" onClick={() => runAction("recheck")}>
+              <RefreshCcw className="ml-2" />
+              Force Autodownload Recheck
+            </DropdownMenuItem>
+            <DropdownMenuItem className="cursor-pointer" onClick={() => runAction("redownload")}>
+              <CloudDownload className="ml-2" />
+              Force Redownload
+            </DropdownMenuItem>
+            <DropdownMenuItem className="cursor-pointer" onClick={() => runAction("upgrade")}>
+              <ArrowBigUpDash className="ml-2" />
+              Upgrade to Favorite Creators
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setIsDeleteOpen(true)} className="text-destructive cursor-pointer">
               <Delete className="ml-2" />

@@ -37,11 +37,11 @@ type savedCollection struct {
 	images                 []database.SavedCollection
 }
 
-// groupSavedCollections groups the saved images by collection, only the collections with Auto Download on
-func groupSavedCollections(saved []database.SavedCollection) []*savedCollection {
+// groupSavedCollections groups the saved images by collection. onlyAutoDownload keeps only the collections with Auto Download on.
+func groupSavedCollections(saved []database.SavedCollection, onlyAutoDownload bool) []*savedCollection {
 	groups := []*savedCollection{}
 	for _, c := range saved {
-		if !c.AutoDownload {
+		if onlyAutoDownload && !c.AutoDownload {
 			continue
 		}
 		i := slices.IndexFunc(groups, func(g *savedCollection) bool {
@@ -70,11 +70,12 @@ func CheckSavedCollections(ctx context.Context, setIDs map[string]bool, source s
 		logAction.SetErrorFromInfo(Err)
 		return 0
 	}
-	for _, group := range groupSavedCollections(saved) {
+	for _, group := range groupSavedCollections(saved, true) {
 		if setIDs != nil && !slices.ContainsFunc(group.images, func(c database.SavedCollection) bool { return setIDs[c.SetID] }) {
 			continue
 		}
-		queued += checkSavedCollection(ctx, logAction, group, source)
+		n, _ := checkSavedCollection(ctx, logAction, group, source, false)
+		queued += n
 	}
 	logAction.AppendResult("queued", queued)
 	return queued
@@ -86,8 +87,9 @@ type collectionUpdate struct {
 	images []models.ImageFile
 }
 
-// checkSavedCollection queues the collection's images that changed on MediUX, each set in its own job
-func checkSavedCollection(ctx context.Context, logAction *logging.LogAction, group *savedCollection, source string) (queued int) {
+// checkSavedCollection queues the collection's images that changed on MediUX, each set in its own job.
+// redownload queues every saved image, with its latest version. problem says why nothing was queued.
+func checkSavedCollection(ctx context.Context, logAction *logging.LogAction, group *savedCollection, source string, redownload bool) (queued int, problem string) {
 	key := group.library + " | " + group.title
 	updates := []collectionUpdate{}
 	sets := map[string]mediux.CollectionSet{}
@@ -98,7 +100,7 @@ func checkSavedCollection(ctx context.Context, logAction *logging.LogAction, gro
 			set, Err = getCollectionSet(ctx, c.SetID)
 			if Err.Message != "" {
 				logAction.AppendWarning(key, Err.Message)
-				return 0
+				return 0, Err.Message
 			}
 			sets[c.SetID] = set
 		}
@@ -111,7 +113,7 @@ func checkSavedCollection(ctx context.Context, logAction *logging.LogAction, gro
 		}
 		image := set.Images[i]
 		// A different image than the one saved, or the same one changed since it was downloaded
-		if (c.ImageID != "" && image.ID != c.ImageID) || image.Modified.After(c.LastDownloaded) {
+		if redownload || (c.ImageID != "" && image.ID != c.ImageID) || image.Modified.After(c.LastDownloaded) {
 			u := slices.IndexFunc(updates, func(u collectionUpdate) bool { return u.set.Set.ID == c.SetID })
 			if u == -1 {
 				updates = append(updates, collectionUpdate{set: set})
@@ -122,36 +124,45 @@ func checkSavedCollection(ctx context.Context, logAction *logging.LogAction, gro
 	}
 	if len(updates) == 0 {
 		logAction.AppendResult(key, "no changes")
-		return 0
+		return 0, ""
 	}
 
 	// The collection on the media server, found by its movies
 	collection, ok, reason := matchSavedCollection(ctx, group, updates[0].set.MovieIDs)
 	if !ok {
 		logAction.AppendResult(key, reason)
-		if reason != "" {
-			for _, u := range updates {
-				sendSkippedCollection(ctx, group, u, reason)
-			}
+		if reason == "" {
+			return 0, "the collection isn't on your media server"
 		}
-		return 0
+		for _, u := range updates {
+			sendSkippedCollection(ctx, group, u, reason)
+		}
+		return 0, reason
 	}
 	if Err := setSavedCollection(ctx, group.library, group.title, group.tmdbID, collection.RatingKey); Err.Message != "" {
 		logAction.AppendWarning(key, Err.Message)
 	}
 	for _, u := range updates {
 		images := &models.QueuedCollectionImages{Collection: collection, Images: u.images, Set: &u.set.Set, CollectionID: group.tmdbID}
+		reasonTitle := "Image Updated"
+		if redownload {
+			reasonTitle = "Redownload"
+		}
 		for _, image := range u.images {
-			images.OnlyImages = append(images.OnlyImages, models.QueuedImage{ID: image.ID, Type: image.Type, ReasonTitle: "Image Updated"})
+			images.OnlyImages = append(images.OnlyImages, models.QueuedImage{ID: image.ID, Type: image.Type, ReasonTitle: reasonTitle})
 		}
 		if Err := addToQueue(ctx, models.DBSavedItem{CollectionImages: images, Source: source}); Err.Message != "" {
 			logAction.AppendWarning(key, Err.Message)
+			problem = Err.Message
 			continue
 		}
 		queued++
 	}
 	logAction.AppendResult(key, fmt.Sprintf("queued %d of its images", len(updates)))
-	return queued
+	if queued > 0 {
+		problem = ""
+	}
+	return queued, problem
 }
 
 // matchSavedCollection is the media server collection a saved collection's images go to. It's the one they were applied to

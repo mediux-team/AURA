@@ -1,5 +1,10 @@
 ## [1.0.7] - 2026-12-10
 
+### Added
+
+- Saved Collections Bulk Edit can now turn Auto Download on or off, run a Force Autodownload Recheck, Force Redownload, and Upgrade to Favorite Creators, grouped like Saved Sets.
+- Saved Collections menu has the Recheck, Redownload and Upgrade to Favorite Creators options, like Saved Sets.
+
 ### Changed
 
 - Force Autodownload Recheck results on the Saved Sets page are now a compact panel you can filter by status, and they fit on phones better.

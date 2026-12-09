@@ -3,6 +3,7 @@ export type BackgroundTaskKind =
   | "main_media_server_switch"
   | "media_server_sync"
   | "saved_sets_bulk"
+  | "saved_collections_bulk"
   | "refresh_metadata"
   | "silo_plugin_refresh"
   | "retry_all_failed"
