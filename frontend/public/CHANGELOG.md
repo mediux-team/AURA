@@ -3,6 +3,7 @@
 ### Changed
 
 - A media item's page shows your favorite creators' sets first, in the order you ranked them, then everyone else by the sort you picked. Ties go to the most downloaded set, then the newest.
+- Collections to Create is more compact on phones, so more of the list fits on screen.
 
 ### Fixed
 

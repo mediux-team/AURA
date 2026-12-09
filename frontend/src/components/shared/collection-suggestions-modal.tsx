@@ -229,10 +229,11 @@ export function CollectionSuggestionsModal({ open, onOpenChange, onCreated }: Co
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90dvh] flex-col gap-4 sm:max-w-[640px]">
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-4 max-sm:max-h-[95dvh] max-sm:max-w-[calc(100%-1rem)] max-sm:gap-3 max-sm:p-4 sm:max-w-[640px]">
         <DialogHeader>
           <DialogTitle>Collections to Create</DialogTitle>
-          <DialogDescription>
+          {/* Only for screen readers on phones, to leave room for the list */}
+          <DialogDescription className="max-sm:sr-only">
             Collections your movie libraries could have: TMDB collections with sets on MediUX, with at least 2 of their
             movies in a library and no collection for them yet. Box sets like a franchise collection don&apos;t count.
           </DialogDescription>
@@ -281,7 +282,8 @@ export function CollectionSuggestionsModal({ open, onOpenChange, onCreated }: Co
               <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                 <span>
                   Scanned {formatTimeAgo(data.scanned_at)} · {data.movies_checked.toLocaleString()}{" "}
-                  {makePlural(data.movies_checked, "movie")} checked
+                  {makePlural(data.movies_checked, "movie")}
+                  <span className="max-sm:hidden"> checked</span>
                 </span>
                 <Button
                   variant="ghost"
@@ -337,7 +339,7 @@ export function CollectionSuggestionsModal({ open, onOpenChange, onCreated }: Co
                       <label
                         key={keyOf(s)}
                         className={cn(
-                          "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
+                          "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors max-sm:p-2.5",
                           checked ? "border-primary bg-primary/10" : "border-border hover:bg-secondary/50"
                         )}
                       >
@@ -348,7 +350,7 @@ export function CollectionSuggestionsModal({ open, onOpenChange, onCreated }: Co
                           disabled={creating}
                         />
                         {/* The favorite creator's poster */}
-                        <div className="w-12 shrink-0">
+                        <div className="w-12 shrink-0 max-sm:w-10">
                           {s.poster ? (
                             <AssetImage image={s.poster} imageType="mediux" aspect="poster" className="w-full" />
                           ) : (
@@ -369,8 +371,11 @@ export function CollectionSuggestionsModal({ open, onOpenChange, onCreated }: Co
                               .join(" · ")}
                           </span>
                           {(s.images?.length ?? 0) > 0 && <span className="text-xs text-primary">{imagesText(s)}</span>}
-                          {/* Two lines at most, all of them on hover */}
-                          <span className="line-clamp-2 text-xs text-muted-foreground" title={movieList(s)}>
+                          {/* Two lines at most, one on phones, all of them on hover */}
+                          <span
+                            className="line-clamp-2 text-xs text-muted-foreground max-sm:line-clamp-1"
+                            title={movieList(s)}
+                          >
                             {movieList(s)}
                           </span>
                         </span>
@@ -407,13 +412,14 @@ export function CollectionSuggestionsModal({ open, onOpenChange, onCreated }: Co
           </>
         )}
 
-        <DialogFooter>
-          <Button variant="outline" className="cursor-pointer" onClick={() => onOpenChange(false)}>
+        {/* Side by side on phones too */}
+        <DialogFooter className="max-sm:flex-row">
+          <Button variant="outline" className="cursor-pointer max-sm:flex-1" onClick={() => onOpenChange(false)}>
             Close
           </Button>
           {data?.scanned_at && !scanning && (
             <Button
-              className="cursor-pointer"
+              className="cursor-pointer max-sm:flex-1"
               onClick={() => void createSelected()}
               disabled={selectedCount === 0 || creating}
             >
