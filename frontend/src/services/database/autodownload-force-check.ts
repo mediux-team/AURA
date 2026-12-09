@@ -9,7 +9,7 @@ import type { DBSavedItem } from "@/types/database/db-poster-set";
 export interface AutodownloadResult {
   item: string;
   sets: AutodownloadSetResult[];
-  overall_result: "error" | "warn" | "success" | "skipped";
+  overall_result: "error" | "warning" | "success" | "skipped";
   overall_message: string;
 }
 
@@ -17,7 +17,7 @@ export interface AutodownloadSetResult {
   id: string;
   title: string;
   creator: string;
-  result: "success" | "skipped" | "error";
+  result: "success" | "skipped" | "warning" | "error";
   reason: string;
 }
 

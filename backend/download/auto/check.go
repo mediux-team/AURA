@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"runtime/debug"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -30,6 +31,32 @@ type AutoDownloadSetResult struct {
 	Creator string `json:"creator"`
 	Result  string `json:"result"`
 	Reason  string `json:"reason"`
+}
+
+// queuedReason is a set's reason when it queued images: how many, then a line for each reason with its images
+func queuedReason(images []ImageFileWithReason) string {
+	lines := []string{fmt.Sprintf("%d images queued to download", len(images))}
+	titles := []string{}
+	names := map[string][]string{}
+	for _, image := range images {
+		title := image.ReasonTitle
+		if title == "" {
+			title = "Queued"
+		}
+		if _, ok := names[title]; !ok {
+			titles = append(titles, title)
+		}
+		names[title] = append(names[title], utils.ImageName(image.ImageFile))
+	}
+	for _, title := range titles {
+		list := names[title]
+		// A long list ends with how many more
+		if len(list) > 5 {
+			list = append(list[:4:4], fmt.Sprintf("%d more", len(names[title])-4))
+		}
+		lines = append(lines, title+": "+utils.JoinNames(list))
+	}
+	return strings.Join(lines, "\n")
 }
 
 type ImageFileWithReason struct {

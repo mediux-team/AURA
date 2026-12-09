@@ -216,7 +216,7 @@ func handleMovie(ctx context.Context, mediaItem models.MediaItem, dbItem models.
 		updates = append(updates, queuedUpdate(dbSet, mediuxSet.PosterSet, imagesToRedownload))
 
 		setResult.Result = "success"
-		setResult.Reason = fmt.Sprintf("%d images queued to download", len(imagesToRedownload))
+		setResult.Reason = queuedReason(imagesToRedownload)
 		result.Sets = append(result.Sets, setResult)
 	}
 

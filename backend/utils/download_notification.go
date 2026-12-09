@@ -328,6 +328,9 @@ func imageSummary(images []models.ImageFile, one, many string) string {
 	return joinNames(names) + " " + verb
 }
 
+// JoinNames is "A", "A and B" or "A, B and C"
+func JoinNames(names []string) string { return joinNames(names) }
+
 // joinNames is "A", "A and B" or "A, B and C"
 func joinNames(names []string) string {
 	if len(names) <= 1 {

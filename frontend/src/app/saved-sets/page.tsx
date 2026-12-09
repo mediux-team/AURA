@@ -37,6 +37,7 @@ import { SegmentedControl } from "@/components/shared/filter-panel";
 import { FilterSavedSets } from "@/components/shared/filter-saved-sets";
 import { ITEM_CARD_GRID } from "@/components/shared/item-card";
 import Loader from "@/components/shared/loader";
+import { RecheckResults } from "@/components/shared/recheck-results";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { SavedCollections } from "@/components/shared/saved-collections";
@@ -557,109 +558,19 @@ const SavedSetsPage: React.FC = () => {
 
           {!nothingSavedYet && <Separator className="mt-0 my-4 w-full" />}
 
-          {Object.keys(recheckStatus).length > 0 && (
-            <div className="w-full">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-lg font-semibold mb-2 ml-1">Recheck Status:</h3>
-                <span className="text-xs text-muted-foreground">
-                  {Object.keys(recheckStatus).length} {makePlural(Object.keys(recheckStatus).length, "item")}
-                </span>
-                <Badge className="mb-4 bg-blue-100 text-blue-800 px-2 py-1" onClick={() => setRecheckStatus({})}>
-                  Clear All
-                </Badge>
-              </div>
-              <div className="grid grid-cols-1 gap-2">
-                {Object.entries(recheckStatus)
-                  .sort(([, a], [, b]) => a.item.localeCompare(b.item))
-                  .map(([title, result]) => (
-                    <div key={title} className="rounded-md border p-3 flex flex-col gap-2 bg-background">
-                      <div className="flex justify-between items-center">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold">{result.item}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Badge
-                            className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-sm font-medium", {
-                              "bg-green-300 text-green-900": result.overall_result === "success",
-                              "bg-yellow-300 text-yellow-900": result.overall_result === "warn",
-                              "bg-red-300 text-red-900": result.overall_result === "error",
-                              "bg-gray-300 text-gray-900": result.overall_result === "skipped",
-                            })}
-                          >
-                            {["success", "warn", "error", "skipped"].includes(result.overall_result)
-                              ? result.overall_result
-                              : "unknown"}
-                          </Badge>
-                        </div>
-                      </div>
-                      <p className="text-sm text-muted-foreground">{result.overall_message}</p>
-                      {result.sets &&
-                        result.sets.map((set, index) => {
-                          const setStatus = ["success", "warn", "error", "skipped"].includes(set.result)
-                            ? set.result
-                            : "other";
-
-                          return (
-                            <div key={`${set.id}-${index}`} className="flex items-start gap-2 text-xs pl-2">
-                              <span className="shrink-0 text-muted-foreground mt-1">
-                                Set {set.id} (created by {set.creator}):
-                              </span>
-
-                              <Badge
-                                className={cn(
-                                  "shrink-0 rounded-full px-2",
-                                  setStatus === "success" && "bg-green-500/15 text-green-600",
-                                  setStatus === "error" && "bg-red-500/15 text-red-600",
-                                  setStatus === "skipped" && "bg-muted text-muted-foreground",
-                                  setStatus === "other" && "bg-muted text-muted-foreground"
-                                )}
-                              >
-                                {setStatus}
-                              </Badge>
-
-                              <span className="min-w-0 text-muted-foreground break-words mt-1">{set.reason}</span>
-                            </div>
-                          );
-                        })}
-                      <div className="flex justify-end gap-2 mt-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={async () => {
-                            const item = savedSets.find((set) => set.media_item.title === title);
-                            if (!item) return;
-                            setRecheckStatus((prev) => {
-                              const newStatus = { ...prev };
-                              delete newStatus[title];
-                              return newStatus;
-                            });
-                            await handleRecheckItem(title, item);
-                          }}
-                          className="h-6 w-6 text-muted-foreground hover:text-yellow-500"
-                        >
-                          <RefreshIcon className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => {
-                            setRecheckStatus((prev) => {
-                              const newStatus = { ...prev };
-                              delete newStatus[title];
-                              return newStatus;
-                            });
-                          }}
-                          className="h-6 w-6 text-muted-foreground hover:text-red-500"
-                        >
-                          <XCircle className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-              </div>
-              <Separator className="my-4 w-full" />
-            </div>
-          )}
+          <RecheckResults
+            results={recheckStatus}
+            findItem={(title) => savedSets.find((set) => set.media_item.title === title)}
+            onRecheck={(title, item) => void handleRecheckItem(title, item)}
+            onDismiss={(title) =>
+              setRecheckStatus((prev) => {
+                const next = { ...prev };
+                delete next[title];
+                return next;
+              })
+            }
+            onClear={() => setRecheckStatus({})}
+          />
 
           {/* If nothing has been saved yet, explain how to save a set */}
           {nothingSavedYet && (

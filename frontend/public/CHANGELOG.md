@@ -1,3 +1,15 @@
+## [1.0.7] - 2026-12-10
+
+### Changed
+
+- Force Autodownload Recheck results on the Saved Sets page are now a compact panel you can filter by status, and they fit on phones better.
+
+### Fixed
+
+- Fixed issue where a recheck that ended with a warning showed its status as "unknown".
+
+---
+
 ## [1.0.6] - 2026-12-09
 
 ### Added
