@@ -8,7 +8,8 @@ import {
 } from "@/services/downloads/favorite-creators";
 import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
 import { HandleSearch } from "@/services/search/api-search";
-import { ArrowDown, ArrowUp, BookmarkIcon, Heart, Library, Play, Plus, Star, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkIcon, GripVertical, Heart, Library, Play, Plus, Star, X } from "lucide-react";
+import { Reorder, useDragControls } from "motion/react";
 import { toast } from "sonner";
 
 import { useEffect, useState } from "react";
@@ -186,8 +187,8 @@ export function FavoriteCreatorsCard() {
               </h3>
               <HelpTip label="Your Favorite Creators">
                 <p>
-                  Your favorite <MediuxLink /> creators, ranked best first. Rank 1 is your top creator. Use the arrows
-                  to change the order.
+                  Your favorite <MediuxLink /> creators, ranked best first. Rank 1 is your top creator. Drag a creator
+                  or use the arrows to change the order.
                 </p>
                 <p>
                   Creators you follow on <MediuxLink /> are always favorites. To remove one, unfollow them on{" "}
@@ -387,7 +388,7 @@ function CreatorSearchInput({
   );
 }
 
-// Creators ranked best first, with arrows to change the order. Followed creators can't be removed.
+// Creators ranked best first. Drag a creator or use the arrows to change the order. Followed creators can't be removed.
 function RankedCreators({
   creators,
   onChange,
@@ -408,7 +409,13 @@ function RankedCreators({
 
   if (creators.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
-    <ol className="divide-y divide-border/50 rounded-lg ring-1 ring-inset ring-border/60">
+    <Reorder.Group
+      as="ol"
+      axis="y"
+      values={creators}
+      onReorder={onChange}
+      className="divide-y divide-border/50 rounded-lg ring-1 ring-inset ring-border/60"
+    >
       {creators.map((username, index) => (
         <RankedCreator
           key={username}
@@ -420,11 +427,11 @@ function RankedCreators({
           onRemove={() => onChange(creators.filter((_, i) => i !== index))}
         />
       ))}
-    </ol>
+    </Reorder.Group>
   );
 }
 
-// One creator in a ranked list
+// One creator in a ranked list, dragged by its handle
 function RankedCreator({
   username,
   rank,
@@ -440,8 +447,23 @@ function RankedCreator({
   onMove: (by: number) => void;
   onRemove: () => void;
 }) {
+  const dragControls = useDragControls();
   return (
-    <li className="flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3">
+    <Reorder.Item
+      value={username}
+      dragListener={false}
+      dragControls={dragControls}
+      whileDrag={{ scale: 1.02, zIndex: 10 }}
+      className="relative flex items-center gap-2 bg-background px-2 py-2 first:rounded-t-lg last:rounded-b-lg sm:gap-3 sm:px-3"
+    >
+      <button
+        type="button"
+        className="-mx-1 flex h-8 w-5 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing"
+        onPointerDown={(e) => dragControls.start(e)}
+        aria-label={`Drag ${username} to change its rank`}
+      >
+        <GripVertical className="h-4 w-4" />
+      </button>
       <span className="w-4 shrink-0 text-right text-sm font-semibold text-muted-foreground sm:w-6">{rank}</span>
       <CreatorAvatar username={username} className="h-8 w-8 shrink-0" />
       <Link href={`/creator/${username}`} className="min-w-0 truncate text-sm hover:text-primary hover:underline">
@@ -481,7 +503,7 @@ function RankedCreator({
           <X className="h-4 w-4" />
         </Button>
       </div>
-    </li>
+    </Reorder.Item>
   );
 }
 
