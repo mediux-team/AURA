@@ -1,6 +1,11 @@
 name: aura - Create GitHub Release
 
 on:
+    # A new version in VERSION.txt on master releases it
+    push:
+        branches: ["master"]
+        paths:
+            - "VERSION.txt"
     workflow_dispatch:
         inputs:
             version:
@@ -28,10 +33,22 @@ jobs:
                   if [[ -n "${{ inputs.version }}" ]]; then
                     echo "APP_VERSION=${{ inputs.version }}" >> $GITHUB_ENV
                   else
-                    echo "APP_VERSION=$(cat VERSION.txt)" >> $GITHUB_ENV
+                    echo "APP_VERSION=$(tr -d '[:space:]' < VERSION.txt)" >> $GITHUB_ENV
+                  fi
+
+            # A push only releases a version that hasn't been released yet
+            - name: Check the version is new
+              if: github.event_name == 'push'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  if gh release view "$APP_VERSION" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+                    echo "Release $APP_VERSION already exists, skipping"
+                    echo "SKIP_RELEASE=true" >> $GITHUB_ENV
                   fi
 
             - name: Extract changelog section
+              if: env.SKIP_RELEASE != 'true'
               run: |
                   python3 - <<'PY'
                   import os, re, pathlib
@@ -51,10 +68,12 @@ jobs:
                   PY
 
             - name: Create GitHub Release
+              if: env.SKIP_RELEASE != 'true'
               uses: softprops/action-gh-release@v2
               with:
                   tag_name: ${{ env.APP_VERSION }}
                   name: ${{ env.APP_VERSION }}
                   target_commitish: ${{ github.sha }}
                   body_path: release_notes.md
-                  draft: ${{ inputs.draft }}
+                  # A push publishes it, a manual run is a draft unless unchecked
+                  draft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft }}
