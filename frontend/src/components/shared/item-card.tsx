@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
 
 import type { SelectedTypes } from "@/types/media-and-posters/media-item-and-library";
 
-// The card for an item on the Saved Sets, Download Queue and Failed pages.
+// The card for an item on the Saved Items, Download Queue and Failed pages.
 // Nothing covers the poster. Laid out like the Media Items page cards, and a list on a phone.
 
 export interface ItemCardChip {

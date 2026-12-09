@@ -206,7 +206,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       setHasSetsAvailableFilter("");
       setFilterWatching(false);
     },
-    "/saved-sets": () => {
+    "/saved-items": () => {
       useSavedSetsPageStore.setState({
         currentPage: 1,
         filteredLibraries: [],
@@ -366,7 +366,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       icon: Clapperboard,
       active: isMediaItemsPage || isMediaPage,
     },
-    { href: "/saved-sets", label: "Saved Sets", icon: BookmarkIcon, active: pathName.startsWith("/saved-sets") },
+    { href: "/saved-items", label: "Saved Items", icon: BookmarkIcon, active: pathName.startsWith("/saved-items") },
     // Shown without collections too, so they can be created
     {
       href: "/collections",

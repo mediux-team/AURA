@@ -469,8 +469,8 @@ const DownloadQueuePage: React.FC = () => {
               <div className="mb-3 flex w-full flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground">
                   Successful downloads show on the{" "}
-                  <Link href="/saved-sets" className="text-primary hover:underline">
-                    Saved Sets
+                  <Link href="/saved-items" className="text-primary hover:underline">
+                    Saved Items
                   </Link>{" "}
                   page.
                 </p>

@@ -1219,7 +1219,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
         )} (${created.movies.map((movie) => movie.title).join(", ")}) when you download a collection image, and adds the collection's new movies to it as they arrive.`
       : "";
     const collectionImagesHelp =
-      "Applied to the collection on your media server when the Download Queue gets to them, then saved, so Auto Download keeps them up to date. Saved collections are on the Saved Sets page.";
+      "Applied to the collection on your media server when the Download Queue gets to them, then saved, so Auto Download keeps them up to date. Saved collections are on the Saved Items page.";
     const savedCollectionTypes = baseSetInfo.saved_collection_types ?? [];
     const missingMovies = collectionImages?.missingMovies?.[collection.rating_key] ?? [];
     const tasks = progress.items[COLLECTION_PROGRESS_KEY]?.tasks ?? [];
@@ -1464,7 +1464,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                                 setSearchQuery(
                                   `${item.MediaItem.title} Y:${item.MediaItem.year}: ID:${item.MediaItem.tmdb_id}: L:${item.MediaItem.library_title}:`
                                 );
-                                router.push("/saved-sets");
+                                router.push("/saved-items");
                               }}
                             >
                               <span className="truncate">

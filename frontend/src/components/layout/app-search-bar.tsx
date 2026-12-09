@@ -235,7 +235,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   };
 
   // A search on the Settings page is for a setting, so clear it when leaving the page.
-  // Opening a saved set from the results keeps it, as the Saved Sets page uses it
+  // Opening a saved set from the results keeps it, as the Saved Items page uses it
   const previousPath = useRef(pathname);
   const keepSearch = useRef(false);
   useEffect(() => {
@@ -360,7 +360,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
       `${set.media_item.title} Y:${set.media_item.year}: ID:${set.media_item.tmdb_id}: L:${set.media_item.library_title}:`
     );
     setIsExpanded(false);
-    router.push("/saved-sets/");
+    router.push("/saved-items/");
   };
 
   // --- Results, in the order they show ---
@@ -723,7 +723,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                               key={`saved-set-${set.media_item.library_title}-${set.media_item.tmdb_id}`}
                               index={index}
                               active={index === focusedIndex}
-                              href="/saved-sets/"
+                              href="/saved-items/"
                               onHover={setFocusedIndex}
                               onOpen={() => openRow({ kind: "saved", set })}
                               leading={
@@ -858,7 +858,7 @@ const FILTER_LABELS: Record<SearchTypeFilter, { label: string; Icon: LucideIcon 
 // The page the search bar also filters, if it does
 const pageFilteredBySearch = (pathname: string): string | null => {
   if (pathname.startsWith("/media-items")) return "Media Items";
-  if (pathname.startsWith("/saved-sets")) return "Saved Sets";
+  if (pathname.startsWith("/saved-items")) return "Saved Items";
   if (pathname.startsWith("/collections")) return "Collections";
   if (pathname.startsWith("/creator/")) return "this creator's sets";
   if (pathname.startsWith("/download-queue")) return "the Download Queue";

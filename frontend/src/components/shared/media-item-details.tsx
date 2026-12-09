@@ -218,7 +218,7 @@ export function MediaItemDetails({
   const handleSavedSetsPageClick = () => {
     if (isInDBLocal) {
       setSearchQuery(`${title} Y:${year}: ID:${tmdbID}: L:${libraryTitle}:`);
-      router.push("/saved-sets");
+      router.push("/saved-items");
     }
   };
 
@@ -589,11 +589,11 @@ export function MediaItemDetails({
                     className="cursor-pointer"
                     onSelect={() => {
                       setSearchQuery(`${title} Y:${year}: ID:${tmdbID}: L:${libraryTitle}:`);
-                      router.push("/saved-sets");
+                      router.push("/saved-items");
                     }}
                   >
                     <Database className="mr-2 h-4 w-4" />
-                    View in Saved Sets
+                    View in Saved Items
                   </DropdownMenuItem>
                 ) : isIgnoredLocal ? (
                   <DropdownMenuItem

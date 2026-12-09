@@ -225,7 +225,7 @@ export function MediaCarousel({
                             setSearchQuery(
                               `${mediaItem.title} Y:${mediaItem.year}: ID:${mediaItem.tmdb_id}: L:${mediaItem.library_title}:`
                             );
-                            router.push("/saved-sets");
+                            router.push("/saved-items");
                           }}
                         >
                           Set {dbSet.id}

@@ -206,7 +206,7 @@ func TestTemplateVarsCheckForMediaItemChangesJob(t *testing.T) {
 	saved := []models.SetRef{{PosterSet: models.PosterSet{BaseSetInfo: models.BaseSetInfo{Title: "Dune Set", Creator: "r3draid3r04"}}}}
 
 	vars := TemplateVars_CheckForMediaItemChangesJob(item, saved, false)
-	want := "Dune wasn't found in Movies on MooseBoxx. It has saved sets, so aura is keeping them. Check that it still exists. If it was removed, delete its saved sets on the Saved Sets page.\n\nSaved: Dune Set by r3draid3r04"
+	want := "Dune wasn't found in Movies on MooseBoxx. It has saved sets, so aura is keeping them. Check that it still exists. If it was removed, delete its saved sets on the Saved Items page.\n\nSaved: Dune Set by r3draid3r04"
 	if vars["ReasonTitle"] != "Item Missing from Media Server" || vars["Reason"] != want {
 		t.Errorf("saved = %q, %q", vars["ReasonTitle"], vars["Reason"])
 	}

@@ -1,15 +1,15 @@
 ---
-title: Saved Sets
-description: The sets you've saved, and how aura keeps them up to date.
+title: Saved Items
+description: The sets and collections you've saved, and how aura keeps them up to date.
 sidebar:
   order: 8
 ---
 
 import { Aside } from "@astrojs/starlight/components";
 
-![The Saved Sets page](../../../assets/screenshots/saved_sets_page.png)
+![The Saved Items page](../../../assets/screenshots/saved_sets_page.png)
 
-Every set you download is saved here. aura uses your saved sets to keep your images up to date: the **Auto Download** and **Check MediUX for Updated Sets** jobs check them for new and updated images, and the **Sonarr webhook** and **Plex websocket listener** use them to apply images again.
+Every set you download is saved here, on the **Saved Sets** tab. aura uses your saved sets to keep your images up to date: the **Auto Download** and **Check MediUX for Updated Sets** jobs check them for new and updated images, and the **Sonarr webhook** and **Plex websocket listener** use them to apply images again.
 
 Each movie or show can have more than one saved set, for example the poster from one set and the title cards from another.
 
@@ -20,7 +20,12 @@ The **Saved Collections** tab lists the collections whose own **Collection Poste
 Open a collection's menu to:
 
 - Turn **Auto Download** on or off. When it's on, the **Auto Download** and **Check MediUX for Updated Sets** jobs apply the collection's images again when the creator updates them on MediUX. Whether it's on for a new collection is set in [User Preferences](/AURA/settings/user-preferences/#auto-download-saved-collections).
+- **Force Autodownload Recheck** applies the images that changed on MediUX now, even with Auto Download off.
+- **Force Redownload** applies the saved images again, with their latest versions.
+- **Upgrade to Favorite Creators** replaces a poster or backdrop with one from a [favorite creator](/AURA/settings/user-preferences/#favorite-creators--automatic-downloads) ranked higher for that image type than its creator. Only the image types the collection has saved are upgraded.
 - **Delete** removes the collection from your saved collections. Its images stay on your media server.
+
+**Bulk Edit** picks collections to change at once, with the same actions and **Delete Selected Collections**. Each action runs in the background and shows its progress in a notification, then says how many downloads it added to the Download Queue.
 
 A collection is found on your media server by its movies, not its name, so it still gets its images after you rename it. If you delete a collection and make it again, it gets them too, as long as most of its movies are the same. When aura can't tell it's the same collection, it skips the update and sends an Auto Download notification about it.
 
@@ -53,7 +58,7 @@ Note: Table View is only present on Desktop screens.
 - **Sets**: **Multi set only** shows only items with more than one saved set.
 - **Creators**: only sets by these creators, or with **No creator**.
 
-Clicking **Saved Sets** in the navbar while you're on the page clears the search and the filters on both tabs.
+Clicking **Saved Items** in the navbar while you're on the page clears the search and the filters on both tabs.
 
 ## Editing a Set
 

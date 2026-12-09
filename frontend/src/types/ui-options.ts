@@ -3,7 +3,7 @@ export type TYPE_SORT_ORDER_OPTIONS = "asc" | "desc";
 // Items Per Page
 export const ITEMS_PER_PAGE_OPTIONS: number[] = [10, 20, 30, 50, 100];
 
-// Saved Sets View Types
+// Saved Items Page View Types
 export type TYPE_SAVED_SET_VIEW_TYPE_OPTIONS = "card" | "table";
 // Set Types
 export type TYPE_SET_TYPE_OPTIONS = "show" | "movie" | "collection" | "boxset";

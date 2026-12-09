@@ -168,7 +168,7 @@ func TemplateVars_DownloadWindow(mediaItem models.MediaItem, setItem models.DBPo
 	return imagesVars(mediaItem, setItem, o, nil, downloadedWords)
 }
 
-// TemplateVars_Redownload is the variables of a saved set downloaded again from the Saved Sets page
+// TemplateVars_Redownload is the variables of a saved set downloaded again from the Saved Items page
 func TemplateVars_Redownload(mediaItem models.MediaItem, setItem models.DBPosterSetDetail, o DownloadOutcome) map[string]string {
 	return imagesVars(mediaItem, setItem, o, nil, redownloadedWords)
 }

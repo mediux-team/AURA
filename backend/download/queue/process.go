@@ -551,7 +551,7 @@ func recordDownloadHistory(ctx context.Context, source string, mediaItem models.
 		return
 	}
 
-	// Saved Sets shows the successful downloads, the history only keeps failures
+	// The Saved Items page shows the successful downloads, the history only keeps failures
 	if len(failedImages) == 0 {
 		if deleteErr := database.DeleteDownloadHistoryForSet(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, posterSet.ID); deleteErr.Message != "" {
 			logging.Event(ctx, logging.LevelError, "Failed to clear earlier Download History failures", map[string]any{"error": deleteErr.Message})

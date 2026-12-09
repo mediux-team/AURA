@@ -16,12 +16,12 @@ const (
 	SourceDownloadQueue  = "download_queue"        // The download window's old Add to Queue button, shown as the Download Window
 	SourceAutoDownload   = "auto_download"         // The Auto Download job
 	SourceUpdatedSets    = "updated_sets"          // The Check MediUX for Updated Sets job
-	SourceAutoRecheck    = "auto_download_recheck" // Force Autodownload Recheck on the Saved Sets page
+	SourceAutoRecheck    = "auto_download_recheck" // Force Autodownload Recheck on the Saved Items page
 	SourceSonarrWebhook  = "sonarr_webhook"        // Title cards applied again after Sonarr upgraded or renamed an episode
 	SourcePlexRefresh    = "plex_refresh"          // Saved images applied again after Plex refreshed an item
 	SourceRetry          = "retry"                 // A failed download tried again, automatically or with Retry
-	SourceRedownload     = "redownload"            // A saved set downloaded again from the Saved Sets page
-	SourceBulkRedownload = "bulk_redownload"       // Saved sets downloaded again with Bulk Edit on the Saved Sets page
+	SourceRedownload     = "redownload"            // A saved set downloaded again from the Saved Items page
+	SourceBulkRedownload = "bulk_redownload"       // Saved sets downloaded again with Bulk Edit on the Saved Items page
 	SourceBackfill       = "backfill"              // Counted from the saved sets when the statistics were added
 )
 
@@ -139,7 +139,7 @@ func (event DownloadEvent) Attempted() bool {
 	return event.ImagesSucceeded > 0 || event.ImagesFailed > 0
 }
 
-// IsRedownload is whether the source downloads saved sets again, from the Saved Sets page
+// IsRedownload is whether the source downloads saved sets again, from the Saved Items page
 func IsRedownload(source string) bool {
 	return source == SourceRedownload || source == SourceBulkRedownload
 }

@@ -169,7 +169,7 @@ export function UserPreferencesCard() {
                 A collection&apos;s poster and backdrop get updates from <MediuxLink /> once you download them.
               </>
             }
-            help="Each saved collection can be changed on the Saved Collections tab of the Saved Sets page."
+            help="Each saved collection can be changed on the Saved Collections tab of the Saved Items page."
             checked={defaultCollectionAutoDownload}
             onCheckedChange={setDefaultCollectionAutoDownload}
           />

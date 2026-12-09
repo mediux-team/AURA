@@ -8,6 +8,7 @@
 ### Changed
 
 - Force Autodownload Recheck results on the Saved Sets page are now a compact panel you can filter by status, and they fit on phones better.
+- The Saved Sets page is now called Saved Items, at /saved-items, as it has your saved sets and saved collections. Old /saved-sets links still work.
 
 ### Fixed
 

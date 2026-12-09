@@ -1,4 +1,4 @@
-// Package savedsets runs the Saved Sets page's Bulk Edit actions on the server, as one background task
+// Package savedsets runs the Saved Items page's Bulk Edit actions on the server, as one background task
 package savedsets
 
 import (

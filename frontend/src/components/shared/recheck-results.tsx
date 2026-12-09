@@ -114,7 +114,7 @@ const recheckMessage = (result: AutodownloadResult, status: RecheckStatus): stri
   }
 };
 
-// The results of Force Autodownload Recheck on the Saved Sets page
+// The results of Force Autodownload Recheck on the Saved Items page
 export function RecheckResults({
   results,
   findItem,

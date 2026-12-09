@@ -37,12 +37,17 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: true,
   poweredByHeader: false,
 
-  // The creator page used to be the user page
+  // The creator page used to be the user page, and the Saved Items page was Saved Sets
   async redirects() {
     return [
       {
         source: "/user/:username",
         destination: "/creator/:username",
+        permanent: true,
+      },
+      {
+        source: "/saved-sets",
+        destination: "/saved-items",
         permanent: true,
       },
     ];

@@ -53,7 +53,7 @@ export function HomeStats({ stats }: { stats: HomeStatsData }) {
       onClick: () => showMediaItems("notInDB"),
     },
     {
-      href: "/saved-sets",
+      href: "/saved-items",
       label: "Saved sets",
       value: formatNumber(stats.saved_sets),
       detail: `On ${formatNumber(stats.items_with_sets)} ${makePlural(stats.items_with_sets, "item")}`,
@@ -61,7 +61,7 @@ export function HomeStats({ stats }: { stats: HomeStatsData }) {
     ...(hasCollections
       ? [
           {
-            href: "/saved-sets?tab=collections",
+            href: "/saved-items?tab=collections",
             label: "Saved collections",
             value: formatNumber(stats.saved_collections),
             detail: "With their own images",

@@ -82,7 +82,7 @@ const (
 	SourceFavoriteCreatorsNewCollection = "favorite_creators_new_collection" // A collection created from Collections to Create, from a favorite creator
 	SourceSiloPlugin                    = "silo_plugin"                      // Silo used an image from the aura plugin
 	SourceAutoUpgrade                   = "auto_upgrade"                     // A higher ranked favorite creator's set replaces a saved set
-	SourceManualUpgrade                 = "manual_upgrade"                   // Upgrade to Favorite Creators on the Saved Sets page
+	SourceManualUpgrade                 = "manual_upgrade"                   // Upgrade to Favorite Creators on the Saved Items page
 )
 
 // PosterSetDetail groups poster set details per media item.

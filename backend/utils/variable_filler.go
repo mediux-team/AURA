@@ -216,7 +216,7 @@ func TemplateVars_CheckForMediaItemChangesJob(mediaItem models.MediaItem, saved 
 	}
 	reason := fmt.Sprintf("%s wasn't found %s.", mediaItem.Title, where)
 	action := fmt.Sprintf("It has saved sets, so %s is keeping them.", config.AppName)
-	moreInfo := "Check that it still exists. If it was removed, delete its saved sets on the Saved Sets page."
+	moreInfo := "Check that it still exists. If it was removed, delete its saved sets on the Saved Items page."
 	if ignored {
 		reason = fmt.Sprintf("%s wasn't found %s, so %s stopped ignoring it.", mediaItem.Title, where, config.AppName)
 		action = ""
