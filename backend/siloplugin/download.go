@@ -126,7 +126,7 @@ func QueueSetForDownload(ctx context.Context, token DownloadToken, options Queue
 			for id, types := range waiting[key] {
 				claimed[id] = mergeSelectedTypes(claimed[id], types)
 			}
-			owners := typeOwners(rankSets(ctx, item, sets), claimed, favoriteCreators(ctx), defaults)
+			owners := typeOwners(item, rankSets(ctx, item, sets), claimed, getFavorites(ctx), defaults)
 			if owner, ok := owners[usedKind]; ok && owner != token.SetID {
 				logAction.AppendResult(key, fmt.Sprintf("set %s has the image's type", owner))
 				continue

@@ -9,6 +9,7 @@ import (
 	"aura/models"
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -70,6 +71,7 @@ var (
 	getCollectionSets = mediux.GetMovieItemCollectionSets
 	getShowSets       = mediux.GetShowItemSets
 	rankSets          = autodownload.RankSets
+	rankSetsBy        = autodownload.RankSetsBy
 	checkNewItems     = mediaserver.CheckForNewMediaItems
 	previewURL        = func(ctx context.Context, image models.ImageFile) (string, logging.LogErrorInfo) {
 		return mediux.ImageURL(ctx, image, mediux.ImageQualityThumb)
@@ -188,6 +190,8 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 		selectedBySet[set.ID] = set.SelectedTypes
 	}
 
+	order := getFavorites(ctx)
+
 	// On a refresh each image type comes from one set, so Silo can't use images from two sets
 	refresh := purpose != PurposeGallery
 	owners := map[string]string{}
@@ -206,7 +210,7 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 		for _, libraryItem := range items {
 			wanted = mergeSelectedTypes(wanted, autodownload.DownloadDefaultTypes(libraryItem.LibraryTitle))
 		}
-		owners = typeOwners(sets, claimed, favoriteCreators(ctx), wanted)
+		owners = typeOwners(item, sets, claimed, order, wanted)
 	}
 
 	images := []Image{}
@@ -270,15 +274,52 @@ func ItemImages(ctx context.Context, tmdbID, itemType, purpose string) ([]Image,
 			})
 		}
 	}
+	rankImagesByType(item, sets, images, order)
 	logAction.AppendResult("sets", len(sets))
 	logAction.AppendResult("images", len(images))
 	return images, logging.LogErrorInfo{}
 }
 
+// rankImagesByType orders the images of a type with its own favorite creator list by that list.
+// They keep their places among the other types' images, and SetRank is the set's rank for the type.
+func rankImagesByType(item models.MediaItem, sets []models.SetRef, images []Image, order models.FavoriteOrder) {
+	for _, kind := range models.FavoriteImageTypes {
+		if _, own := order.ByType[kind]; !own {
+			continue
+		}
+		rankOf := map[string]int{}
+		for i, set := range rankSetsBy(item, sets, order.For(kind)) {
+			rankOf[set.ID] = i + 1
+		}
+		places := []int{}
+		kindImages := []Image{}
+		for i, image := range images {
+			if imageKindKey(image) == kind {
+				places = append(places, i)
+				kindImages = append(kindImages, image)
+			}
+		}
+		slices.SortStableFunc(kindImages, func(a, b Image) int { return rankOf[a.SetID] - rankOf[b.SetID] })
+		for i, place := range places {
+			kindImages[i].SetRank = rankOf[kindImages[i].SetID]
+			images[place] = kindImages[i]
+		}
+	}
+}
+
+// imageKindKey is kindKey for an Image
+func imageKindKey(image Image) string {
+	if image.Kind == "season_poster" && image.SeasonNumber != nil && *image.SeasonNumber == 0 {
+		return "special_season_poster"
+	}
+	return image.Kind
+}
+
 // typeOwners is the set each image type comes from on a refresh.
 // A saved or queued set with the type comes first, otherwise the best ranked favorite creator's set with it, for the wanted types.
+// A type with its own favorite creator list is ranked by that list.
 // A wanted type no set has goes to the best favorite creator's set, so it's saved if the set adds it later.
-func typeOwners(sets []models.SetRef, claimed map[string]models.SelectedTypes, favorites map[string]bool, wanted models.SelectedTypes) map[string]string {
+func typeOwners(item models.MediaItem, sets []models.SetRef, claimed map[string]models.SelectedTypes, order models.FavoriteOrder, wanted models.SelectedTypes) map[string]string {
 	owners := map[string]string{}
 	for _, set := range sets {
 		types, ok := claimed[set.ID]
@@ -291,40 +332,36 @@ func typeOwners(sets []models.SetRef, claimed map[string]models.SelectedTypes, f
 			}
 		}
 	}
-	best := ""
-	for _, set := range sets {
-		if !favorites[strings.ToLower(set.Creator)] {
+
+	isWanted := map[string]bool{
+		"poster": wanted.Poster, "backdrop": wanted.Backdrop, "season_poster": wanted.SeasonPoster,
+		"special_season_poster": wanted.SpecialSeasonPoster, "titlecard": wanted.Titlecard,
+	}
+	for _, kind := range models.FavoriteImageTypes {
+		if _, taken := owners[kind]; taken || !isWanted[kind] {
 			continue
 		}
-		if best == "" {
-			best = set.ID
+		// The kind's sets from its favorite creators, in its own order when it has one
+		ranked := sets
+		if _, own := order.ByType[kind]; own {
+			ranked = rankSetsBy(item, sets, order.For(kind))
 		}
-		for _, image := range set.Images {
-			if _, taken := owners[kindKey(image)]; !taken && typeSelected(wanted, image.Type, image.SeasonNumber) {
-				owners[kindKey(image)] = set.ID
-			}
+		favorites := order.For(kind)
+		ranked = slices.DeleteFunc(slices.Clone(ranked), func(set models.SetRef) bool {
+			return !slices.ContainsFunc(favorites, func(name string) bool { return strings.EqualFold(name, set.Creator) })
+		})
+		if len(ranked) == 0 {
+			continue
 		}
-	}
-	if best != "" {
-		for kind, isWanted := range map[string]bool{
-			"poster": wanted.Poster, "backdrop": wanted.Backdrop, "season_poster": wanted.SeasonPoster,
-			"special_season_poster": wanted.SpecialSeasonPoster, "titlecard": wanted.Titlecard,
-		} {
-			if _, taken := owners[kind]; isWanted && !taken {
-				owners[kind] = best
+		owners[kind] = ranked[0].ID
+		for _, set := range ranked {
+			if slices.ContainsFunc(set.Images, func(image models.ImageFile) bool { return kindKey(image) == kind }) {
+				owners[kind] = set.ID
+				break
 			}
 		}
 	}
 	return owners
-}
-
-// favoriteCreators is the favorite creators, lowercase
-func favoriteCreators(ctx context.Context) map[string]bool {
-	favorites := map[string]bool{}
-	for _, username := range getFavorites(ctx).Main {
-		favorites[strings.ToLower(username)] = true
-	}
-	return favorites
 }
 
 // queuedTypes is the types of each set waiting in the Download Queue, by item key and set ID

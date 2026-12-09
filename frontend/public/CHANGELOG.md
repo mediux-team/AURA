@@ -3,6 +3,7 @@
 ### Added
 
 - Favorite Creators can have a different order for each image type, like one creator for posters and another for titlecards.
+- The Silo plugin uses each image type's own Favorite Creators order, for refreshes and in the image picker.
 
 ### Fixed
 
