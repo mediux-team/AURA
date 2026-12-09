@@ -64,6 +64,7 @@ import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components
 import { cn } from "@/lib/cn";
 import { useSearchQueryStore } from "@/lib/stores/global-store-search-query";
 import { useTask, useTasksStore } from "@/lib/stores/global-store-tasks";
+import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useSavedSetsPageStore } from "@/lib/stores/page-store-saved-sets";
 
 import { extractInfoFromSearchQuery } from "@/hooks/search-query";
@@ -74,12 +75,26 @@ import type { DBSavedItem } from "@/types/database/db-poster-set";
 import type { BackgroundTask } from "@/types/tasks";
 
 const SavedSetsPage: React.FC = () => {
-  // Saved sets, or the Saved Collections tab
-  const [tab, setTab] = useState<"sets" | "collections">("sets");
-  // ?tab=collections opens the Saved Collections tab, like the Home page's Saved Collections link
+  // Saved sets, or the Saved Collections tab, the last one used
+  const savedTab = useSavedSetsPageStore((state) => state.tab);
+  const setSavedTab = useSavedSetsPageStore((state) => state.setTab);
+  const pageHydrated = useSavedSetsPageStore((state) => state.hasHydrated);
+  const preferencesHydrated = useUserPreferencesStore((state) => state.hasHydrated);
+  // ?tab=sets or ?tab=collections opens that tab, like the Dashboard's links, over the saved one
+  const [linkedTab, setLinkedTab] = useState<"sets" | "collections" | null>(null);
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("tab") === "collections") setTab("collections");
+    const linked = new URLSearchParams(window.location.search).get("tab");
+    if (linked === "sets" || linked === "collections") setLinkedTab(linked);
   }, []);
+  // The linked tab is saved once the saved options have loaded, so they don't replace it
+  useEffect(() => {
+    if (linkedTab && pageHydrated && preferencesHydrated) setSavedTab(linkedTab);
+  }, [linkedTab, pageHydrated, preferencesHydrated, setSavedTab]);
+  const tab = linkedTab ?? savedTab;
+  const setTab = (value: "sets" | "collections") => {
+    setLinkedTab(null);
+    setSavedTab(value);
+  };
   const [savedSets, setSavedSets] = useState<DBSavedItem[]>([]);
   const [loading, setLoading] = useState(true);
   // After the first load, loading again keeps the page so the filters stay open

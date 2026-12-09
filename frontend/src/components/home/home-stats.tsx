@@ -53,7 +53,7 @@ export function HomeStats({ stats }: { stats: HomeStatsData }) {
       onClick: () => showMediaItems("notInDB"),
     },
     {
-      href: "/saved-items",
+      href: "/saved-items?tab=sets",
       label: "Saved sets",
       value: formatNumber(stats.saved_sets),
       detail: `On ${formatNumber(stats.items_with_sets)} ${makePlural(stats.items_with_sets, "item")}`,

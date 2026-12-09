@@ -13,6 +13,10 @@ import type {
 } from "@/types/ui-options";
 
 interface SavedSets_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>, PaginationStore<number, number> {
+  // The Saved Sets or Saved Collections tab
+  tab: "sets" | "collections";
+  setTab: (tab: "sets" | "collections") => void;
+
   // View Store
   viewOption: TYPE_SAVED_SET_VIEW_TYPE_OPTIONS;
   setViewOption: (option: TYPE_SAVED_SET_VIEW_TYPE_OPTIONS) => void;
@@ -50,6 +54,9 @@ interface SavedSets_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>
 export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
   persist(
     (set) => ({
+      tab: "sets",
+      setTab: (tab) => set({ tab }),
+
       sortOption: "date_downloaded",
       setSortOption: (option) => set({ sortOption: option }),
 
@@ -89,6 +96,7 @@ export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
 
       clear: () =>
         set({
+          tab: "sets",
           sortOption: "date_downloaded",
           sortOrder: "desc",
           currentPage: 1,
@@ -107,6 +115,7 @@ export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
       name: "SavedSets",
       storage: PageStore,
       partialize: (state) => ({
+        tab: state.tab,
         sortOption: state.sortOption,
         sortOrder: state.sortOrder,
         currentPage: state.currentPage,
@@ -126,8 +135,9 @@ export const useSavedSetsPageStore = create<SavedSets_PageStore>()(
   )
 );
 
-// The sort and filter options are the same on every device
+// The tab, sort and filter options are the same on every device
 syncPageView("saved_sets", useSavedSetsPageStore, [
+  "tab",
   "sortOption",
   "sortOrder",
   "itemsPerPage",
