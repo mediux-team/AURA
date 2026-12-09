@@ -117,6 +117,7 @@ const MediaItemPage = () => {
     mediaItem?.library_title || partialMediaItem?.library_title
   );
   const showOnlyDownloadDefaults = useUserPreferencesStore((state) => state.showOnlyDownloadDefaults);
+  const favoriteCreators = useUserPreferencesStore((state) => state.favoriteCreators);
 
   // Loading States
   const isLoading = detailsLoading || setsLoading;
@@ -476,109 +477,52 @@ const MediaItemPage = () => {
     }
 
     const downloadedSetIDs = new Set(mediaItem.db_saved_sets?.map((s) => s.id));
-    // Sort the filtered poster sets
-    filtered.sort((a, b) => {
-      const aDownloaded = downloadedSetIDs.has(a.id);
-      const bDownloaded = downloadedSetIDs.has(b.id);
-
-      if (aDownloaded && !bDownloaded) return -1;
-      if (!aDownloaded && bDownloaded) return 1;
-
-      const followedUsernames = new Set(followedCreators.map((f) => f.username));
-      const isAFollow = followedUsernames.has(a.creator);
-      const isBFollow = followedUsernames.has(b.creator);
-      if (isAFollow && !isBFollow) return -1;
-      if (!isAFollow && isBFollow) return 1;
-
-      if (sortOption === "creator") {
-        // If the creators are the same, sort by date updated
-        if (a.creator === b.creator) {
-          const dateA = new Date(a.date_updated);
-          const dateB = new Date(b.date_updated);
-          return dateB.getTime() - dateA.getTime();
+    // A favorite creator's place, everyone else after them
+    const favoriteRank = (creator: string) => {
+      const rank = favoriteCreators.findIndex((name) => name.toLowerCase() === creator.toLowerCase());
+      return rank === -1 ? favoriteCreators.length : rank;
+    };
+    const countOf = (set: SetRef, type: string) => set.images?.filter((img) => img.type === type).length ?? 0;
+    const inOrder = (a: number, b: number) => (sortOrder === "asc" ? a - b : b - a);
+    // The sort option alone, 0 when it's a tie
+    const bySortOption = (a: SetRef, b: SetRef) => {
+      switch (sortOption) {
+        case "creator":
+          return sortOrder === "asc" ? a.creator.localeCompare(b.creator) : b.creator.localeCompare(a.creator);
+        case "date":
+          return inOrder(new Date(a.date_updated).getTime(), new Date(b.date_updated).getTime());
+        case "downloadCount":
+          return compareDownloadCount(a.download_count, b.download_count, sortOrder);
+        case "numberOfSeasons":
+          if (mediaItem.type !== "show") return 0;
+          return (
+            inOrder(countOf(a, "season_poster"), countOf(b, "season_poster")) ||
+            inOrder(countOf(a, "titlecard"), countOf(b, "titlecard"))
+          );
+        case "numberOfTitlecards":
+          if (mediaItem.type !== "show") return 0;
+          return inOrder(countOf(a, "titlecard"), countOf(b, "titlecard"));
+        case "numberOfItemsInCollection": {
+          if (mediaItem.type !== "movie") return 0;
+          // Posters and backdrops of the collection's other movies
+          const others = (set: SetRef, type: string) =>
+            set.images?.filter((img) => img.type === type && img.item_tmdb_id !== mediaItem.tmdb_id).length ?? 0;
+          const max = (set: SetRef) => Math.max(others(set, "poster"), others(set, "backdrop"));
+          const sum = (set: SetRef) => others(set, "poster") + others(set, "backdrop");
+          return inOrder(max(a), max(b)) || inOrder(sum(a), sum(b));
         }
-        // Otherwise, sort by creator
-        return sortOrder === "asc" ? a.creator.localeCompare(b.creator) : b.creator.localeCompare(a.creator);
       }
-
-      const dateA = new Date(a.date_updated);
-      const dateB = new Date(b.date_updated);
-      if (sortOption === "date") {
-        return sortOrder === "asc" ? dateA.getTime() - dateB.getTime() : dateB.getTime() - dateA.getTime();
-      }
-
-      if (sortOption === "downloadCount") {
-        const byDownloads = compareDownloadCount(a.download_count, b.download_count, sortOrder);
-        // If the counts are equal, sort by date
-        return byDownloads !== 0 ? byDownloads : dateB.getTime() - dateA.getTime();
-      }
-
-      if (mediaItem?.type === "show" && sortOption === "numberOfSeasons") {
-        const seasonsA = a.images.some((img) => img.type === "season_poster")
-          ? a.images.filter((img) => img.type === "season_poster").length
-          : 0;
-        const seasonsB = b.images.some((img) => img.type === "season_poster")
-          ? b.images.filter((img) => img.type === "season_poster").length
-          : 0;
-        if (seasonsA === seasonsB) {
-          // If number of seasons are equal, sort by number of titlecards
-          const titlecardsA = a.images.some((img) => img.type === "titlecard")
-            ? a.images.filter((img) => img.type === "titlecard").length
-            : 0;
-          const titlecardsB = b.images.some((img) => img.type === "titlecard")
-            ? b.images.filter((img) => img.type === "titlecard").length
-            : 0;
-          if (titlecardsA === titlecardsB) {
-            // If number of titlecards are also equal, sort by date
-            return dateB.getTime() - dateA.getTime();
-          }
-          return sortOrder === "asc" ? titlecardsA - titlecardsB : titlecardsB - titlecardsA;
-        }
-        return sortOrder === "asc" ? seasonsA - seasonsB : seasonsB - seasonsA;
-      }
-
-      if (mediaItem?.type === "show" && sortOption === "numberOfTitlecards") {
-        const titlecardsA = a.images.some((img) => img.type === "titlecard")
-          ? a.images.filter((img) => img.type === "titlecard").length
-          : 0;
-        const titlecardsB = b.images.some((img) => img.type === "titlecard")
-          ? b.images.filter((img) => img.type === "titlecard").length
-          : 0;
-        if (titlecardsA === titlecardsB) {
-          // If number of titlecards are equal, sort by date
-          return dateB.getTime() - dateA.getTime();
-        }
-        return sortOrder === "asc" ? titlecardsA - titlecardsB : titlecardsB - titlecardsA;
-      }
-
-      if (mediaItem?.type === "movie" && sortOption === "numberOfItemsInCollection") {
-        const countAPosters =
-          a.images?.filter((img) => img.type === "poster" && img.item_tmdb_id !== mediaItem.tmdb_id).length ?? 0;
-        const countABackdrops =
-          a.images?.filter((img) => img.type === "backdrop" && img.item_tmdb_id !== mediaItem.tmdb_id).length ?? 0;
-        const countAMax = Math.max(countAPosters, countABackdrops);
-        const countASum = countAPosters + countABackdrops;
-
-        const countBPosters =
-          b.images?.filter((img) => img.type === "poster" && img.item_tmdb_id !== mediaItem.tmdb_id).length ?? 0;
-        const countBBackdrops =
-          b.images?.filter((img) => img.type === "backdrop" && img.item_tmdb_id !== mediaItem.tmdb_id).length ?? 0;
-        const countBMax = Math.max(countBPosters, countBBackdrops);
-        const countBSum = countBPosters + countBBackdrops;
-
-        if (countAMax === countBMax) {
-          // If max counts are equal, sort by sum of counts
-          if (countASum === countBSum) {
-            // If sum of counts are also equal, sort by date
-            return dateB.getTime() - dateA.getTime();
-          }
-          return sortOrder === "asc" ? countASum - countBSum : countBSum - countASum;
-        }
-        return sortOrder === "asc" ? countAMax - countBMax : countBMax - countAMax;
-      }
-
-      return dateB.getTime() - dateA.getTime();
-    });
+      return 0;
+    };
+    // Saved sets, then favorite creators by rank, then the sort option, then most downloaded, then newest
+    filtered.sort(
+      (a, b) =>
+        Number(downloadedSetIDs.has(b.id)) - Number(downloadedSetIDs.has(a.id)) ||
+        favoriteRank(a.creator) - favoriteRank(b.creator) ||
+        bySortOption(a, b) ||
+        compareDownloadCount(a.download_count, b.download_count, "desc") ||
+        new Date(b.date_updated).getTime() - new Date(a.date_updated).getTime()
+    );
 
     log("INFO", "Media Item Page", "Filters Sets", "Filtered and sorted poster sets", filtered);
     setFilteredPosterSets(filtered);
@@ -597,6 +541,7 @@ const MediaItemPage = () => {
     setsLoading,
     sortOption,
     sortOrder,
+    favoriteCreators,
   ]);
 
   // 4. Compute hiddenCount based on posterSets and hiddenCreators

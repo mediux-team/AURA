@@ -1,5 +1,9 @@
 ## [1.0.5] - 2026-12-08
 
+### Changed
+
+- A media item's page shows your favorite creators' sets first, in the order you ranked them, then everyone else by the sort you picked. Ties go to the most downloaded set, then the newest.
+
 ### Fixed
 
 - Fixed issue where Discord notifications sent close together, like during a Download Queue run, failed with a rate limit error. aura now waits for Discord's rate limit and sends them again.
