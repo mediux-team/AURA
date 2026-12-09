@@ -12,7 +12,8 @@
     "format:check": "prettier -l \"**/*.{ts,tsx,md,json,js,jsx}\"",
     "typecheck": "tsc --noEmit",
     "audit": "npm audit",
-    "audit:fix": "npm audit fix"
+    "audit:fix": "npm audit fix",
+    "check": "npm run lint && npm run format && npm run typecheck && npm run audit"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.12",
