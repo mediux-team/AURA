@@ -69,6 +69,9 @@ func runBootstrap() (success bool) {
 			migrationsCompleted, _ := migration.RunMigrations()
 			logAction.AppendResult("migrations", migrationsCompleted)
 		}
+
+		// Checked in the background, so startup doesn't wait for it
+		go checkDatabase()
 	}
 
 	// Warn while AURA_DISABLE_AUTH is set, so it isn't left on by accident

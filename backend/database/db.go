@@ -50,6 +50,9 @@ type DB interface {
 	// Get the current database version (from VERSION table)
 	GetCurrentVersion(ctx context.Context) (version int, Err logging.LogErrorInfo)
 
+	// Check the database file and the JSON it holds for damage
+	CheckDatabase(ctx context.Context) (check DatabaseCheck, Err logging.LogErrorInfo)
+
 	// Update the VERSION table to newVersion
 	UpdateVersionTable(ctx context.Context, newVersion int) (Err logging.LogErrorInfo)
 
@@ -301,6 +304,13 @@ func GetCurrentVersion(ctx context.Context) (version int, Err logging.LogErrorIn
 		return 0, logging.Error_DBClientNotInitialized()
 	}
 	return Client.GetCurrentVersion(ctx)
+}
+
+func CheckDatabase(ctx context.Context) (check DatabaseCheck, Err logging.LogErrorInfo) {
+	if Client == nil {
+		return check, logging.Error_DBClientNotInitialized()
+	}
+	return Client.CheckDatabase(ctx)
 }
 
 func UpdateVersionTable(ctx context.Context, newVersion int) (Err logging.LogErrorInfo) {

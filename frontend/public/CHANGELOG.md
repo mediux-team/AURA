@@ -1,5 +1,9 @@
 ## [1.0.9] - 2026-12-10
 
+### Added
+
+- aura checks its database for damage when it starts and writes the result to the logs, so you can share that log line instead of the database.
+
 ### Updated
 
 - Updated the frontend dependencies to latest versions for better security and performance.
