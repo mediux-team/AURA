@@ -20,10 +20,6 @@ tmp/*
 # testing
 **frontend/coverage
 
-# next.js
-**frontend/.next/
-**frontend/out/
-
 # production
 **frontend/build
 
@@ -45,7 +41,6 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # VS Code files
 .vscode/*
