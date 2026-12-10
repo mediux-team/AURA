@@ -4,6 +4,10 @@
 
 - Added a "No TMDB ID" filter on the Media Items page that shows the items aura skips for having no TMDB ID, with how to fix them on your media server.
 
+### Updated
+
+- A Media Item with no sets on MediUX no longer shows an error. It links to the item's MediUX page, and says what happens when it's ignored until a set is available.
+
 ### Fixed
 
 - Fixed issue where "Also in" on the Media Item page didn't switch to the other library when using Silo, so downloads were saved for the first library.

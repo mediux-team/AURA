@@ -29,6 +29,7 @@ import { MediaItemFilter } from "@/components/shared/filter-media-item";
 import Loader from "@/components/shared/loader";
 import { MediaCarousel, isMovieSet } from "@/components/shared/media-carousel";
 import { MediaItemDetails } from "@/components/shared/media-item-details";
+import { MediaItemNoSets } from "@/components/shared/media-item-no-sets";
 import { MediaItemWithoutTMDB } from "@/components/shared/media-item-without-tmdb";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
@@ -134,6 +135,8 @@ const MediaItemPage = () => {
   const [hasError, setHasError] = useState(false);
   const [error, setError] = useState<APIResponse<unknown> | null>(null);
   const [setsError, setSetsError] = useState<APIResponse<unknown> | null>(null);
+  // MediUX has no sets for the item, which isn't an error
+  const [noSets, setNoSets] = useState(false);
 
   // Leaving the page hides the download counts again
   useEffect(() => () => setShowDownloadCounts(false), [setShowDownloadCounts]);
@@ -276,6 +279,7 @@ const MediaItemPage = () => {
     setHasError(false);
     setError(null);
     setSetsError(null);
+    setNoSets(false);
     setWithoutTMDB(false);
     setDetailsLoading(true);
     setSetsLoading(true);
@@ -292,21 +296,12 @@ const MediaItemPage = () => {
         if (setsResp.status === "success" && Array.isArray(setsResp.data?.sets) && setsResp.data.sets.length > 0) {
           setPosterSets(setsResp.data.sets);
           setPosterSetsIncludedItems(setsResp.data.included_items);
+        } else if (setsResp.status === "success") {
+          setPosterSets([] as SetRef[]);
+          setNoSets(true);
         } else {
           setPosterSets([] as SetRef[]);
-          setSetsError({
-            status: "error",
-            error: {
-              message: `No poster sets found for '${item.title}'`,
-              help: "Use the MediUX site to confirm that images exist for this item",
-              detail: setsResp.error?.detail || {
-                tmdb_id: item.tmdb_id,
-                item_type: item.type,
-              },
-              function: "",
-              line_number: 0,
-            },
-          });
+          setSetsError(setsResp);
         }
       } catch (err) {
         log("ERROR", "Media Item Page", "Fetch", "Exception while fetching poster sets", err);
@@ -755,6 +750,10 @@ const MediaItemPage = () => {
             existsInDB={existsInDB}
             ignoredInDB={ignoredInDB}
             ignoredMode={ignoredMode}
+            onIgnoreChange={(ignored, mode) => {
+              setIgnoredInDB(ignored);
+              setIgnoredMode(mode);
+            }}
             currentSetsAvailable={posterSets?.map((set) => set.id) || []}
             newCollection={posterSets?.find((set) => set.new_collection)?.new_collection}
             onCollectionCreated={(collection) =>
@@ -789,6 +788,14 @@ const MediaItemPage = () => {
           )}
           {hasError && error && <ErrorMessage error={error} />}
           {!isLoading && !hasError && setsError && <ErrorMessage error={setsError} />}
+          {!isLoading && !hasError && !setsError && noSets && mediaItem && (
+            <MediaItemNoSets
+              title={mediaItem.title}
+              itemType={mediaItem.type}
+              tmdbID={mediaItem.tmdb_id}
+              ignoredMode={ignoredInDB ? ignoredMode : ""}
+            />
+          )}
           {!isLoading && !hasError && withoutTMDB && (
             <MediaItemWithoutTMDB serverType={serverType} itemPageLinks={itemPageLinks} />
           )}

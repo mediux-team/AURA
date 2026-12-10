@@ -24,7 +24,6 @@ type getItemSetsResponse struct {
 // @Param        item_type query string true "Type of the media item (movie or show)"
 // @Param        item_library_title query string true "Title of the library the media item belongs to"
 // @Param        edition query string false "Edition of the media item (e.g. Director's Cut), empty for the standard edition"
-// @Param        preload query bool false "Loaded ahead in the background, a movie with no sets isn't an error"
 // @Security     SessionCookie
 // @Security     ApiKeyAuth
 // @Failure      401  {object}  httpx.UnauthorizedResponse "Unauthorized (only when Auth.Enabled=true)"
@@ -80,15 +79,8 @@ func GetItemSets(w http.ResponseWriter, r *http.Request) {
 			httpx.SendResponse(w, ld, response)
 			return
 		}
+		// No sets isn't an error, the same as for shows
 		response.Sets = append(response.Sets, collectionSets...)
-		// A preload isn't asked for by you, so none isn't an error then
-		if len(movieSets) == 0 && len(collectionSets) == 0 && len(setItems) == 0 && r.URL.Query().Get("preload") != "true" {
-			logAction.SetError("No Sets Found", "No movie sets or collection sets found for the provided TMDB ID", map[string]any{
-				"tmdb_id": tmdbID,
-			})
-			httpx.SendResponse(w, ld, response)
-			return
-		}
 		response.IncludedItems = setItems
 	default:
 		logAction.SetError("Invalid Item Type", "The provided item type is not valid", map[string]any{

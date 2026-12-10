@@ -71,6 +71,7 @@ type MediaItemDetailsProps = {
   existsInDB: boolean;
   ignoredInDB?: boolean;
   ignoredMode?: string;
+  onIgnoreChange?: (ignored: boolean, mode: string) => void; // The ignore status was changed here
   currentSetsAvailable?: string[];
   newCollection?: NewCollection; // The collection a collection set can create, when the media server doesn't have it
   onCollectionCreated?: (collection: CollectionItem) => void;
@@ -89,6 +90,7 @@ export function MediaItemDetails({
   existsInDB,
   ignoredInDB,
   ignoredMode,
+  onIgnoreChange,
   currentSetsAvailable = [],
   newCollection,
   onCollectionCreated,
@@ -234,6 +236,7 @@ export function MediaItemDetails({
 
     updateIgnoredInDB(true);
     updateIgnoreModeInDB(ignoreMode);
+    onIgnoreChange?.(true, ignoreMode);
     let toastMessage = "";
     if (ignoreMode === "always") {
       toastMessage = `Will always ignore '${title}'`;
@@ -257,6 +260,7 @@ export function MediaItemDetails({
       return;
     }
     updateIgnoredInDB(false);
+    onIgnoreChange?.(false, "");
     toast.success(`No longer ignoring '${title}'`);
   };
 

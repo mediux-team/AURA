@@ -5911,12 +5911,6 @@ const docTemplate = `{
                         "description": "Edition of the media item (e.g. Director's Cut), empty for the standard edition",
                         "name": "edition",
                         "in": "query"
-                    },
-                    {
-                        "type": "boolean",
-                        "description": "Loaded ahead in the background, a movie with no sets isn't an error",
-                        "name": "preload",
-                        "in": "query"
                     }
                 ],
                 "responses": {

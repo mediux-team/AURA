@@ -19,7 +19,7 @@ export const PreloadItemSets = (tmdbID: string, itemType: string, itemLibraryTit
   const key = setsKey(tmdbID, itemType, itemLibraryTitle, edition);
   const kept = preloaded.get(key);
   if (kept && Date.now() - kept.at < PRELOAD_MAX_AGE_MS) return;
-  preloaded.set(key, { at: Date.now(), response: fetchItemSets(tmdbID, itemType, itemLibraryTitle, edition, true) });
+  preloaded.set(key, { at: Date.now(), response: fetchItemSets(tmdbID, itemType, itemLibraryTitle, edition) });
   // The oldest ones go first
   while (preloaded.size > MAX_PRELOADED) preloaded.delete(preloaded.keys().next().value!);
 };
@@ -50,8 +50,7 @@ const fetchItemSets = async (
   tmdbID: string,
   itemType: string,
   itemLibraryTitle: string,
-  edition: string,
-  preload = false // A movie with no sets isn't an error then
+  edition: string
 ): Promise<APIResponse<PosterSetsResponse>> => {
   log(
     "INFO",
@@ -65,7 +64,6 @@ const fetchItemSets = async (
       item_type: itemType,
       item_library_title: itemLibraryTitle,
       edition,
-      ...(preload ? { preload: true } : {}),
     };
 
     const response = await apiClient.get<APIResponse<PosterSetsResponse>>(`/mediux/sets/item`, { params });
