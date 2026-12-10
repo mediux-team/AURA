@@ -500,7 +500,7 @@ const SavedSetsPage: React.FC = () => {
         <SavedCollections />
       ) : (
         <>
-          {/* Row 1: Filter Icon (left), Autodownload (right) */}
+          {/* Filter (left), View and Bulk Edit (right) */}
           {!nothingSavedYet && (
             <div className="w-full flex items-center justify-between mb-2">
               <div>
@@ -535,41 +535,39 @@ const SavedSetsPage: React.FC = () => {
                 />
               </div>
 
-              {/* Bulk Edit Mode Button, hidden when there are no sets */}
-              <div className={cn(!bulkEditMode && (!savedSets || savedSets.length === 0) && "hidden")}>
-                <Button
-                  variant={bulkEditMode ? "destructive" : "secondary"}
-                  onClick={handleBulkEditButtonToggleClick}
-                  className={cn(
-                    "flex items-center gap-1 text-xs sm:text-sm cursor-pointer",
-                    bulkEditMode ? "border-red-600" : "border border-1 border-yellow-500 hover:bg-yellow-800"
-                  )}
-                >
-                  {bulkEditMode ? "Cancel Bulk Edit" : "Bulk Edit"}
-                </Button>
+              {/* View on wide screens, then Bulk Edit, on the same row so the gap matches Saved Collections */}
+              <div className="flex items-center gap-2">
+                {isWideScreen && (
+                  <ViewControl
+                    options={[
+                      { value: "card", label: "Card View" },
+                      { value: "table", label: "Table View" },
+                    ]}
+                    viewOption={viewOption}
+                    setViewOption={setViewOption}
+                    label="View:"
+                    showLabel={true}
+                  />
+                )}
+
+                {/* Bulk Edit Mode Button, hidden when there are no sets */}
+                <div className={cn(!bulkEditMode && (!savedSets || savedSets.length === 0) && "hidden")}>
+                  <Button
+                    variant={bulkEditMode ? "destructive" : "secondary"}
+                    onClick={handleBulkEditButtonToggleClick}
+                    className={cn(
+                      "flex items-center gap-1 text-xs sm:text-sm cursor-pointer",
+                      bulkEditMode ? "border-red-600" : "border border-1 border-yellow-500 hover:bg-yellow-800"
+                    )}
+                  >
+                    {bulkEditMode ? "Cancel Bulk Edit" : "Bulk Edit"}
+                  </Button>
+                </div>
               </div>
             </div>
           )}
 
-          {/* Row 2: ViewControl (right) */}
-          {!nothingSavedYet && (
-            <div className="w-full flex items-center justify-end mb-0">
-              {isWideScreen && (
-                <ViewControl
-                  options={[
-                    { value: "card", label: "Card View" },
-                    { value: "table", label: "Table View" },
-                  ]}
-                  viewOption={viewOption}
-                  setViewOption={setViewOption}
-                  label="View:"
-                  showLabel={true}
-                />
-              )}
-            </div>
-          )}
-
-          {!nothingSavedYet && <Separator className="mt-0 my-4 w-full" />}
+          {!nothingSavedYet && <Separator className="my-4 mt-0 w-full" />}
 
           <RecheckResults
             results={recheckStatus}

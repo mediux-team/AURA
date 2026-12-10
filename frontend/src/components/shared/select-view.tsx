@@ -30,7 +30,7 @@ export const ViewControl: React.FC<ViewControlProps> = ({
 }) => {
   const selected = options.find((opt) => opt.value === viewOption);
   return (
-    <div className="flex flex-row gap-2 items-center mb-2">
+    <div className="flex flex-row gap-2 items-center">
       {showLabel && <Label className="text-md font-semibold mb-2 sm:mb-0">{label}</Label>}
 
       {selected?.value === "table" ? (
