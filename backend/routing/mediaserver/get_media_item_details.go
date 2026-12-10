@@ -124,16 +124,14 @@ func GetMediaItemDetails(w http.ResponseWriter, r *http.Request) {
 		response.PosterSets.Sets = showSets
 		response.PosterSets.IncludedItems = showItems
 	case "movie":
-		setItems := map[string]models.IncludedItem{}
-		// For Movies, we get Movie Sets and Movie Collection Sets
-		movieSets, Err := mediux.GetMovieItemSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, &setItems)
-		if Err.Message != "" {
+		// For Movies, we get Movie Sets and Movie Collection Sets, at the same time
+		movieSets, movieErr, collectionSets, collectionErr, setItems := mediux.GetMovieAndCollectionSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition)
+		if movieErr.Message != "" {
 			logAction.Status = logging.StatusWarn
 			break
 		}
 		response.PosterSets.Sets = movieSets
-		collectionSets, Err := mediux.GetMovieItemCollectionSets(ctx, mediaItem.TMDB_ID, mediaItem.LibraryTitle, mediaItem.Edition, &setItems)
-		if Err.Message != "" {
+		if collectionErr.Message != "" {
 			logAction.Status = logging.StatusWarn
 			break
 		}

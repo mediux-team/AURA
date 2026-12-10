@@ -170,3 +170,27 @@ func TestStatusName(t *testing.T) {
 		}
 	}
 }
+
+func TestGetMovieAndCollectionSets(t *testing.T) {
+	fakeAPI(t, map[string]string{
+		"/config":               testConfig,
+		"/movies/10":            testCollectionMovie,
+		"/movies/10/sets":       `{"data":[{"id":3,"title":"Movie Set","creator":{"id":"c","username":"third"}}]}`,
+		"/movie-set/3":          `{"data":{"kind":"movieSet","id":3,"title":"Movie Set","creator":{"id":"c","username":"third"},"movie":{"id":10,"title":"First","year":2001,"poster":{"id":"m10","extension":"jpg"}}}}`,
+		"/collections/500/sets": `{"data":[{"id":7,"title":"Set #7","creator":{"id":"a","username":"maker"}}]}`,
+		"/collection-set/7": `{"data":{"kind":"collectionSet","id":7,"title":"Set #7","creator":{"id":"a","username":"maker"},
+"collection":{"id":500,"title":"The Collection","movies":[{"id":10,"title":"First","year":2001,"poster":{"id":"p10","extension":"jpg"}},{"id":11,"title":"Second","year":2003,"poster":{"id":"p11","extension":"jpg"}}]}}}`,
+	})
+
+	movieSets, movieErr, collectionSets, collectionErr, items := GetMovieAndCollectionSets(testContext(), "10", "Movies", "")
+	if movieErr.Message != "" || collectionErr.Message != "" {
+		t.Fatal(movieErr.Message, collectionErr.Message)
+	}
+	if len(movieSets) != 1 || movieSets[0].ID != "3" || len(collectionSets) != 1 || collectionSets[0].ID != "7" {
+		t.Fatalf("movie sets = %+v, collection sets = %+v", movieSets, collectionSets)
+	}
+	// Both fill in the movie, the collection adds its other movie
+	if items["10"].MediuxInfo.Status != "Released" || items["11"].MediuxInfo.ReleaseDate != "2003-07-08" {
+		t.Errorf("items = %+v", items)
+	}
+}

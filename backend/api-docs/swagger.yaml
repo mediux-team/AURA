@@ -7579,6 +7579,11 @@ paths:
         in: query
         name: edition
         type: string
+      - description: Loaded ahead in the background, a movie with no sets isn't an
+          error
+        in: query
+        name: preload
+        type: boolean
       produces:
       - application/json
       responses:

@@ -68,16 +68,14 @@ func GetItemSets(w http.ResponseWriter, r *http.Request) {
 		response.Sets = showSets
 		response.IncludedItems = showItems
 	case "movie":
-		setItems := map[string]models.IncludedItem{}
-		// For Movies, we get Movie Sets and Movie Collection Sets
-		movieSets, Err := mediux.GetMovieItemSets(ctx, tmdbID, itemLibraryTitle, edition, &setItems)
-		if Err.Message != "" {
+		// For Movies, we get Movie Sets and Movie Collection Sets, at the same time
+		movieSets, movieErr, collectionSets, collectionErr, setItems := mediux.GetMovieAndCollectionSets(ctx, tmdbID, itemLibraryTitle, edition)
+		if movieErr.Message != "" {
 			httpx.SendResponse(w, ld, response)
 			return
 		}
 		response.Sets = movieSets
-		collectionSets, Err := mediux.GetMovieItemCollectionSets(ctx, tmdbID, itemLibraryTitle, edition, &setItems)
-		if Err.Message != "" {
+		if collectionErr.Message != "" {
 			httpx.SendResponse(w, ld, response)
 			return
 		}
