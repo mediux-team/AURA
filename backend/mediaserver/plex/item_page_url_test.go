@@ -29,3 +29,14 @@ func TestItemPageURLAtTheExternalURL(t *testing.T) {
 		t.Errorf("url = %q, want %q", got, want)
 	}
 }
+
+func TestCollectionPageURL(t *testing.T) {
+	p := &Plex{Config: config.Config_MediaServer{URL: "http://plex:32400", ExternalURL: "https://plex.example.com"}}
+	machineIDs.Store(p.Config.URL, "abc123")
+	t.Cleanup(func() { machineIDs.Delete(p.Config.URL) })
+
+	got, _ := p.CollectionPageURL(context.Background(), models.CollectionItem{RatingKey: "53726"})
+	if want := "https://plex.example.com/web/index.html#!/server/abc123/details?key=%2Flibrary%2Fcollections%2F53726"; got != want {
+		t.Errorf("url = %q, want %q", got, want)
+	}
+}
