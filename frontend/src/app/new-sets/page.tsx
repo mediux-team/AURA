@@ -17,6 +17,7 @@ import { RefreshButton } from "@/components/shared/refresh-button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { cn } from "@/lib/cn";
 import { useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
 
 import { useRefreshing } from "@/hooks/use-refreshing";
@@ -62,9 +63,11 @@ function NewSetsPageContent() {
   const [creator, setCreator] = useState("");
   const [page, setPage] = useState(1);
   const [newSets, setNewSets] = useState<HomeNewSets | null>(null);
+  // A change keeps the sets showing, dimmed, until the new ones are in
+  const [loading, setLoading] = useState(false);
   const favoritesFirst = useHomeSectionsStore((state) => state.newSetsFavoritesFirst);
   const setFavoritesFirst = useHomeSectionsStore((state) => state.setNewSetsFavoritesFirst);
-  const notInLibrary = scope === "all" && library === "missing";
+  const notInLibrary = scope === "all" && library === "missing"; // For the filter chip
 
   // The creator search waits for typing to stop
   useEffect(() => {
@@ -75,35 +78,58 @@ function NewSetsPageContent() {
     return () => clearTimeout(timer);
   }, [creatorText]);
 
+  // The sets for each query, so switching between Everything and Your Items shows them right away
+  const loaded = useRef(new Map<string, HomeNewSets>());
+  const queryFor = useCallback(
+    (forScope: HomeNewSetsScope, forPage: number): HomeNewSetsQuery => ({
+      scope: forScope,
+      type,
+      not_in_library: forScope === "all" && library === "missing",
+      creator,
+      newest_first: !favoritesFirst,
+      page: forPage,
+      per_page: PER_PAGE,
+    }),
+    [type, library, creator, favoritesFirst]
+  );
+
   // Only the last answer asked for is shown
   const requestRef = useRef(0);
   const load = useCallback(
     async (refresh = false) => {
       const request = ++requestRef.current;
-      const response = await GetHomeNewSets(refresh, {
-        scope,
-        type,
-        not_in_library: notInLibrary,
-        creator,
-        newest_first: !favoritesFirst,
-        page,
-        per_page: PER_PAGE,
-      });
+      const query = queryFor(scope, page);
+      const response = await GetHomeNewSets(refresh, query);
+      if (response.status !== "error" && response.data) loaded.current.set(JSON.stringify(query), response.data);
       if (request !== requestRef.current) return true;
+      setLoading(false);
       if (response.status === "error") {
         setNewSets({ days: 7, sets: [], error: response.error?.message || "Unknown error" });
         return false;
       }
       if (response.data) setNewSets(response.data);
+
+      // Then the other scope's first page, in the background
+      const other = queryFor(scope === "all" ? "library" : "all", 1);
+      if (refresh || !loaded.current.has(JSON.stringify(other))) {
+        void GetHomeNewSets(false, other).then((otherResponse) => {
+          if (otherResponse.status !== "error" && otherResponse.data) {
+            loaded.current.set(JSON.stringify(other), otherResponse.data);
+          }
+        });
+      }
       return true;
     },
-    [scope, type, notInLibrary, creator, favoritesFirst, page]
+    [scope, page, queryFor]
   );
 
+  // Sets already loaded show right away and are checked again, others keep the shown ones dimmed until they come
   useEffect(() => {
-    setNewSets(null);
+    const kept = loaded.current.get(JSON.stringify(queryFor(scope, page)));
+    if (kept) setNewSets(kept);
+    else setLoading(true);
     void load();
-  }, [load]);
+  }, [load, queryFor, scope, page]);
 
   const [refreshing, refresh] = useRefreshing(() => load(true), {
     title: "Loading the latest",
@@ -122,7 +148,8 @@ function NewSetsPageContent() {
 
   const setScope = (next: HomeNewSetsScope) => {
     setPage(1);
-    navigate(`/new-sets?scope=${next}`, { replace: true });
+    // The page stays where it's scrolled to
+    navigate(`/new-sets?scope=${next}`, { replace: true, preventScrollReset: true });
   };
 
   const activeFilters: ActiveFilter[] = [
@@ -201,7 +228,7 @@ function NewSetsPageContent() {
       </div>
 
       {/* The sets */}
-      <div className="w-full">
+      <div className={cn("w-full", loading && newSets && "opacity-60 transition-opacity")}>
         {!newSets ? (
           <div className={GRID}>
             {Array.from({ length: 16 }, (_, i) => (

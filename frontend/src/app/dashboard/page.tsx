@@ -26,13 +26,14 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { cn } from "@/lib/cn";
 import { useHomeDataStore } from "@/lib/stores/page-store-home-data";
 import { type HomeSection, useHomeSectionsStore } from "@/lib/stores/page-store-home-sections";
 
 import { useRefreshing } from "@/hooks/use-refreshing";
 
 import type { APIResponse } from "@/types/api/api-response";
-import type { HomeNewSetsScope } from "@/types/home";
+import type { HomeNewSets as HomeNewSetsData, HomeNewSetsScope } from "@/types/home";
 
 // The sections, in the order they're shown
 const SECTIONS: { id: HomeSection; label: string }[] = [
@@ -116,19 +117,34 @@ export default function DashboardPage() {
     return true;
   }, [setHome]);
 
+  // Each scope and order's sets, so switching shows them right away
+  const newSetsByView = useRef(new Map<string, HomeNewSetsData>());
+  const fetchNewSets = useCallback(async (scope: HomeNewSetsScope, favoritesFirst: boolean, refresh: boolean) => {
+    const response = await GetHomeNewSets(refresh, { scope, newest_first: !favoritesFirst });
+    if (response.status === "error") {
+      return { days: 7, sets: [], error: response.error?.message || "Unknown error" } as HomeNewSetsData;
+    }
+    if (response.data) newSetsByView.current.set(`${scope}|${favoritesFirst}`, response.data);
+    return response.data ?? null;
+  }, []);
+
   const loadNewSets = useCallback(
     async (refresh = false) => {
       const view = viewRef.current;
-      const response = await GetHomeNewSets(refresh, { scope: view.scope, newest_first: !view.favoritesFirst });
+      const data = await fetchNewSets(view.scope, view.favoritesFirst, refresh);
       if (view.key !== viewRef.current.key) return true;
-      if (response.status === "error") {
-        setNewSets({ days: 7, sets: [], error: response.error?.message || "Unknown error" });
-        return false;
+      setNewSetsLoading(false);
+      if (data) setNewSets(data);
+      if (data?.error) return false;
+
+      // Then the other scope, in the background
+      const other: HomeNewSetsScope = view.scope === "all" ? "library" : "all";
+      if (refresh || !newSetsByView.current.has(`${other}|${view.favoritesFirst}`)) {
+        void fetchNewSets(other, view.favoritesFirst, false);
       }
-      if (response.data) setNewSets(response.data);
       return true;
     },
-    [setNewSets]
+    [setNewSets, fetchNewSets]
   );
 
   // Both load at once, each section shows as soon as its request comes back
@@ -141,14 +157,26 @@ export default function DashboardPage() {
     load();
   }, [load]);
 
-  // Another scope or order shows its own sets, loading while they come
+  // Another scope or order shows its own sets right away when they're loaded, and are checked again.
+  // When they aren't, the shown ones stay, dimmed, until they come.
   const [loadedView, setLoadedView] = useState(newSetsView);
+  const [newSetsLoading, setNewSetsLoading] = useState(false);
+  const startAgain = useRef(false);
   useEffect(() => {
     if (newSetsView === loadedView) return;
     setLoadedView(newSetsView);
-    setNewSets(null);
+    startAgain.current = true;
+    const kept = newSetsByView.current.get(newSetsView);
+    if (kept) setNewSets(kept);
+    else setNewSetsLoading(true);
     void loadNewSets();
   }, [newSetsView, loadedView, setNewSets, loadNewSets]);
+  // The other scope's sets start at the beginning
+  useEffect(() => {
+    if (!startAgain.current || newSetsLoading) return;
+    startAgain.current = false;
+    newSetsApi?.scrollTo(0, true);
+  }, [newSets, newSetsLoading, newSetsApi]);
 
   // Refresh reads New Sets from MediUX now, instead of the copy kept for 10 minutes
   const [refreshing, refresh] = useRefreshing(
@@ -249,8 +277,8 @@ export default function DashboardPage() {
               href={`/new-sets?scope=${newSetsScope}`}
               description={
                 <>
-                  {newSetsScope === "all" ? "Every set made or updated on " : "Made or updated on "}
-                  <MediuxLink /> in the last {newSets?.days ?? 7} days.{" "}
+                  {/* The same for both scopes, so switching doesn't move the controls */}
+                  Made or updated on <MediuxLink /> in the last {newSets?.days ?? 7} days.{" "}
                   {favoritesFirst ? "Favorite creators first." : "Newest first."}
                 </>
               }
@@ -275,7 +303,9 @@ export default function DashboardPage() {
               }
             />
             {newSets ? (
-              <HomeNewSets newSets={newSets} setApi={setNewSetsApi} />
+              <div className={cn(newSetsLoading && "opacity-60 transition-opacity")}>
+                <HomeNewSets newSets={newSets} setApi={setNewSetsApi} />
+              </div>
             ) : (
               <div className="flex gap-2 overflow-hidden">
                 {Array.from({ length: 8 }, (_, i) => (
