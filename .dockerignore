@@ -5,6 +5,7 @@ frontend/dist
 frontend/dist-ssr
 frontend/*.local
 frontend/.next
+backend/web/dist
 legacy-frontend
 
 # VS Code files

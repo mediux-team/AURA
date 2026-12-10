@@ -1,4 +1,6 @@
 # Frontend build
+backend/web/dist/*
+!backend/web/dist/.gitkeep
 **frontend/node_modules
 **frontend/dist
 **frontend/dist-ssr
