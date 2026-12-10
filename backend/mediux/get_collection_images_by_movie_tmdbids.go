@@ -8,8 +8,8 @@ import (
 )
 
 // GetCollectionImagesByMovieTMDBIDs gets the MediUX sets with images for a collection itself,
-// from the collection of the first of its movies MediUX knows
-func GetCollectionImagesByMovieTMDBIDs(ctx context.Context, tmdbIDs []string) (collectionSets []models.SetRef, Err logging.LogErrorInfo) {
+// from the collection of the first of its movies MediUX knows. collectionID is that collection's TMDB ID, empty when none is in one.
+func GetCollectionImagesByMovieTMDBIDs(ctx context.Context, tmdbIDs []string) (collectionSets []models.SetRef, collectionID string, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Collection Images By Movie TMDB IDs", logging.LevelDebug)
 	defer logAction.Complete()
 
@@ -19,11 +19,11 @@ func GetCollectionImagesByMovieTMDBIDs(ctx context.Context, tmdbIDs []string) (c
 		if Err.Message != "" || movieInfo.Collection == nil {
 			continue
 		}
-		collectionID := strconv.Itoa(movieInfo.Collection.ID)
+		collectionID = strconv.Itoa(movieInfo.Collection.ID)
 		collectionSets, _, Err = collectionImageSets(ctx, collectionID)
 		if Err.Message != "" {
 			logAction.SetErrorFromInfo(Err)
-			return collectionSets, *logAction.Error
+			return collectionSets, collectionID, *logAction.Error
 		}
 
 		// The images are for the collection, the set for the movie its collection was found from
@@ -34,7 +34,7 @@ func GetCollectionImagesByMovieTMDBIDs(ctx context.Context, tmdbIDs []string) (c
 			}
 		}
 		logAction.AppendResult("collection_id", collectionID)
-		return collectionSets, logging.LogErrorInfo{}
+		return collectionSets, collectionID, logging.LogErrorInfo{}
 	}
-	return collectionSets, logging.LogErrorInfo{}
+	return collectionSets, "", logging.LogErrorInfo{}
 }

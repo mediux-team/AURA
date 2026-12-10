@@ -150,16 +150,16 @@ func TestGetCollectionImagesByMovieTMDBIDs(t *testing.T) {
 	})
 
 	// A movie MediUX doesn't have is skipped
-	sets, Err := GetCollectionImagesByMovieTMDBIDs(testContext(), []string{"99", "10"})
-	if Err.Message != "" || len(sets) != 1 || len(sets[0].Images) != 2 || sets[0].Images[0].ItemTMDB_ID != "500" || sets[0].ItemIDs[0] != "10" {
+	sets, collectionID, Err := GetCollectionImagesByMovieTMDBIDs(testContext(), []string{"99", "10"})
+	if Err.Message != "" || collectionID != "500" || len(sets) != 1 || len(sets[0].Images) != 2 || sets[0].Images[0].ItemTMDB_ID != "500" || sets[0].ItemIDs[0] != "10" {
 		t.Fatalf("sets = %+v, %q", sets, Err.Message)
 	}
 	byID, Err := GetCollectionImagesByTMDBID(testContext(), "500")
 	if Err.Message != "" || len(byID) != 1 || byID[0].Images[1].Type != "collection_backdrop" {
 		t.Errorf("by collection ID = %+v, %q", byID, Err.Message)
 	}
-	if _, Err := GetCollectionImagesByTMDBID(testContext(), "404"); Err.Message == "" {
-		t.Error("a collection MediUX doesn't have should fail")
+	if none, Err := GetCollectionImagesByTMDBID(testContext(), "404"); Err.Message != "" || len(none) != 0 {
+		t.Errorf("a collection MediUX doesn't have = %+v, %q, want no sets and no error", none, Err.Message)
 	}
 }
 

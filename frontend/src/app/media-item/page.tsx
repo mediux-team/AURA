@@ -29,8 +29,8 @@ import { MediaItemFilter } from "@/components/shared/filter-media-item";
 import Loader from "@/components/shared/loader";
 import { MediaCarousel, isMovieSet } from "@/components/shared/media-carousel";
 import { MediaItemDetails } from "@/components/shared/media-item-details";
-import { MediaItemNoSets } from "@/components/shared/media-item-no-sets";
 import { MediaItemWithoutTMDB } from "@/components/shared/media-item-without-tmdb";
+import { NoSetsMessage } from "@/components/shared/no-sets-message";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { SortControl } from "@/components/shared/select-sort";
@@ -789,7 +789,7 @@ const MediaItemPage = () => {
           {hasError && error && <ErrorMessage error={error} />}
           {!isLoading && !hasError && setsError && <ErrorMessage error={setsError} />}
           {!isLoading && !hasError && !setsError && noSets && mediaItem && (
-            <MediaItemNoSets
+            <NoSetsMessage
               title={mediaItem.title}
               itemType={mediaItem.type}
               tmdbID={mediaItem.tmdb_id}

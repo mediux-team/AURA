@@ -6,7 +6,7 @@
 
 ### Updated
 
-- A Media Item with no sets on MediUX no longer shows an error. It links to the item's MediUX page, and says what happens when it's ignored until a set is available.
+- A Media Item or Collection with no sets on MediUX no longer shows an error. It links to its MediUX page, and for an item ignored until a set is available, says what happens when one is made.
 
 ### Fixed
 

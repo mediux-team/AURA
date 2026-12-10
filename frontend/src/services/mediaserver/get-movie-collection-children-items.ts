@@ -11,6 +11,7 @@ import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hid
 interface GetAllCollectionChildrenItems_Response {
   collection_item: CollectionItem;
   sets: CollectionItemSetRef[];
+  collection_tmdb_id?: string; // The TMDB collection the sets are from, for its MediUX page
   followed_hidden_creators: MediuxCreatorInfo[];
 }
 

@@ -14,6 +14,7 @@ import (
 type GetAllCollectionChildrenItems_Response struct {
 	CollectionItem         models.CollectionItem      `json:"collection_item"`
 	Sets                   []models.SetRef            `json:"sets"`
+	CollectionTMDBID       string                     `json:"collection_tmdb_id,omitempty"` // The TMDB collection the sets are from, for its MediUX page
 	FollowedHiddenCreators []models.MediuxCreatorInfo `json:"followed_hidden_creators"`
 }
 
@@ -75,7 +76,7 @@ func GetAllCollectionChildrenItems(w http.ResponseWriter, r *http.Request) {
 	// For Silo, TMDB collections have their TMDB ID, other collections use their movies like Plex
 	switch config.Current.MediaServer.Type {
 	case "Plex":
-		response.Sets, Err = mediux.GetCollectionImagesByMovieTMDBIDs(ctx, collectionMovieTMDBIDs(collectionItem))
+		response.Sets, response.CollectionTMDBID, Err = mediux.GetCollectionImagesByMovieTMDBIDs(ctx, collectionMovieTMDBIDs(collectionItem))
 		if Err.Message != "" {
 			logAction.Status = logging.StatusWarn
 			break
@@ -84,8 +85,9 @@ func GetAllCollectionChildrenItems(w http.ResponseWriter, r *http.Request) {
 	case "Silo":
 		if collectionItem.TMDB_ID != "" {
 			response.Sets, Err = mediux.GetCollectionImagesByTMDBID(ctx, collectionItem.TMDB_ID)
+			response.CollectionTMDBID = collectionItem.TMDB_ID
 		} else {
-			response.Sets, Err = mediux.GetCollectionImagesByMovieTMDBIDs(ctx, collectionMovieTMDBIDs(collectionItem))
+			response.Sets, response.CollectionTMDBID, Err = mediux.GetCollectionImagesByMovieTMDBIDs(ctx, collectionMovieTMDBIDs(collectionItem))
 		}
 		if Err.Message != "" {
 			logAction.Status = logging.StatusWarn
@@ -94,6 +96,7 @@ func GetAllCollectionChildrenItems(w http.ResponseWriter, r *http.Request) {
 
 	case "Emby", "Jellyfin":
 		response.Sets, Err = mediux.GetCollectionImagesByTMDBID(ctx, collectionItem.TMDB_ID)
+		response.CollectionTMDBID = collectionItem.TMDB_ID
 		if Err.Message != "" {
 			logAction.Status = logging.StatusWarn
 			break

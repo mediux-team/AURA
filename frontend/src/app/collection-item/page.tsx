@@ -25,6 +25,7 @@ import { ErrorMessage } from "@/components/shared/error-message";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { CollectionItemFilter } from "@/components/shared/filter-collection-item-sets";
 import Loader from "@/components/shared/loader";
+import { NoSetsMessage } from "@/components/shared/no-sets-message";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { SortControl } from "@/components/shared/select-sort";
@@ -69,6 +70,9 @@ export default function CollectionItemPage() {
   // Error States
   const [hasError, setHasError] = useState(false);
   const [error, setError] = useState<APIResponse<unknown> | null>(null);
+  // MediUX has no sets for the collection, which isn't an error. The TMDB collection is for its MediUX page.
+  const [noSets, setNoSets] = useState(false);
+  const [collectionTMDBID, setCollectionTMDBID] = useState("");
 
   // Image Version State (for forcing image reloads)
   const imageVersion = useState(Date.now());
@@ -108,6 +112,7 @@ export default function CollectionItemPage() {
     setResponseLoading(true);
     setHasError(false);
     setError(null);
+    setNoSets(false);
   }, [partialCollectionItem]);
 
   // 2. Fetch full collection item details when partialCollectionItem is ready
@@ -152,10 +157,14 @@ export default function CollectionItemPage() {
         log("INFO", "Collection Item Page", "Fetch", `Error Response`, { errorResponse });
 
         setCollectionItem(collectionItem);
+        setCollectionTMDBID(resp.data.collection_tmdb_id || "");
 
         // Check if collectionItemSets is an array
         if (collectionItemSets && Array.isArray(collectionItemSets) && collectionItemSets.length > 0) {
           setCollectionItemSets(collectionItemSets);
+        } else if (!errorResponse) {
+          setCollectionItemSets([]);
+          setNoSets(true);
         } else {
           setCollectionItemSets([]);
           setResponseLoading(false);
@@ -362,6 +371,9 @@ export default function CollectionItemPage() {
             </div>
           )}
           {hasError && error && <ErrorMessage error={error} />}
+          {!isLoading && !hasError && noSets && collectionItem && (
+            <NoSetsMessage title={collectionItem.title} itemType="collection" tmdbID={collectionTMDBID} />
+          )}
 
           {/* Render filtered poster sets */}
           {collectionItemSets && collectionItemSets.length > 0 && collectionItem && (

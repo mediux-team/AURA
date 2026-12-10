@@ -13,17 +13,13 @@ func GetCollectionImagesByTMDBID(ctx context.Context, tmdbID string) (collection
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Get Collection Images By TMDB ID", logging.LevelDebug)
 	defer logAction.Complete()
 
-	collectionSets, found, Err := collectionImageSets(ctx, tmdbID)
+	// No sets isn't an error
+	collectionSets, _, Err = collectionImageSets(ctx, tmdbID)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return collectionSets, *logAction.Error
 	}
-	if !found {
-		logAction.SetError("No Collection Set found", "No collection set found for the provided TMDB ID", map[string]any{
-			"tmdb_id": tmdbID,
-		})
-		return collectionSets, *logAction.Error
-	}
+	logAction.AppendResult("sets_found", len(collectionSets))
 	return collectionSets, logging.LogErrorInfo{}
 }
 

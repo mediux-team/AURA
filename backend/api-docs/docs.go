@@ -11515,6 +11515,10 @@ const docTemplate = `{
                 "collection_item": {
                     "$ref": "#/definitions/models.CollectionItem"
                 },
+                "collection_tmdb_id": {
+                    "description": "The TMDB collection the sets are from, for its MediUX page",
+                    "type": "string"
+                },
                 "followed_hidden_creators": {
                     "type": "array",
                     "items": {

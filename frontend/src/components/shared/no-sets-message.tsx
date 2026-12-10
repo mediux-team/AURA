@@ -6,17 +6,17 @@ import { H3, Lead } from "@/components/ui/typography";
 
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 
-// Shown in place of the sets when MediUX has none for the item
-export function MediaItemNoSets({
+// Shown in place of the sets when MediUX has none for a media item or collection
+export function NoSetsMessage({
   title,
   itemType,
   tmdbID,
-  ignoredMode,
+  ignoredMode = "",
 }: {
   title: string;
-  itemType: string;
-  tmdbID: string;
-  ignoredMode: string;
+  itemType: "movie" | "show" | "collection" | string;
+  tmdbID: string; // Empty for a collection whose movies aren't in a TMDB collection
+  ignoredMode?: string;
 }) {
   const site = useMediuxSiteLink();
   const setup = useOnboardingStore((state) => state.status?.current_setup);
@@ -36,7 +36,11 @@ export function MediaItemNoSets({
         <ImageOff className="h-5 w-5 text-muted-foreground" />
         <H3 className="text-lg">No sets yet</H3>
       </div>
-      <Lead className="mt-2 text-sm text-muted-foreground">MediUX doesn't have any sets for '{title}' yet.</Lead>
+      <Lead className="mt-2 text-sm text-muted-foreground">
+        {tmdbID
+          ? `MediUX doesn't have any sets for '${title}' yet.`
+          : `MediUX finds collection sets by TMDB collection, and none of the movies in '${title}' are in one.`}
+      </Lead>
       {waitingForSet && (
         <Lead className="mt-2 text-sm text-muted-foreground">
           {!checking
@@ -46,12 +50,14 @@ export function MediaItemNoSets({
               : "When one is made, aura stops ignoring it."}
         </Lead>
       )}
-      <Button asChild variant="outline" className="mt-4">
-        <a href={mediuxTitleURL(site, itemType, tmdbID)} target="_blank" rel="noopener noreferrer">
-          <ExternalLink className="h-4 w-4" />
-          Check on MediUX
-        </a>
-      </Button>
+      {tmdbID && (
+        <Button asChild variant="outline" className="mt-4">
+          <a href={mediuxTitleURL(site, itemType, tmdbID)} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="h-4 w-4" />
+            Check on MediUX
+          </a>
+        </Button>
+      )}
     </div>
   );
 }
