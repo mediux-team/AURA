@@ -78,28 +78,30 @@ const growthConfig = {
   shows: { label: "Shows", color: "var(--chart-2)" },
 } satisfies ChartConfig;
 
-// niceStep is the round step of 1, 2 or 5 times a power of 10 closest to a third of the range
-const niceStep = (range: number) => {
-  const rough = range / 3;
-  const power = Math.pow(10, Math.floor(Math.log10(rough)));
-  const step = [1, 2, 5, 10]
-    .map((n) => n * power)
-    .reduce((best, n) => (Math.abs(n - rough) < Math.abs(best - rough) ? n : best));
-  return Math.max(1, Math.round(step));
-};
-
-// axisTicks is ticks a round step apart from the low end, ending exactly at the high end
-const axisTicks = (low: number, high: number) => {
-  if (high <= low) return [low];
-  const step = niceStep(high - low);
+// fitRange is an axis 3% of the range under the lowest value and over the highest, instead of from 0, with ticks on round steps inside it
+const fitRange = (values: number[]): { domain: [number, number]; ticks: number[] } => {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  // A flat line sits in the middle
+  const padding = max > min ? (max - min) * 0.03 : 1;
+  const low = Math.max(0, min - padding);
+  const high = max + padding;
+  // About four whole-number ticks
+  const rough = (high - low) / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const step = Math.max(
+    1,
+    [1, 2, 2.5, 5, 10]
+      .map((m) => m * magnitude)
+      .reduce((best, s) => (Math.abs(s - rough) < Math.abs(best - rough) ? s : best))
+  );
   const ticks: number[] = [];
-  // Leave out a tick that's too close to the high end
-  for (let tick = low; tick < high - step / 2; tick += step) ticks.push(tick);
-  return [...ticks, high];
+  for (let tick = Math.ceil(low / step) * step; tick <= high; tick += step) ticks.push(tick);
+  return { domain: [low, high], ticks };
 };
 
 // GrowthChart is how many movies and shows the libraries had, by when they were added.
-// Movies and shows each have their own axis, from their first point with items to today.
+// Movies and shows each have their own axis, from just under their first point with items to just over today.
 export function GrowthChart({
   growth,
   period,
@@ -131,8 +133,8 @@ export function GrowthChart({
         <CartesianGrid vertical={false} />
         <XAxis dataKey="date" {...axisProps} tickFormatter={(date: string) => formatPeriodDate(date, period)} />
         {series.map((key, index) => {
-          const low = growth[starts[key]][key];
-          const high = last[key];
+          // Room above the line, so it doesn't run into the top
+          const axis = fitRange([growth[starts[key]][key], last[key]]);
           return (
             <YAxis
               key={key}
@@ -140,8 +142,8 @@ export function GrowthChart({
               orientation={index === 0 ? "left" : "right"}
               {...axisProps}
               width={48}
-              domain={high > low ? [low, high] : [Math.max(low - 1, 0), high + 1]}
-              ticks={axisTicks(low, high)}
+              domain={axis.domain}
+              ticks={axis.ticks}
               minTickGap={0}
               tick={{ fill: `var(--color-${key})` }}
               tickFormatter={formatNumber}
@@ -172,21 +174,6 @@ const historyConfig = {
   items: { label: "Media items", color: "var(--chart-2)" },
   items_with_sets: { label: "With saved sets", color: "var(--chart-1)" },
 } satisfies ChartConfig;
-
-// fitRange is an axis from just under the lowest value to just over the highest, on round steps, instead of from 0
-const fitRange = (values: number[]): { domain: [number, number]; ticks: number[] } => {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const spread = Math.max(max - min, Math.abs(max) * 0.02, 1);
-  const rough = spread / 4;
-  const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= rough) ?? 10 * magnitude;
-  const low = Math.max(0, Math.floor((min - spread * 0.1) / step) * step);
-  const high = Math.ceil((max + spread * 0.1) / step) * step;
-  const ticks: number[] = [];
-  for (let tick = low; tick <= high; tick += step) ticks.push(tick);
-  return { domain: [low, high], ticks };
-};
 
 // HistoryChart is the items, and the items with saved sets, recorded each day
 export function HistoryChart({ history }: { history: Snapshot[] }) {
