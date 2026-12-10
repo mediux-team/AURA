@@ -154,7 +154,7 @@ type ValidationErrors = Partial<Record<AppConfigSection, Record<string, string>>
 
 function SettingsPageContent() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const isMounted = useRef(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
@@ -335,7 +335,7 @@ function SettingsPageContent() {
 
   // The new section renders without holding up the picker closing
   const selectSection = (sectionId: string) => {
-    window.history.replaceState(null, "", `?section=${sectionId}`);
+    setSearchParams({ section: sectionId }, { replace: true, preventScrollReset: true });
     startSectionTransition(() => setActiveSectionId(sectionId));
   };
 
