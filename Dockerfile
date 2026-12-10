@@ -1,7 +1,7 @@
 ############################################################################
-##### Stage 1: Build the web UI
+##### Stage 1: Build the web UI, once on the build machine as it's the same for every platform
 ############################################################################
-FROM node:alpine AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:alpine AS frontend-builder
 
 # Set the working directory
 WORKDIR /frontend
