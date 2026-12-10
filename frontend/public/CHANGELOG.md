@@ -11,7 +11,7 @@
 
 - Force Autodownload Recheck results on the Saved Sets page are now a compact panel you can filter by status, and they fit on phones better.
 - The Saved Sets page is now called Saved Items, at /saved-items, as it has your saved sets and saved collections. Old /saved-sets links still work.
-- aura serves its web interface itself instead of with Next.js. The Docker image is about 80% smaller, 66 MB instead of 301 MB, and aura uses about half the memory.
+- aura serves its web interface itself instead of with Next.js. The Docker image is approximately 85% smaller (about 47 MB instead of 301 MB), and aura uses approximately 60% less memory (about 105 MB instead of 267 MB).
 - Posters and other images in grids load a smaller copy sized for the screen, so pages with lots of images load faster.
 
 ### Fixed
