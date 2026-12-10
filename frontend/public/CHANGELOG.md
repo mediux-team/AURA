@@ -1,3 +1,12 @@
+## [1.0.8] - 2026-12-10
+
+### Changed
+
+- Switch to pure Go SQLite, which is faster for cross-compile Docker builds.
+- Saved Items pages further down the list load much faster, and saving sets is quicker.
+
+---
+
 ## [1.0.7] - 2026-12-10
 
 ### Added
@@ -13,6 +22,7 @@
 - The Saved Sets page is now called Saved Items, at /saved-items, as it has your saved sets and saved collections. Old /saved-sets links still work.
 - aura serves its web interface itself instead of with Next.js. The Docker image is approximately 85% smaller (about 47 MB instead of 301 MB), and aura uses approximately 60% less memory (about 105 MB instead of 267 MB).
 - Posters and other images in grids load a smaller copy sized for the screen, so pages with lots of images load faster.
+- Saved Items pages further down the list load much faster, and saving sets is quicker.
 
 ### Fixed
 

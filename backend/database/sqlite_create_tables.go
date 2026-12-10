@@ -518,7 +518,6 @@ CREATE INDEX idx_imagefiles_item_tmdb_id ON ImageFiles(item_tmdb_id);
 CREATE INDEX idx_imagefiles_item_tmdb_type ON ImageFiles(item_tmdb_id, image_type);
 
 CREATE INDEX idx_saveditems_poster_set_id ON SavedItems(poster_set_id);
-CREATE INDEX idx_saveditems_item ON SavedItems(tmdb_id, library_title);
 
 CREATE INDEX idx_ignoreditems_mode ON IgnoredItems(mode);
     `

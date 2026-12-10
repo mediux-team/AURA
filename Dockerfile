@@ -31,12 +31,9 @@ ENV VITE_APP_BUILD_DATE=${APP_BUILD_DATE}
 RUN npm run build
 
 ############################################################################
-##### Stage 2: Build the backend with the web UI in it
+##### Stage 2: Build the backend with the web UI in it, on the build machine for every platform
 ############################################################################
-FROM golang:alpine AS backend-builder
-
-# Install required dependencies for cgo
-RUN apk add --no-cache gcc musl-dev
+FROM --platform=$BUILDPLATFORM golang:alpine AS backend-builder
 
 # Set the working directory
 WORKDIR /backend
@@ -59,9 +56,12 @@ ARG APP_COMMIT=""
 ARG APP_BUILD_NUMBER=""
 ARG APP_BUILD_DATE=""
 
-# Enable CGO and build the application
-ENV CGO_ENABLED=1
-RUN go build -ldflags="-s -w -X main.APP_VERSION=$APP_VERSION -X main.APP_COMMIT=$APP_COMMIT -X main.APP_BUILD_NUMBER=$APP_BUILD_NUMBER -X main.APP_BUILD_DATE=$APP_BUILD_DATE" -o main .
+# The platform being built for, set by docker buildx
+ARG TARGETOS
+ARG TARGETARCH
+
+# Build the application in pure Go, so it cross-compiles without emulation
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -ldflags="-s -w -X main.APP_VERSION=$APP_VERSION -X main.APP_COMMIT=$APP_COMMIT -X main.APP_BUILD_NUMBER=$APP_BUILD_NUMBER -X main.APP_BUILD_DATE=$APP_BUILD_DATE" -o main .
 
 ############################################################################
 ##### Stage 3: Build the final image

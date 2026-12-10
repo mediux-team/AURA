@@ -29,7 +29,7 @@ func TestBackupIncludesWritesStillInWAL(t *testing.T) {
 	if err != nil || len(matches) != 1 {
 		t.Fatalf("expected one backup file, got %v (err %v)", matches, err)
 	}
-	backup, err := sql.Open("sqlite3", matches[0])
+	backup, err := sql.Open("sqlite", matches[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestCreateBackupCopiesTheDatabase(t *testing.T) {
 		t.Error("the backup should not be empty")
 	}
 
-	conn, err := sql.Open("sqlite3", filepath.Join(BackupsFolder(), backup.Name))
+	conn, err := sql.Open("sqlite", filepath.Join(BackupsFolder(), backup.Name))
 	if err != nil {
 		t.Fatal(err)
 	}

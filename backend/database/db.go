@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const LATEST_DB_VERSION = 28
+const LATEST_DB_VERSION = 29
 
 var Client DB
 

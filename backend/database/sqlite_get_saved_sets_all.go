@@ -132,6 +132,14 @@ WITH base AS (
   FROM MediaItems mi
   LEFT JOIN Movies mv ON mv.media_item_id = mi.id
   LEFT JOIN Series sr ON sr.media_item_id = mi.id
+),
+-- The page's items are picked first, so the JSON is only built for them
+page AS MATERIALIZED (
+  SELECT mi.id
+  FROM base mi
+  %s
+  ORDER BY %s %s, mi.tmdb_id ASC, mi.library_title ASC, mi.edition ASC
+  LIMIT ? OFFSET ?
 )
 SELECT
   mi.tmdb_id AS tmdb_id,
@@ -252,10 +260,9 @@ SELECT
   ) AS poster_sets
 
 FROM base mi
-%s
-ORDER BY %s %s, mi.tmdb_id ASC, mi.library_title ASC, mi.edition ASC
-LIMIT ? OFFSET ?;
-`, whereSQL, sortCol, sortDir)
+WHERE mi.id IN (SELECT id FROM page)
+ORDER BY %s %s, mi.tmdb_id ASC, mi.library_title ASC, mi.edition ASC;
+`, whereSQL, sortCol, sortDir, sortCol, sortDir)
 
 	dataArgs := make([]any, 0, len(baseArgs)+2)
 	dataArgs = append(dataArgs, baseArgs...)

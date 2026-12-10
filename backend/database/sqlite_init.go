@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"os"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "modernc.org/sqlite"
 )
 
 // The download queue worker, Plex event listener and API handlers write concurrently.
@@ -18,7 +18,8 @@ import (
 // transaction that upgrades from read to write fails at once with SQLITE_BUSY.
 const sqliteBusyTimeoutMs = 30000
 
-var sqliteConnectionParams = fmt.Sprintf("?_journal_mode=WAL&_busy_timeout=%d&_txlock=immediate", sqliteBusyTimeoutMs)
+// _time_format=sqlite writes times in the format the database already has, synchronous(NORMAL) syncs like before
+var sqliteConnectionParams = fmt.Sprintf("?_pragma=journal_mode(WAL)&_pragma=busy_timeout(%d)&_txlock=immediate&_time_format=sqlite&_pragma=synchronous(NORMAL)", sqliteBusyTimeoutMs)
 
 func (s *SQliteDB) Init(ctx context.Context) (newDB bool, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Initializing Database", logging.LevelDebug)
@@ -87,7 +88,7 @@ func (s *SQliteDB) GetDBConnection(ctx context.Context) (conn *sql.DB, newDB boo
 		logging.Event(ctx, logging.LevelInfo, "No database file yet, creating a new database", nil)
 	}
 
-	conn, openErr := sql.Open("sqlite3", dbPath+sqliteConnectionParams)
+	conn, openErr := sql.Open("sqlite", dbPath+sqliteConnectionParams)
 	if openErr != nil {
 		logAction.SetError("Failed to open the database", "Check that aura can write to its config folder", map[string]any{"path": dbPath, "error": openErr.Error()})
 		return conn, newDB, *logAction.Error

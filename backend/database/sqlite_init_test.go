@@ -138,7 +138,7 @@ func TestCloseRemovesWALFiles(t *testing.T) {
 	}
 
 	// The data is in the database file
-	conn, err := sql.Open("sqlite3", dbPath)
+	conn, err := sql.Open("sqlite", dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}
