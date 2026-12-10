@@ -20,7 +20,7 @@ import {
 } from "@/lib/changelog";
 import { cn } from "@/lib/cn";
 
-const GITHUB_CHANGELOG_URL = "https://raw.githubusercontent.com/mediux-team/AURA/master/frontend/public/CHANGELOG.md";
+const GITHUB_CHANGELOG_URL = "https://raw.githubusercontent.com/mediux-team/aura/master/frontend/public/CHANGELOG.md";
 const GITHUB_RELEASES_URL = "https://github.com/mediux-team/aura/releases";
 
 export default ChangelogContent;

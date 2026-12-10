@@ -18,9 +18,9 @@
 </p>
 
 <p align="center">
-  <a href="https://mediux-team.github.io/AURA/"><strong>Documentation</strong></a> ·
-  <a href="https://mediux-team.github.io/AURA/installation/">Install</a> ·
-  <a href="https://mediux-team.github.io/AURA/how-to-use/">How to Use</a> ·
+  <a href="https://mediux-team.github.io/aura/"><strong>Documentation</strong></a> ·
+  <a href="https://mediux-team.github.io/aura/installation/">Install</a> ·
+  <a href="https://mediux-team.github.io/aura/how-to-use/">How to Use</a> ·
   <a href="https://discord.gg/YAKzwKPwyw">Discord</a>
 </p>
 
@@ -47,26 +47,26 @@ aura runs as a single Docker container. Save this as `docker-compose.yml`, chang
 
 ```yaml
 services:
-  aura:
-    image: ghcr.io/mediux-team/aura:latest
-    container_name: aura
-    restart: unless-stopped
-    user: "99:100" # Optional, the user and group aura runs as
-    ports:
-      - "3000:3000"
-    volumes:
-      - /path/to/appdata/aura:/config
-      - /path/to/media:/data/media # The same paths as your media server's container
-    environment:
-      - UMASK=022
-      - TZ=America/New_York
+    aura:
+        image: ghcr.io/mediux-team/aura:latest
+        container_name: aura
+        restart: unless-stopped
+        user: "99:100" # Optional, the user and group aura runs as
+        ports:
+            - "3000:3000"
+        volumes:
+            - /path/to/appdata/aura:/config
+            - /path/to/media:/data/media # The same paths as your media server's container
+        environment:
+            - UMASK=022
+            - TZ=America/New_York
 ```
 
 Then open `http://localhost:3000`. The first start opens **Onboarding**, which connects aura to your media server and picks your libraries.
 
 You'll need an API token for your media server. A MediUX account is optional: MediUX's sets are public, and signing in only lets aura use the creators you follow and hide.
 
-There are also guides for [Docker Run](https://mediux-team.github.io/AURA/installation/docker-file/) and [Unraid](https://mediux-team.github.io/AURA/installation/unraid/).
+There are also guides for [Docker Run](https://mediux-team.github.io/aura/installation/docker-file/) and [Unraid](https://mediux-team.github.io/aura/installation/unraid/).
 
 ---
 

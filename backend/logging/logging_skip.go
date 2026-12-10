@@ -30,7 +30,7 @@ func ShouldSkipLogging(request *http.Request, ld *LogData) bool {
 		`logo.*$`,
 		`^/assets/.*$`,
 		`^/favicon.ico$`,
-		// AURA API Routes to skip
+		// aura API Routes to skip
 		`^/api/images/.*$`,
 		`^/api/health$`,
 		`^/api/config$`,

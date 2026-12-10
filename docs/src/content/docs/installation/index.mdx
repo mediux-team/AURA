@@ -15,7 +15,7 @@ You'll need:
 
 - **Docker**, or a NAS or server that runs Docker containers, such as Unraid or Synology.
 - **A media server**: Plex, Emby, Jellyfin or Silo, and an API token for it.
-- **A MediUX account**, if you want aura to use the creators you follow and hide. It's optional, see [MediUX settings](/AURA/settings/mediux/).
+- **A MediUX account**, if you want aura to use the creators you follow and hide. It's optional, see [MediUX settings](/aura/settings/mediux/).
 
 ## Install aura
 
@@ -23,14 +23,14 @@ You'll need:
   <LinkCard
     title="Docker Compose"
     description="The recommended way: a small file that describes the container."
-    href="/AURA/installation/docker-compose/"
+    href="/aura/installation/docker-compose/"
   />
   <LinkCard
     title="Docker Run"
     description="A single command, or building the image yourself."
-    href="/AURA/installation/docker-file/"
+    href="/aura/installation/docker-file/"
   />
-  <LinkCard title="Unraid" description="Install aura from Unraid Community Apps." href="/AURA/installation/unraid/" />
+  <LinkCard title="Unraid" description="Install aura from Unraid Community Apps." href="/aura/installation/unraid/" />
 </CardGrid>
 
 ## First Start
@@ -47,7 +47,7 @@ The first time aura starts, it opens the **Onboarding** page to set it up. It op
 
    The code changes every time aura starts, and is only needed while setting up. If authentication is already set up, you log in instead.
 
-2. **Go through the steps.** Onboarding walks through the same sections as the [Settings](/AURA/settings/) page: MediUX, your main media server, other media servers, authentication, images, Sonarr & Radarr, labels & tags, notifications and logging. Only MediUX and the main media server are required. Everything else can be set up later.
+2. **Go through the steps.** Onboarding walks through the same sections as the [Settings](/aura/settings/) page: MediUX, your main media server, other media servers, authentication, images, Sonarr & Radarr, labels & tags, notifications and logging. Only MediUX and the main media server are required. Everything else can be set up later.
 
 3. **Review and finish.** aura checks the connections, saves the settings, and loads your libraries. Larger libraries take a few minutes the first time.
 
@@ -55,7 +55,7 @@ The first time aura starts, it opens the **Onboarding** page to set it up. It op
 
 ## The Config Folder
 
-aura stores its database (`AURA.db`, which also holds your settings and saved sets) and its logs in the `/config` folder. See [Config File & Environment Variables](/AURA/config/) to change these locations.
+aura stores its database (`AURA.db`, which also holds your settings and saved sets) and its logs in the `/config` folder. See [Config File & Environment Variables](/aura/config/) to change these locations.
 
 <Aside type="caution" title="Use a local filesystem">
   The `/config` folder must be on a local filesystem. A Docker volume or bind mount is fine, including on a NAS, but a
@@ -64,7 +64,7 @@ aura stores its database (`AURA.db`, which also holds your settings and saved se
 </Aside>
 
 - While aura is running, `AURA.db-wal` and `AURA.db-shm` files appear next to `AURA.db`. They're part of the database, and aura removes them when it stops. To copy the database by hand, stop aura first, or copy all three files together.
-- aura backs up the database every day to `/config/backups`, and keeps the last 7 backups. See [Backups](/AURA/settings/backups/) to change this or restore a backup.
+- aura backs up the database every day to `/config/backups`, and keeps the last 7 backups. See [Backups](/aura/settings/backups/) to change this or restore a backup.
 - aura also backs up the database before each database update, for example `AURA_backup_v7_to_v8_<timestamp>.db`.
 
 ## Health Check

@@ -31,7 +31,7 @@ func OAuth_GetPinAndID(ctx context.Context) (pin string, id int64, Err logging.L
 	}
 	query := u.Query()
 	query.Set("strong", "true")
-	query.Set("X-Plex-Product", "AURA")
+	query.Set("X-Plex-Product", "aura")
 	query.Set("X-Plex-Client-Identifier", "aura")
 	u.RawQuery = query.Encode()
 	URL := u.String()

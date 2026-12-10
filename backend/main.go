@@ -1,4 +1,4 @@
-// @title Aura API
+// @title aura API
 // @version 1.0
 // @BasePath /
 // @securityDefinitions.apikey SessionCookie

@@ -2032,7 +2032,7 @@ definitions:
       media_item:
         allOf:
         - $ref: '#/definitions/models.MediaItem'
-        description: Full media item info from Aura
+        description: Full media item info from aura
       mediux_info:
         allOf:
         - $ref: '#/definitions/models.BaseMediuxItemInfo'
@@ -3915,7 +3915,7 @@ info:
   description: Used only by /api/sonarr/webhook, since Sonarr/Radarr's built-in Webhook
     connection type has no custom-header support. Any username works; the password
     must be the API key.
-  title: Aura API
+  title: aura API
   version: "1.0"
 paths:
   /api/:
@@ -7871,7 +7871,7 @@ paths:
       description: Receives Sonarr/Radarr "On Import"/"On Upgrade" webhook events.
         Requires HTTP Basic Auth since Sonarr/Radarr's built-in Webhook connection
         type has no custom-header support - set the Username field to anything, and
-        the Password field to your AURA API key (Settings > Auth).
+        the Password field to your aura API key (Settings > Auth).
       responses:
         "200":
           description: OK

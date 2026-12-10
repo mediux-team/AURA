@@ -464,7 +464,7 @@ const OnboardingPage = () => {
           <div className="space-y-6">
             <div className="flex items-center gap-4">
               <H2 className="text-4xl font-bold">Welcome to</H2>
-              <img src="/aura_word_logo.svg" alt="Aura Logo" width={120} height={120} />
+              <img src="/aura_word_logo.svg" alt="aura Logo" width={120} height={120} />
             </div>
             <P className="text-muted-foreground max-w-xl">
               {/* Only when the required settings are entered but have errors */}

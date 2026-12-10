@@ -118,7 +118,7 @@
 ### Fixed
 
 - Fixed issue where clearing the current log file on the Logs page could leave the file as large as before, filled with empty space where the old lines were.
-- Fixed issue where the Plex Event Listener lost its connection about every 70 seconds while Plex was quiet, and missed refreshes while it reconnected. [#160](https://github.com/mediux-team/AURA/issues/160)
+- Fixed issue where the Plex Event Listener lost its connection about every 70 seconds while Plex was quiet, and missed refreshes while it reconnected. [#160](https://github.com/mediux-team/aura/issues/160)
 
 ---
 
@@ -147,7 +147,7 @@
 ### Added
 
 - Tap a season poster or title card in View Current Images on the Media Item page to view it nearly full size.
-- Added a Retry All button next on the Download Queue's Failed tab. Each item's failed sets are retried together in one job. [#158](https://github.com/mediux-team/AURA/issues/158)
+- Added a Retry All button next on the Download Queue's Failed tab. Each item's failed sets are retried together in one job. [#158](https://github.com/mediux-team/aura/issues/158)
 
 ### Fixed
 
@@ -484,7 +484,7 @@
 
 ### Updated
 
-- Updated the [docs](https://mediux-team.github.io/AURA/) site with a new look
+- Updated the [docs](https://mediux-team.github.io/aura/) site with a new look
 
 ### Fixed
 
@@ -534,7 +534,7 @@
 - Added pagination to the Download Queue and Failed tabs.
 - Added new option to "Automatically Upgrade Sets", which replaces a saved set with a higher-ranked favorite creator set when available.
 - Added new option to turn off "Automatic Upgrade" in the Download Modal.
-- Added new database saving for every page filter/sort setting so that it's the same for every browser and on every device. (Thanks to [mattsigal](https://github.com/mattsigal) for the [PR](https://github.com/mediux-team/AURA/pull/152)!)
+- Added new database saving for every page filter/sort setting so that it's the same for every browser and on every device. (Thanks to [mattsigal](https://github.com/mattsigal) for the [PR](https://github.com/mediux-team/aura/pull/152)!)
 
 ### Fixed
 
@@ -662,7 +662,7 @@
 
 ### Fixed
 
-- [#147](https://github.com/mediux-team/AURA/issues/147) Fixed issue where MediUX avatar images that did not exist for a user would return a 200 response with no image data. Now, if the avatar image does not exist, it will return a 404 response with an error message in the response body.
+- [#147](https://github.com/mediux-team/aura/issues/147) Fixed issue where MediUX avatar images that did not exist for a user would return a 200 response with no image data. Now, if the avatar image does not exist, it will return a 404 response with an error message in the response body.
 
 ---
 
@@ -729,8 +729,8 @@
 
 ### Fixed
 
-- [#142](https://github.com/mediux-team/AURA/issues/142) Fixed issue where user page sometimes crashes when viewing or filtering Movie Sets.
-- [#138](https://github.com/mediux-team/AURA/issues/138) Fixed issue where the navigation dropdown menu would sometimes only show "Logs" and "Jobs" after login or logout, hiding "Saved Sets", "Collections", "Download Queue", "Settings", and "View Density" until the page was refreshed multiple times.
+- [#142](https://github.com/mediux-team/aura/issues/142) Fixed issue where user page sometimes crashes when viewing or filtering Movie Sets.
+- [#138](https://github.com/mediux-team/aura/issues/138) Fixed issue where the navigation dropdown menu would sometimes only show "Logs" and "Jobs" after login or logout, hiding "Saved Sets", "Collections", "Download Queue", "Settings", and "View Density" until the page was refreshed multiple times.
 
 ---
 
@@ -799,14 +799,14 @@
 ### Added
 
 - Added support for Auto Download for movies.
-- [#131](https://github.com/mediux-team/AURA/issues/131) Added support for downloading future movies that are added to a collection.
+- [#131](https://github.com/mediux-team/aura/issues/131) Added support for downloading future movies that are added to a collection.
 - Added fallback to "Original Title" for Plex items when Title is empty.
-- [#130](https://github.com/mediux-team/AURA/issues/130) Added support for future image types per set. This allows you to select any image type to be automatically downloaded if they are ever added to a set.
+- [#130](https://github.com/mediux-team/aura/issues/130) Added support for future image types per set. This allows you to select any image type to be automatically downloaded if they are ever added to a set.
 
 ### Fixed
 
-- [#136](https://github.com/mediux-team/AURA/issues/136) Fixed issue where "Future Updates Only" was still applying Labels/Tags for items that were added to the database.
-- [#135](https://github.com/mediux-team/AURA/issues/135) Fixed issue where if Title is blank, it would cause issues with displaying the media item in the UI.
+- [#136](https://github.com/mediux-team/aura/issues/136) Fixed issue where "Future Updates Only" was still applying Labels/Tags for items that were added to the database.
+- [#135](https://github.com/mediux-team/aura/issues/135) Fixed issue where if Title is blank, it would cause issues with displaying the media item in the UI.
 - Fixed issue where Sonarr/Radarr items would switch to monitored when they were updated from the Sonarr/Radarr Apply Tags feature.
 - Fixed issue where image count was showing up as multiple even though there was only one image in the set for that item.
 
@@ -851,7 +851,7 @@
 
 ### Added
 
-- [#133](https://github.com/mediux-team/AURA/issues/133) Added option to remove "Overlay" label from Plex media items only when a poster image is downloaded. This allows Kometa to reprocess the image and apply the overlays. This is a Plex exclusive feature and can only be used if you have "Overlay" in your "Remove" list for the Plex application under "LabelsAndTags".
+- [#133](https://github.com/mediux-team/aura/issues/133) Added option to remove "Overlay" label from Plex media items only when a poster image is downloaded. This allows Kometa to reprocess the image and apply the overlays. This is a Plex exclusive feature and can only be used if you have "Overlay" in your "Remove" list for the Plex application under "LabelsAndTags".
 
 ### Fixed
 
@@ -1201,7 +1201,7 @@
 ### Fixed
 
 - Fixed issue where Special Season Posters were not being properly named.
-- [#120](https://github.com/mediux-team/AURA/issues/120) - Fixed issue where aura would fail to start when external applications were unreachable during startup (e.g. MediUX, Media Server, Sonarr, Radarr).
+- [#120](https://github.com/mediux-team/aura/issues/120) - Fixed issue where aura would fail to start when external applications were unreachable during startup (e.g. MediUX, Media Server, Sonarr, Radarr).
 - Clarify port number for Sonarr in Webhook documentation.
 
 ---
@@ -1216,7 +1216,7 @@
 ### Fixed
 
 - Fixed the layout of the cards so that the badges are aligned properly in cards.
-- [#116](https://github.com/mediux-team/AURA/issues/116) - Fixed issue where MediUX token validation would fail if the MediUX service was unreachable, now it properly handles connection errors.
+- [#116](https://github.com/mediux-team/aura/issues/116) - Fixed issue where MediUX token validation would fail if the MediUX service was unreachable, now it properly handles connection errors.
 - Improved date formatting to show hours and minutes for recent updates
 - Fixed issue where search queries with multiple words would not return expected results.
 - Fixed issue where search bar was not being updated when clicking on Database icon in Media Item Page.
@@ -1242,7 +1242,7 @@
 
 ### Added
 
-- Added ability to Redownload titlecards when Sonarr episode file is upgrade. This requires you to set up a custom webhook connection from Sonarr to aura. View the [documentation](https://mediux-team.github.io/AURA/sonarr-webhook-integration) for more details.
+- Added ability to Redownload titlecards when Sonarr episode file is upgrade. This requires you to set up a custom webhook connection from Sonarr to aura. View the [documentation](https://mediux-team.github.io/aura/sonarr-webhook-integration) for more details.
 
 ### Fixed
 
@@ -1343,11 +1343,11 @@
 
 ### Added
 
-- [#112](https://github.com/mediux-team/AURA/issues/112) - Collections Page will now respect User Preferences for Download Defaults when opening the Collections Download Modal.
+- [#112](https://github.com/mediux-team/aura/issues/112) - Collections Page will now respect User Preferences for Download Defaults when opening the Collections Download Modal.
 
 ### Fixed
 
-- [#113](https://github.com/mediux-team/AURA/issues/113) - Fixed issue where Collections with no media items were being shown on the Collections Page.
+- [#113](https://github.com/mediux-team/aura/issues/113) - Fixed issue where Collections with no media items were being shown on the Collections Page.
 
 ---
 
@@ -1386,11 +1386,11 @@
 
 ### Breaking
 
-- If you use Plex as your Media Server, the config option for Season Naming Convention has been moved under the Images -> SaveImagesLocally section. Please update your configuration accordingly. View the [documentation](https://mediux-team.github.io/AURA/config#saveimageslocallyseasonnamingconvention) for more details.
+- If you use Plex as your Media Server, the config option for Season Naming Convention has been moved under the Images -> SaveImagesLocally section. Please update your configuration accordingly. View the [documentation](https://mediux-team.github.io/aura/config#saveimageslocallyseasonnamingconvention) for more details.
 
 ### Added
 
-- Added support for Episode Naming Convention under the Images -> SaveImagesLocally section for Plex Media Servers. This allows you to customize how episode files are named when saving images locally. View the [documentation](https://mediux-team.github.io/AURA/config#saveimageslocallyepisodenamingconvention) for more details.
+- Added support for Episode Naming Convention under the Images -> SaveImagesLocally section for Plex Media Servers. This allows you to customize how episode files are named when saving images locally. View the [documentation](https://mediux-team.github.io/aura/config#saveimageslocallyepisodenamingconvention) for more details.
 - Added new Not Found (404) page for better user experience when navigating to invalid routes.
 - Added new Error (500) page for better user experience when the application encounters server errors.
 - Added Browser Source Mapping for easier debugging of frontend issues.
@@ -1405,14 +1405,14 @@
 
 ### Added
 
-- [#108](https://github.com/mediux-team/AURA/issues/108) MediUX images that have a Blurhash will now show a Blurhash placeholder while loading for a better user experience.
-- [#110](https://github.com/mediux-team/AURA/issues/110) Added support for custom Webhook notification provider
+- [#108](https://github.com/mediux-team/aura/issues/108) MediUX images that have a Blurhash will now show a Blurhash placeholder while loading for a better user experience.
+- [#110](https://github.com/mediux-team/aura/issues/110) Added support for custom Webhook notification provider
 
 ### Fixed
 
-- [#106](https://github.com/mediux-team/AURA/issues/106) Fixed issue where images for Download Queue were not showing centered correctly on larger screens
-- [#107](https://github.com/mediux-team/AURA/issues/107) Fixed issue where season posters were not being downloaded when in Download Queue
-- [#109](https://github.com/mediux-team/AURA/issues/109) Fixed issue where large poster sets were not being added to the database.
+- [#106](https://github.com/mediux-team/aura/issues/106) Fixed issue where images for Download Queue were not showing centered correctly on larger screens
+- [#107](https://github.com/mediux-team/aura/issues/107) Fixed issue where season posters were not being downloaded when in Download Queue
+- [#109](https://github.com/mediux-team/aura/issues/109) Fixed issue where large poster sets were not being added to the database.
 
 ---
 
@@ -1500,7 +1500,7 @@
 
 ### Fixed
 
-- [#104](https://github.com/mediux-team/AURA/issues/104) - Fixed issue with padding on download modal causing misalignment
+- [#104](https://github.com/mediux-team/aura/issues/104) - Fixed issue with padding on download modal causing misalignment
 
 ---
 
@@ -1568,13 +1568,13 @@
 ### Added
 
 - Change button variant to ghost and update styles for consistency in JumpToTop and RefreshButton components
-- [#98](https://github.com/mediux-team/AURA/issues/98) Mask sensitive information in logging for Pushover notifications and media server configuration
+- [#98](https://github.com/mediux-team/aura/issues/98) Mask sensitive information in logging for Pushover notifications and media server configuration
 - Change home page loading progress bar to be front and center for better visibility on larger libraries
 - Changed home page loading sections to use a skeleton loader for better user experience
 
 ### Fixed
 
-- [#87](https://github.com/mediux-team/AURA/issues/87) Fixed issue with poster update failing after Plex movie file is replaced
+- [#87](https://github.com/mediux-team/aura/issues/87) Fixed issue with poster update failing after Plex movie file is replaced
 - Adjust footer padding and link text size for improved layout consistency
 
 ---
@@ -1590,13 +1590,13 @@
 ### Fixed
 
 - Remove cache images from Media Server logic so that images are always fresh
-- [#99](https://github.com/mediux-team/AURA/issues/99) - Fixed issue with aura logo in Home Screen icon not having enough padding
+- [#99](https://github.com/mediux-team/aura/issues/99) - Fixed issue with aura logo in Home Screen icon not having enough padding
 - Remove option for Tags from non-Plex media servers
 - Remove option for SaveImagesLocally from non-Plex media servers
 
 ### Breaking
 
-- If you use SaveImagesNextToContent, please change over to the new SaveImagesLocally option in your config file. The old option has been removed. View the [documentation](https://mediux-team.github.io/AURA/config#saveimageslocallyenabled) for more details.
+- If you use SaveImagesNextToContent, please change over to the new SaveImagesLocally option in your config file. The old option has been removed. View the [documentation](https://mediux-team.github.io/aura/config#saveimageslocallyenabled) for more details.
 
 ---
 
@@ -1640,7 +1640,7 @@
 
 ### Added
 
-- [#96](https://github.com/mediux-team/AURA/issues/96) - Added new popup confirmation for destructive actions
+- [#96](https://github.com/mediux-team/aura/issues/96) - Added new popup confirmation for destructive actions
 
 ### Fixed
 

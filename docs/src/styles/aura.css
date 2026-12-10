@@ -1,7 +1,7 @@
 /* aura's font and colors, the same as the app */
 @font-face {
   font-family: "Gabarito";
-  src: url("/AURA/fonts/Gabarito-VariableFont_wght.ttf") format("truetype");
+  src: url("/aura/fonts/Gabarito-VariableFont_wght.ttf") format("truetype");
   font-weight: 400 900;
   font-display: swap;
 }
@@ -41,7 +41,11 @@
 /* A soft purple glow behind the home page hero */
 [data-has-hero] .page {
   background:
-    radial-gradient(ellipse 80% 45% at 50% -10%, color-mix(in srgb, var(--sl-color-accent) 22%, transparent), transparent 70%),
+    radial-gradient(
+      ellipse 80% 45% at 50% -10%,
+      color-mix(in srgb, var(--sl-color-accent) 22%, transparent),
+      transparent 70%
+    ),
     var(--sl-color-black);
 }
 

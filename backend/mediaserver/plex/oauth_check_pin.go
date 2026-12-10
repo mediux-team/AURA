@@ -24,7 +24,7 @@ func OAuth_CheckIDForAuth(ctx context.Context, plexID string) (isValid bool, aut
 		return isValid, authToken, *logAction.Error
 	}
 	query := u.Query()
-	query.Set("X-Plex-Product", "AURA")
+	query.Set("X-Plex-Product", "aura")
 	query.Set("X-Plex-Client-Identifier", "aura")
 	u.RawQuery = query.Encode()
 	URL := u.String()

@@ -52,7 +52,7 @@ type mediaItemFetchInfo struct {
 
 // SonarrWebhookHandler godoc
 // @Summary      Sonarr/Radarr Webhook
-// @Description  Receives Sonarr/Radarr "On Import"/"On Upgrade" webhook events. Requires HTTP Basic Auth since Sonarr/Radarr's built-in Webhook connection type has no custom-header support - set the Username field to anything, and the Password field to your AURA API key (Settings > Auth).
+// @Description  Receives Sonarr/Radarr "On Import"/"On Upgrade" webhook events. Requires HTTP Basic Auth since Sonarr/Radarr's built-in Webhook connection type has no custom-header support - set the Username field to anything, and the Password field to your aura API key (Settings > Auth).
 // @Tags         Sonarr/Radarr
 // @Accept       json
 // @Security     BasicAuth
@@ -95,7 +95,7 @@ func SonarrWebhookHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Now we want to check if this TMDB ID + Library Title exists in the Aura DB
+	// Now we want to check if this TMDB ID + Library Title exists in the aura DB
 	dbFilter := models.DBFilter{
 		ItemTMDB_ID:      strconv.Itoa(payload.Series.TmdbID),
 		ItemLibraryTitle: libraryTitle,

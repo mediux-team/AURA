@@ -43,14 +43,14 @@ Docker Compose is the easiest way to run aura and keep it up to date. The settin
    docker compose up -d
    ```
 
-4. **Open the web interface** at `http://<your-server-ip>:3000` and follow the [First Start](/AURA/installation/#first-start) steps.
+4. **Open the web interface** at `http://<your-server-ip>:3000` and follow the [First Start](/aura/installation/#first-start) steps.
 
 </Steps>
 
 ## The Volumes
 
 - **`/config`** holds the database, logs and backups. It must be on a local filesystem, not a network share.
-- **Your media folder** is only needed if you turn on [Save Images Locally](/AURA/settings/images/), which saves images next to your movies and shows. aura finds the files using the paths your media server reports, so the path inside the aura container must be **the same as inside your media server's container**. If your media server sees a movie at `/data/media/movies/Alien (1979)/Alien.mkv`, aura must see it at that path too.
+- **Your media folder** is only needed if you turn on [Save Images Locally](/aura/settings/images/), which saves images next to your movies and shows. aura finds the files using the paths your media server reports, so the path inside the aura container must be **the same as inside your media server's container**. If your media server sees a movie at `/data/media/movies/Alien (1979)/Alien.mkv`, aura must see it at that path too.
 
 ## Updating
 

@@ -6358,7 +6358,7 @@ const docTemplate = `{
                         "BasicAuth": []
                     }
                 ],
-                "description": "Receives Sonarr/Radarr \"On Import\"/\"On Upgrade\" webhook events. Requires HTTP Basic Auth since Sonarr/Radarr's built-in Webhook connection type has no custom-header support - set the Username field to anything, and the Password field to your AURA API key (Settings \u003e Auth).",
+                "description": "Receives Sonarr/Radarr \"On Import\"/\"On Upgrade\" webhook events. Requires HTTP Basic Auth since Sonarr/Radarr's built-in Webhook connection type has no custom-header support - set the Username field to anything, and the Password field to your aura API key (Settings \u003e Auth).",
                 "consumes": [
                     "application/json"
                 ],
@@ -9796,7 +9796,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "media_item": {
-                    "description": "Full media item info from Aura",
+                    "description": "Full media item info from aura",
                     "allOf": [
                         {
                             "$ref": "#/definitions/models.MediaItem"
@@ -12636,7 +12636,7 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "",
 	BasePath:         "/",
 	Schemes:          []string{},
-	Title:            "Aura API",
+	Title:            "aura API",
 	Description:      "Used only by /api/sonarr/webhook, since Sonarr/Radarr's built-in Webhook connection type has no custom-header support. Any username works; the password must be the API key.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,

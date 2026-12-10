@@ -2,10 +2,10 @@
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 
-// The site is served from https://mediux-team.github.io/AURA
+// The site is served from https://mediux-team.github.io/aura
 export default defineConfig({
   site: "https://mediux-team.github.io",
-  base: "/AURA",
+  base: "/aura",
   integrations: [
     starlight({
       title: "aura",

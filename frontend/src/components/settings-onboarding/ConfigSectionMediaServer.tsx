@@ -127,7 +127,7 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
 
   // Plex Signin States
   const PLEX_CLIENT_ID = "aura";
-  const PLEX_PRODUCT = "AURA";
+  const PLEX_PRODUCT = "aura";
   const [plexID, setPlexID] = useState("");
   const [plexPIN, setPlexPIN] = useState("");
   const [plexConnectionsAvailable, setPlexConnectionsAvailable] = useState<PlexServersResponse[]>([]);

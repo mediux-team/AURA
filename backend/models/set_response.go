@@ -84,7 +84,7 @@ type BoxsetRef struct {
 
 type IncludedItem struct {
 	MediuxInfo BaseMediuxItemInfo `json:"mediux_info"` // MediUX item info
-	MediaItem  MediaItem          `json:"media_item"`  // Full media item info from Aura
+	MediaItem  MediaItem          `json:"media_item"`  // Full media item info from aura
 }
 
 type PosterSetsResponse struct {

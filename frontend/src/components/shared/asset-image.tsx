@@ -209,7 +209,7 @@ export function AssetImage({
             <span className="text-xs">No Image Available</span>
             <img
               src="/aura_logo.svg"
-              alt="Aura Logo"
+              alt="aura Logo"
               width={40}
               height={40}
               className="mt-1 opacity-70"
