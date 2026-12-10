@@ -124,11 +124,15 @@ func changedSets(ctx context.Context, now time.Time) ([]mediux.ChangedSet, map[s
 
 // readFeed reads MediUX's feed, the creators you hide and the collection sets' movies, and keeps them
 func readFeed(ctx context.Context, now time.Time) ([]mediux.ChangedSet, map[string]bool, map[string]collectionSet, string) {
+	// The creators you hide are read while the feed is
+	var hidden map[string]bool
+	var wait sync.WaitGroup
+	wait.Go(func() { hidden = hiddenCreators(ctx) })
 	sets, _, Err := mediux.GetChangedSets(ctx, now.AddDate(0, 0, -newSetsDays))
+	wait.Wait()
 	if Err.Message != "" {
 		return nil, nil, nil, Err.Message
 	}
-	hidden := hiddenCreators(ctx)
 	collections := readCollectionSets(ctx, sets, hidden)
 	feedCache.Lock()
 	feedCache.sets, feedCache.hidden, feedCache.collections, feedCache.readAt = sets, hidden, collections, now

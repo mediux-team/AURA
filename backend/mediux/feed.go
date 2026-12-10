@@ -4,6 +4,7 @@ import (
 	"aura/logging"
 	"context"
 	"strconv"
+	"sync"
 	"time"
 )
 
@@ -20,6 +21,9 @@ type ChangedSet struct {
 	ItemTitle     string
 	ItemYear      int
 }
+
+// The feed's newest day, each day is under it by date
+const feedPath = "/feeds/media-sets"
 
 type apiFeedSet struct {
 	apiSetSummary
@@ -39,6 +43,7 @@ type apiFeedMeta struct {
 
 // GetChangedSets gets the Sets changed since a time from MediUX's feed, newest first.
 // The feed has one page for each UTC day, and keeps 14 days.
+// The newest page is read first, then the days before it back to since, all at once.
 // truncated is true when a day had more Sets than its page lists.
 func GetChangedSets(ctx context.Context, since time.Time) (sets []ChangedSet, truncated bool, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, "Getting Changed Sets from MediUX", logging.LevelDebug)
@@ -46,16 +51,46 @@ func GetChangedSets(ctx context.Context, since time.Time) (sets []ChangedSet, tr
 
 	sets = []ChangedSet{}
 	sinceDay := since.UTC().Format(time.DateOnly)
-	path := "/feeds/media-sets"
-	for path != "" {
-		var page []apiFeedSet
-		var meta apiFeedMeta
-		if _, Err := getAPI(ctx, path, &page, &meta); Err.Message != "" {
-			logAction.SetErrorFromInfo(Err)
+	var newest []apiFeedSet
+	var meta apiFeedMeta
+	if _, Err := getAPI(ctx, feedPath, &newest, &meta); Err.Message != "" {
+		logAction.SetErrorFromInfo(Err)
+		return sets, truncated, *logAction.Error
+	}
+	truncated = meta.Truncated
+	pages := [][]apiFeedSet{newest}
+
+	// The days before the newest one, back to the day with since
+	days := []string{}
+	if newestDay, parseErr := time.Parse(time.DateOnly, meta.Date); parseErr == nil && meta.Previous != nil {
+		for day := newestDay.AddDate(0, 0, -1); day.Format(time.DateOnly) >= sinceDay; day = day.AddDate(0, 0, -1) {
+			days = append(days, day.Format(time.DateOnly))
+		}
+	}
+	dayPages := make([][]apiFeedSet, len(days))
+	dayMetas := make([]apiFeedMeta, len(days))
+	dayErrs := make([]logging.LogErrorInfo, len(days))
+	var wait sync.WaitGroup
+	for i, day := range days {
+		wait.Go(func() {
+			_, dayErrs[i] = getAPI(ctx, feedPath+"/"+day, &dayPages[i], &dayMetas[i])
+		})
+	}
+	wait.Wait()
+	for i := range days {
+		// A day the feed doesn't have, like one past the 14 it keeps, has no sets
+		if IsNotFound(dayErrs[i]) {
+			continue
+		}
+		if dayErrs[i].Message != "" {
+			logAction.SetErrorFromInfo(dayErrs[i])
 			return sets, truncated, *logAction.Error
 		}
-		truncated = truncated || meta.Truncated
+		truncated = truncated || dayMetas[i].Truncated
+		pages = append(pages, dayPages[i])
+	}
 
+	for _, page := range pages {
 		for _, set := range page {
 			if set.UpdatedAt.Before(since) {
 				continue
@@ -79,12 +114,6 @@ func GetChangedSets(ctx context.Context, since time.Time) (sets []ChangedSet, tr
 				changed.ItemTMDB_ID = strconv.Itoa(set.Entity.ID)
 			}
 			sets = append(sets, changed)
-		}
-
-		// Days before the one with since don't have anything newer
-		path = ""
-		if meta.Previous != nil && meta.Date > sinceDay {
-			path = *meta.Previous
 		}
 	}
 
