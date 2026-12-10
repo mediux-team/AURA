@@ -1,12 +1,17 @@
+import { Suspense, lazy, useEffect, useState } from "react";
 import { FaDiscord, FaGithub } from "react-icons/fa";
 import { Link } from "react-router";
 
-import { ReleaseNotesDialog } from "@/components/layout/app-release-notes";
 import { MediuxLink } from "@/components/shared/mediux-link";
 
 import { BUILD_COMMIT_SHORT, BUILD_INFO } from "@/lib/build-info";
 
 import { useAppVersion } from "@/hooks/app-version";
+
+// The release notes and their Markdown load the first time they open
+const ReleaseNotesDialog = lazy(() =>
+  import("@/components/layout/app-release-notes").then((m) => ({ default: m.ReleaseNotesDialog }))
+);
 
 type AppFooterProps = {
   version?: string;
@@ -16,6 +21,12 @@ export function AppFooter({ version = "dev" }: AppFooterProps) {
   // App Version Hooks
   const { latestVersion, showReleaseNotes, changelog, isNewerVersion, handleCloseReleaseNotes } =
     useAppVersion(version);
+
+  // Stays mounted after the first open, so the dialog can animate closed
+  const [releaseNotesShown, setReleaseNotesShown] = useState(false);
+  useEffect(() => {
+    if (showReleaseNotes) setReleaseNotesShown(true);
+  }, [showReleaseNotes]);
 
   const hasUpdate = !!latestVersion && isNewerVersion(latestVersion, version);
   const buildDetails = [
@@ -70,12 +81,16 @@ export function AppFooter({ version = "dev" }: AppFooterProps) {
           </div>
         </div>
       </div>
-      <ReleaseNotesDialog
-        open={showReleaseNotes}
-        onOpenChange={handleCloseReleaseNotes}
-        changelog={changelog}
-        version={version}
-      />
+      {releaseNotesShown && (
+        <Suspense fallback={null}>
+          <ReleaseNotesDialog
+            open={showReleaseNotes}
+            onOpenChange={handleCloseReleaseNotes}
+            changelog={changelog}
+            version={version}
+          />
+        </Suspense>
+      )}
     </footer>
   );
 }

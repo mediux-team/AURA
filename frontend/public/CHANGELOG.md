@@ -4,6 +4,7 @@
 
 - Switch to pure Go SQLite, which is faster for cross-compile Docker builds.
 - Saved Items pages further down the list load much faster, and saving sets is quicker.
+- The web interface loads faster the first time you open it.
 
 ---
 

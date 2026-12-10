@@ -1,5 +1,5 @@
 import { ArrowUp } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 
 import { useEffect, useState } from "react";
 
@@ -34,7 +34,7 @@ export function JumpToTop() {
   return (
     <AnimatePresence initial={false}>
       {isVisible && (
-        <motion.button
+        <m.button
           type="button"
           className={cn(floatingButtonClass, "order-first")}
           onClick={() => window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" })}
@@ -47,7 +47,7 @@ export function JumpToTop() {
         >
           <ArrowUp />
           <span className="hidden sm:inline">Jump to Top</span>
-        </motion.button>
+        </m.button>
       )}
     </AnimatePresence>
   );

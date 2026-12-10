@@ -1,3 +1,4 @@
+import { LazyMotion } from "motion/react";
 import { Toaster } from "sonner";
 
 import { Outlet, ScrollRestoration } from "react-router";
@@ -13,10 +14,13 @@ import { ViewDensityProvider } from "@/components/shared/view-density-context";
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION || "dev";
 
+// The animation engine loads on its own, after the first page shows
+const loadMotionFeatures = () => import("@/vite/motion-features").then((m) => m.default);
+
 // RootLayout is around every page, the page shows in <Outlet />. The <html> and <body> parts are in index.html.
 export function RootLayout() {
   return (
-    <>
+    <LazyMotion features={loadMotionFeatures}>
       <ViewDensityProvider>
         {/* Navbar */}
         <Navbar version={APP_VERSION} />
@@ -40,6 +44,6 @@ export function RootLayout() {
       {/* A new page starts at the top, and Back returns to where you were */}
       <ScrollRestoration />
       <ScrollMemory />
-    </>
+    </LazyMotion>
   );
 }

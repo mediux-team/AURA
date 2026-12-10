@@ -22,7 +22,7 @@ import {
   UserIcon,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 
 import * as React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -488,7 +488,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                   <span>Search</span>
                   <span className="inline-grid min-w-0 overflow-hidden">
                     <AnimatePresence initial={false}>
-                      <motion.span
+                      <m.span
                         key={hintTick}
                         className="truncate [grid-area:1/1]"
                         initial={{ y: "100%", opacity: 0 }}
@@ -497,7 +497,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                         transition={{ duration: reduceMotion ? 0 : 0.4, ease: "easeInOut" }}
                       >
                         {hints[hintIndex]}
-                      </motion.span>
+                      </m.span>
                     </AnimatePresence>
                   </span>
                 </span>
@@ -526,7 +526,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
         {/* Expanded Results */}
         <AnimatePresence>
           {showPanel && (
-            <motion.div
+            <m.div
               ref={resultsRef}
               id="search-results"
               role="listbox"
@@ -833,7 +833,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
                   </span>
                 )}
               </div>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </div>
