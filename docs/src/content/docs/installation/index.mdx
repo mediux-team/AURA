@@ -69,7 +69,7 @@ aura stores its database (`AURA.db`, which also holds your settings and saved se
 
 ## Health Check
 
-The aura image has a built-in health check, so Docker, Unraid and Portainer show whether aura is healthy. Every 30 seconds it calls `http://127.0.0.1:8888/api/health` inside the container.
+The aura image has a built-in health check, so Docker, Unraid and Portainer show whether aura is healthy. Every 30 seconds it calls `http://127.0.0.1:3000/api/health` inside the container.
 
 - `/api/health` doesn't need a login. It answers with aura's status (`ok`, `starting` or `setup`), its version, and whether the database can be read.
 - If the database can't be read, the container is marked unhealthy after 3 failed checks.
