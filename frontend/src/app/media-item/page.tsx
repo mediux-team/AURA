@@ -5,7 +5,7 @@ import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import { GetMediaItemDetails, type ItemPageLink } from "@/services/mediaserver/get-media-item-details";
 import { GetRelatedLibraryItems, homeLibraryQuery } from "@/services/mediaserver/library-items";
 import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hidden-creators";
-import { GetItemSets } from "@/services/mediux/get-item-sets";
+import { ClearPreloadedItemSets, GetItemSets, PreloadItemSets } from "@/services/mediux/get-item-sets";
 import { subscribeToTasks } from "@/services/tasks";
 import {
   ArrowDown01,
@@ -172,6 +172,8 @@ const MediaItemPage = () => {
 
     const stopQueue = subscribeToDownloadQueue({
       onJobFinished: (job) => {
+        // A download changes what's saved, so preloaded sets are read again
+        ClearPreloadedItemSets();
         if (!isThisItem(job.tmdb_id, job.library_title)) return;
         setImageVersion(Date.now());
         reloadItem();
@@ -196,6 +198,19 @@ const MediaItemPage = () => {
 
   // The items before and after this one on the Media Items page, for the arrows in the navbar
   const { setNextMediaItem, setPreviousMediaItem } = useHomePageStore();
+  const previousMediaItem = useHomePageStore((state) => state.previousMediaItem);
+  const nextMediaItem = useHomePageStore((state) => state.nextMediaItem);
+
+  // Once this item's sets are shown, the next and previous items' sets load in the background
+  useEffect(() => {
+    if (setsLoading) return;
+    const timer = setTimeout(() => {
+      for (const item of [nextMediaItem, previousMediaItem]) {
+        if (item?.tmdb_id) PreloadItemSets(item.tmdb_id, item.type, item.library_title, item.edition);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [setsLoading, nextMediaItem, previousMediaItem]);
 
   // Update the sortOption and sortOrder based on type
   useEffect(() => {
