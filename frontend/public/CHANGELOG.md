@@ -3,6 +3,7 @@
 ### Added
 
 - Added a "No TMDB ID" filter on the Media Items page that shows the items aura skips for having no TMDB ID, with how to fix them on your media server.
+- The Collection Item page links to the collection on TMDB and MediUX.
 
 ### Updated
 

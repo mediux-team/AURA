@@ -113,6 +113,7 @@ export default function CollectionItemPage() {
     setHasError(false);
     setError(null);
     setNoSets(false);
+    setCollectionTMDBID("");
   }, [partialCollectionItem]);
 
   // 2. Fetch full collection item details when partialCollectionItem is ready
@@ -362,7 +363,10 @@ export default function CollectionItemPage() {
       <div className="p-4 lg:p-6">
         <div className="pb-6">
           {/* Header */}
-          <CollectionItemDetails collectionItem={collectionItem || partialCollectionItem!} />
+          <CollectionItemDetails
+            collectionItem={collectionItem || partialCollectionItem!}
+            collectionTMDBID={collectionTMDBID}
+          />
 
           {/* Loading and Error States */}
           {isLoading && (

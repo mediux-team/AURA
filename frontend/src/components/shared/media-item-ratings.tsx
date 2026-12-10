@@ -137,7 +137,9 @@ export function MediaItemRatings({ guids, mediaItemType, title, serverType, item
               : guid.provider === "tmdb"
                 ? mediaItemType === "show"
                   ? `https://www.themoviedb.org/tv/${guid.id}`
-                  : `https://www.themoviedb.org/movie/${guid.id}`
+                  : mediaItemType === "collection"
+                    ? `https://www.themoviedb.org/collection/${guid.id}`
+                    : `https://www.themoviedb.org/movie/${guid.id}`
                 : guid.provider === "rottentomatoes"
                   ? `https://www.rottentomatoes.com/${mediaItemType === "show" ? "tv" : "m"}/${convertTitleToSlug(title)}`
                   : guid.provider === "imdb"

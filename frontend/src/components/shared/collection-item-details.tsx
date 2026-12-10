@@ -2,15 +2,17 @@ import type { CollectionItem } from "@/app/collections/page";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { CollectionMediaItemsCarousel } from "@/components/shared/collection-media-items-carousel";
+import { MediaItemRatings } from "@/components/shared/media-item-ratings";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { H1, Lead } from "@/components/ui/typography";
 
 type CollectionItemDetailsProps = {
   collectionItem: CollectionItem;
+  collectionTMDBID?: string; // The TMDB collection its sets are from, for its TMDB and MediUX pages
 };
 
-export function CollectionItemDetails({ collectionItem }: CollectionItemDetailsProps) {
+export function CollectionItemDetails({ collectionItem, collectionTMDBID }: CollectionItemDetailsProps) {
   const minYear = Array.isArray(collectionItem.media_items)
     ? collectionItem.media_items.reduce((min, item) => (item.year < min ? item.year : min), Infinity)
     : undefined;
@@ -40,6 +42,14 @@ export function CollectionItemDetails({ collectionItem }: CollectionItemDetailsP
               {minYear === maxYear ? `${minYear}` : `${minYear} - ${maxYear}`}
             </Badge>
           )}
+          {/* The media server, and the collection on TMDB and MediUX */}
+          <div className="mt-2">
+            <MediaItemRatings
+              guids={collectionTMDBID ? [{ provider: "tmdb", id: collectionTMDBID }] : []}
+              mediaItemType="collection"
+              title={collectionItem.title}
+            />
+          </div>
         </div>
       </div>
 
