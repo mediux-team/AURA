@@ -11525,6 +11525,13 @@ const docTemplate = `{
                         "$ref": "#/definitions/models.MediuxCreatorInfo"
                     }
                 },
+                "item_page_links": {
+                    "description": "The collection's page on the main media server",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/mediaserver.ItemPageLink"
+                    }
+                },
                 "sets": {
                     "type": "array",
                     "items": {

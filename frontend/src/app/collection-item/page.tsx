@@ -4,6 +4,7 @@ import { compareDownloadCount } from "@/helper/compare-download-count";
 import { formatLastUpdatedDate } from "@/helper/format-date-last-updates";
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
+import type { ItemPageLink } from "@/services/mediaserver/get-media-item-details";
 import { GetAllCollectionChildrenItems } from "@/services/mediaserver/get-movie-collection-children-items";
 import {
   ArrowDownAZ,
@@ -73,6 +74,7 @@ export default function CollectionItemPage() {
   // MediUX has no sets for the collection, which isn't an error. The TMDB collection is for its MediUX page.
   const [noSets, setNoSets] = useState(false);
   const [collectionTMDBID, setCollectionTMDBID] = useState("");
+  const [itemPageLinks, setItemPageLinks] = useState<ItemPageLink[]>([]);
 
   // Image Version State (for forcing image reloads)
   const imageVersion = useState(Date.now());
@@ -114,6 +116,7 @@ export default function CollectionItemPage() {
     setError(null);
     setNoSets(false);
     setCollectionTMDBID("");
+    setItemPageLinks([]);
   }, [partialCollectionItem]);
 
   // 2. Fetch full collection item details when partialCollectionItem is ready
@@ -159,6 +162,7 @@ export default function CollectionItemPage() {
 
         setCollectionItem(collectionItem);
         setCollectionTMDBID(resp.data.collection_tmdb_id || "");
+        setItemPageLinks(resp.data.item_page_links ?? []);
 
         // Check if collectionItemSets is an array
         if (collectionItemSets && Array.isArray(collectionItemSets) && collectionItemSets.length > 0) {
@@ -366,6 +370,7 @@ export default function CollectionItemPage() {
           <CollectionItemDetails
             collectionItem={collectionItem || partialCollectionItem!}
             collectionTMDBID={collectionTMDBID}
+            itemPageLinks={itemPageLinks}
           />
 
           {/* Loading and Error States */}

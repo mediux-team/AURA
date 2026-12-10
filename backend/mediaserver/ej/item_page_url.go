@@ -35,6 +35,11 @@ func (ej *EJ) ItemPageURL(ctx context.Context, item models.MediaItem) (string, l
 	return base + "/web/index.html#!/item?" + query, logging.LogErrorInfo{}
 }
 
+// CollectionPageURL is the collection's page in the Emby or Jellyfin web app, the same as an item's
+func (ej *EJ) CollectionPageURL(ctx context.Context, collection models.CollectionItem) (string, logging.LogErrorInfo) {
+	return ej.ItemPageURL(ctx, models.MediaItem{RatingKey: collection.RatingKey})
+}
+
 // serverID is the Emby or Jellyfin server's ID
 func (ej *EJ) serverID(ctx context.Context) (string, logging.LogErrorInfo) {
 	u, err := url.Parse(ej.Config.URL)

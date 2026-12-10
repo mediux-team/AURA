@@ -134,3 +134,14 @@ func TestSiloCollections(t *testing.T) {
 		t.Errorf("apply sent %q with source_url %q", fake.contentType, fake.sourceURL)
 	}
 }
+
+func TestSiloCollectionPageURL(t *testing.T) {
+	_, s := newFakeSiloCollections(t)
+	collection := models.CollectionItem{RatingKey: "147", Title: "Mission: Impossible", LibraryTitle: "4K Movies"}
+	got, Err := s.CollectionPageURL(testContext(), collection)
+	want := s.Config.WebURL() + "/catalog?source=library_collection&collection_id=147&title=Mission%3A+Impossible&library_id=3"
+	if Err.Message != "" || got != want {
+		t.Errorf("url = %q, %s, want %q", got, Err.Message, want)
+	}
+}
+

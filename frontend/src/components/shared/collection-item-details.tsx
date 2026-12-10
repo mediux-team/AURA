@@ -1,4 +1,5 @@
 import type { CollectionItem } from "@/app/collections/page";
+import type { ItemPageLink } from "@/services/mediaserver/get-media-item-details";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { CollectionMediaItemsCarousel } from "@/components/shared/collection-media-items-carousel";
@@ -10,9 +11,10 @@ import { H1, Lead } from "@/components/ui/typography";
 type CollectionItemDetailsProps = {
   collectionItem: CollectionItem;
   collectionTMDBID?: string; // The TMDB collection its sets are from, for its TMDB and MediUX pages
+  itemPageLinks?: ItemPageLink[]; // The collection's page on the main media server
 };
 
-export function CollectionItemDetails({ collectionItem, collectionTMDBID }: CollectionItemDetailsProps) {
+export function CollectionItemDetails({ collectionItem, collectionTMDBID, itemPageLinks }: CollectionItemDetailsProps) {
   const minYear = Array.isArray(collectionItem.media_items)
     ? collectionItem.media_items.reduce((min, item) => (item.year < min ? item.year : min), Infinity)
     : undefined;
@@ -48,6 +50,7 @@ export function CollectionItemDetails({ collectionItem, collectionTMDBID }: Coll
               guids={collectionTMDBID ? [{ provider: "tmdb", id: collectionTMDBID }] : []}
               mediaItemType="collection"
               title={collectionItem.title}
+              itemPageLinks={itemPageLinks}
             />
           </div>
         </div>

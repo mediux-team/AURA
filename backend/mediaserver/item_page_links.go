@@ -19,6 +19,22 @@ type ItemPageLink struct {
 // Creates the client of each media server for its links. Replaced in tests.
 var newLinkClient = NewMediaServerClient
 
+// CollectionPageLinks is the collection's page on the main media server. aura only has the main server's collections.
+func CollectionPageLinks(ctx context.Context, collection models.CollectionItem) []ItemPageLink {
+	links := []ItemPageLink{}
+	main := config.Current.MediaServer
+	msClient, Err := newLinkClient(&main)
+	if Err.Message != "" {
+		return links
+	}
+	url, Err := msClient.CollectionPageURL(ctx, collection)
+	if Err.Message != "" || url == "" {
+		logging.Event(ctx, logging.LevelDebug, "Couldn't link to the collection", map[string]any{"media_server": main.Name, "error": Err.Message})
+		return links
+	}
+	return append(links, ItemPageLink{ServerName: main.Name, ServerType: main.Type, URL: url, Main: true})
+}
+
 // ItemPageLinks are the item's pages on the main media server and every other enabled one that has it, main first.
 // A server whose link can't be worked out is left out.
 func ItemPageLinks(ctx context.Context, mainItem models.MediaItem) []ItemPageLink {

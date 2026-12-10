@@ -11,6 +11,10 @@ func (f fakeMediaServer) ItemPageURL(ctx context.Context, item models.MediaItem)
 	return f.server.ID + "/" + item.RatingKey, logging.LogErrorInfo{}
 }
 
+func (f fakeMediaServer) CollectionPageURL(ctx context.Context, collection models.CollectionItem) (string, logging.LogErrorInfo) {
+	return f.server.ID + "/collections/" + collection.RatingKey, logging.LogErrorInfo{}
+}
+
 func TestItemPageLinks(t *testing.T) {
 	calls, details := setupOtherMediaServersTest(t)
 	previous := newLinkClient
@@ -34,5 +38,19 @@ func TestItemPageLinks(t *testing.T) {
 	// Only the cached item is needed for a link
 	if len(*calls) != 0 || *details != 0 {
 		t.Errorf("calls = %v, details = %d", *calls, *details)
+	}
+}
+
+func TestCollectionPageLinks(t *testing.T) {
+	setupOtherMediaServersTest(t)
+	previous := newLinkClient
+	t.Cleanup(func() { newLinkClient = previous })
+	newLinkClient = newOtherMediaServerClient
+
+	// Only the main media server's
+	links := CollectionPageLinks(context.Background(), models.CollectionItem{RatingKey: "500", Title: "The Collection"})
+	want := ItemPageLink{ServerName: "Plex", ServerType: "Plex", URL: "main/collections/500", Main: true}
+	if len(links) != 1 || links[0] != want {
+		t.Fatalf("links = %+v, want %+v", links, want)
 	}
 }

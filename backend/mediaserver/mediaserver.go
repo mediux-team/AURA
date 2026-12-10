@@ -56,6 +56,9 @@ type MediaServerInterface interface {
 	// The item's page in the media server's web app
 	ItemPageURL(ctx context.Context, item models.MediaItem) (string, logging.LogErrorInfo)
 
+	// The collection's page in the media server's web app
+	CollectionPageURL(ctx context.Context, collection models.CollectionItem) (string, logging.LogErrorInfo)
+
 	// Refresh the metadata for a specific media item
 	RefreshMediaItemMetadata(ctx context.Context, item *models.MediaItem, refreshRatingKey string, updateImage bool) (Err logging.LogErrorInfo)
 

@@ -1,6 +1,7 @@
 import type { CollectionItem } from "@/app/collections/page";
 import apiClient from "@/services/api-client";
 import { ReturnErrorMessage } from "@/services/api-error-return";
+import type { ItemPageLink } from "@/services/mediaserver/get-media-item-details";
 
 import { log } from "@/lib/logger";
 
@@ -12,6 +13,7 @@ interface GetAllCollectionChildrenItems_Response {
   collection_item: CollectionItem;
   sets: CollectionItemSetRef[];
   collection_tmdb_id?: string; // The TMDB collection the sets are from, for its MediUX page
+  item_page_links?: ItemPageLink[]; // The collection's page on the main media server
   followed_hidden_creators: MediuxCreatorInfo[];
 }
 

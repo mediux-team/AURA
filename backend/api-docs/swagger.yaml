@@ -3178,6 +3178,11 @@ definitions:
         items:
           $ref: '#/definitions/models.MediuxCreatorInfo'
         type: array
+      item_page_links:
+        description: The collection's page on the main media server
+        items:
+          $ref: '#/definitions/mediaserver.ItemPageLink'
+        type: array
       sets:
         items:
           $ref: '#/definitions/models.SetRef'

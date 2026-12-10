@@ -31,3 +31,8 @@ func (p *Plex) ItemPageURL(ctx context.Context, item models.MediaItem) (string, 
 	}
 	return "https://app.plex.tv/desktop/" + page, logging.LogErrorInfo{}
 }
+
+// CollectionPageURL is the collection's page in Plex Web, the same as an item's
+func (p *Plex) CollectionPageURL(ctx context.Context, collection models.CollectionItem) (string, logging.LogErrorInfo) {
+	return p.ItemPageURL(ctx, models.MediaItem{RatingKey: collection.RatingKey})
+}

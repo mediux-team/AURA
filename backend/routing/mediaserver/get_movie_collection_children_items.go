@@ -15,6 +15,7 @@ type GetAllCollectionChildrenItems_Response struct {
 	CollectionItem         models.CollectionItem      `json:"collection_item"`
 	Sets                   []models.SetRef            `json:"sets"`
 	CollectionTMDBID       string                     `json:"collection_tmdb_id,omitempty"` // The TMDB collection the sets are from, for its MediUX page
+	ItemPageLinks          []mediaserver.ItemPageLink `json:"item_page_links"`              // The collection's page on the main media server
 	FollowedHiddenCreators []models.MediuxCreatorInfo `json:"followed_hidden_creators"`
 }
 
@@ -60,6 +61,7 @@ func GetAllCollectionChildrenItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.CollectionItem = *collectionItem
+	response.ItemPageLinks = mediaserver.CollectionPageLinks(ctx, *collectionItem)
 
 	// Get MediUX user follow/hide info
 	followedHidden, Err := mediux.GetFollowedAndHiddenCreators(ctx)
