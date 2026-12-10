@@ -74,3 +74,29 @@ func TestSiloCreateAndAddToMovieCollection(t *testing.T) {
 		t.Errorf("error %q, added %v at %v", Err.Message, added, positions)
 	}
 }
+
+func TestSiloSetCollectionSummary(t *testing.T) {
+	var sent map[string]string
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v2/admin/collections/c1", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("ETag", `"v7"`)
+		_, _ = w.Write([]byte(`{"id":"c1"}`))
+	})
+	mux.HandleFunc("PATCH /api/v2/admin/collections/c1", func(w http.ResponseWriter, r *http.Request) {
+		// Silo needs the current ETag
+		if r.Header.Get("If-Match") != `"v7"` {
+			w.WriteHeader(http.StatusPreconditionRequired)
+			return
+		}
+		body, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(body, &sent)
+		_, _ = w.Write([]byte(`{"id":"c1"}`))
+	})
+	server := httptest.NewServer(mux)
+	t.Cleanup(server.Close)
+	s := &Silo{Config: config.Config_MediaServer{Type: "Silo", URL: server.URL, ApiToken: "token"}}
+
+	if Err := s.SetCollectionSummary(testContext(), models.CollectionItem{RatingKey: "c1"}, "The trilogy."); Err.Message != "" || len(sent) != 1 || sent["description"] != "The trilogy." {
+		t.Errorf("error %q, sent %v", Err.Message, sent)
+	}
+}

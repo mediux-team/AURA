@@ -17,6 +17,7 @@ const (
 	CollectionUpgrade         = "upgrade"           // Replace images with ones from a higher ranked favorite creator
 	CollectionAutoDownloadOn  = "auto_download_on"  // Turn on Auto Download
 	CollectionAutoDownloadOff = "auto_download_off" // Turn off Auto Download
+	CollectionUpdateOverview  = "update_overview"   // Set the description on the media server to the TMDB collection's overview
 )
 
 // CollectionsBulkResult is what a Saved Collections Bulk Edit action did
@@ -32,6 +33,7 @@ var (
 	redownloadCollection = autodownload.RedownloadSavedCollection
 	upgradeCollection    = autodownload.UpgradeSavedCollection
 	setCollectionAuto    = database.SetSavedCollectionAutoDownload
+	updateOverview       = autodownload.UpdateSavedCollectionOverview
 )
 
 // collectionTitles are what each action does, for the notifications
@@ -41,6 +43,7 @@ var collectionTitles = map[string]string{
 	CollectionUpgrade:         "Upgrade %d %s",
 	CollectionAutoDownloadOn:  "Auto Download on for %d %s",
 	CollectionAutoDownloadOff: "Auto Download off for %d %s",
+	CollectionUpdateOverview:  "Update the overview of %d %s",
 }
 
 // StartCollectionsBulk runs a Bulk Edit action on the saved collections, as a background task. The task's result is a CollectionsBulkResult.
@@ -94,6 +97,8 @@ func runCollectionAction(ctx context.Context, action string, c database.SavedCol
 		return redownloadCollection(ctx, c)
 	case CollectionUpgrade:
 		return upgradeCollection(ctx, c)
+	case CollectionUpdateOverview:
+		return updateOverview(ctx, c)
 	case CollectionAutoDownloadOn, CollectionAutoDownloadOff:
 		return 0, infoError(setCollectionAuto(ctx, c.LibraryTitle, c.CollectionTMDB_ID, c.CollectionTitle, action == CollectionAutoDownloadOn))
 	}

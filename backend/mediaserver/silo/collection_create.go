@@ -110,3 +110,23 @@ func (s *Silo) addItems(ctx context.Context, collection models.CollectionItem, i
 	}
 	return added, logging.LogErrorInfo{}
 }
+
+// SetCollectionSummary sets a collection's description. Silo needs the collection's current ETag with the change.
+func (s *Silo) SetCollectionSummary(ctx context.Context, collection models.CollectionItem, summary string) logging.LogErrorInfo {
+	u, err := apiURL(s.Config.URL, "admin", "collections", collection.RatingKey)
+	if err != nil {
+		message, help, detail := logging.Error_BaseUrlParsing(err)
+		return logging.LogErrorInfo{Message: message, Help: help, Detail: detail}
+	}
+	resp, _, Err := makeRequest(ctx, s.Config, u.String(), "GET", nil)
+	if Err.Message != "" {
+		return Err
+	}
+	etag := resp.Header.Get("ETag")
+	if etag == "" {
+		return logging.LogErrorInfo{Message: "Silo didn't send the collection's ETag", Help: "Silo needs it to change the collection"}
+	}
+	body, _ := json.Marshal(map[string]string{"description": summary})
+	_, _, Err = makeRequestWithHeaders(ctx, s.Config, u.String(), "PATCH", body, map[string]string{"Content-Type": "application/json", "If-Match": etag})
+	return Err
+}

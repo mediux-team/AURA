@@ -151,3 +151,8 @@ func itemIDs(items []models.MediaItem) []string {
 	}
 	return ids
 }
+
+// SetCollectionSummary sets a box set's overview
+func (e *EJ) SetCollectionSummary(ctx context.Context, collection models.CollectionItem, summary string) logging.LogErrorInfo {
+	return e.setDetails(ctx, collection.RatingKey, "", summary)
+}

@@ -94,8 +94,10 @@ export const DeleteSavedCollection = async (
   }
 };
 
-// The Saved Collections Bulk Edit actions the server runs, besides delete
-export type CollectionsBulkAction = "recheck" | "redownload" | "upgrade" | "auto_download_on" | "auto_download_off";
+// The Saved Collections Bulk Edit actions the server runs, besides delete. update_overview sets the media server's
+// description to the TMDB collection's overview from MediUX.
+export type CollectionsBulkAction =
+  "recheck" | "redownload" | "upgrade" | "auto_download_on" | "auto_download_off" | "update_overview";
 
 // What a Saved Collections Bulk Edit action did
 export interface CollectionsBulkResult {

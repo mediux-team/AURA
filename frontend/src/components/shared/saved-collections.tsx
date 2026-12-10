@@ -18,6 +18,7 @@ import {
   CloudDownload,
   CloudOff,
   Delete,
+  FileText,
   LayoutGrid,
   MoreHorizontal,
   RefreshCcw,
@@ -100,6 +101,10 @@ const BULK_ACTION_GROUPS: { group: string; actions: { value: CollectionsBulkActi
     ],
   },
   {
+    group: "Media Server",
+    actions: [{ value: "update_overview", label: "Update Collection Overview" }],
+  },
+  {
     group: "Danger Zone",
     actions: [{ value: "delete", label: "Delete Selected Collections" }],
   },
@@ -112,6 +117,7 @@ const BULK_ACTION_ICONS: Record<CollectionsBulkAction, typeof RefreshCcw> = {
   auto_download_off: CloudOff,
   redownload: CloudDownload,
   upgrade: ArrowBigUpDash,
+  update_overview: FileText,
 };
 
 const keyOf = (c: SavedCollection) => `${c.library_title}|${c.collection_title}`;

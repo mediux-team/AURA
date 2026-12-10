@@ -114,6 +114,8 @@ const collectionsFinishedText = (task: BackgroundTask): { title: string; descrip
       return { title: `Auto Download is on for ${collections}` };
     case "auto_download_off":
       return { title: `Auto Download is off for ${collections}` };
+    case "update_overview":
+      return { title: `Updated the overview of ${collections}` };
   }
   return { title: `${task.title} finished` };
 };

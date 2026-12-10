@@ -79,6 +79,9 @@ type MediaServerInterface interface {
 	// Create a collection in a movie library with the movies, tmdbID is the TMDB collection it's for, overview is its description
 	CreateMovieCollection(ctx context.Context, library models.LibrarySection, title string, tmdbID string, overview string, items []models.MediaItem) (collection models.CollectionItem, Err logging.LogErrorInfo)
 
+	// Set a collection's description
+	SetCollectionSummary(ctx context.Context, collection models.CollectionItem, summary string) (Err logging.LogErrorInfo)
+
 	// Add movies to a collection
 	AddToMovieCollection(ctx context.Context, collection models.CollectionItem, items []models.MediaItem) (Err logging.LogErrorInfo)
 }
@@ -283,6 +286,15 @@ func DownloadApplyImageToMainMediaServer(ctx context.Context, item *models.Media
 }
 
 // ApplyCollectionImage applies a collection image on the main media server, once a download slot is free
+// SetCollectionSummary sets a collection's description on the main media server
+func SetCollectionSummary(ctx context.Context, collection models.CollectionItem, summary string) logging.LogErrorInfo {
+	msClient, Err := NewMediaServerClient(&config.Current.MediaServer)
+	if Err.Message != "" {
+		return Err
+	}
+	return msClient.SetCollectionSummary(ctx, collection, summary)
+}
+
 // CreateMovieCollection creates a collection on the main media server, tmdbID is the TMDB collection it's for, overview is its description
 func CreateMovieCollection(ctx context.Context, library models.LibrarySection, title string, tmdbID string, overview string, items []models.MediaItem) (models.CollectionItem, logging.LogErrorInfo) {
 	msClient, Err := NewMediaServerClient(&config.Current.MediaServer)

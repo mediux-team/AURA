@@ -59,7 +59,7 @@ type collectionsBulkRequest struct {
 
 // BulkEditSavedCollections godoc
 // @Summary      Bulk Edit Saved Collections
-// @Description  Run a Bulk Edit action on saved collections as one background task: recheck, redownload, upgrade, auto_download_on or auto_download_off. The task's result is a savedsets.CollectionsBulkResult. Follow it with GET /api/events.
+// @Description  Run a Bulk Edit action on saved collections as one background task: recheck, redownload, upgrade, auto_download_on, auto_download_off or update_overview (sets the description on the media server to the TMDB collection's overview from MediUX). The task's result is a savedsets.CollectionsBulkResult. Follow it with GET /api/events.
 // @Tags         Database
 // @Accept       json
 // @Produce      json

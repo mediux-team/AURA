@@ -168,3 +168,12 @@ func (p *Plex) machineIdentifier(ctx context.Context) (string, logging.LogErrorI
 	}
 	return plexResp.MediaContainer.MachineIdentifier, logging.LogErrorInfo{}
 }
+
+// SetCollectionSummary sets a collection's summary, in its library
+func (p *Plex) SetCollectionSummary(ctx context.Context, collection models.CollectionItem, summary string) logging.LogErrorInfo {
+	section, found := cache.LibraryStore.GetSectionByTitle(collection.LibraryTitle)
+	if !found || section.ID == "" {
+		return logging.LogErrorInfo{Message: fmt.Sprintf("Library '%s' isn't in aura's libraries", collection.LibraryTitle)}
+	}
+	return p.setCollectionSummary(ctx, section.ID, collection.RatingKey, summary)
+}
