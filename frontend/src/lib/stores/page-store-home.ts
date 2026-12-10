@@ -30,6 +30,9 @@ interface Home_PageStore extends SortStore<string, TYPE_SORT_ORDER_OPTIONS>, Pag
   // Whether to filter by items that are set to Notify on New Sets or not
   filterWatching: boolean;
   setFilterWatching: (watching: boolean) => void;
+  // Whether to show only the items without a TMDB ID
+  filterWithoutTMDB: boolean;
+  setFilterWithoutTMDB: (withoutTMDB: boolean) => void;
 
   // Adjacent Items
   previousMediaItem: MediaItem | null;
@@ -54,6 +57,7 @@ const homeDefaults = {
   filterIgnored: "" as TYPE_FILTER_IGNORED_OPTIONS,
   hasSetsAvailableFilter: "" as TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS,
   filterWatching: false,
+  filterWithoutTMDB: false,
 };
 
 export const useHomePageStore = create<Home_PageStore>()(
@@ -86,6 +90,9 @@ export const useHomePageStore = create<Home_PageStore>()(
       filterWatching: false,
       setFilterWatching: (watching) => set({ filterWatching: watching }),
 
+      filterWithoutTMDB: false,
+      setFilterWithoutTMDB: (withoutTMDB) => set({ filterWithoutTMDB: withoutTMDB }),
+
       previousMediaItem: null,
       setPreviousMediaItem: (mediaItem) => set({ previousMediaItem: mediaItem }),
 
@@ -108,6 +115,7 @@ export const useHomePageStore = create<Home_PageStore>()(
           filterIgnored: "",
           hasSetsAvailableFilter: "",
           filterWatching: false,
+          filterWithoutTMDB: false,
           previousMediaItem: null,
           nextMediaItem: null,
           hasHydrated: false,
@@ -126,6 +134,7 @@ export const useHomePageStore = create<Home_PageStore>()(
         filterIgnored: state.filterIgnored,
         hasSetsAvailableFilter: state.hasSetsAvailableFilter,
         filterWatching: state.filterWatching,
+        filterWithoutTMDB: state.filterWithoutTMDB,
       }),
       onRehydrateStorage: () => (state) => {
         state?.hydrate();
@@ -144,4 +153,5 @@ syncPageView("home", useHomePageStore, [
   "filterIgnored",
   "hasSetsAvailableFilter",
   "filterWatching",
+  "filterWithoutTMDB",
 ]);

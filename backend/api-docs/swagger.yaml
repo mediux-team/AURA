@@ -1459,6 +1459,9 @@ definitions:
         type: integer
       total_pages:
         type: integer
+      without_tmdb_count:
+        description: Items without a TMDB ID in the libraries asked for
+        type: integer
     type: object
   logging.LogAction:
     properties:
@@ -6919,6 +6922,10 @@ paths:
         in: query
         name: watching
         type: boolean
+      - description: 'Media Items page: only the items without a TMDB ID'
+        in: query
+        name: without_tmdb
+        type: boolean
       - description: 'Media Items page: sort'
         in: query
         name: sort
@@ -6981,6 +6988,11 @@ paths:
       - description: Only the items set to Notify on New Sets
         in: query
         name: watching
+        type: boolean
+      - description: Only the items without a TMDB ID. The other filters are left
+          out.
+        in: query
+        name: without_tmdb
         type: boolean
       - description: title, dateUpdated, dateAdded, dateReleased or newEpisodeAdded
         in: query

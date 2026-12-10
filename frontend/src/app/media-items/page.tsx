@@ -45,6 +45,8 @@ export default function MediaItemsPage() {
     setHasSetsAvailableFilter,
     filterWatching,
     setFilterWatching,
+    filterWithoutTMDB,
+    setFilterWithoutTMDB,
     currentPage,
     setCurrentPage,
     itemsPerPage,
@@ -74,6 +76,7 @@ export default function MediaItemsPage() {
           filterIgnored,
           hasSetsAvailableFilter,
           filterWatching,
+          filterWithoutTMDB,
           sortOption,
           sortOrder,
           currentPage,
@@ -88,6 +91,7 @@ export default function MediaItemsPage() {
       filterIgnored,
       hasSetsAvailableFilter,
       filterWatching,
+      filterWithoutTMDB,
       sortOption,
       sortOrder,
       currentPage,
@@ -185,6 +189,9 @@ export default function MediaItemsPage() {
             setHasSetsAvailableFilter={setHasSetsAvailableFilter}
             filterWatching={filterWatching}
             setFilterWatching={setFilterWatching}
+            filterWithoutTMDB={filterWithoutTMDB}
+            setFilterWithoutTMDB={setFilterWithoutTMDB}
+            withoutTMDBCount={data?.without_tmdb_count ?? 0}
             hasUpdatedAt={data?.has_updated_at ?? false}
             hasEpisodeAddedAt={data?.has_episode_added_at ?? false}
             sortOption={sortOption}
@@ -216,7 +223,7 @@ export default function MediaItemsPage() {
                 <div className="col-span-full text-center text-red-500">
                   <ErrorMessage
                     error={ReturnErrorMessage<string>(
-                      `No items found${searchQuery ? ` matching "${searchQuery}"` : ""} in ${
+                      `No items ${filterWithoutTMDB ? "without a TMDB ID " : ""}found${searchQuery ? ` matching "${searchQuery}"` : ""} in ${
                         filteredLibraries.length > 0 ? filteredLibraries.join(", ") : "any library"
                       }`
                     )}

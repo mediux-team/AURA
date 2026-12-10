@@ -38,6 +38,7 @@ type Query struct {
 	Ignored       string   // "ignored", "not_ignored", an ignore mode, or empty
 	SetsAvailable string   // "hasSetsAvailable", "noSetsAvailable" or empty
 	Watching      bool     // Only the items set to Notify on New Sets
+	WithoutTMDB   bool     // Only the items without a TMDB ID, which aren't shown otherwise
 	Sort          string   // "title", "dateUpdated", "dateAdded", "dateReleased" or "newEpisodeAdded"
 	Order         string   // "asc" or "desc"
 	Page          int      // From 1
@@ -62,6 +63,7 @@ type Result struct {
 	HasUpdatedAt      bool             `json:"has_updated_at"`       // Whether the "Date Updated" sort is useful
 	HasEpisodeAddedAt bool             `json:"has_episode_added_at"` // Whether the "Latest Episode Added" sort is useful
 	LastFullUpdate    int64            `json:"last_full_update"`
+	WithoutTMDBCount  int              `json:"without_tmdb_count"` // Items without a TMDB ID in the libraries asked for
 }
 
 const defaultPerPage = 20
@@ -95,10 +97,15 @@ func Find(store *cache.MediaServerLibraryCache, q Query) Result {
 // match returns the items that match the filters and search, in the Media Items page's order
 func match(store *cache.MediaServerLibraryCache, q Query, result *Result) []Item {
 	items := snapshot(store, result)
+	withoutTMDB := withoutTMDBItems(q.Libraries)
+	result.WithoutTMDBCount = len(withoutTMDB)
+	if q.WithoutTMDB {
+		items = withoutTMDB
+	}
 	s := parseSearch(q.Search)
 	matched := items[:0]
 	for _, item := range items {
-		if matchesFilters(item, q) && s.matches(item) {
+		if (q.WithoutTMDB || matchesFilters(item, q)) && s.matches(item) {
 			matched = append(matched, item)
 		}
 	}
@@ -175,6 +182,17 @@ func snapshot(store *cache.MediaServerLibraryCache, result *Result) []Item {
 	for i := range result.Libraries {
 		result.Libraries[i].Count = counts[result.Libraries[i].Title]
 	}
+	return items
+}
+
+// withoutTMDBItems is the items without a TMDB ID in these libraries, or every library
+func withoutTMDBItems(libraries []string) []Item {
+	items := []Item{}
+	cache.ItemsWithoutTMDBStore.ForEach(func(m models.MediaItem) {
+		if len(libraries) == 0 || slices.Contains(libraries, m.LibraryTitle) {
+			items = append(items, ItemOf(&m))
+		}
+	})
 	return items
 }
 

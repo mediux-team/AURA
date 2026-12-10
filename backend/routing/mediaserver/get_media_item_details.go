@@ -64,6 +64,17 @@ func GetMediaItemDetails(w http.ResponseWriter, r *http.Request) {
 	if !found {
 		mediaItem, found = cache.LibraryStore.GetMediaItemByRatingKey(ratingKey)
 	}
+
+	// An item without a TMDB ID has no sets, only its page on the media server to fix it there
+	if !found {
+		if item, withoutTMDB := cache.ItemsWithoutTMDBStore.Get(libraryTitle, ratingKey); withoutTMDB {
+			response.ServerType = config.Current.MediaServer.Type
+			response.MediaItem = item
+			response.ItemPageLinks = mediaserver.ItemPageLinks(ctx, item)
+			httpx.SendResponse(w, ld, response)
+			return
+		}
+	}
 	if !found {
 		logAction.SetError("Media item not found in cache", "Make sure the rating_key is correct and the media server is connected", map[string]any{
 			"rating_key": ratingKey,

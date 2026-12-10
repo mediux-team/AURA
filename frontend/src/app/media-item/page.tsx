@@ -29,6 +29,7 @@ import { MediaItemFilter } from "@/components/shared/filter-media-item";
 import Loader from "@/components/shared/loader";
 import { MediaCarousel, isMovieSet } from "@/components/shared/media-carousel";
 import { MediaItemDetails } from "@/components/shared/media-item-details";
+import { MediaItemWithoutTMDB } from "@/components/shared/media-item-without-tmdb";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { SortControl } from "@/components/shared/select-sort";
@@ -82,6 +83,7 @@ const MediaItemPage = () => {
 
   const [serverType, setServerType] = useState<string>("Media Server");
   const [itemPageLinks, setItemPageLinks] = useState<ItemPageLink[]>([]); // The item's page on each media server
+  const [withoutTMDB, setWithoutTMDB] = useState(false); // The media server has no TMDB ID for the item
 
   // Followed and Hidden Creators
   const [followedCreators, setFollowedCreators] = useState<{ id: string; username: string }[]>([]);
@@ -259,6 +261,7 @@ const MediaItemPage = () => {
     setHasError(false);
     setError(null);
     setSetsError(null);
+    setWithoutTMDB(false);
     setDetailsLoading(true);
     setSetsLoading(true);
 
@@ -387,7 +390,12 @@ const MediaItemPage = () => {
 
         // Without a TMDB ID before, the poster sets and related items are fetched now
         if (!currentItem.tmdb_id) {
-          fetchPosterSets(mediaItemResponse);
+          if (mediaItemResponse.tmdb_id) fetchPosterSets(mediaItemResponse);
+          else {
+            // No sets without a TMDB ID, only how to fix it
+            setWithoutTMDB(true);
+            setSetsLoading(false);
+          }
           fetchRelatedItems(mediaItemResponse);
         }
       } catch (err) {
@@ -743,6 +751,7 @@ const MediaItemPage = () => {
               )
             }
             collectionsToAddTo={collectionsToAddTo}
+            withoutTMDB={withoutTMDB}
             onAddedToCollection={(collection) =>
               // The collection has the movies now
               setPosterSets(
@@ -765,6 +774,9 @@ const MediaItemPage = () => {
           )}
           {hasError && error && <ErrorMessage error={error} />}
           {!isLoading && !hasError && setsError && <ErrorMessage error={setsError} />}
+          {!isLoading && !hasError && withoutTMDB && (
+            <MediaItemWithoutTMDB serverType={serverType} itemPageLinks={itemPageLinks} />
+          )}
 
           {/* Render filtered poster sets once both the details and poster sets have loaded */}
           {/* The sets need the full media item to know which seasons and episodes exist */}

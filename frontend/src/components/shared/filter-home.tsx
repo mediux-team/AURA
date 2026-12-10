@@ -34,6 +34,9 @@ type HomeFilterProps = {
   setHasSetsAvailableFilter: (filter: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS) => void;
   filterWatching: boolean; // Only the items set to Notify on New Sets
   setFilterWatching: (watching: boolean) => void;
+  filterWithoutTMDB: boolean; // Only the items without a TMDB ID
+  setFilterWithoutTMDB: (withoutTMDB: boolean) => void;
+  withoutTMDBCount: number;
 
   // Sorting
   hasUpdatedAt: boolean;
@@ -70,6 +73,9 @@ export function FilterHome({
   setHasSetsAvailableFilter,
   filterWatching,
   setFilterWatching,
+  filterWithoutTMDB,
+  setFilterWithoutTMDB,
+  withoutTMDBCount,
 
   hasUpdatedAt,
   hasEpisodeAddedAt,
@@ -84,14 +90,37 @@ export function FilterHome({
 }: HomeFilterProps) {
   const { searchQuery, setSearchQuery } = useSearchQueryStore();
 
+  // Items without a TMDB ID have no sets, so the set filters turn it off
   const changeInDB = (value: TYPE_HOME_PAGE_FILTER_IN_DB_OPTIONS) => {
     setFilterInDB(value);
+    if (value) setFilterWithoutTMDB(false);
     if (value === "inDB" && IGNORED_ONLY.includes(filterIgnored)) setFilterIgnored("");
     setCurrentPage(1);
   };
   const changeIgnored = (value: TYPE_FILTER_IGNORED_OPTIONS) => {
     setFilterIgnored(value);
+    if (value) setFilterWithoutTMDB(false);
     if (IGNORED_ONLY.includes(value) && filterInDB === "inDB") setFilterInDB("");
+    setCurrentPage(1);
+  };
+  const changeWatching = (watching: boolean) => {
+    setFilterWatching(watching);
+    if (watching) setFilterWithoutTMDB(false);
+    setCurrentPage(1);
+  };
+  const changeSetsAvailable = (value: TYPE_HOME_PAGE_FILTER_HAS_SETS_AVAILABLE_OPTIONS) => {
+    setHasSetsAvailableFilter(value);
+    if (value) setFilterWithoutTMDB(false);
+    setCurrentPage(1);
+  };
+  const changeWithoutTMDB = (withoutTMDB: boolean) => {
+    setFilterWithoutTMDB(withoutTMDB);
+    if (withoutTMDB) {
+      setFilterInDB("");
+      setFilterIgnored("");
+      setHasSetsAvailableFilter("");
+      setFilterWatching(false);
+    }
     setCurrentPage(1);
   };
 
@@ -128,10 +157,7 @@ export function FilterHome({
           {
             key: "has-sets",
             label: hasSetsAvailableFilter === "hasSetsAvailable" ? "Has sets" : "No sets",
-            onRemove: () => {
-              setHasSetsAvailableFilter("");
-              setCurrentPage(1);
-            },
+            onRemove: () => changeSetsAvailable(""),
           },
         ]
       : []),
@@ -140,12 +166,12 @@ export function FilterHome({
           {
             key: "watching",
             label: "Notify on new sets",
-            onRemove: () => {
-              setFilterWatching(false);
-              setCurrentPage(1);
-            },
+            onRemove: () => changeWatching(false),
           },
         ]
+      : []),
+    ...(filterWithoutTMDB
+      ? [{ key: "without-tmdb", label: "No TMDB ID", onRemove: () => changeWithoutTMDB(false) }]
       : []),
   ];
 
@@ -156,6 +182,7 @@ export function FilterHome({
     setFilterIgnored("");
     setHasSetsAvailableFilter("");
     setFilterWatching(false);
+    setFilterWithoutTMDB(false);
     setCurrentPage(1);
   };
 
@@ -246,10 +273,7 @@ export function FilterHome({
             { value: "on", label: "Notify on new sets" },
           ]}
           value={filterWatching ? "on" : ""}
-          onChange={(value) => {
-            setFilterWatching(value === "on");
-            setCurrentPage(1);
-          }}
+          onChange={(value) => changeWatching(value === "on")}
         />
       </FilterSection>
 
@@ -258,16 +282,31 @@ export function FilterHome({
           ariaLabel="Sets available"
           options={HAS_SETS_OPTIONS}
           value={hasSetsAvailableFilter}
-          onChange={(value) => {
-            setHasSetsAvailableFilter(value);
-            setCurrentPage(1);
-          }}
+          onChange={changeSetsAvailable}
         />
       </FilterSection>
 
       <FilterSection title="Ignored">
         <ChoiceChips anyLabel="Any" options={FILTER_IGNORED_OPTIONS} value={filterIgnored} onChange={changeIgnored} />
       </FilterSection>
+
+      {/* Only when there are some, aura can't find sets for them */}
+      {(withoutTMDBCount > 0 || filterWithoutTMDB) && (
+        <FilterSection
+          title="TMDB ID"
+          hint="Items without a TMDB ID are left out everywhere else. Fix their match on your media server."
+        >
+          <SegmentedControl
+            ariaLabel="TMDB ID"
+            options={[
+              { value: "", label: "Has a TMDB ID" },
+              { value: "missing", label: `No TMDB ID (${withoutTMDBCount})` },
+            ]}
+            value={filterWithoutTMDB ? "missing" : ""}
+            onChange={(value) => changeWithoutTMDB(value === "missing")}
+          />
+        </FilterSection>
+      )}
     </FilterPanel>
   );
 }

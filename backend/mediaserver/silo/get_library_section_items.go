@@ -144,6 +144,7 @@ func (s *Silo) getLibrarySectionItems(ctx context.Context, section models.Librar
 		}
 		if item.TMDB_ID == "" {
 			logAction.AppendWarning("skipped_without_tmdb_id", item.Title)
+			cache.AddSkippedItem(ctx, item)
 			continue // Skip items without TMDB ID
 		}
 

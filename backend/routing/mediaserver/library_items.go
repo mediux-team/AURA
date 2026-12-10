@@ -25,6 +25,7 @@ func libraryQuery(r *http.Request) library.Query {
 		Ignored:       query.Get("ignored"),
 		SetsAvailable: query.Get("sets_available"),
 		Watching:      query.Get("watching") == "true",
+		WithoutTMDB:   query.Get("without_tmdb") == "true",
 		Sort:          query.Get("sort"),
 		Order:         query.Get("order"),
 		Page:          page,
@@ -43,6 +44,7 @@ func libraryQuery(r *http.Request) library.Query {
 // @Param        ignored         query  string    false  "ignored, not_ignored, always, until-set-available or until-new-set-available"
 // @Param        sets_available  query  string    false  "hasSetsAvailable or noSetsAvailable"
 // @Param        watching        query  bool      false  "Only the items set to Notify on New Sets"
+// @Param        without_tmdb    query  bool      false  "Only the items without a TMDB ID. The other filters are left out."
 // @Param        sort            query  string    false  "title, dateUpdated, dateAdded, dateReleased or newEpisodeAdded"
 // @Param        order           query  string    false  "asc or desc"
 // @Param        page            query  int       false  "Page, from 1"
@@ -77,6 +79,7 @@ type GetRelatedLibraryItems_Response struct {
 // @Param        ignored         query  string    false  "Media Items page: ignored filter"
 // @Param        sets_available  query  string    false  "Media Items page: hasSetsAvailable or noSetsAvailable"
 // @Param        watching        query  bool      false  "Media Items page: only the items set to Notify on New Sets"
+// @Param        without_tmdb    query  bool      false  "Media Items page: only the items without a TMDB ID"
 // @Param        sort            query  string    false  "Media Items page: sort"
 // @Param        order           query  string    false  "Media Items page: asc or desc"
 // @Security     SessionCookie

@@ -4866,6 +4866,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Media Items page: only the items without a TMDB ID",
+                        "name": "without_tmdb",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Media Items page: sort",
                         "name": "sort",
@@ -4963,6 +4969,12 @@ const docTemplate = `{
                         "type": "boolean",
                         "description": "Only the items set to Notify on New Sets",
                         "name": "watching",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Only the items without a TMDB ID. The other filters are left out.",
+                        "name": "without_tmdb",
                         "in": "query"
                     },
                     {
@@ -8988,6 +9000,10 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "total_pages": {
+                    "type": "integer"
+                },
+                "without_tmdb_count": {
+                    "description": "Items without a TMDB ID in the libraries asked for",
                     "type": "integer"
                 }
             }

@@ -76,6 +76,7 @@ type MediaItemDetailsProps = {
   onCollectionCreated?: (collection: CollectionItem) => void;
   collectionsToAddTo?: CollectionToAddTo[]; // The collections you have for the movie's TMDB collection that don't have it
   onAddedToCollection?: (collection: CollectionItem) => void;
+  withoutTMDB?: boolean; // The item has no TMDB ID, so it can't be saved or ignored
 };
 
 export function MediaItemDetails({
@@ -93,6 +94,7 @@ export function MediaItemDetails({
   onCollectionCreated,
   collectionsToAddTo = [],
   onAddedToCollection,
+  withoutTMDB = false,
 }: MediaItemDetailsProps) {
   const [isInDBLocal, setIsInDBLocal] = useState(existsInDB);
   // On a touch screen the Actions menu opens on a tap, not when a scroll starts on it
@@ -437,47 +439,49 @@ export function MediaItemDetails({
           {/* Status, library and actions */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {/* The status badges, on their own line on a phone */}
-            <div className="flex flex-wrap items-center gap-2 max-sm:w-full empty:hidden">
-              {mediaItem && isIgnoredLocal ? (
-                <span
-                  className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium",
-                    ignoreModeLocal === "always"
-                      ? "bg-red-500/15 text-red-400"
+            {!withoutTMDB && (
+              <div className="flex flex-wrap items-center gap-2 max-sm:w-full empty:hidden">
+                {mediaItem && isIgnoredLocal ? (
+                  <span
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium",
+                      ignoreModeLocal === "always"
+                        ? "bg-red-500/15 text-red-400"
+                        : ignoreModeLocal === "until-set-available"
+                          ? "bg-orange-500/15 text-orange-400"
+                          : "bg-yellow-500/15 text-yellow-400"
+                    )}
+                  >
+                    {ignoreModeLocal === "always" ? <EyeOffIcon size={14} /> : <EyeClosedIcon size={14} />}
+                    {ignoreModeLocal === "always"
+                      ? "Always ignored"
                       : ignoreModeLocal === "until-set-available"
-                        ? "bg-orange-500/15 text-orange-400"
-                        : "bg-yellow-500/15 text-yellow-400"
-                  )}
-                >
-                  {ignoreModeLocal === "always" ? <EyeOffIcon size={14} /> : <EyeClosedIcon size={14} />}
-                  {ignoreModeLocal === "always"
-                    ? "Always ignored"
-                    : ignoreModeLocal === "until-set-available"
-                      ? "Ignored until a set is available"
-                      : "Ignored until a new set is available"}
-                </span>
-              ) : mediaItem && isInDBLocal ? (
-                <button
-                  type="button"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-green-500/15 px-3 text-sm font-medium text-green-400 hover:bg-green-500/25 cursor-pointer"
-                  onClick={handleSavedSetsPageClick}
-                >
-                  <Check size={14} />
-                  In database
-                </button>
-              ) : mediaItem ? (
-                <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted px-3 text-sm text-muted-foreground">
-                  <Database size={14} />
-                  Not in database
-                </span>
-              ) : null}
-              {mediaItem && isWatchingLocal && (
-                <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-sky-500/15 px-3 text-sm font-medium text-sky-400">
-                  <Bell size={14} />
-                  Notifying on new sets
-                </span>
-              )}
-            </div>
+                        ? "Ignored until a set is available"
+                        : "Ignored until a new set is available"}
+                  </span>
+                ) : mediaItem && isInDBLocal ? (
+                  <button
+                    type="button"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-green-500/15 px-3 text-sm font-medium text-green-400 hover:bg-green-500/25 cursor-pointer"
+                    onClick={handleSavedSetsPageClick}
+                  >
+                    <Check size={14} />
+                    In database
+                  </button>
+                ) : mediaItem ? (
+                  <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted px-3 text-sm text-muted-foreground">
+                    <Database size={14} />
+                    Not in database
+                  </span>
+                ) : null}
+                {mediaItem && isWatchingLocal && (
+                  <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-sky-500/15 px-3 text-sm font-medium text-sky-400">
+                    <Bell size={14} />
+                    Notifying on new sets
+                  </span>
+                )}
+              </div>
+            )}
 
             {otherMediaItem && (
               <span className="text-sm text-muted-foreground">
@@ -518,126 +522,129 @@ export function MediaItemDetails({
               </Popover>
             )}
 
-            <DropdownMenu open={actionsOpen} onOpenChange={setActionsOpen}>
-              <DropdownMenuTrigger
-                asChild
-                onPointerDown={(e) => {
-                  actionsPointer.current = e.pointerType;
-                  if (e.pointerType === "touch") e.preventDefault();
-                }}
-                onClick={() => {
-                  if (actionsPointer.current === "touch") setActionsOpen((open) => !open);
-                  actionsPointer.current = "";
-                }}
-              >
-                <Button variant="outline" className="h-10 w-full gap-2 px-4 cursor-pointer sm:ml-auto sm:w-auto">
-                  Actions
-                  <ChevronDown className="h-4 w-4 opacity-80" />
-                </Button>
-              </DropdownMenuTrigger>
+            {/* Saving, ignoring and the other actions need a TMDB ID */}
+            {!withoutTMDB && (
+              <DropdownMenu open={actionsOpen} onOpenChange={setActionsOpen}>
+                <DropdownMenuTrigger
+                  asChild
+                  onPointerDown={(e) => {
+                    actionsPointer.current = e.pointerType;
+                    if (e.pointerType === "touch") e.preventDefault();
+                  }}
+                  onClick={() => {
+                    if (actionsPointer.current === "touch") setActionsOpen((open) => !open);
+                    actionsPointer.current = "";
+                  }}
+                >
+                  <Button variant="outline" className="h-10 w-full gap-2 px-4 cursor-pointer sm:ml-auto sm:w-auto">
+                    Actions
+                    <ChevronDown className="h-4 w-4 opacity-80" />
+                  </Button>
+                </DropdownMenuTrigger>
 
-              <DropdownMenuContent align="start" side="bottom" className="min-w-[220px]">
-                <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsRefreshMetadataModalOpen(true)}>
-                  <RefreshCcw className="mr-2 h-4 w-4" />
-                  Refresh Metadata
-                </DropdownMenuItem>
-                {/* Rating is only supported for Plex and Silo */}
-                {(serverType === "Plex" || serverType === "Silo") && (
-                  <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsRatingModalOpen(true)}>
-                    <Star className="mr-2 h-4 w-4" />
-                    Rate {mediaItemType === "movie" ? "Movie" : "Show"}
+                <DropdownMenuContent align="start" side="bottom" className="min-w-[220px]">
+                  <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsRefreshMetadataModalOpen(true)}>
+                    <RefreshCcw className="mr-2 h-4 w-4" />
+                    Refresh Metadata
                   </DropdownMenuItem>
-                )}
-                {newCollection && mediaItemType === "movie" && (
-                  <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsCreateCollectionOpen(true)}>
-                    <FolderPlus className="mr-2 h-4 w-4" />
-                    Create Collection
-                  </DropdownMenuItem>
-                )}
-                {collectionsToAddTo.length > 0 && mediaItemType === "movie" && (
-                  <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsAddToCollectionOpen(true)}>
-                    <FolderInput className="mr-2 h-4 w-4" />
-                    Add to Collection
-                  </DropdownMenuItem>
-                )}
-                {mediaItem && mediaItem.type === "show" && mediaItem.series && (
-                  <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsViewCurrentImagesModalOpen(true)}>
-                    <ImageIcon className="mr-2 h-4 w-4" />
-                    View Current Images
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                {(isInDBLocal || isWatchingLocal) && (
-                  <DropdownMenuItem
-                    className="cursor-pointer"
-                    onSelect={() => {
-                      void handleWatchClick(!isWatchingLocal);
-                    }}
-                  >
-                    {isWatchingLocal ? <BellOff className="mr-2 h-4 w-4" /> : <Bell className="mr-2 h-4 w-4" />}
-                    {isWatchingLocal ? "Stop Notifying on New Sets" : "Notify on New Sets"}
-                  </DropdownMenuItem>
-                )}
-                {isInDBLocal ? (
-                  <DropdownMenuItem
-                    className="cursor-pointer"
-                    onSelect={() => {
-                      setSearchQuery(`${title} Y:${year}: ID:${tmdbID}: L:${libraryTitle}:`);
-                      navigate("/saved-items");
-                    }}
-                  >
-                    <Database className="mr-2 h-4 w-4" />
-                    View in Saved Items
-                  </DropdownMenuItem>
-                ) : isIgnoredLocal ? (
-                  <DropdownMenuItem
-                    className="cursor-pointer"
-                    onSelect={() => {
-                      void handleStopIgnoringClick();
-                    }}
-                  >
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Remove Ignore Status
-                  </DropdownMenuItem>
-                ) : (
-                  <>
+                  {/* Rating is only supported for Plex and Silo */}
+                  {(serverType === "Plex" || serverType === "Silo") && (
+                    <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsRatingModalOpen(true)}>
+                      <Star className="mr-2 h-4 w-4" />
+                      Rate {mediaItemType === "movie" ? "Movie" : "Show"}
+                    </DropdownMenuItem>
+                  )}
+                  {newCollection && mediaItemType === "movie" && (
+                    <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsCreateCollectionOpen(true)}>
+                      <FolderPlus className="mr-2 h-4 w-4" />
+                      Create Collection
+                    </DropdownMenuItem>
+                  )}
+                  {collectionsToAddTo.length > 0 && mediaItemType === "movie" && (
+                    <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsAddToCollectionOpen(true)}>
+                      <FolderInput className="mr-2 h-4 w-4" />
+                      Add to Collection
+                    </DropdownMenuItem>
+                  )}
+                  {mediaItem && mediaItem.type === "show" && mediaItem.series && (
+                    <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsViewCurrentImagesModalOpen(true)}>
+                      <ImageIcon className="mr-2 h-4 w-4" />
+                      View Current Images
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  {(isInDBLocal || isWatchingLocal) && (
                     <DropdownMenuItem
-                      className="cursor-pointer text-destructive focus:text-destructive"
+                      className="cursor-pointer"
                       onSelect={() => {
-                        void handleAddToIgnoredClick("always");
+                        void handleWatchClick(!isWatchingLocal);
                       }}
                     >
-                      <EyeOffIcon className="text-red-500" size={20} />
-                      Always Ignore
+                      {isWatchingLocal ? <BellOff className="mr-2 h-4 w-4" /> : <Bell className="mr-2 h-4 w-4" />}
+                      {isWatchingLocal ? "Stop Notifying on New Sets" : "Notify on New Sets"}
                     </DropdownMenuItem>
-
-                    {!mediaItem?.has_mediux_sets && currentSetsAvailable.length === 0 && (
+                  )}
+                  {isInDBLocal ? (
+                    <DropdownMenuItem
+                      className="cursor-pointer"
+                      onSelect={() => {
+                        setSearchQuery(`${title} Y:${year}: ID:${tmdbID}: L:${libraryTitle}:`);
+                        navigate("/saved-items");
+                      }}
+                    >
+                      <Database className="mr-2 h-4 w-4" />
+                      View in Saved Items
+                    </DropdownMenuItem>
+                  ) : isIgnoredLocal ? (
+                    <DropdownMenuItem
+                      className="cursor-pointer"
+                      onSelect={() => {
+                        void handleStopIgnoringClick();
+                      }}
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Remove Ignore Status
+                    </DropdownMenuItem>
+                  ) : (
+                    <>
                       <DropdownMenuItem
-                        className="cursor-pointer text-orange-500 focus:text-orange-800"
+                        className="cursor-pointer text-destructive focus:text-destructive"
                         onSelect={() => {
-                          void handleAddToIgnoredClick("until-set-available");
+                          void handleAddToIgnoredClick("always");
                         }}
                       >
-                        <EyeClosedIcon className="text-orange-500" size={20} />
-                        Ignore Until Set is Available
+                        <EyeOffIcon className="text-red-500" size={20} />
+                        Always Ignore
                       </DropdownMenuItem>
-                    )}
 
-                    {currentSetsAvailable.length > 0 && (
-                      <DropdownMenuItem
-                        className="cursor-pointer text-yellow-500 focus:text-yellow-800"
-                        onSelect={() => {
-                          void handleAddToIgnoredClick("until-new-set-available");
-                        }}
-                      >
-                        <EyeClosedIcon className="text-yellow-500" size={20} />
-                        Ignore Until New Set is Available
-                      </DropdownMenuItem>
-                    )}
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                      {!mediaItem?.has_mediux_sets && currentSetsAvailable.length === 0 && (
+                        <DropdownMenuItem
+                          className="cursor-pointer text-orange-500 focus:text-orange-800"
+                          onSelect={() => {
+                            void handleAddToIgnoredClick("until-set-available");
+                          }}
+                        >
+                          <EyeClosedIcon className="text-orange-500" size={20} />
+                          Ignore Until Set is Available
+                        </DropdownMenuItem>
+                      )}
+
+                      {currentSetsAvailable.length > 0 && (
+                        <DropdownMenuItem
+                          className="cursor-pointer text-yellow-500 focus:text-yellow-800"
+                          onSelect={() => {
+                            void handleAddToIgnoredClick("until-new-set-available");
+                          }}
+                        >
+                          <EyeClosedIcon className="text-yellow-500" size={20} />
+                          Ignore Until New Set is Available
+                        </DropdownMenuItem>
+                      )}
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </div>
       </div>

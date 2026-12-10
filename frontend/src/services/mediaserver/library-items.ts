@@ -41,6 +41,7 @@ export interface LibraryItemsQuery {
   ignored: string;
   setsAvailable: string;
   watching: boolean; // Only the items set to Notify on New Sets
+  withoutTMDB: boolean; // Only the items without a TMDB ID
   sort: string;
   order: string;
   page: number;
@@ -55,6 +56,7 @@ export const homeLibraryQuery = (
     filterIgnored: string;
     hasSetsAvailableFilter: string;
     filterWatching: boolean;
+    filterWithoutTMDB: boolean;
     sortOption: string;
     sortOrder: string;
     currentPage: number;
@@ -68,6 +70,7 @@ export const homeLibraryQuery = (
   ignored: home.filterIgnored,
   setsAvailable: home.hasSetsAvailableFilter,
   watching: home.filterWatching,
+  withoutTMDB: home.filterWithoutTMDB,
   sort: home.sortOption,
   order: home.sortOrder,
   page: home.currentPage,
@@ -84,6 +87,7 @@ export interface LibraryItems_Response {
   has_updated_at: boolean;
   has_episode_added_at: boolean;
   last_full_update: number;
+  without_tmdb_count: number; // Items without a TMDB ID in the libraries asked for
 }
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : "Unknown error");
@@ -103,6 +107,7 @@ const libraryParams = (query: LibraryItemsQuery) => {
   if (query.ignored) params.set("ignored", query.ignored);
   if (query.setsAvailable) params.set("sets_available", query.setsAvailable);
   if (query.watching) params.set("watching", "true");
+  if (query.withoutTMDB) params.set("without_tmdb", "true");
   params.set("sort", query.sort);
   params.set("order", query.order);
   params.set("page", String(query.page));
@@ -137,6 +142,7 @@ export const GetLibrarySummaries = async (): Promise<LibrarySummary[]> => {
     ignored: "",
     setsAvailable: "",
     watching: false,
+    withoutTMDB: false,
     sort: "title",
     order: "asc",
     page: 1,

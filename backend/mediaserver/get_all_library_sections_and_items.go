@@ -142,9 +142,16 @@ func loadLibrariesIntoCache(ctx context.Context, server config.Config_MediaServe
 			known = store.SectionItemKeys(section.Title)
 		}
 
+		// The main server's items without a TMDB ID, for the Media Items page to list
+		skipped := &cache.SkippedItems{}
+		pageCtx := ctx
+		if isMain {
+			pageCtx = cache.WithSkippedItems(ctx, skipped)
+		}
+
 		for {
 
-			items, totalSize, fetched, Err := msClient.GetLibrarySectionItems(ctx, section, strconv.Itoa(start), strconv.Itoa(pageSize))
+			items, totalSize, fetched, Err := msClient.GetLibrarySectionItems(pageCtx, section, strconv.Itoa(start), strconv.Itoa(pageSize))
 			if Err.Message != "" {
 				return false
 			}
@@ -201,6 +208,7 @@ func loadLibrariesIntoCache(ctx context.Context, server config.Config_MediaServe
 		loadedItems += sectionItems
 		loadedSections++
 		if isMain {
+			cache.ItemsWithoutTMDBStore.SetLibrary(section.Title, skipped.Items())
 			updateLibraryLoad(section.Title, start, max(expectedTotal, start), true)
 			loadedSince[section.Title] = sectionStartedAt
 			cache.CollectionsStore.FinishLoadingMembers(section.Title)
@@ -213,6 +221,7 @@ func loadLibrariesIntoCache(ctx context.Context, server config.Config_MediaServe
 		for _, section := range configuredSections {
 			usedLibraries = append(usedLibraries, section.Title)
 		}
+		cache.ItemsWithoutTMDBStore.KeepLibraries(usedLibraries)
 		if finishErr := database.FinishLibraryLoad(ctx, usedLibraries, loadedSince); finishErr.Message != "" {
 			logAction.AppendWarning("finish_library_load_error", finishErr.Message)
 		}

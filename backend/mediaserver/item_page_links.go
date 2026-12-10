@@ -32,6 +32,10 @@ func ItemPageLinks(ctx context.Context, mainItem models.MediaItem) []ItemPageLin
 		}
 	}
 
+	// The other media servers are matched by TMDB ID
+	if mainItem.TMDB_ID == "" {
+		return links
+	}
 	for _, server := range otherMediaServers(nil) {
 		item, _, found := findInLibraryStore(cache.ServerLibraryStore(server.ID), mappedLibraries(server, mainItem.LibraryTitle), mainItem)
 		if !found {

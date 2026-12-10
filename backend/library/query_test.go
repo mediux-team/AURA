@@ -138,3 +138,31 @@ func TestInOtherLibraries(t *testing.T) {
 		t.Errorf("no TMDB ID = %+v, want none", found)
 	}
 }
+
+func TestFindWithoutTMDB(t *testing.T) {
+	store := testStore(t)
+	cache.ItemsWithoutTMDBStore.SetLibrary("Movies", []models.MediaItem{
+		{RatingKey: "20", Type: "movie", Title: "Home Video", LibraryTitle: "Movies", AddedAt: 5},
+		{RatingKey: "21", Type: "movie", Title: "Old Film", LibraryTitle: "Movies", AddedAt: 6},
+	})
+	cache.ItemsWithoutTMDBStore.SetLibrary("Series", []models.MediaItem{{RatingKey: "22", Type: "show", Title: "Local Show", LibraryTitle: "Series"}})
+	t.Cleanup(func() { cache.ItemsWithoutTMDBStore.KeepLibraries(nil) })
+
+	if got := Find(store, Query{}); got.WithoutTMDBCount != 3 || slices.Contains(keys(got), "20") {
+		t.Fatalf("without the filter: count %d, items %v", got.WithoutTMDBCount, keys(got))
+	}
+	// The other filters are left out
+	got := Find(store, Query{WithoutTMDB: true, Libraries: []string{"Movies"}, InDB: "inDB", Sort: "dateAdded", Order: "asc"})
+	if !slices.Equal(keys(got), []string{"20", "21"}) || got.WithoutTMDBCount != 2 {
+		t.Fatalf("got %v, count %d", keys(got), got.WithoutTMDBCount)
+	}
+	if got := Find(store, Query{WithoutTMDB: true, Search: "old"}); !slices.Equal(keys(got), []string{"21"}) {
+		t.Fatalf("search: got %v", keys(got))
+	}
+
+	// A load that finds none removes the library's
+	cache.ItemsWithoutTMDBStore.SetLibrary("Movies", nil)
+	if got := Find(store, Query{WithoutTMDB: true}); !slices.Equal(keys(got), []string{"22"}) {
+		t.Fatalf("after the load: got %v", keys(got))
+	}
+}

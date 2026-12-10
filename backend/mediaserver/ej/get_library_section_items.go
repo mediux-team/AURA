@@ -159,6 +159,7 @@ func (e *EJ) getLibrarySectionItems(ctx context.Context, section models.LibraryS
 		}
 		if item.TMDB_ID == "" {
 			logAction.AppendWarning("skipped_without_tmdb_id", item.Title)
+			cache.AddSkippedItem(ctx, item)
 			continue // Skip items without TMDB ID
 		}
 

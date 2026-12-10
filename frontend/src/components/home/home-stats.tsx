@@ -28,6 +28,7 @@ export function showMediaItems(
   store.setFilterIgnored("");
   store.setHasSetsAvailableFilter(hasSetsAvailable);
   store.setFilterWatching(false);
+  store.setFilterWithoutTMDB(false);
   store.setFilterInDB(filterInDB);
 }
 

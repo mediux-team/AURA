@@ -1,5 +1,9 @@
 ## [1.0.10] - 2026-12-10
 
+### Added
+
+- Added a "No TMDB ID" filter on the Media Items page that shows the items aura skips for having no TMDB ID, with how to fix them on your media server.
+
 ### Fixed
 
 - Fixed issue where "Also in" on the Media Item page didn't switch to the other library when using Silo, so downloads were saved for the first library.

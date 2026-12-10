@@ -51,6 +51,11 @@ func GetMediaItemImage(w http.ResponseWriter, r *http.Request) {
 	// Get the matching media item from the cache
 	item, found := cache.LibraryStore.GetMediaItemByRatingKey(ratingKey)
 	if !found {
+		if withoutTMDB, ok := cache.ItemsWithoutTMDBStore.GetByRatingKey(ratingKey); ok {
+			item, found = &withoutTMDB, true
+		}
+	}
+	if !found {
 		logAction.SetError("Media Item Not Found", "No media item found matching the provided rating key",
 			map[string]any{
 				"rating_key": ratingKey,
