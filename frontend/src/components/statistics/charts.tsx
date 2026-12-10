@@ -173,6 +173,21 @@ const historyConfig = {
   items_with_sets: { label: "With saved sets", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
+// fitRange is an axis from just under the lowest value to just over the highest, on round steps, instead of from 0
+const fitRange = (values: number[]): { domain: [number, number]; ticks: number[] } => {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const spread = Math.max(max - min, Math.abs(max) * 0.02, 1);
+  const rough = spread / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= rough) ?? 10 * magnitude;
+  const low = Math.max(0, Math.floor((min - spread * 0.1) / step) * step);
+  const high = Math.ceil((max + spread * 0.1) / step) * step;
+  const ticks: number[] = [];
+  for (let tick = low; tick <= high; tick += step) ticks.push(tick);
+  return { domain: [low, high], ticks };
+};
+
 // HistoryChart is the items, and the items with saved sets, recorded each day
 export function HistoryChart({ history }: { history: Snapshot[] }) {
   const data = history.map((snapshot) => ({
@@ -180,13 +195,21 @@ export function HistoryChart({ history }: { history: Snapshot[] }) {
     items: snapshot.counts.items,
     items_with_sets: snapshot.items_with_sets,
   }));
+  const axis = fitRange(data.flatMap((day) => [day.items, day.items_with_sets]));
 
   return (
     <ChartContainer config={historyConfig} className={CHART_CLASS}>
       <LineChart data={data} margin={{ left: 0, right: 8 }}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey="date" {...axisProps} tickFormatter={(date: string) => formatPeriodDate(date, "day")} />
-        <YAxis {...axisProps} width={48} allowDecimals={false} tickFormatter={formatNumber} />
+        <YAxis
+          {...axisProps}
+          width={48}
+          allowDecimals={false}
+          tickFormatter={formatNumber}
+          domain={axis.domain}
+          ticks={axis.ticks}
+        />
         <ChartTooltip
           content={<ChartTooltipContent labelFormatter={(date) => formatPeriodDate(date, "day", true)} />}
         />

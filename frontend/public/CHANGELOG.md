@@ -14,6 +14,7 @@
 - The Collection Item page has a new look to match the Media Item page, with set cards like the Media Item page's and the collection's movies shown as Media Items page cards.
 - The Collection Item page orders sets like the Media Item page: saved sets, then your favorite creators by rank, then the sort you picked, with ties broken by date updated. Sorting by Creator is no longer reset when the page opens.
 - The Statistics page always lists your main media server first under Media servers.
+- The Statistics page's Over time graph starts just under your lowest number instead of at 0, so changes are easier to see.
 
 ### Fixed
 
