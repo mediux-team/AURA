@@ -1,3 +1,11 @@
+## [1.0.10] - 2026-12-10
+
+### Fixed
+
+- Fixed issue where "Also in" on the Media Item page didn't switch to the other library when using Silo, so downloads were saved for the first library.
+
+---
+
 ## [1.0.9] - 2026-12-10
 
 ### Added

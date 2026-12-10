@@ -50,6 +50,10 @@ import type { MediaItem } from "@/types/media-and-posters/media-item-and-library
 import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
 import { TYPE_MEDIA_ITEM_TYPE_OPTIONS } from "@/types/ui-options";
 
+// Which item the page shows. A Silo item has the same key in every library, so the library is part of it.
+const pageItemKey = (item: Pick<MediaItem, "rating_key" | "library_title">) =>
+  `${item.rating_key}\n${item.library_title}`;
+
 const MediaItemPage = () => {
   const navigate = useNavigate();
   const isMounted = useRef(false);
@@ -63,7 +67,7 @@ const MediaItemPage = () => {
   // Response Loading States
   const [detailsLoading, setDetailsLoading] = useState<boolean>(true);
   const [setsLoading, setSetsLoading] = useState<boolean>(true);
-  const fetchedRatingKey = useRef<string | null>(null);
+  const fetchedItemKey = useRef<string | null>(null);
 
   // Main Media Item States
   const [mediaItem, setMediaItem] = useState<MediaItem | null>(null);
@@ -235,12 +239,12 @@ const MediaItemPage = () => {
   // 2. Show the partial media item right away, then fetch the full media item and the poster sets at the same time
   useEffect(() => {
     if (!partialMediaItem) return;
-    if (fetchedRatingKey.current === partialMediaItem.rating_key) return;
-    fetchedRatingKey.current = partialMediaItem.rating_key;
+    if (fetchedItemKey.current === pageItemKey(partialMediaItem)) return;
+    fetchedItemKey.current = pageItemKey(partialMediaItem);
 
     const currentItem = partialMediaItem;
     let currentKey = currentItem.rating_key;
-    const isCurrentItem = () => fetchedRatingKey.current === currentKey;
+    const isCurrentItem = () => fetchedItemKey.current === pageItemKey({ ...currentItem, rating_key: currentKey });
 
     // Reset the page for the new media item
     setMediaItem(currentItem);
@@ -377,7 +381,7 @@ const MediaItemPage = () => {
         // Silo can change an item's key, so a reload asks for the new one
         if (mediaItemResponse.rating_key !== currentKey) {
           currentKey = mediaItemResponse.rating_key;
-          fetchedRatingKey.current = currentKey;
+          fetchedItemKey.current = pageItemKey({ ...currentItem, rating_key: currentKey });
           useMediaStore.getState().setMediaItem({ ...currentItem, rating_key: currentKey });
         }
 
