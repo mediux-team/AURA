@@ -1,3 +1,11 @@
+## [1.0.9] - 2026-12-10
+
+### Updated
+
+- Updated the frontend dependencies to latest versions for better security and performance.
+
+---
+
 ## [1.0.8] - 2026-12-10
 
 ### Changed
