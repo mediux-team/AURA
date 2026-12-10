@@ -1,5 +1,3 @@
-"use client";
-
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import {
   GetLibraryItems,

@@ -1,12 +1,9 @@
-"use client";
-
 import { subscribeToAppStatus } from "@/services/config/status-stream";
 import { Info, LoaderIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import React, { useEffect, useState } from "react";
-
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -98,7 +95,7 @@ const StatusRow = ({ label, children, last = false }: { label: string; children:
 );
 
 const AppStatusPage: React.FC = () => {
-  const router = useRouter();
+  const navigate = useNavigate();
 
   const status = useOnboardingStore((state) => state.status);
   const hasHydrated = useOnboardingStore((state) => state.hasHydrated);
@@ -117,9 +114,9 @@ const AppStatusPage: React.FC = () => {
     const isReady = status.app_fully_loaded && !status.needs_setup && status.config_valid && status.config_loaded;
     if (isReady) {
       toast.dismiss("app-loading-toast");
-      router.replace("/");
+      navigate("/", { replace: true });
     }
-  }, [hasHydrated, status, router]);
+  }, [hasHydrated, status, navigate]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 flex items-center justify-center p-3 sm:p-4">

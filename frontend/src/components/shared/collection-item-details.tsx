@@ -1,5 +1,3 @@
-"use client";
-
 import type { CollectionItem } from "@/app/collections/page";
 
 import { AssetImage } from "@/components/shared/asset-image";

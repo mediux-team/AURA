@@ -6,9 +6,7 @@ import { setPageHref } from "@/helper/set-page-href";
 import { Check, Download, FolderPlus, User } from "lucide-react";
 
 import { useState } from "react";
-
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useNavigate } from "react-router";
 
 import { CarouselDisplay } from "@/components/shared/carousel-display";
 import { CreateCollectionDialog } from "@/components/shared/create-collection-dialog";
@@ -58,7 +56,7 @@ export function MediaCarousel({
   showAddCollection = false,
   showDownloadCount = false,
 }: MediaCarouselProps) {
-  const router = useRouter();
+  const navigate = useNavigate();
 
   // The collection a download created, the set's collection images apply to it now
   const [createdCollection, setCreatedCollection] = useState<CollectionItem>();
@@ -89,7 +87,7 @@ export function MediaCarousel({
       download_count: set.download_count,
     });
     setMediaItem(mediaItem);
-    router.push(setHref);
+    navigate(setHref);
   };
 
   const { setSearchQuery } = useSearchQueryStore();
@@ -172,7 +170,7 @@ export function MediaCarousel({
           )}
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              href={setHref}
+              to={setHref}
               className={cn(
                 "text-base font-semibold hover:underline cursor-pointer sm:text-lg",
                 tileCard && "sm:text-sm sm:leading-snug"
@@ -225,7 +223,7 @@ export function MediaCarousel({
                             setSearchQuery(
                               `${mediaItem.title} Y:${mediaItem.year}: ID:${mediaItem.tmdb_id}: L:${mediaItem.library_title}:`
                             );
-                            router.push("/saved-items");
+                            navigate("/saved-items");
                           }}
                         >
                           Set {dbSet.id}
@@ -247,7 +245,7 @@ export function MediaCarousel({
               </AvatarFallback>
             </Avatar>
             <Link
-              href={`/creator/${set.creator}`}
+              to={`/creator/${set.creator}`}
               className="font-medium text-foreground/90 hover:underline cursor-pointer truncate"
             >
               {set.creator}

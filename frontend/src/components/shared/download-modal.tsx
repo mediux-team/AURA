@@ -1,5 +1,3 @@
-"use client";
-
 import type { CollectionItem } from "@/app/collections/page";
 import { formatDownloadProgressShortText, formatDownloadProgressText } from "@/helper/format-download-progress";
 import { formatDownloadSize } from "@/helper/format-download-size";
@@ -31,9 +29,7 @@ import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import React from "react";
 import type { ControllerRenderProps } from "react-hook-form";
 import { useForm, useWatch } from "react-hook-form";
-
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useNavigate } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { DownloadProgressBar } from "@/components/shared/download-progress-bar";
@@ -460,7 +456,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
   higherRankedCreators = [],
   hideHigherRankedDefault = false,
 }) => {
-  const router = useRouter();
+  const navigate = useNavigate();
   const mediuxSiteLink = useMediuxSiteLink();
   const [isMounted, setIsMounted] = useState(false);
 
@@ -1422,7 +1418,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                 <div className={cn("flex min-w-0 flex-1 flex-col", isDisabled && "opacity-50")}>
                   {/* The title opens the item's page */}
                   <Link
-                    href="/media-item/"
+                    to="/media-item/"
                     className="line-clamp-2 w-fit font-semibold leading-snug [overflow-wrap:anywhere] hover:text-[var(--primary-dynamic)] hover:underline"
                     onClick={() => setMediaItem(item.MediaItem)}
                   >
@@ -1464,7 +1460,7 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                                 setSearchQuery(
                                   `${item.MediaItem.title} Y:${item.MediaItem.year}: ID:${item.MediaItem.tmdb_id}: L:${item.MediaItem.library_title}:`
                                 );
-                                router.push("/saved-items");
+                                navigate("/saved-items");
                               }}
                             >
                               <span className="truncate">
@@ -1941,13 +1937,13 @@ const DownloadModal: React.FC<DownloadModalProps> = ({
                     <User className="h-3 w-3" />
                   </AvatarFallback>
                 </Avatar>
-                <Link href={`/creator/${baseSetInfo.creator}`} className="truncate text-foreground/90 hover:underline">
+                <Link to={`/creator/${baseSetInfo.creator}`} className="truncate text-foreground/90 hover:underline">
                   {baseSetInfo.creator}
                 </Link>
                 <FavoriteRankBadge username={baseSetInfo.creator} />
                 <span aria-hidden="true">·</span>
                 <Link
-                  href={getMediuxBaseUrl()}
+                  to={getMediuxBaseUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="shrink-0 hover:text-[var(--primary-dynamic)]"

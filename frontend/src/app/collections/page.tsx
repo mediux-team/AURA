@@ -1,5 +1,3 @@
-"use client";
-
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { GetSavedCollections } from "@/services/database/saved-collections";
 import { GetMovieCollections } from "@/services/mediaserver/get-movie-collections";

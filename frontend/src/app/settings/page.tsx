@@ -1,5 +1,3 @@
-"use client";
-
 import { configDirtyFields } from "@/helper/config/config-changes";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { ExportAppConfig, ImportAppConfig } from "@/services/config/export-import";
@@ -21,9 +19,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-
-import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { ConfigSaveStatus } from "@/components/settings-onboarding/ConfigSaveStatus";
 import { ConfigSectionAuth } from "@/components/settings-onboarding/ConfigSectionAuth";
@@ -156,8 +153,8 @@ const dirtyFieldsAs = <T,>(dirty: unknown): T => dirty as T;
 type ValidationErrors = Partial<Record<AppConfigSection, Record<string, string>>>;
 
 function SettingsPageContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const isMounted = useRef(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
@@ -652,7 +649,7 @@ function SettingsPageContent() {
                     await ClearAllStores();
                     toast.success("App Cache Cleared. Reloading...", { duration: 750 });
                     setTimeout(() => {
-                      router.replace("/settings");
+                      navigate("/settings", { replace: true });
                     }, 1000);
                   }}
                   title="Clear App Cache?"
@@ -907,7 +904,6 @@ function SettingsPageContent() {
   );
 }
 
-// useSearchParams needs a Suspense boundary
 // SettingsSectionPicker is the section picker on a phone. Its dropdown is a plain scrolling list, without a scroll lock,
 // so it scrolls smoothly on iOS. It shows the picked section straight away, and only it renders again until the section changes.
 function SettingsSectionPicker({
@@ -1020,10 +1016,4 @@ function SettingsSectionPicker({
   );
 }
 
-export default function SettingsPage() {
-  return (
-    <Suspense fallback={<Loader message="Loading configuration..." />}>
-      <SettingsPageContent />
-    </Suspense>
-  );
-}
+export default SettingsPageContent;

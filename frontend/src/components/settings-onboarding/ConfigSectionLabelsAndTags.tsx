@@ -1,5 +1,3 @@
-"use client";
-
 import { Film, Plus, Tags, Trash2, Tv, X } from "lucide-react";
 
 import React, { useEffect, useRef, useState } from "react";

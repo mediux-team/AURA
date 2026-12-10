@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 
 import { HOME_CARD_GRID_GAP } from "@/components/shared/media-item-card";

@@ -1,11 +1,8 @@
-"use client";
-
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { GetSetByID } from "@/services/mediux/get-set-by-id";
 
-import { Suspense, useEffect, useState } from "react";
-
-import { useParams, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useParams, useSearchParams } from "react-router";
 
 import { ErrorMessage } from "@/components/shared/error-message";
 import Loader from "@/components/shared/loader";
@@ -29,7 +26,7 @@ interface ShownSet {
 
 const SetPageContent = () => {
   const params = useParams<{ "set-id": string }>();
-  const searchParams = useSearchParams();
+  const [searchParams] = useSearchParams();
   const setID = decodeURIComponent(params["set-id"] ?? "");
 
   const stored = usePosterSetsStore();
@@ -124,11 +121,4 @@ const SetPageContent = () => {
   );
 };
 
-// useSearchParams needs a Suspense boundary
-const SetPage = () => (
-  <Suspense fallback={<Loader className="mt-10" message="Loading the set..." />}>
-    <SetPageContent />
-  </Suspense>
-);
-
-export default SetPage;
+export default SetPageContent;

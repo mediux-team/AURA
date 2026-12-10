@@ -1,12 +1,9 @@
-"use client";
-
 import { GetAuthMethods } from "@/services/auth/auth-methods";
 import { AttemptLogin } from "@/services/auth/login";
 import { Eye, EyeOff, Loader2, Lock, ShieldCheck } from "lucide-react";
 
-import { Suspense, useEffect, useState } from "react";
-
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -23,8 +20,8 @@ const OIDC_ERROR_MESSAGES: Record<string, string> = {
 };
 
 function LoginForm() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -41,9 +38,9 @@ function LoginForm() {
   // If onboarding is complete and auth is disabled or AURA_DISABLE_AUTH is set, there's nothing to log in to.
   useEffect(() => {
     if (hasHydrated && status && (status.current_setup.auth.enabled === false || status.auth_disabled_by_env)) {
-      router.replace("/");
+      navigate("/", { replace: true });
     }
-  }, [hasHydrated, router, status]);
+  }, [hasHydrated, navigate, status]);
 
   // Which login methods are available (password / OIDC SSO) - public endpoint, safe pre-login.
   useEffect(() => {
@@ -80,7 +77,7 @@ function LoginForm() {
       if (resp.status === "error" || !resp.data?.authenticated) {
         throw new Error(resp.error?.message || "Invalid Password");
       }
-      router.replace("/");
+      navigate("/", { replace: true });
     } catch (err: unknown) {
       setErrorMsg((err as { message?: string })?.message || "Login failed. Check password.");
     } finally {
@@ -165,10 +162,4 @@ function LoginForm() {
   );
 }
 
-export default function LoginPage() {
-  return (
-    <Suspense fallback={null}>
-      <LoginForm />
-    </Suspense>
-  );
-}
+export default LoginForm;

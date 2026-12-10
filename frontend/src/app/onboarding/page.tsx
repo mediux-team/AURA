@@ -1,5 +1,3 @@
-"use client";
-
 import { makePlural } from "@/helper/make_plural";
 import { SETUP_CODE_REQUIRED_EVENT } from "@/services/api-client";
 import { finalizeOnboarding } from "@/services/config/onboarding-finalize";
@@ -22,8 +20,6 @@ import {
 import { toast } from "sonner";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
-import Image from "next/image";
 
 import { ConfigSectionAuth } from "@/components/settings-onboarding/ConfigSectionAuth";
 import { ConfigSectionImages, type ImageNameOptions } from "@/components/settings-onboarding/ConfigSectionImages";
@@ -468,7 +464,7 @@ const OnboardingPage = () => {
           <div className="space-y-6">
             <div className="flex items-center gap-4">
               <H2 className="text-4xl font-bold">Welcome to</H2>
-              <Image src="/aura_word_logo.svg" alt="Aura Logo" width={120} height={120} />
+              <img src="/aura_word_logo.svg" alt="Aura Logo" width={120} height={120} />
             </div>
             <P className="text-muted-foreground max-w-xl">
               {/* Only when the required settings are entered but have errors */}

@@ -1,5 +1,3 @@
-"use client";
-
 import { CancelCollectionSuggestionsScan } from "@/services/mediaserver/collection-suggestions";
 import { subscribeToTasks } from "@/services/tasks";
 import { toast } from "sonner";

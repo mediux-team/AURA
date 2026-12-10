@@ -1,8 +1,4 @@
-"use client";
-
 import { useMemo, useState } from "react";
-
-import Image from "next/image";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -131,12 +127,11 @@ export function ViewCurrentImagesModal({ mediaItem, isOpen, onClose }: ViewCurre
           <DialogTitle className="truncate pr-8 text-sm font-medium sm:text-base">{largeImage?.title}</DialogTitle>
           <DialogDescription className="sr-only">The image on your media server now</DialogDescription>
           {largeImage && (
-            <Image
+            <img
               src={largeImage.src}
               alt={largeImage.title}
               width={largeImage.wide ? 1600 : 1000}
               height={largeImage.wide ? 900 : 1500}
-              unoptimized
               className={cn(
                 "h-auto w-auto rounded-md object-contain",
                 largeImage.wide ? "max-h-[80vh] max-w-[calc(96vw-2rem)]" : "max-h-[82vh] max-w-[calc(96vw-2rem)]"

@@ -1,5 +1,3 @@
-"use client";
-
 import type { CollectionItem } from "@/app/collections/page";
 import { CreateCollection } from "@/services/mediaserver/create-collection";
 import { toast } from "sonner";

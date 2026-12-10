@@ -1,5 +1,3 @@
-"use client";
-
 import { withoutEmptyFieldErrors } from "@/helper/validation/empty-field-errors";
 import {
   GetMediuxAccount,
@@ -12,8 +10,7 @@ import { ExternalLink, EyeOff, Heart } from "lucide-react";
 import { toast } from "sonner";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { ConnectionStatus, PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
 import { CreatorAvatar } from "@/components/shared/creator-avatar";
@@ -344,7 +341,7 @@ function CreatorList({
       {sorted.map((creator) => (
         <li key={creator.id || creator.username}>
           <Link
-            href={`/creator/${creator.username}`}
+            to={`/creator/${creator.username}`}
             className="flex items-center gap-2 rounded-md py-1 pr-2.5 pl-1 text-sm ring-1 ring-border/60 ring-inset hover:text-primary hover:ring-primary/50"
           >
             <CreatorAvatar username={creator.username} className="h-6 w-6 shrink-0" iconClassName="h-3.5 w-3.5" />

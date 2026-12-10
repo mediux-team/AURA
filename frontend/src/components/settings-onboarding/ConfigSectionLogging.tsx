@@ -1,12 +1,9 @@
-"use client";
-
 import { ClearLogFiles } from "@/services/logs/clear";
 import { ScrollText } from "lucide-react";
 import { toast } from "sonner";
 
 import React, { useEffect, useRef } from "react";
-
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router";
 
 import { PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
@@ -45,7 +42,7 @@ export const ConfigSectionLogging: React.FC<ConfigSectionLoggingProps> = ({
   onChange,
   errorsUpdate,
 }) => {
-  const router = useRouter();
+  const navigate = useNavigate();
   const prevErrorsRef = useRef<string>("");
 
   const errors = React.useMemo(() => {
@@ -65,7 +62,7 @@ export const ConfigSectionLogging: React.FC<ConfigSectionLoggingProps> = ({
   }, [errors, errorsUpdate]);
 
   const handleViewLogs = () => {
-    router.push("/logs");
+    navigate("/logs");
   };
 
   const handleClearOldLogs = async () => {

@@ -1,8 +1,5 @@
-"use client";
-
 import { useEffect } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
 
@@ -31,7 +28,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             Try Again
           </Button>
           <Button variant="outline" className="shadow transition text-white hover:text-primary">
-            <Link href="/">Go to Home Page</Link>
+            <Link to="/">Go to Home Page</Link>
           </Button>
         </div>
         <div className="text-gray-500 text-md">If the problem persists, please contact report the issue.</div>

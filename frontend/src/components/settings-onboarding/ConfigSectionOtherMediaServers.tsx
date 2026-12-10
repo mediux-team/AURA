@@ -1,5 +1,3 @@
-"use client";
-
 import { UpdateAppConfigSection } from "@/services/config/update-section";
 import {
   GetMediaServerSync,

@@ -1,5 +1,3 @@
-"use client";
-
 import { Logout } from "@/services/auth/logout";
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import {
@@ -22,9 +20,7 @@ import {
 } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
-
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { DynamicSearch } from "@/components/layout/app-search-bar";
 import { AuraLogo } from "@/components/layout/aura-logo";
@@ -63,10 +59,10 @@ type AppNavbarProps = {
 
 export function Navbar({ version = "dev" }: AppNavbarProps) {
   // Router
-  const router = useRouter();
+  const navigate = useNavigate();
 
   // Pathname
-  const pathName = usePathname();
+  const pathName = useLocation().pathname;
   // Page Logic
   const isDashboardPage = pathName === "/dashboard" || pathName === "/dashboard/";
   const isMediaItemsPage = pathName === "/media-items" || pathName === "/media-items/";
@@ -134,14 +130,14 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     if (status.app_fully_loaded === false && status.needs_setup === false) {
       if (!isAppLoadingPage) {
         hasRedirectedToLoadingRef.current = true;
-        router.replace("/app-loading");
+        navigate("/app-loading", { replace: true });
       }
       return;
     }
 
     // Reset redirect lock once app is ready
     hasRedirectedToLoadingRef.current = false;
-  }, [hasHydrated, status, isAppLoadingPage, router]);
+  }, [hasHydrated, status, isAppLoadingPage, navigate]);
 
   // Onboarding Redirect Logic
   useEffect(() => {
@@ -150,7 +146,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     // Skip onboarding redirects while app is still loading
     if (status.app_fully_loaded === false && status.needs_setup === false) {
       if (!isAppLoadingPage && !hasRedirectedToLoadingRef.current) {
-        router.replace("/app-loading");
+        navigate("/app-loading", { replace: true });
       }
       return;
     }
@@ -158,15 +154,15 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
     // If needs setup and not on onboarding page, redirect to onboarding
     if (status.needs_setup) {
       if (!isOnboardingPage && !isLogsPage && !isChangeLogPage) {
-        router.replace("/onboarding");
+        navigate("/onboarding", { replace: true });
       }
     } else {
       // If does not need setup and on onboarding page, redirect to home
       if (isOnboardingPage) {
-        router.replace("/");
+        navigate("/", { replace: true });
       }
     }
-  }, [status, pathName, router, hasHydrated, isOnboardingPage, isLogsPage, isChangeLogPage, isAppLoadingPage]);
+  }, [status, pathName, navigate, hasHydrated, isOnboardingPage, isLogsPage, isChangeLogPage, isAppLoadingPage]);
 
   // Change isWideScreen on window resize
   useEffect(() => {
@@ -234,13 +230,13 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
       setSearchQuery("");
       clear();
     }
-    router.push(href);
+    navigate(href);
   };
 
   // When clicking on the logo, clear the search and go to the home page
   const handleHomeClick = () => {
     if (!isAuthed) {
-      router.push("/login");
+      navigate("/login");
       return;
     }
     setSearchQuery("");
@@ -434,7 +430,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
             {barLinks.map(({ href, label, icon: Icon, active, badge, waiting }) => (
               <Link
                 key={href}
-                href={href}
+                to={href}
                 onClick={(e) => handleNavLinkClick(e, href)}
                 aria-current={active ? "page" : undefined}
                 aria-label={label}
@@ -537,7 +533,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                     </DropdownMenuItem>
                   ))}
                   {IS_DEV_BUILD && (
-                    <DropdownMenuItem className="cursor-pointer" onClick={() => router.push("/sandbox")}>
+                    <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/sandbox")}>
                       <FlaskConical />
                       Test Sandbox
                     </DropdownMenuItem>
@@ -547,7 +543,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                   {menuLinks
                     .filter(({ href }) => href !== homePage.href)
                     .map(({ href, label, icon: Icon }) => (
-                      <DropdownMenuItem key={href} className="cursor-pointer" onClick={() => router.push(href)}>
+                      <DropdownMenuItem key={href} className="cursor-pointer" onClick={() => navigate(href)}>
                         <Icon />
                         {label}
                       </DropdownMenuItem>
@@ -567,7 +563,7 @@ export function Navbar({ version = "dev" }: AppNavbarProps) {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     className="cursor-pointer text-amber-400 focus:text-amber-300"
-                    onClick={() => router.push(changeLogUpdateHref)}
+                    onClick={() => navigate(changeLogUpdateHref)}
                   >
                     <Sparkles className="text-amber-400" />
                     New version {latestVersion}

@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 
 import { ConfigSectionMediaServer } from "@/components/settings-onboarding/ConfigSectionMediaServer";

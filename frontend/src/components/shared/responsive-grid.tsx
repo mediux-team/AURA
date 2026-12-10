@@ -1,8 +1,5 @@
-"use client";
-
 import React, { type PropsWithChildren } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { useViewDensity } from "@/components/shared/view-density-context";
 
@@ -227,7 +224,7 @@ export const ResponsiveGrid: React.FC<PropsWithChildren<ResponsiveGridProps>> = 
       {title && (
         <h3 className="text-lg font-medium">
           {link ? (
-            <Link href={link} className="hover:underline">
+            <Link to={link} className="hover:underline">
               {title}
             </Link>
           ) : (

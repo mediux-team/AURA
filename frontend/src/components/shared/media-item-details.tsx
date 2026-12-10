@@ -1,5 +1,3 @@
-"use client";
-
 import type { CollectionItem } from "@/app/collections/page";
 import { IgnoreItemInDB, StopIgnoringItemInDB } from "@/services/database/ignore";
 import { WatchItemInDB } from "@/services/database/watch";
@@ -23,10 +21,7 @@ import {
 import { toast } from "sonner";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-
-import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useNavigate } from "react-router";
 
 import { AddToCollectionDialog, type CollectionToAddTo } from "@/components/shared/add-to-collection-dialog";
 import { AssetImage } from "@/components/shared/asset-image";
@@ -106,7 +101,7 @@ export function MediaItemDetails({
   const [isIgnoredLocal, setIsIgnoredLocal] = useState(ignoredInDB);
   const [ignoreModeLocal, setIgnoreModeLocal] = useState(ignoredMode);
 
-  const router = useRouter();
+  const navigate = useNavigate();
   const { setMediaItem } = useMediaStore();
   const { setSearchQuery } = useSearchQueryStore();
 
@@ -218,7 +213,7 @@ export function MediaItemDetails({
   const handleSavedSetsPageClick = () => {
     if (isInDBLocal) {
       setSearchQuery(`${title} Y:${year}: ID:${tmdbID}: L:${libraryTitle}:`);
-      router.push("/saved-items");
+      navigate("/saved-items");
     }
   };
 
@@ -368,13 +363,12 @@ export function MediaItemDetails({
         <div className="flex min-w-0 flex-col gap-2 self-end lg:gap-3">
           {/* The logo replaces the title once it loads */}
           {mediaItem?.rating_key && logoFailedKey !== mediaItem.rating_key && (
-            <Image
+            <img
               key={mediaItem.rating_key}
               src={`/api/images/media/item?rating_key=${mediaItem.rating_key}&image_type=logo`}
               alt={title}
               width={800}
               height={400}
-              unoptimized
               loading="eager"
               className={cn(
                 "h-auto max-h-24 w-auto max-w-full object-contain object-left drop-shadow-lg sm:max-h-28 lg:max-h-24 lg:max-w-sm",
@@ -489,10 +483,10 @@ export function MediaItemDetails({
               <span className="text-sm text-muted-foreground">
                 {"Also in "}
                 <Link
-                  href={"/media-item/"}
+                  to={"/media-item/"}
                   onClick={() => {
                     setMediaItem(otherMediaItem);
-                    router.push("/media-item/");
+                    navigate("/media-item/");
                   }}
                   className="text-[var(--primary-dynamic)] hover:underline"
                 >
@@ -589,7 +583,7 @@ export function MediaItemDetails({
                     className="cursor-pointer"
                     onSelect={() => {
                       setSearchQuery(`${title} Y:${year}: ID:${tmdbID}: L:${libraryTitle}:`);
-                      router.push("/saved-items");
+                      navigate("/saved-items");
                     }}
                   >
                     <Database className="mr-2 h-4 w-4" />

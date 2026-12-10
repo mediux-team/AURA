@@ -1,12 +1,9 @@
-"use client";
-
 import { formatTimeAgo } from "@/helper/format-date-last-updates";
 import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { ImageOff } from "lucide-react";
 
 import { type ReactNode, useId } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { HomeCarousel, HomeCarouselItem } from "@/components/home/home-carousel";
 import { AssetImage } from "@/components/shared/asset-image";
@@ -86,7 +83,7 @@ function NewSetLink({ set, children }: { set: HomeNewSet; children: ReactNode })
   }
   return (
     <Link
-      href={`/media-item/#set-${encodeURIComponent(set.set_id)}`}
+      to={`/media-item/#set-${encodeURIComponent(set.set_id)}`}
       onClick={() => setMediaItem(set.item as MediaItem)}
       title={set.set_title}
       className={cardClass}
@@ -140,7 +137,7 @@ export function NewSetCard({ set }: { set: HomeNewSet }) {
 
       {/* The creator, opening their page */}
       <Link
-        href={`/creator/${set.set_creator}`}
+        to={`/creator/${set.set_creator}`}
         className="flex min-w-0 items-center gap-1.5 self-start px-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline"
       >
         <Avatar className="h-4 w-4 shrink-0">

@@ -1,5 +1,3 @@
-"use client";
-
 import type { AutodownloadResult } from "@/services/database/autodownload-force-check";
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import { ChevronDown, ImageOff, RefreshCcw, X } from "lucide-react";

@@ -1,5 +1,3 @@
-"use client";
-
 import { formatHourHeading } from "@/helper/format-date-last-updates";
 import { subscribeToAppEvents } from "@/services/events";
 import { ClearLogFiles } from "@/services/logs/clear";

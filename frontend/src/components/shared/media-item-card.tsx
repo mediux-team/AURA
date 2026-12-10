@@ -1,12 +1,9 @@
-"use client";
-
 import type { CollectionItem } from "@/app/collections/page";
 import { makePlural } from "@/helper/make_plural";
 import { Bell, Check, EyeClosedIcon, EyeOffIcon } from "lucide-react";
 
 import React from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
 
@@ -75,7 +72,7 @@ const HomeMediaItemCard: React.FC<HomeMediaItemCardProps> = ({ item, priority = 
 
   return (
     <Link
-      href={mediaItem ? "/media-item/" : "/collection-item/"}
+      to={mediaItem ? "/media-item/" : "/collection-item/"}
       onClick={() => {
         if (mediaItem) setMediaItem(mediaItem);
         else setCollectionItem(item as CollectionItem);

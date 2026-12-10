@@ -1,5 +1,3 @@
-"use client";
-
 import { formatDateAndTime, formatTimeAgo } from "@/helper/format-date-last-updates";
 import { sourceLabel } from "@/helper/format-download-source";
 import { makePlural } from "@/helper/make_plural";
@@ -8,8 +6,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, Layers, Loader2, Play, XCircl
 import { toast } from "sonner";
 
 import { useState } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
@@ -63,7 +60,7 @@ function CheckedItemRow({ item }: { item: AutoDownloadItem }) {
       <div className="flex min-w-0 flex-col">
         {item.item ? (
           <Link
-            href="/media-item/"
+            to="/media-item/"
             onClick={() => setMediaItem(item.item as MediaItem)}
             className="truncate font-medium hover:text-[var(--primary-dynamic)]"
           >
@@ -189,7 +186,7 @@ export function AutoDownloadCard({ autoDownload, onRan }: { autoDownload: HomeAu
             ? `Next run ${formatDateAndTime(autoDownload.next_run)}`
             : "Turned off on the Jobs page"}
         </span>
-        <Link href="/jobs" className="shrink-0 hover:text-foreground hover:underline">
+        <Link to="/jobs" className="shrink-0 hover:text-foreground hover:underline">
           Jobs
         </Link>
       </div>
@@ -226,7 +223,7 @@ function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
     <li className="flex items-center gap-3 py-2.5">
       {href ? (
         <Link
-          href={href}
+          to={href}
           onClick={() => {
             if (item) setMediaItem(item as MediaItem);
             else if (collection) setCollectionItem(collection);
@@ -242,7 +239,7 @@ function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
         <div className="flex min-w-0 items-baseline gap-2">
           {href ? (
             <Link
-              href={href}
+              to={href}
               onClick={() => {
                 if (item) setMediaItem(item as MediaItem);
                 else if (collection) setCollectionItem(collection);
@@ -261,7 +258,7 @@ function ActivityRow({ entry }: { entry: HomeActivityEntry }) {
           {entry.set_creator && (
             <>
               {" by "}
-              <Link href={`/creator/${entry.set_creator}`} className="hover:text-foreground hover:underline">
+              <Link to={`/creator/${entry.set_creator}`} className="hover:text-foreground hover:underline">
                 {entry.set_creator}
               </Link>
               <FavoriteRankBadge username={entry.set_creator} className="ml-1 align-[1px]" />

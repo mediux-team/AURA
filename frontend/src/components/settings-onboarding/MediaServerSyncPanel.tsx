@@ -1,5 +1,3 @@
-"use client";
-
 import type { MediaServerSync } from "@/services/mediaserver/sync";
 import { Loader2 } from "lucide-react";
 

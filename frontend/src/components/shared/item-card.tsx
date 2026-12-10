@@ -1,10 +1,7 @@
-"use client";
-
 import { ChevronDown, User } from "lucide-react";
 
 import React, { useState } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -158,14 +155,14 @@ export function ItemCardSetLine({ set }: { set: ItemCardSet }) {
         </AvatarFallback>
       </Avatar>
       {set.creator && (
-        <Link href={`/creator/${set.creator}`} className="truncate text-foreground/90 hover:underline">
+        <Link to={`/creator/${set.creator}`} className="truncate text-foreground/90 hover:underline">
           {set.creator}
         </Link>
       )}
       <FavoriteRankBadge username={set.creator} />
       {set.creator && <span aria-hidden="true">·</span>}
       {set.href ? (
-        <Link href={set.href} title={set.title} className="shrink-0 text-[var(--primary-dynamic)] hover:underline">
+        <Link to={set.href} title={set.title} className="shrink-0 text-[var(--primary-dynamic)] hover:underline">
           {set.setID}
         </Link>
       ) : (
@@ -202,7 +199,7 @@ export function ItemCard({
 
   const titleText = titleHref ? (
     <Link
-      href={titleHref}
+      to={titleHref}
       onClick={onTitleClick}
       className="line-clamp-2 min-w-0 flex-1 text-[15px] font-semibold leading-tight hover:text-[var(--primary-dynamic)] sm:text-sm sm:leading-snug"
     >

@@ -1,8 +1,6 @@
-"use client";
-
 import { formatTimeAgo } from "@/helper/format-date-last-updates";
 
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { HomeCarousel, HomeCarouselItem } from "@/components/home/home-carousel";
 import { AssetImage } from "@/components/shared/asset-image";
@@ -33,7 +31,7 @@ function RecentItemCard({ recent }: { recent: HomeRecentItem }) {
 
   return (
     <Link
-      href="/media-item/"
+      to="/media-item/"
       onClick={() => setMediaItem(item as MediaItem)}
       title={item.title}
       className="group flex w-full flex-col gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary-dynamic)]"

@@ -1,5 +1,3 @@
-"use client";
-
 import { configChanges, configValuesEqual, splitChanges } from "@/helper/config/config-changes";
 import { configSectionLabel, configSettingLabel } from "@/helper/config/settings-search";
 import { UpdateAppConfigSection } from "@/services/config/update-section";

@@ -10,8 +10,7 @@ import { Check, Download, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
 
 import React from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import DownloadModal from "@/components/shared/download-modal";
@@ -534,7 +533,7 @@ export const SavedSetEditModal: React.FC<SavedSetEditModalProps> = ({
                   <div className={cn("flex min-w-0 flex-col gap-1", editSet.to_delete && "opacity-50")}>
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
-                        href={mediuxSetURL(mediuxSiteLink, editSet.type, editSet.id)}
+                        to={mediuxSetURL(mediuxSiteLink, editSet.type, editSet.id)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="font-semibold hover:text-[var(--primary-dynamic)]"
@@ -717,7 +716,7 @@ export const SavedSetsList: React.FC<SavedSetsListProps> = ({ savedSet, layout }
                     <User className="w-4 h-4" />
                   </AvatarFallback>
                 </Avatar>
-                <Link href={`/creator/${ps.creator}`} className="text-primary hover:underline text-xs text-right">
+                <Link to={`/creator/${ps.creator}`} className="text-primary hover:underline text-xs text-right">
                   {ps.creator || ""}
                 </Link>
                 <FavoriteRankBadge username={ps.creator} className="ml-1" />
@@ -744,7 +743,7 @@ export const SavedSetsList: React.FC<SavedSetsListProps> = ({ savedSet, layout }
                   <User className="w-4 h-4" />
                 </AvatarFallback>
               </Avatar>
-              <Link href={`/creator/${ps.creator}`} className="text-primary hover:underline text-xs text-right">
+              <Link to={`/creator/${ps.creator}`} className="text-primary hover:underline text-xs text-right">
                 {ps.creator || ""}
               </Link>
               <FavoriteRankBadge username={ps.creator} className="ml-1" />

@@ -21,6 +21,21 @@ export function getAspectRatioClass(aspect: AspectRatio): string {
   }
 }
 
+// Widths aura resizes /api/images to with ?w=, the browser picks one from srcSet
+const RESIZED_WIDTHS = [256, 384, 640, 828, 1080];
+
+// resizedImage is the image at width, for images aura serves. Other images stay as they are.
+export function resizedImage(src: string, width: number): string {
+  if (!src.startsWith("/api/images/")) return src;
+  return `${src}${src.includes("?") ? "&" : "?"}w=${width}`;
+}
+
+// resizedSrcSet lists the image at each width, for images aura serves
+export function resizedSrcSet(src: string, widths: number[] = RESIZED_WIDTHS): string | undefined {
+  if (!src.startsWith("/api/images/")) return undefined;
+  return widths.map((width) => `${resizedImage(src, width)} ${width}w`).join(", ");
+}
+
 /**
  * Returns the appropriate sizes attribute for image elements
  */

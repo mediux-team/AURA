@@ -1,5 +1,3 @@
-"use client";
-
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { CreateDatabaseBackup, type DatabaseBackups_Response, GetDatabaseBackups } from "@/services/database/backups";
@@ -7,8 +5,7 @@ import { DatabaseBackup, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { PreferenceCard, PreferenceRow } from "@/components/settings-onboarding/preference-card";
 import { NumberInput } from "@/components/shared/number-input";
@@ -93,7 +90,7 @@ export const ConfigSectionBackups: React.FC<ConfigSectionBackupsProps> = ({
           <>
             Only this many backups are kept, the oldest are deleted first. The Backup Database job makes them, change
             when it runs on the{" "}
-            <Link href="/jobs" className="text-primary hover:underline">
+            <Link to="/jobs" className="text-primary hover:underline">
               Jobs
             </Link>{" "}
             page.

@@ -1,5 +1,3 @@
-"use client";
-
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { downloadSource, sourceLabel } from "@/helper/format-download-source";
 import { formatImageTypeLabels } from "@/helper/format-image-type";

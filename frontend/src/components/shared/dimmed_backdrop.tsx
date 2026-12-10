@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 
-import Image from "next/image";
-
 import { cn } from "@/lib/cn";
 
 export function DimmedBackground({ backdropURL }: { backdropURL: string }) {
@@ -63,13 +61,12 @@ export function DimmedBackground({ backdropURL }: { backdropURL: string }) {
       <div className="absolute top-15 right-0 w-full lg:w-[70vw] aspect-[16/9] z-50">
         <div className="relative w-full h-full">
           {imageValid ? (
-            <Image
+            <img
               src={backdropURL}
               alt={"Backdrop"}
-              fill
-              unoptimized
               loading="lazy"
-              className="object-cover object-right-top"
+              decoding="async"
+              className="absolute inset-0 size-full object-cover object-right-top"
               style={{
                 maskImage: `url(/gradient.svg)`,
                 WebkitMaskImage: `url(/gradient.svg)`,

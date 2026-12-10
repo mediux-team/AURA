@@ -1,9 +1,9 @@
 // Build details set by the image build, empty for local builds
 export const BUILD_INFO = {
-  version: process.env.NEXT_PUBLIC_APP_VERSION || "dev",
-  commit: process.env.NEXT_PUBLIC_APP_COMMIT || "",
-  buildNumber: process.env.NEXT_PUBLIC_APP_BUILD_NUMBER || "",
-  buildDate: process.env.NEXT_PUBLIC_APP_BUILD_DATE || "",
+  version: import.meta.env.VITE_APP_VERSION || "dev",
+  commit: import.meta.env.VITE_APP_COMMIT || "",
+  buildNumber: import.meta.env.VITE_APP_BUILD_NUMBER || "",
+  buildDate: import.meta.env.VITE_APP_BUILD_DATE || "",
 };
 
 // npm run dev sets the build number to dev, older dev builds end the version with dev

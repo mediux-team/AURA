@@ -1,5 +1,3 @@
-"use client";
-
 import { Crown, Server } from "lucide-react";
 
 import type { ReactNode } from "react";

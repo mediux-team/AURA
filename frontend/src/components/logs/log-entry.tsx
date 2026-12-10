@@ -1,5 +1,3 @@
-"use client";
-
 import { formatDateAndTime, formatTimeAgo } from "@/helper/format-date-last-updates";
 import { AlertTriangle, Check, CheckCircle2, ChevronDown, ChevronRight, Copy, Download, XCircle } from "lucide-react";
 import { toast } from "sonner";

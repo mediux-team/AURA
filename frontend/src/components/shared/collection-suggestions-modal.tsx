@@ -1,5 +1,3 @@
-"use client";
-
 import { formatTimeAgo } from "@/helper/format-date-last-updates";
 import { makePlural } from "@/helper/make_plural";
 import {

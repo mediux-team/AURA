@@ -1,5 +1,3 @@
-"use client";
-
 import { makePlural } from "@/helper/make_plural";
 import { mediuxCreatorURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { ReturnErrorMessage } from "@/services/api-error-return";
@@ -14,8 +12,7 @@ import { GetFollowedAndHiddenCreators } from "@/services/mediux/get-followed-hid
 import { ExternalLink, EyeOff, Heart } from "lucide-react";
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-
-import { useParams } from "next/navigation";
+import { useParams } from "react-router";
 
 import { RenderBoxsetDisplay, RenderShowAndCollectionDisplay } from "@/components/shared/boxset-display";
 import { CustomPagination } from "@/components/shared/custom-pagination";

@@ -1,5 +1,3 @@
-"use client";
-
 import { formatDownloadProgressShortText, formatDownloadProgressText } from "@/helper/format-download-progress";
 import { formatImageTypeLabel } from "@/helper/format-image-type";
 import { Check, Circle, Loader2, X } from "lucide-react";

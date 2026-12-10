@@ -1,5 +1,3 @@
-"use client";
-
 import type { CollectionItem } from "@/app/collections/page";
 import { formatDownloadSize } from "@/helper/format-download-size";
 import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
@@ -11,8 +9,7 @@ import { z } from "zod";
 import { useEffect, useMemo, useRef, useState } from "react";
 import React from "react";
 import { useForm, useWatch } from "react-hook-form";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { type TaskStatus, sectionLabelClass } from "@/components/shared/download-modal";
@@ -161,7 +158,7 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
     imageFile: CollectionItemImageFile
   ) => {
     let isDone = false;
-    let interval: NodeJS.Timeout | undefined;
+    let interval: ReturnType<typeof setTimeout> | undefined;
     const imageLabel =
       DOWNLOAD_COLLECTION_IMAGE_TYPE_OPTIONS.find((opt) => opt.value === imageType)?.label || imageType;
 
@@ -324,13 +321,13 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
                     <User className="h-3 w-3" />
                   </AvatarFallback>
                 </Avatar>
-                <Link href={`/creator/${set.creator}`} className="truncate text-foreground/90 hover:underline">
+                <Link to={`/creator/${set.creator}`} className="truncate text-foreground/90 hover:underline">
                   {set.creator}
                 </Link>
                 <FavoriteRankBadge username={set.creator} />
                 <span aria-hidden="true">·</span>
                 <Link
-                  href={mediuxSetURL(mediuxSiteLink, set.type, set.id)}
+                  to={mediuxSetURL(mediuxSiteLink, set.type, set.id)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="shrink-0 hover:text-[var(--primary-dynamic)]"

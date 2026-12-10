@@ -1,9 +1,5 @@
-"use client";
-
 import { FaDiscord, FaGithub } from "react-icons/fa";
-
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { ReleaseNotesDialog } from "@/components/layout/app-release-notes";
 import { MediuxLink } from "@/components/shared/mediux-link";
@@ -39,7 +35,7 @@ export function AppFooter({ version = "dev" }: AppFooterProps) {
         <div className="flex items-center gap-3">
           {/* The version, and a newer one when there is one */}
           <Link
-            href={`/change-log?currentVersion=${encodeURIComponent(version)}`}
+            to={`/change-log?currentVersion=${encodeURIComponent(version)}`}
             className="rounded-md px-1.5 py-1 tabular-nums transition-colors hover:text-foreground"
             title={buildDetails ? `Change log · ${buildDetails}` : "Change log"}
           >
@@ -47,7 +43,7 @@ export function AppFooter({ version = "dev" }: AppFooterProps) {
           </Link>
           {hasUpdate && (
             <Link
-              href={`/change-log?currentVersion=${encodeURIComponent(version)}&updates=true&latestVersion=${encodeURIComponent(latestVersion)}`}
+              to={`/change-log?currentVersion=${encodeURIComponent(version)}&updates=true&latestVersion=${encodeURIComponent(latestVersion)}`}
               className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 font-medium text-amber-400 ring-1 ring-inset ring-amber-500/30 transition-colors hover:bg-amber-500/25"
               title={`What's new in ${latestVersion}`}
             >
@@ -62,7 +58,7 @@ export function AppFooter({ version = "dev" }: AppFooterProps) {
           <div className="flex items-center gap-0.5">
             <FooterIconLink href="https://mediux.io" label="MediUX">
               <span className="relative h-4 w-4">
-                <Image src="/mediux_logo.svg" alt="" fill className="object-contain" />
+                <img src="/mediux_logo.svg" alt="" className="absolute inset-0 size-full object-contain" />
               </span>
             </FooterIconLink>
             <FooterIconLink href="https://discord.gg/YAKzwKPwyw" label="Discord">
@@ -88,7 +84,7 @@ export function AppFooter({ version = "dev" }: AppFooterProps) {
 function FooterIconLink({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
   return (
     <Link
-      href={href}
+      to={href}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}

@@ -1,10 +1,7 @@
-"use client";
-
 import { Sparkles } from "lucide-react";
 
 import { useMemo } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { VersionChanges, VersionChip } from "@/components/shared/changelog-view";
 import { Button } from "@/components/ui/button";
@@ -103,10 +100,7 @@ export function ReleaseNotesDialog({
 
         <div className="flex items-center justify-between gap-2 border-t border-border/60 px-5 py-3">
           <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
-            <Link
-              href={`/change-log?currentVersion=${encodeURIComponent(version)}`}
-              onClick={() => onOpenChange(false)}
-            >
+            <Link to={`/change-log?currentVersion=${encodeURIComponent(version)}`} onClick={() => onOpenChange(false)}>
               Full change log
             </Link>
           </Button>

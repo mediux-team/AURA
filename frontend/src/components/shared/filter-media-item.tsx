@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import {
   type ActiveFilter,
@@ -104,7 +102,7 @@ function SettingsNote() {
   return (
     <>
       Also in{" "}
-      <Link href="/settings#preferences-section" className="underline underline-offset-2 hover:text-foreground">
+      <Link to="/settings#preferences-section" className="underline underline-offset-2 hover:text-foreground">
         Settings · User Preferences
       </Link>
       , and used everywhere.

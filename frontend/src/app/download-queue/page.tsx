@@ -1,5 +1,3 @@
-"use client";
-
 import { sourceLabel } from "@/helper/format-download-source";
 import { GetDownloadHistory } from "@/services/downloads/history-get";
 import { RemoveAllDownloadHistory } from "@/services/downloads/history-remove";
@@ -11,8 +9,7 @@ import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { CustomPagination } from "@/components/shared/custom-pagination";
 import { ConfirmDestructiveDialogActionButton } from "@/components/shared/dialog-destructive-action";
@@ -469,7 +466,7 @@ const DownloadQueuePage: React.FC = () => {
               <div className="mb-3 flex w-full flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground">
                   Successful downloads show on the{" "}
-                  <Link href="/saved-items" className="text-primary hover:underline">
+                  <Link to="/saved-items" className="text-primary hover:underline">
                     Saved Items
                   </Link>{" "}
                   page.

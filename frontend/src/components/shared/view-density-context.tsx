@@ -1,5 +1,3 @@
-"use client";
-
 import { GalleryHorizontalEnd } from "lucide-react";
 
 import { createContext, useContext, useEffect, useState } from "react";

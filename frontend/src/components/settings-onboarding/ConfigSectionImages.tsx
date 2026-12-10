@@ -1,5 +1,3 @@
-"use client";
-
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { DeleteTempImages } from "@/services/images/api-images-actions";
 import { FolderDown, ImageIcon } from "lucide-react";

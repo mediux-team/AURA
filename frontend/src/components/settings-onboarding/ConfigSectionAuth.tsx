@@ -14,8 +14,7 @@ import {
 import { toast } from "sonner";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import {
   PreferenceBlock,
@@ -264,7 +263,7 @@ export const ConfigSectionAuth: React.FC<ConfigSectionAuthProps> = ({
                 The Argon2id hash of your password. You can make one on a site like{" "}
                 <Link
                   className="text-primary hover:underline"
-                  href="https://argon2.online/"
+                  to="https://argon2.online/"
                   target="_blank"
                   rel="noopener noreferrer"
                 >

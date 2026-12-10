@@ -1,5 +1,3 @@
-"use client";
-
 import { FilterPanel, FilterSection, SwitchRow } from "@/components/shared/filter-panel";
 import { MediuxLink } from "@/components/shared/mediux-link";
 

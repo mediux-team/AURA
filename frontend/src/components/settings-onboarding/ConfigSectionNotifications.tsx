@@ -1,5 +1,3 @@
-"use client";
-
 import { ValidateURL } from "@/helper/validation/validate-url";
 import { SendTestNotification } from "@/services/validation/notification";
 import {

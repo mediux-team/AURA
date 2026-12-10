@@ -1,5 +1,3 @@
-"use client";
-
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import type { AutodownloadResult } from "@/services/database/autodownload-force-check";

@@ -1,5 +1,3 @@
-"use client";
-
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { RateMediaItem } from "@/services/mediaserver/media-item-rate";
 import { Star } from "lucide-react";

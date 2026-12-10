@@ -1,13 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": [
-    "src/app/layout.tsx",
-    "src/app/page.tsx",
-    "src/app/globals.css",
-    "postcss.config.mjs",
-    "next.config.*",
-    "next-env.d.ts"
-  ],
+  "entry": ["index.html", "src/vite/main.tsx", "vite.config.ts"],
   "project": ["src/**/*.{ts,tsx}"],
-  "ignore": [".next/**", "node_modules/**"]
+  "ignore": ["node_modules/**"]
 }

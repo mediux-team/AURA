@@ -1,11 +1,8 @@
-"use client";
-
 import { GetHomeNewSets } from "@/services/home/get";
 import { Search } from "lucide-react";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-
-import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { NewSetCard, NewSetsError } from "@/components/home/home-new-sets";
 import { CustomPagination } from "@/components/shared/custom-pagination";
@@ -16,7 +13,6 @@ import {
   FilterSection,
   SegmentedControl,
 } from "@/components/shared/filter-panel";
-import Loader from "@/components/shared/loader";
 import { RefreshButton } from "@/components/shared/refresh-button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -56,8 +52,8 @@ const LIBRARY_OPTIONS: { value: Exclude<Library, "">; label: string }[] = [
 
 // Every new set, or the ones for your items, with filters and pages
 function NewSetsPageContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const scope: HomeNewSetsScope = searchParams.get("scope") === "library" ? "library" : "all";
 
   const [type, setType] = useState<SetType>("");
@@ -126,7 +122,7 @@ function NewSetsPageContent() {
 
   const setScope = (next: HomeNewSetsScope) => {
     setPage(1);
-    router.replace(`/new-sets?scope=${next}`);
+    navigate(`/new-sets?scope=${next}`, { replace: true });
   };
 
   const activeFilters: ActiveFilter[] = [
@@ -239,11 +235,4 @@ function NewSetsPageContent() {
   );
 }
 
-// useSearchParams needs a Suspense boundary
-const NewSetsPage = () => (
-  <Suspense fallback={<Loader className="mt-10" message="Loading New Sets..." />}>
-    <NewSetsPageContent />
-  </Suspense>
-);
-
-export default NewSetsPage;
+export default NewSetsPageContent;

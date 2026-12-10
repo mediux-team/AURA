@@ -1,5 +1,3 @@
-"use client";
-
 import { RefreshCcw as RefreshIcon } from "lucide-react";
 
 import { useEffect, useState } from "react";

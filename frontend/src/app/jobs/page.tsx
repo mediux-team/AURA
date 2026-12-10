@@ -1,5 +1,3 @@
-"use client";
-
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { GetAppConfigStatus } from "@/services/config/status";
@@ -12,9 +10,7 @@ import { CalendarClock, History, Loader2, Play, RefreshCcw, ScrollText } from "l
 import { toast } from "sonner";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useNavigate } from "react-router";
 
 import { ConfigSaveStatus } from "@/components/settings-onboarding/ConfigSaveStatus";
 import { ErrorMessage } from "@/components/shared/error-message";
@@ -153,7 +149,7 @@ const toggleIn = (set: Set<string>, id: string) => {
 };
 
 export default function JobsPage() {
-  const router = useRouter();
+  const navigate = useNavigate();
   const setSearchQuery = useSearchQueryStore((state) => state.setSearchQuery);
 
   // States - Loading & Error
@@ -350,7 +346,7 @@ export default function JobsPage() {
   // Opens the Logs page searching for the job's runs
   const openLogs = (job: JobInfo) => {
     setSearchQuery(job.log_name || job.job_name);
-    router.push("/logs");
+    navigate("/logs");
   };
 
   return (
@@ -565,7 +561,7 @@ export default function JobsPage() {
                       {schedule}.{" "}
                       <Link
                         className="text-primary hover:underline"
-                        href="https://crontab.guru/"
+                        to="https://crontab.guru/"
                         target="_blank"
                         rel="noopener noreferrer"
                       >

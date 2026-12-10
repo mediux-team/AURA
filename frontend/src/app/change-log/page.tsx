@@ -1,11 +1,8 @@
-"use client";
-
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink, Search, X } from "lucide-react";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-
-import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 
 import { KIND_STYLES, VersionChanges, VersionChip, VersionSummary } from "@/components/shared/changelog-view";
 import { PopoverHelp } from "@/components/shared/popover-help";
@@ -26,13 +23,7 @@ import { cn } from "@/lib/cn";
 const GITHUB_CHANGELOG_URL = "https://raw.githubusercontent.com/mediux-team/AURA/master/frontend/public/CHANGELOG.md";
 const GITHUB_RELEASES_URL = "https://github.com/mediux-team/aura/releases";
 
-export default function Changelog() {
-  return (
-    <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading the change log...</div>}>
-      <ChangelogContent />
-    </Suspense>
-  );
-}
+export default ChangelogContent;
 
 // A changelog date, like Nov 14, 2026
 const formatDate = (date: string | null) =>
@@ -48,7 +39,7 @@ const formatDate = (date: string | null) =>
 const versionID = (version: string) => `v${normalizeVersion(version)}`;
 
 function ChangelogContent() {
-  const searchParams = useSearchParams();
+  const [searchParams] = useSearchParams();
   const updates = searchParams.get("updates") === "true";
   const currentVersion = searchParams.get("currentVersion") || BUILD_INFO.version;
   const latestVersionParam = searchParams.get("latestVersion");

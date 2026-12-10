@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "react-router";
 
 export default function Custom404() {
   return (
@@ -10,7 +10,7 @@ export default function Custom404() {
         <h2 className="text-2xl md:text-3xl font-semibold text-white mb-2">Page Not Found</h2>
         <p className="text-gray-300 mb-8">Sorry, the page you are looking for does not exist or has been moved.</p>
         <Link
-          href="/"
+          to="/"
           className="inline-block px-6 py-3 rounded bg-pink-600 text-white font-semibold shadow hover:bg-pink-700 transition"
         >
           Go to Home Page

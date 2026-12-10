@@ -1,8 +1,6 @@
-"use client";
-
 import { makePlural } from "@/helper/make_plural";
 
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { formatNumber, formatPercent } from "@/components/statistics/format";
 import { StatTile } from "@/components/statistics/sections";
@@ -75,7 +73,7 @@ export function HomeStats({ stats }: { stats: HomeStatsData }) {
       {tiles.map((tile) => (
         <Link
           key={tile.label}
-          href={tile.href}
+          to={tile.href}
           onClick={tile.onClick}
           className="grid rounded-lg outline-none transition hover:brightness-125 focus-visible:ring-2 focus-visible:ring-[var(--primary-dynamic)]"
         >

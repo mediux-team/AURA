@@ -1,5 +1,3 @@
-"use client";
-
 import { withoutEmptyFieldErrors } from "@/helper/validation/empty-field-errors";
 import { ValidateURL } from "@/helper/validation/validate-url";
 import { GetLibrarySectionOptions } from "@/services/mediaserver/get-library-section-options";

@@ -1,13 +1,10 @@
-"use client";
-
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import { RefreshLibrary, subscribeToLibraryProgress } from "@/services/mediaserver/library-items";
 import { GetStatistics } from "@/services/statistics/get";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
@@ -382,7 +379,7 @@ export default function StatisticsPage() {
                       <BarRow
                         key={creator.name}
                         label={
-                          <Link href={`/creator/${encodeURIComponent(creator.name)}`} className="hover:underline">
+                          <Link to={`/creator/${encodeURIComponent(creator.name)}`} className="hover:underline">
                             {creator.name}
                             <FavoriteRankBadge username={creator.name} className="ml-1.5 align-[1px]" />
                           </Link>
@@ -420,7 +417,7 @@ export default function StatisticsPage() {
                 <StatTile
                   label="Still failing"
                   value={
-                    <Link href="/download-queue" className="hover:underline">
+                    <Link to="/download-queue" className="hover:underline">
                       {formatNumber(stats.failures.open_failures)}
                     </Link>
                   }

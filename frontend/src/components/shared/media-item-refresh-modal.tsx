@@ -1,5 +1,3 @@
-"use client";
-
 import { makePlural } from "@/helper/make_plural";
 import { type ItemTaskResult, taskRowStatus } from "@/helper/task-rows";
 import { RefreshMediaItemMetadataBatch } from "@/services/mediaserver/media-item-refresh";

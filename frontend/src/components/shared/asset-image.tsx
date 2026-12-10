@@ -1,5 +1,3 @@
-"use client";
-
 import type { CollectionItem } from "@/app/collections/page";
 import { formatDateAndTime, formatLastUpdatedDate } from "@/helper/format-date-last-updates";
 import { formatDownloadSize } from "@/helper/format-download-size";
@@ -10,14 +8,12 @@ import { toast } from "sonner";
 
 import { useMemo, useRef, useState } from "react";
 
-import Image from "next/image";
-
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { cn } from "@/lib/cn";
 import { copyText } from "@/lib/copy-text";
-import { type AspectRatio, getAspectRatioClass, getImageSizes } from "@/lib/image-sizes";
+import { type AspectRatio, getAspectRatioClass, getImageSizes, resizedImage, resizedSrcSet } from "@/lib/image-sizes";
 import { log } from "@/lib/logger";
 import { mediuxImageURL } from "@/lib/mediux-image-url";
 import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
@@ -176,25 +172,29 @@ export function AssetImage({
   const imageContent = (
     <>
       {!imageError ? (
-        <Image
-          src={imageSrc}
+        <img
+          src={resizedImage(imageSrc, 640)}
+          srcSet={resizedSrcSet(imageSrc)}
           alt={typeof image === "string" ? `${image} ${aspect}` : "id" in image ? image.id : ""}
-          fill
           sizes={getImageSizes(aspect)}
           className={cn(
-            "object-cover",
+            "absolute inset-0 size-full object-cover",
             "border border-transparent hover:border-primary-dynamic/30",
             "rounded-sm",
             "transition-all duration-300",
             imageClassName
           )}
-          unoptimized
           loading={priority ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : undefined}
+          decoding="async"
           draggable={false}
-          style={{ userSelect: "none" }}
-          placeholder={blurDataURL ? "blur" : undefined}
-          blurDataURL={blurDataURL}
+          style={{
+            userSelect: "none",
+            // The blurred preview shows until the image loads
+            ...(blurDataURL && !imageLoaded
+              ? { backgroundImage: `url(${blurDataURL})`, backgroundSize: "cover", backgroundPosition: "center" }
+              : undefined),
+          }}
           onLoad={() => setImageLoaded(true)}
           onError={() => setImageError(true)}
         />
@@ -207,7 +207,7 @@ export function AssetImage({
         >
           <div className="flex flex-col items-center">
             <span className="text-xs">No Image Available</span>
-            <Image
+            <img
               src="/aura_logo.svg"
               alt="Aura Logo"
               width={40}

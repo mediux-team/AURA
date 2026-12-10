@@ -1,5 +1,3 @@
-"use client";
-
 import type { LibraryLoad, LibraryProgress } from "@/services/mediaserver/library-items";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";

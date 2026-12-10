@@ -1,5 +1,3 @@
-"use client";
-
 import { TriangleAlert } from "lucide-react";
 
 import ReactMarkdown from "react-markdown";

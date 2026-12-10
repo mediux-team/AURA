@@ -1,5 +1,3 @@
-"use client";
-
 import type { CollectionItem } from "@/app/collections/page";
 import { makePlural } from "@/helper/make_plural";
 import { AddToCollection } from "@/services/mediaserver/add-to-collection";

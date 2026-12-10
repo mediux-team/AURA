@@ -1,13 +1,10 @@
-"use client";
-
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { setPageHref } from "@/helper/set-page-href";
 import { ArrowBigUpDash, Delete, DownloadCloudIcon, Edit, Loader, MoreHorizontal, RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { useMemo, useState } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { ImageTypeLines, ItemCardIcons, ItemCardSetLine, selectedTypesList } from "@/components/shared/item-card";
@@ -146,7 +143,7 @@ const SavedSetsTableRow: React.FC<{
         <TableCell className={rowCellClass}>
           <div className="flex flex-col items-start gap-1.5">
             <Link
-              href={"/media-item/"}
+              to={"/media-item/"}
               className="font-semibold hover:text-[var(--primary-dynamic)]"
               onClick={() => setMediaItem(mediaItem)}
             >

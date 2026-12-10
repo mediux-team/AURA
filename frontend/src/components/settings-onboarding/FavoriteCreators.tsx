@@ -1,5 +1,3 @@
-"use client";
-
 import { type CreatorSetCount, GetSavedSetCreators } from "@/services/database/creators";
 import {
   DownloadFromFavoriteCreators,
@@ -13,8 +11,7 @@ import { Reorder, useDragControls } from "motion/react";
 import { toast } from "sonner";
 
 import { useEffect, useState } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { HelpTip, PreferenceCard, PreferenceSwitch } from "@/components/settings-onboarding/preference-card";
 import { CreatorAvatar } from "@/components/shared/creator-avatar";
@@ -272,7 +269,7 @@ export function FavoriteCreatorsCard() {
                           <CreatorAvatar username={creator.username} className="h-9 w-9 shrink-0" />
                           <div className="min-w-0 flex-1">
                             <Link
-                              href={`/creator/${creator.username}`}
+                              to={`/creator/${creator.username}`}
                               className="block truncate text-sm font-medium hover:text-primary hover:underline"
                             >
                               {creator.username}
@@ -466,7 +463,7 @@ function RankedCreator({
       </button>
       <span className="w-4 shrink-0 text-right text-sm font-semibold text-muted-foreground sm:w-6">{rank}</span>
       <CreatorAvatar username={username} className="h-8 w-8 shrink-0" />
-      <Link href={`/creator/${username}`} className="min-w-0 truncate text-sm hover:text-primary hover:underline">
+      <Link to={`/creator/${username}`} className="min-w-0 truncate text-sm hover:text-primary hover:underline">
         {username}
       </Link>
       {followed && <FollowedOnMediux />}

@@ -1,5 +1,3 @@
-"use client";
-
 import { AlertCircle, AlertTriangle, ChevronDown } from "lucide-react";
 
 import { useState } from "react";

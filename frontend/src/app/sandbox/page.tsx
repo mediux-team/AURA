@@ -1,5 +1,3 @@
-"use client";
-
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
 import { formatImageTypeLabel } from "@/helper/format-image-type";
 import { setPageHref } from "@/helper/set-page-href";
@@ -35,8 +33,7 @@ import {
 import { toast } from "sonner";
 
 import { useEffect, useState } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { CreatorAvatar } from "@/components/shared/creator-avatar";
@@ -738,7 +735,7 @@ function SetCard({
         <div className="min-w-0 flex-1 space-y-1">
           <CardTitle className="truncate text-base">
             <Link
-              href={setPageHref({
+              to={setPageHref({
                 id: set.id,
                 type: set.type,
                 libraryTitle: item.media_item.library_title,
@@ -752,7 +749,7 @@ function SetCard({
           </CardTitle>
           <CardDescription>
             by{" "}
-            <Link href={`/creator/${encodeURIComponent(set.creator)}`} className="hover:underline">
+            <Link to={`/creator/${encodeURIComponent(set.creator)}`} className="hover:underline">
               {set.creator}
             </Link>{" "}
             · Last downloaded {formatDateAndTime(set.last_downloaded)}

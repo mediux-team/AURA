@@ -1,5 +1,3 @@
-"use client";
-
 import type { CreatorLibrary } from "@/services/mediux/creator-sets";
 
 import { ChoiceChips, FilterPanel, FilterSection, PerPageField, SortField } from "@/components/shared/filter-panel";

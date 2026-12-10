@@ -1,12 +1,9 @@
-"use client";
-
 import { subscribeToDownloadQueue } from "@/services/downloads/queue-stream";
 import { GetHome, GetHomeNewSets } from "@/services/home/get";
 import { SlidersHorizontal } from "lucide-react";
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-
-import Link from "next/link";
+import { Link } from "react-router";
 
 import { AutoDownloadCard, HomeActivityList } from "@/components/home/home-activity";
 import { CarouselArrows } from "@/components/home/home-carousel";
@@ -72,7 +69,7 @@ function SectionHeader({
       <div className="min-w-0">
         <h2 className="text-lg font-semibold">
           {href ? (
-            <Link href={href} onClick={onClick} className="transition-colors hover:text-primary">
+            <Link to={href} onClick={onClick} className="transition-colors hover:text-primary">
               {title}
             </Link>
           ) : (
@@ -225,7 +222,7 @@ export default function DashboardPage() {
           <p className="text-sm text-muted-foreground">
             Every section is hidden. Use <span className="font-medium text-foreground">Customize</span> to show them
             again, or browse your libraries on{" "}
-            <Link href="/media-items" className="text-primary hover:underline">
+            <Link to="/media-items" className="text-primary hover:underline">
               Media Items
             </Link>
             .
@@ -268,7 +265,7 @@ export default function DashboardPage() {
                     className="w-52"
                   />
                   <Link
-                    href={`/new-sets?scope=${newSetsScope}`}
+                    to={`/new-sets?scope=${newSetsScope}`}
                     className="text-sm whitespace-nowrap text-muted-foreground hover:text-foreground hover:underline"
                   >
                     See all
@@ -328,7 +325,7 @@ export default function DashboardPage() {
               title="Recent Activity"
               action={
                 <Link
-                  href="/download-queue"
+                  to="/download-queue"
                   className="text-sm text-muted-foreground hover:text-foreground hover:underline"
                 >
                   Download Queue

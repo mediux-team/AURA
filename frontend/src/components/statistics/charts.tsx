@@ -1,5 +1,3 @@
-"use client";
-
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 
 import { type StatisticsPeriod, formatBytes, formatNumber, formatPeriodDate } from "@/components/statistics/format";

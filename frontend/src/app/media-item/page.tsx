@@ -1,5 +1,3 @@
-"use client";
-
 import { compareDownloadCount } from "@/helper/compare-download-count";
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
@@ -22,9 +20,7 @@ import {
 import { toast } from "sonner";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useNavigate } from "react-router";
 
 import type { CollectionToAddTo } from "@/components/shared/add-to-collection-dialog";
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
@@ -55,7 +51,7 @@ import type { IncludedItem, SetRef } from "@/types/media-and-posters/sets";
 import { TYPE_MEDIA_ITEM_TYPE_OPTIONS } from "@/types/ui-options";
 
 const MediaItemPage = () => {
-  const router = useRouter();
+  const navigate = useNavigate();
   const isMounted = useRef(false);
   // The toolbar is clear until it's pinned under the navbar, then it's frosted like the navbar
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -664,7 +660,7 @@ const MediaItemPage = () => {
           className="mt-4"
           variant="secondary"
           onClick={() => {
-            router.push("/media-items");
+            navigate("/media-items");
           }}
         >
           Go to Media Items
@@ -681,7 +677,7 @@ const MediaItemPage = () => {
           className="mt-4"
           variant="secondary"
           onClick={() => {
-            router.push("/media-items");
+            navigate("/media-items");
           }}
         >
           Go to Media Items
@@ -823,7 +819,7 @@ const MediaItemPage = () => {
                         <p>
                           You can adjust your filters using the checkboxes on this page. You can also adjust your
                           default download image types in{" "}
-                          <Link href="/settings#preferences-section" className="underline">
+                          <Link to="/settings#preferences-section" className="underline">
                             User Preferences
                           </Link>
                           .

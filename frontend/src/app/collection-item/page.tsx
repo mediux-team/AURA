@@ -1,5 +1,3 @@
-"use client";
-
 import CollectionsDownloadModal from "@/app/collection-item/collection-download-modal";
 import type { CollectionItem } from "@/app/collections/page";
 import { compareDownloadCount } from "@/helper/compare-download-count";
@@ -18,9 +16,7 @@ import {
 } from "lucide-react";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useNavigate } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { CollectionItemDetails } from "@/components/shared/collection-item-details";
@@ -48,7 +44,7 @@ import type { CollectionItemSetRef } from "@/types/media-and-posters/sets";
 import type { MediuxCreatorInfo } from "@/types/mediux/mediux-creator-follow-hide";
 
 export default function CollectionItemPage() {
-  const router = useRouter();
+  const navigate = useNavigate();
   const isMounted = useRef(false);
 
   // Partial Collection Item from Store
@@ -314,7 +310,7 @@ export default function CollectionItemPage() {
           className="mt-4"
           variant="secondary"
           onClick={() => {
-            router.push("/collections");
+            navigate("/collections");
           }}
         >
           Go to Collections
@@ -339,7 +335,7 @@ export default function CollectionItemPage() {
           className="mt-4"
           variant="secondary"
           onClick={() => {
-            router.push("/collections");
+            navigate("/collections");
           }}
         >
           Go to Collections
@@ -507,7 +503,7 @@ export default function CollectionItemPage() {
                           </AvatarFallback>
                         </Avatar>
                         <Link
-                          href={`/creator/${set.creator}`}
+                          to={`/creator/${set.creator}`}
                           className="text-sm hover:text-primary cursor-pointer underline truncate"
                           style={{ wordBreak: "break-word" }}
                         >

@@ -1,5 +1,3 @@
-"use client";
-
 import type { CollectionItem } from "@/app/collections/page";
 import { type SettingsSearchEntry, searchSettings, settingURL } from "@/helper/config/settings-search";
 import { formatDateAndTime } from "@/helper/format-date-last-updates";
@@ -28,10 +26,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import * as React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-
-import Image from "next/image";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import { ErrorMessage } from "@/components/shared/error-message";
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
@@ -39,6 +34,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import AuraSpinner from "@/components/ui/mediux-spinner";
 
 import { cn } from "@/lib/cn";
+import { resizedImage } from "@/lib/image-sizes";
 import { log } from "@/lib/logger";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
 import { useMediaStore } from "@/lib/stores/global-store-media-store";
@@ -73,8 +69,8 @@ type SearchTypeFilter = "mediaItem" | "collectionItem" | "mediuxCreator" | "save
 const filterOrder: SearchTypeFilter[] = ["mediaItem", "collectionItem", "mediuxCreator", "savedSets"];
 
 export function DynamicSearch({ placeholder = "Search", className }: DynamicSearchProps) {
-  const router = useRouter();
-  const pathname = usePathname();
+  const navigate = useNavigate();
+  const pathname = useLocation().pathname;
 
   // --- States and Refs ---
 
@@ -328,21 +324,21 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
   // Handle Setting Click
   const handleSettingClick = (entry: SettingsSearchEntry) => {
     setIsExpanded(false);
-    router.push(settingURL(entry));
+    navigate(settingURL(entry));
   };
 
   // Handle Media Item Click
   const handleMediaItemClick = (item: MediaItem) => {
     setMediaItem(item);
     setIsExpanded(false);
-    router.push("/media-item/");
+    navigate("/media-item/");
   };
 
   // Handle Collection Click
   const handleCollectionClick = (collection: CollectionItem) => {
     setCollectionItem(collection);
     setIsExpanded(false);
-    router.push("/collection-item/");
+    navigate("/collection-item/");
   };
 
   // Handle MediUX Creator Click
@@ -350,7 +346,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
     setIsExpanded(false);
     setSearchQuery("");
     setSearchInput("");
-    router.push(`/creator/${username}`);
+    navigate(`/creator/${username}`);
   };
 
   // Handle Saved Sets Click
@@ -360,7 +356,7 @@ export function DynamicSearch({ placeholder = "Search", className }: DynamicSear
       `${set.media_item.title} Y:${set.media_item.year}: ID:${set.media_item.tmdb_id}: L:${set.media_item.library_title}:`
     );
     setIsExpanded(false);
-    router.push("/saved-items/");
+    navigate("/saved-items/");
   };
 
   // --- Results, in the order they show ---
@@ -946,7 +942,7 @@ const ResultRowLink: React.FC<ResultRowLinkProps> = ({
   trailing,
 }) => (
   <Link
-    href={href}
+    to={href}
     id={`search-result-${index}`}
     role="option"
     aria-selected={active}
@@ -986,13 +982,12 @@ const ResultPoster: React.FC<{ src: string; Icon: LucideIcon }> = ({ src, Icon }
     <div className="relative flex h-12 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted shadow-sm ring-1 ring-border/60">
       <Icon className="h-4 w-4 text-muted-foreground" />
       {src && !failed && (
-        <Image
-          src={src}
+        <img
+          src={resizedImage(src, 96)}
           alt=""
-          fill
-          className="object-cover"
+          className="absolute inset-0 size-full object-cover"
           loading="lazy"
-          unoptimized
+          decoding="async"
           onError={() => setFailed(true)}
         />
       )}

@@ -1,4 +1,4 @@
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router";
 
 import { AssetImage } from "@/components/shared/asset-image";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
@@ -8,14 +8,14 @@ import { useMediaStore } from "@/lib/stores/global-store-media-store";
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 
 export function CollectionMediaItemsCarousel({ mediaItems }: { mediaItems: MediaItem[] }) {
-  const router = useRouter();
+  const navigate = useNavigate();
 
   const { setMediaItem } = useMediaStore();
 
   const handleCardClick = (mediaItem: MediaItem) => {
     setMediaItem(mediaItem);
-    //router.push(formatMediaItemUrl(mediaItem));
-    router.push("/media-item/");
+    //navigate(formatMediaItemUrl(mediaItem));
+    navigate("/media-item/");
   };
 
   return (
