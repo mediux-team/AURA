@@ -4,6 +4,10 @@
 
 - Updated the frontend dependencies to latest versions for better security and performance.
 
+### Fixed
+
+- Fixed issue where one damaged download made the Download Queue page error out. The queue now removes the damaged download and notes it in the logs.
+
 ---
 
 ## [1.0.8] - 2026-12-10

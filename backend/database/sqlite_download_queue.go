@@ -97,27 +97,52 @@ WHERE id = (
 )
 RETURNING id, tmdb_id, library_title, edition, media_item_title, payload, status, created_at, started_at;
 `
-	var payload string
-	err := s.conn.QueryRowContext(ctx, q, workerID).Scan(
-		&job.ID, &job.TMDB_ID, &job.LibraryTitle, &job.Edition, &job.MediaItemTitle,
-		&payload, &job.Status, &job.CreatedAt, &job.StartedAt,
-	)
-	if err == sql.ErrNoRows {
-		logAction.SetOutcome("no job waiting")
-		return DownloadQueueJob{}, false, logging.LogErrorInfo{}
-	}
-	if err != nil {
-		logAction.SetError("DB: claim DownloadQueueJobs failed", err.Error(), map[string]any{"error": err.Error()})
-		return DownloadQueueJob{}, false, *logAction.Error
-	}
+	// A job whose saved data can't be read is removed, and the next job is claimed
+	for {
+		job = DownloadQueueJob{}
+		var payload string
+		err := s.conn.QueryRowContext(ctx, q, workerID).Scan(
+			&job.ID, &job.TMDB_ID, &job.LibraryTitle, &job.Edition, &job.MediaItemTitle,
+			&payload, &job.Status, &job.CreatedAt, &job.StartedAt,
+		)
+		if err == sql.ErrNoRows {
+			logAction.SetOutcome("no job waiting")
+			return DownloadQueueJob{}, false, logging.LogErrorInfo{}
+		}
+		if err != nil {
+			logAction.SetError("DB: claim DownloadQueueJobs failed", err.Error(), map[string]any{"error": err.Error()})
+			return DownloadQueueJob{}, false, *logAction.Error
+		}
 
+		if err := decodeJobPayload(&job, payload); err != nil {
+			logAction.AppendWarning("removed_damaged_jobs", []map[string]any{{
+				"job_id": job.ID, "title": job.MediaItemTitle, "library": job.LibraryTitle,
+				"message": "This download's saved data is damaged, so it was removed. Add the download again.", "error": err.Error(),
+			}})
+			if _, err := s.conn.ExecContext(ctx, `DELETE FROM DownloadQueueJobs WHERE id = ?;`, job.ID); err != nil {
+				logAction.SetError("DB: removing a damaged Download Queue Job failed", err.Error(), map[string]any{"error": err.Error(), "job_id": job.ID})
+				return DownloadQueueJob{}, false, *logAction.Error
+			}
+			continue
+		}
+
+		logAction.AppendResult("job_id", job.ID)
+		return job, true, logging.LogErrorInfo{}
+	}
+}
+
+// decodeJobPayload reads a job's saved item. If it can't be read, the item gets the job's own title, library and edition.
+func decodeJobPayload(job *DownloadQueueJob, payload string) error {
 	if err := json.Unmarshal([]byte(payload), &job.Payload); err != nil {
-		logAction.SetError("Failed to unmarshal Download Queue Job payload", err.Error(), map[string]any{"error": err.Error(), "job_id": job.ID})
-		return DownloadQueueJob{}, false, *logAction.Error
+		job.Payload = models.DBSavedItem{MediaItem: models.MediaItem{
+			TMDB_ID:      job.TMDB_ID,
+			LibraryTitle: job.LibraryTitle,
+			Edition:      job.Edition,
+			Title:        job.MediaItemTitle,
+		}}
+		return err
 	}
-
-	logAction.AppendResult("job_id", job.ID)
-	return job, true, logging.LogErrorInfo{}
+	return nil
 }
 
 func (s *SQliteDB) FinishDownloadQueueJob(ctx context.Context, jobID int64, status string, message string, errs, warnings []string) (Err logging.LogErrorInfo) {
@@ -197,9 +222,9 @@ ORDER BY created_at ASC, id ASC;
 			return jobs, *logAction.Error
 		}
 
-		if err := json.Unmarshal([]byte(payload), &job.Payload); err != nil {
-			logAction.SetError("Failed to unmarshal Download Queue Job payload", err.Error(), map[string]any{"error": err.Error(), "job_id": job.ID})
-			return jobs, *logAction.Error
+		// A damaged job is still listed, so it can be removed
+		if err := decodeJobPayload(&job, payload); err != nil {
+			logAction.AppendWarning("damaged_jobs", []map[string]any{{"job_id": job.ID, "title": job.MediaItemTitle, "error": err.Error()}})
 		}
 		_ = json.Unmarshal([]byte(errsJSON), &job.ResultErrors)
 		_ = json.Unmarshal([]byte(warningsJSON), &job.ResultWarnings)

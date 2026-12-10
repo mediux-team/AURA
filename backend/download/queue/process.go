@@ -30,8 +30,15 @@ func claimNextJob(ctx context.Context) (job database.DownloadQueueJob, found boo
 		ld.Log()
 		return job, false
 	}
-	// Only a failed claim is written
-	ld.Discard()
+	// Damaged jobs were removed, so the log is kept and the queue page reloads
+	if len(claimAction.Warnings) > 0 {
+		ld.Show()
+		ld.Log()
+		QueueBroadcaster.Publish(QueueEvent{Type: "queue_reordered"})
+	} else {
+		// Only a failed claim is written
+		ld.Discard()
+	}
 	if !found {
 		return job, false
 	}

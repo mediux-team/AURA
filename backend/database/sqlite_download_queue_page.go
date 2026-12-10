@@ -25,10 +25,11 @@ const queueJobSource = `CASE WHEN source IN ('', '` + models.SourceDownloadQueue
 const queueJobColumns = `id, tmdb_id, library_title, edition, media_item_title, payload, status,
        result_message, result_errors, result_warnings, created_at, started_at, finished_at`
 
-// queueJobMatches matches a job whose item, library, set title or set creator contains the search, or every job when it's empty
-const queueJobMatches = `(? = '' OR media_item_title LIKE ? ESCAPE '\' OR library_title LIKE ? ESCAPE '\' OR EXISTS (
+// queueJobMatches matches a job whose item, library, set title or set creator contains the search, or every job when it's empty.
+// The sets are only searched in a payload that reads, as json_each can fail the whole query on a damaged one.
+const queueJobMatches = `(? = '' OR media_item_title LIKE ? ESCAPE '\' OR library_title LIKE ? ESCAPE '\' OR CASE WHEN json_valid(payload) THEN EXISTS (
 	SELECT 1 FROM json_each(payload, '$.poster_sets')
-	WHERE json_extract(value, '$.title') LIKE ? ESCAPE '\' OR json_extract(value, '$.creator') LIKE ? ESCAPE '\'))`
+	WHERE json_extract(value, '$.title') LIKE ? ESCAPE '\' OR json_extract(value, '$.creator') LIKE ? ESCAPE '\') ELSE 0 END)`
 
 // queueJobMatchArgs are the arguments of queueJobMatches
 func queueJobMatchArgs(search string) []any {
@@ -196,9 +197,8 @@ func (s *SQliteDB) queryDownloadQueueJobs(ctx context.Context, q string, args ..
 		); err != nil {
 			return jobs, logging.LogErrorInfo{Message: "DB: scan DownloadQueueJobs failed", Detail: map[string]any{"error": err.Error()}}
 		}
-		if err := json.Unmarshal([]byte(payload), &job.Payload); err != nil {
-			return jobs, logging.LogErrorInfo{Message: "Failed to unmarshal Download Queue Job payload", Detail: map[string]any{"error": err.Error(), "job_id": job.ID}}
-		}
+		// A damaged job is still listed, so it can be removed
+		_ = decodeJobPayload(&job, payload)
 		_ = json.Unmarshal([]byte(errsJSON), &job.ResultErrors)
 		_ = json.Unmarshal([]byte(warningsJSON), &job.ResultWarnings)
 		jobs = append(jobs, job)
