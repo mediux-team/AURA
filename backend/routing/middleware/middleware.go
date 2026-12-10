@@ -29,8 +29,8 @@ Parameters:
 */
 func Configure(r *chi.Mux) {
 
-	// CORS Middleware: the standard deployment (Next.js server proxying /api/* to this backend,
-	// see frontend/next.config.ts rewrites) is same-origin from the browser's perspective and
+	// CORS Middleware: the standard deployment (aura serving the web UI and /api/* itself)
+	// is same-origin from the browser's perspective and
 	// never hits this at all - CORS only applies to genuine cross-origin requests. Wildcard +
 	// AllowCredentials is also rejected by browsers per spec, so this must be an explicit list;
 	// Auth.AllowedOrigins lets an admin opt a specific extra origin in if they're calling the API

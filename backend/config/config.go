@@ -96,8 +96,8 @@ type Config_Auth struct {
 	TrustProxyForCookieSecure bool `json:"trust_proxy_for_cookie_secure,omitempty" yaml:"TrustProxyForCookieSecure,omitempty"`
 
 	// AllowedOrigins is an optional list of extra origins allowed to make credentialed
-	// cross-origin requests (cookies/API key headers). The standard deployment (Next.js server
-	// proxying /api/* to the Go backend) never needs this - the browser only ever talks to one
+	// cross-origin requests (cookies/API key headers). The standard deployment (aura serving the
+	// web UI and /api/* itself) never needs this - the browser only ever talks to one
 	// origin. Only set this if you're calling the API directly from a different origin.
 	AllowedOrigins []string `json:"allowed_origins,omitempty" yaml:"AllowedOrigins,omitempty"`
 }

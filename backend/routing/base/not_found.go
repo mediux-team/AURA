@@ -11,7 +11,7 @@ import (
 // @Description  Handle requests to routes that are not defined in the application
 // @Tags         Base
 // @Produce      json
-// @Failure      500  {object}  httpx.JSONResponse "Internal Server Error"
+// @Failure      404  {object}  httpx.JSONResponse "Not Found"
 func NotFound(w http.ResponseWriter, r *http.Request) {
 	ctx, ld := logging.CreateLoggingContext(r.Context(), r.URL.Path)
 	logAction := ld.AddAction("Route Not Found", logging.LevelInfo)
@@ -23,5 +23,5 @@ func NotFound(w http.ResponseWriter, r *http.Request) {
 			"path":   r.URL.Path,
 			"params": r.URL.Query(),
 		})
-	httpx.SendResponse(w, ld, nil)
+	httpx.SendResponseWithStatus(w, ld, nil, http.StatusNotFound)
 }

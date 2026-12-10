@@ -3,6 +3,7 @@ package logging
 import (
 	"net/http"
 	"regexp"
+	"strings"
 )
 
 func ShouldSkipLogging(request *http.Request, ld *LogData) bool {
@@ -40,6 +41,11 @@ func ShouldSkipLogging(request *http.Request, ld *LogData) bool {
 		if ld.Status == StatusError {
 			return false
 		}
+	}
+
+	// Pages of the web UI, only the API and Swagger are logged
+	if !strings.HasPrefix(request.URL.Path, "/api") && !strings.HasPrefix(request.URL.Path, "/swagger") {
+		return true
 	}
 
 	// Check if the path matches any skip pattern

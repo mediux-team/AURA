@@ -21,6 +21,7 @@ import (
 	"context"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -31,8 +32,16 @@ var (
 	APP_VERSION = "dev"
 	AUTHOR      = "xmoosex"
 	LICENSE     = "MIT"
-	APP_PORT    = 8888
+	APP_PORT    = appPort()
 )
+
+// appPort is where aura serves the web UI and API: PORT when it's set, else 3000
+func appPort() int {
+	if port, err := strconv.Atoi(os.Getenv("PORT")); err == nil && port > 0 {
+		return port
+	}
+	return 3000
+}
 
 // Set by the image build, empty for local builds
 var (

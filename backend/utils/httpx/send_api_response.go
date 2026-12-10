@@ -17,6 +17,11 @@ type UnauthorizedResponse struct {
 }
 
 func SendResponse(w http.ResponseWriter, log *logging.LogData, data any) {
+	SendResponseWithStatus(w, log, data, http.StatusInternalServerError)
+}
+
+// SendResponseWithStatus is SendResponse with the status code sent when there's an error
+func SendResponseWithStatus(w http.ResponseWriter, log *logging.LogData, data any, errorStatus int) {
 	var response JSONResponse
 	// Always check for error actions
 	for _, action := range log.Actions {
@@ -36,13 +41,14 @@ func SendResponse(w http.ResponseWriter, log *logging.LogData, data any) {
 	response.Status = log.Status
 	response.Data = data
 
+	// Headers have to be set before the status is written
+	w.Header().Set("Content-Type", "application/json")
+
 	if log.Status == logging.StatusError {
-		w.WriteHeader(http.StatusInternalServerError)
+		w.WriteHeader(errorStatus)
 	} else {
 		w.WriteHeader(http.StatusOK)
 	}
-
-	w.Header().Set("Content-Type", "application/json")
 
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)

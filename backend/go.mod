@@ -5,6 +5,7 @@ go 1.26.10
 require (
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/rs/zerolog v1.35.1
+	golang.org/x/image v0.48.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
 )

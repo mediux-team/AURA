@@ -5,6 +5,7 @@ import (
 	routes_auth "aura/routing/auth"
 	routes_base "aura/routing/base"
 	"aura/routing/middleware"
+	"aura/web"
 	"context"
 	"sync"
 	"time"
@@ -49,8 +50,8 @@ func NewRouter() *chi.Mux {
 	// Add the routes to the router
 	AddRoutes(r)
 
-	// If the route is not found, return a JSON response
-	r.NotFound(routes_base.NotFound)
+	// Other routes show the web UI when it's built, unknown API routes return a JSON response
+	r.NotFound(web.Handler(routes_base.NotFound))
 	r.MethodNotAllowed(routes_base.MethodNotAllowed)
 
 	return r
