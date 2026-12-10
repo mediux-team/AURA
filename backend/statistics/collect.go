@@ -73,9 +73,11 @@ func mediaServerStats(ctx context.Context, mainLibraries []libraryItems, mainCou
 	current := config.Current.Clone()
 	servers := []MediaServerStats{}
 	for _, server := range current.MediaServers {
+		// The main media server is always first
 		if server.ID == current.MainMediaServer {
-			servers = append(servers, MediaServerStats{ID: server.ID, Name: server.Name, Type: server.Type, Main: true, Counts: mainCounts,
-				OnlyInMain: []ItemRef{}, OnlyInServer: []ItemRef{}})
+			main := MediaServerStats{ID: server.ID, Name: server.Name, Type: server.Type, Main: true, Counts: mainCounts,
+				OnlyInMain: []ItemRef{}, OnlyInServer: []ItemRef{}}
+			servers = append([]MediaServerStats{main}, servers...)
 			continue
 		}
 		if !server.Enabled {

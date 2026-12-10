@@ -187,3 +187,18 @@ func TestImageCacheSize(t *testing.T) {
 		t.Errorf("second size = %d bytes, %d files", bytes, files)
 	}
 }
+
+func TestMediaServerStatsListsTheMainServerFirst(t *testing.T) {
+	previousServers, previousMain := config.Current.MediaServers, config.Current.MainMediaServer
+	t.Cleanup(func() { config.Current.MediaServers, config.Current.MainMediaServer = previousServers, previousMain })
+	config.Current.MediaServers = []config.Config_MediaServer{
+		{ID: "stats-other", Name: "Jellyfin", Type: "Jellyfin", Enabled: true},
+		{ID: "stats-main", Name: "Silo", Type: "Silo", Enabled: true},
+	}
+	config.Current.MainMediaServer = "stats-main"
+
+	servers := mediaServerStats(context.Background(), nil, ItemCounts{})
+	if len(servers) != 2 || servers[0].ID != "stats-main" || !servers[0].Main || servers[1].ID != "stats-other" {
+		t.Errorf("servers = %+v", servers)
+	}
+}

@@ -13,6 +13,7 @@
 - A Media Item or Collection with no sets on MediUX no longer shows an error. It links to its MediUX page, and for an item ignored until a set is available, says what happens when one is made.
 - The Collection Item page has a new look to match the Media Item page, with set cards like the Media Item page's and the collection's movies shown as Media Items page cards.
 - The Collection Item page orders sets like the Media Item page: saved sets, then your favorite creators by rank, then the sort you picked, with ties broken by date updated. Sorting by Creator is no longer reset when the page opens.
+- The Statistics page always lists your main media server first under Media servers.
 
 ### Fixed
 
