@@ -14,7 +14,7 @@ import (
 )
 
 // CreateMovieCollection creates a box set with the movies. Its TMDB collection ID is set, as aura only lists box sets with one.
-func (e *EJ) CreateMovieCollection(ctx context.Context, library models.LibrarySection, title string, tmdbID string, items []models.MediaItem) (collection models.CollectionItem, Err logging.LogErrorInfo) {
+func (e *EJ) CreateMovieCollection(ctx context.Context, library models.LibrarySection, title string, tmdbID string, overview string, items []models.MediaItem) (collection models.CollectionItem, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("%s: Creating Collection '%s' in '%s' with %d Movies", e.Config.Type, title, library.Title, len(items)), logging.LevelInfo)
 	defer logAction.Complete()
 
@@ -52,10 +52,10 @@ func (e *EJ) CreateMovieCollection(ctx context.Context, library models.LibrarySe
 		return collection, *logAction.Error
 	}
 
-	// Without a TMDB ID the box set isn't listed again, so it's kept even when setting it fails
-	if tmdbID != "" {
-		if Err := e.setTMDBID(ctx, created.ID, tmdbID); Err.Message != "" {
-			logAction.AppendWarning("tmdb_id", Err.Message)
+	// Without a TMDB ID the box set isn't listed again, so it's kept even when setting it or the overview fails
+	if tmdbID != "" || overview != "" {
+		if Err := e.setDetails(ctx, created.ID, tmdbID, overview); Err.Message != "" {
+			logAction.AppendWarning("tmdb_id_and_overview", Err.Message)
 		}
 	}
 
@@ -64,6 +64,7 @@ func (e *EJ) CreateMovieCollection(ctx context.Context, library models.LibrarySe
 		Index:        created.ID, // Emby/Jellyfin have no index, so the ID is used
 		TMDB_ID:      tmdbID,
 		Title:        title,
+		Summary:      overview,
 		ChildCount:   len(ids),
 		MediaItems:   items,
 		LibraryTitle: library.Title,
@@ -99,8 +100,8 @@ func (e *EJ) AddToMovieCollection(ctx context.Context, collection models.Collect
 	return logging.LogErrorInfo{}
 }
 
-// setTMDBID sets an item's TMDB ID: the item is read, its provider IDs changed and sent back
-func (e *EJ) setTMDBID(ctx context.Context, itemID, tmdbID string) logging.LogErrorInfo {
+// setDetails sets the box set's TMDB collection ID and overview, each when it's given: the item is read, changed and sent back
+func (e *EJ) setDetails(ctx context.Context, itemID, tmdbID, overview string) logging.LogErrorInfo {
 	u, err := url.Parse(e.Config.URL)
 	if err != nil {
 		message, help, detail := logging.Error_BaseUrlParsing(err)
@@ -118,12 +119,17 @@ func (e *EJ) setTMDBID(ctx context.Context, itemID, tmdbID string) logging.LogEr
 	if err := json.Unmarshal(respBody, &item); err != nil {
 		return logging.LogErrorInfo{Message: "Couldn't read the collection", Detail: map[string]any{"error": err.Error()}}
 	}
-	providerIDs, _ := item["ProviderIds"].(map[string]any)
-	if providerIDs == nil {
-		providerIDs = map[string]any{}
+	if tmdbID != "" {
+		providerIDs, _ := item["ProviderIds"].(map[string]any)
+		if providerIDs == nil {
+			providerIDs = map[string]any{}
+		}
+		providerIDs["Tmdb"] = tmdbID
+		item["ProviderIds"] = providerIDs
 	}
-	providerIDs["Tmdb"] = tmdbID
-	item["ProviderIds"] = providerIDs
+	if overview != "" {
+		item["Overview"] = overview
+	}
 	body, err := json.Marshal(item)
 	if err != nil {
 		return logging.LogErrorInfo{Message: "Couldn't write the collection", Detail: map[string]any{"error": err.Error()}}

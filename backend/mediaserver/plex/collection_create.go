@@ -14,7 +14,7 @@ import (
 )
 
 // CreateMovieCollection creates a collection in a movie library with the movies
-func (p *Plex) CreateMovieCollection(ctx context.Context, library models.LibrarySection, title string, tmdbID string, items []models.MediaItem) (collection models.CollectionItem, Err logging.LogErrorInfo) {
+func (p *Plex) CreateMovieCollection(ctx context.Context, library models.LibrarySection, title string, tmdbID string, overview string, items []models.MediaItem) (collection models.CollectionItem, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Plex: Creating Collection '%s' in '%s' with %d Movies", title, library.Title, len(items)), logging.LevelInfo)
 	defer logAction.Complete()
 
@@ -70,9 +70,35 @@ func (p *Plex) CreateMovieCollection(ctx context.Context, library models.Library
 	if collection.Title == "" {
 		collection.Title = title
 	}
+
+	// The collection is kept when its summary can't be set
+	if overview != "" {
+		if Err := p.setCollectionSummary(ctx, library.ID, collection.RatingKey, overview); Err.Message != "" {
+			logAction.AppendWarning("summary", Err.Message)
+		} else {
+			collection.Summary = overview
+		}
+	}
 	cache.CollectionsStore.UpsertCollection(&collection)
 	logAction.AppendResult("rating_key", collection.RatingKey)
 	return collection, logging.LogErrorInfo{}
+}
+
+// setCollectionSummary sets a collection's summary, the same edit as in Plex Web
+func (p *Plex) setCollectionSummary(ctx context.Context, sectionID, ratingKey, summary string) logging.LogErrorInfo {
+	u, err := url.Parse(p.Config.URL)
+	if err != nil {
+		message, help, detail := logging.Error_BaseUrlParsing(err)
+		return logging.LogErrorInfo{Message: message, Help: help, Detail: detail}
+	}
+	u.Path = path.Join(u.Path, "library", "sections", sectionID, "all")
+	query := u.Query()
+	query.Set("type", "18") // Collections
+	query.Set("id", ratingKey)
+	query.Set("summary.value", summary)
+	u.RawQuery = query.Encode()
+	_, _, Err := makeRequest(ctx, p.Config, u.String(), "PUT", nil)
+	return Err
 }
 
 // AddToMovieCollection adds movies to a collection

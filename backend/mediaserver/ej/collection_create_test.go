@@ -42,19 +42,20 @@ func TestEJCreateAndAddToMovieCollection(t *testing.T) {
 
 	library := models.LibrarySection{LibrarySectionBase: models.LibrarySectionBase{ID: "lib", Title: "Movies"}}
 	items := []models.MediaItem{{RatingKey: "m1"}, {RatingKey: "m2"}}
-	collection, Err := e.CreateMovieCollection(testContext(), library, "The Lord of the Rings Collection", "119", items)
+	collection, Err := e.CreateMovieCollection(testContext(), library, "The Lord of the Rings Collection", "119", "The trilogy.", items)
 	if Err.Message != "" {
 		t.Fatal(Err.Message)
 	}
 	if createdIDs != "m1,m2" {
 		t.Errorf("created with %q, want m1,m2", createdIDs)
 	}
-	// The TMDB ID is set and the rest of the item is sent back as it was
+	// The TMDB ID and overview are set and the rest of the item is sent back as it was
 	ids, _ := updated["ProviderIds"].(map[string]any)
-	if contentType != "application/json" || ids["Tmdb"] != "119" || ids["Imdb"] != "x" || updated["Name"] != "The Lord of the Rings Collection" || updated["LockData"] != false {
+	if contentType != "application/json" || ids["Tmdb"] != "119" || ids["Imdb"] != "x" || updated["Overview"] != "The trilogy." ||
+		updated["Name"] != "The Lord of the Rings Collection" || updated["LockData"] != false {
 		t.Errorf("update = %s %v", contentType, updated)
 	}
-	if collection.RatingKey != "box1" || collection.TMDB_ID != "119" || collection.LibraryTitle != "Movies" {
+	if collection.RatingKey != "box1" || collection.TMDB_ID != "119" || collection.LibraryTitle != "Movies" || collection.Summary != "The trilogy." {
 		t.Errorf("collection = %+v", collection)
 	}
 

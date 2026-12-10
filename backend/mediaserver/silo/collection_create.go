@@ -11,7 +11,7 @@ import (
 )
 
 // CreateMovieCollection creates a manual collection in a library and adds the movies to it
-func (s *Silo) CreateMovieCollection(ctx context.Context, library models.LibrarySection, title string, tmdbID string, items []models.MediaItem) (collection models.CollectionItem, Err logging.LogErrorInfo) {
+func (s *Silo) CreateMovieCollection(ctx context.Context, library models.LibrarySection, title string, tmdbID string, overview string, items []models.MediaItem) (collection models.CollectionItem, Err logging.LogErrorInfo) {
 	ctx, logAction := logging.AddSubActionToContext(ctx, fmt.Sprintf("Silo: Creating Collection '%s' in '%s' with %d Movies", title, library.Title, len(items)), logging.LevelInfo)
 	defer logAction.Complete()
 
@@ -32,7 +32,11 @@ func (s *Silo) CreateMovieCollection(ctx context.Context, library models.Library
 		logAction.SetError(logging.Error_BaseUrlParsing(err))
 		return collection, *logAction.Error
 	}
-	body, _ := json.Marshal(map[string]string{"title": title, "library_id": libraryID, "collection_type": "manual"})
+	create := map[string]string{"title": title, "library_id": libraryID, "collection_type": "manual"}
+	if overview != "" {
+		create["description"] = overview
+	}
+	body, _ := json.Marshal(create)
 	_, respBody, Err := makeRequestWithHeaders(ctx, s.Config, u.String(), "POST", body, map[string]string{"Content-Type": "application/json"})
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
@@ -53,6 +57,7 @@ func (s *Silo) CreateMovieCollection(ctx context.Context, library models.Library
 		Index:        created.ID,
 		TMDB_ID:      tmdbID,
 		Title:        title,
+		Summary:      overview,
 		LibraryTitle: library.Title,
 	}
 	logAction.AppendResult("id", created.ID)

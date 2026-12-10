@@ -11,7 +11,9 @@ import (
 
 func TestCreateCollectionForMovie(t *testing.T) {
 	previousCollection, previousCreate, previousAdd, previousMembers, previousCreated := movieCollection, createMovieCollection, addToMovieCollection, loadCollectionMembers, getCreatedCollection
+	previousOverview := collectionOverview
 	t.Cleanup(func() {
+		collectionOverview = previousOverview
 		movieCollection, createMovieCollection, addToMovieCollection, loadCollectionMembers, getCreatedCollection = previousCollection, previousCreate, previousAdd, previousMembers, previousCreated
 	})
 	// aura has created collection 900 once it's created
@@ -39,9 +41,13 @@ func TestCreateCollectionForMovie(t *testing.T) {
 		}
 		return "119", []string{"120", "121", "122"}, logging.LogErrorInfo{}
 	}
+	collectionOverview = func(ctx context.Context, collectionTMDBID string) (string, logging.LogErrorInfo) {
+		return "Overview of " + collectionTMDBID, logging.LogErrorInfo{}
+	}
 	var createdWith []models.MediaItem
-	createMovieCollection = func(ctx context.Context, library models.LibrarySection, title, tmdbID string, items []models.MediaItem) (models.CollectionItem, logging.LogErrorInfo) {
-		createdWith, recorded = items, true
+	var createdOverview string
+	createMovieCollection = func(ctx context.Context, library models.LibrarySection, title, tmdbID, overview string, items []models.MediaItem) (models.CollectionItem, logging.LogErrorInfo) {
+		createdWith, createdOverview, recorded = items, overview, true
 		collection := models.CollectionItem{RatingKey: "900", Title: title, TMDB_ID: tmdbID, LibraryTitle: library.Title, MediaItems: items}
 		cache.CollectionsStore.UpsertCollection(&collection)
 		return collection, logging.LogErrorInfo{}
@@ -62,6 +68,10 @@ func TestCreateCollectionForMovie(t *testing.T) {
 	collection, created, Err := CreateCollectionForMovie(ctx, "120", "Movies", "The Lord of the Rings Collection")
 	if Err.Message != "" || !created || collection.RatingKey != "900" || len(createdWith) != 2 || createdWith[1].RatingKey != "r122" {
 		t.Fatalf("created = %v %+v %q, with %+v", created, collection, Err.Message, createdWith)
+	}
+	// The TMDB collection's overview is its description
+	if createdOverview != "Overview of 119" {
+		t.Errorf("created with overview %q", createdOverview)
 	}
 
 	// Asked again, the collection is there and isn't created twice. As aura created it, the movie it's missing is added.

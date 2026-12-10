@@ -18,6 +18,7 @@ import (
 // Replaced in tests
 var (
 	movieCollection       = mediux.MovieCollection
+	collectionOverview    = mediux.CollectionOverview
 	createMovieCollection = CreateMovieCollection
 	addToMovieCollection  = AddToMovieCollection
 	loadCollectionMembers = MovieCollectionMembers
@@ -107,8 +108,14 @@ func CreateCollectionForMovie(ctx context.Context, movieTMDBID, libraryTitle, ti
 		return collection, false, *logAction.Error
 	}
 
+	// The TMDB collection's overview is its description, it's created without one when MediUX can't say
+	overview, overviewErr := collectionOverview(ctx, collectionID)
+	if overviewErr.Message != "" {
+		logAction.AppendWarning("overview", overviewErr.Message)
+	}
+
 	library := models.LibrarySection{LibrarySectionBase: section.LibrarySectionBase}
-	collection, Err = createMovieCollection(ctx, library, strings.TrimSpace(title), collectionID, items)
+	collection, Err = createMovieCollection(ctx, library, strings.TrimSpace(title), collectionID, overview, items)
 	if Err.Message != "" {
 		logAction.SetErrorFromInfo(Err)
 		return collection, false, *logAction.Error

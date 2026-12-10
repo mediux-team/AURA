@@ -52,17 +52,18 @@ func TestSiloCreateAndAddToMovieCollection(t *testing.T) {
 
 	library := models.LibrarySection{LibrarySectionBase: models.LibrarySectionBase{ID: "1", Title: "Movies"}}
 	items := []models.MediaItem{{RatingKey: "movie-tmdb-120"}, {RatingKey: "movie-tmdb-121"}}
-	collection, Err := s.CreateMovieCollection(testContext(), library, "The Lord of the Rings Collection", "119", items)
+	collection, Err := s.CreateMovieCollection(testContext(), library, "The Lord of the Rings Collection", "119", "The trilogy.", items)
 	if Err.Message != "" {
 		t.Fatal(Err.Message)
 	}
-	if created["title"] != "The Lord of the Rings Collection" || created["library_id"] != "1" || created["collection_type"] != "manual" {
+	if created["title"] != "The Lord of the Rings Collection" || created["library_id"] != "1" || created["collection_type"] != "manual" ||
+		created["description"] != "The trilogy." {
 		t.Errorf("created with %v", created)
 	}
 	if !slices.Equal(added, []string{"movie-tmdb-120", "movie-tmdb-121"}) || !slices.Equal(positions, []int{0, 1}) {
 		t.Errorf("added %v at %v", added, positions)
 	}
-	if collection.RatingKey != "c1" || collection.TMDB_ID != "119" || collection.ChildCount != 2 {
+	if collection.RatingKey != "c1" || collection.TMDB_ID != "119" || collection.ChildCount != 2 || collection.Summary != "The trilogy." {
 		t.Errorf("collection = %+v", collection)
 	}
 

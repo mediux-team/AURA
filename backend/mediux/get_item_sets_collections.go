@@ -7,6 +7,7 @@ import (
 	"context"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 // GetMovieItemCollectionSets gets the MediUX sets of a movie's collection that have images for the movie,
@@ -205,6 +206,23 @@ func CollectionInfo(ctx context.Context, collectionTMDBID string) (title string,
 		movieIDs = append(movieIDs, strconv.Itoa(movie.ID))
 	}
 	return collection.Title, movieIDs, logging.LogErrorInfo{}
+}
+
+// CollectionOverview is a TMDB collection's overview, empty when it has none
+func CollectionOverview(ctx context.Context, collectionTMDBID string) (string, logging.LogErrorInfo) {
+	if _, err := strconv.Atoi(collectionTMDBID); err != nil {
+		return "", logging.LogErrorInfo{Message: "'" + collectionTMDBID + "' isn't a TMDB ID"}
+	}
+	var collection struct {
+		Overview *string `json:"overview"`
+	}
+	if _, Err := getAPI(ctx, "/collections/"+collectionTMDBID, &collection, nil); Err.Message != "" {
+		return "", Err
+	}
+	if collection.Overview == nil {
+		return "", logging.LogErrorInfo{}
+	}
+	return strings.TrimSpace(*collection.Overview), logging.LogErrorInfo{}
 }
 
 // CollectionSetCount is how many MediUX sets a TMDB collection has. The title index answers for one with none.

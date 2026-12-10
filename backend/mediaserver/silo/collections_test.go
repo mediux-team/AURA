@@ -144,4 +144,3 @@ func TestSiloCollectionPageURL(t *testing.T) {
 		t.Errorf("url = %q, %s, want %q", got, Err.Message, want)
 	}
 }
-

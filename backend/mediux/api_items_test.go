@@ -97,7 +97,7 @@ func TestGetMovieItemCollectionSetsNewCollection(t *testing.T) {
 		"/collection-set/7": `{"data":{"kind":"collectionSet","id":7,"title":"Set #7","creator":{"id":"a","username":"maker"},
 "collection":{"id":500,"title":"The Collection","poster":{"id":"cp","extension":"jpg"},
 "movies":[{"id":10,"title":"First","year":2001,"poster":{"id":"p10","extension":"jpg"}}]}}}`,
-		"/collections/500": `{"data":{"kind":"collection","id":500,"title":"The Collection","movies":[{"id":10,"title":"First"},{"id":11,"title":"Second"}]}}`,
+		"/collections/500": `{"data":{"kind":"collection","id":500,"title":"The Collection","overview":" Both movies. ","movies":[{"id":10,"title":"First"},{"id":11,"title":"Second"}]}}`,
 	})
 	section := &models.LibrarySection{MediaItems: []models.MediaItem{
 		{TMDB_ID: "10", Title: "First", Year: 2001, LibraryTitle: "Movies", RatingKey: "r10"},
@@ -129,6 +129,9 @@ func TestGetMovieItemCollectionSetsNewCollection(t *testing.T) {
 	}
 	if title, movies, Err := CollectionInfo(testContext(), "500"); Err.Message != "" || title != "The Collection" || len(movies) != 2 {
 		t.Errorf("collection info = %q %v %q", title, movies, Err.Message)
+	}
+	if overview, Err := CollectionOverview(testContext(), "500"); Err.Message != "" || overview != "Both movies." {
+		t.Errorf("collection overview = %q %q", overview, Err.Message)
 	}
 
 	// With one, the set uses it and offers none
