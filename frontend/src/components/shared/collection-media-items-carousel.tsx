@@ -1,23 +1,10 @@
-import { useNavigate } from "react-router";
-
-import { AssetImage } from "@/components/shared/asset-image";
+import HomeMediaItemCard from "@/components/shared/media-item-card";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
-
-import { useMediaStore } from "@/lib/stores/global-store-media-store";
 
 import type { MediaItem } from "@/types/media-and-posters/media-item-and-library";
 
+// CollectionMediaItemsCarousel is a collection's movies, as the Media Items page's cards
 export function CollectionMediaItemsCarousel({ mediaItems }: { mediaItems: MediaItem[] }) {
-  const navigate = useNavigate();
-
-  const { setMediaItem } = useMediaStore();
-
-  const handleCardClick = (mediaItem: MediaItem) => {
-    setMediaItem(mediaItem);
-    //navigate(formatMediaItemUrl(mediaItem));
-    navigate("/media-item/");
-  };
-
   return (
     <Carousel
       opts={{
@@ -27,12 +14,11 @@ export function CollectionMediaItemsCarousel({ mediaItems }: { mediaItems: Media
       }}
       className="w-full"
     >
-      <CarouselContent>
+      {/* Room above the cards, they lift on hover */}
+      <CarouselContent className="pt-2">
         {mediaItems.map((mediaItem) => (
-          <CarouselItem key={`${mediaItem.rating_key}`} onClick={() => handleCardClick(mediaItem)}>
-            <p className="text-primary-dynamic text-sm text-center mt-1 mb-1 truncate">{mediaItem.title}</p>
-            <AssetImage image={mediaItem} imageType="item" aspect="poster" className={`w-full`} />
-            <AssetImage image={mediaItem} imageType="item" aspect="backdrop" className={`w-full`} />
+          <CarouselItem key={mediaItem.rating_key}>
+            <HomeMediaItemCard item={mediaItem} />
           </CarouselItem>
         ))}
       </CarouselContent>

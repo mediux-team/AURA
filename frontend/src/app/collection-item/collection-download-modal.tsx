@@ -44,6 +44,7 @@ import {
 export interface CollectionsDownloadModalProps {
   item: CollectionItem;
   set: CollectionItemSetRef;
+  trigger?: React.ReactNode; // Opens the modal, a download icon when not given
 }
 
 const downloadSchema = z.object({
@@ -51,7 +52,7 @@ const downloadSchema = z.object({
   backdrop: z.boolean(),
 });
 
-const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ item, set }) => {
+const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ item, set, trigger }) => {
   const mediuxSiteLink = useMediuxSiteLink();
   const [isMounted, setIsMounted] = useState(false);
 
@@ -304,7 +305,7 @@ const CollectionsDownloadModal: React.FC<CollectionsDownloadModalProps> = ({ ite
       }}
     >
       <DialogTrigger asChild>
-        <Download className="h-5 w-5 sm:h-7 sm:w-7 cursor-pointer active:scale-95 hover:text-primary" />
+        {trigger ?? <Download className="h-5 w-5 sm:h-7 sm:w-7 cursor-pointer active:scale-95 hover:text-primary" />}
       </DialogTrigger>
       <DialogPortal>
         <DialogOverlay />

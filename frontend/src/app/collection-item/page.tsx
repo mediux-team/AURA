@@ -1,7 +1,6 @@
-import CollectionsDownloadModal from "@/app/collection-item/collection-download-modal";
+import { CollectionSetCard } from "@/app/collection-item/collection-set-card";
 import type { CollectionItem } from "@/app/collections/page";
 import { compareDownloadCount } from "@/helper/compare-download-count";
-import { formatLastUpdatedDate } from "@/helper/format-date-last-updates";
 import { makePlural } from "@/helper/make_plural";
 import { ReturnErrorMessage } from "@/services/api-error-return";
 import type { ItemPageLink } from "@/services/mediaserver/get-media-item-details";
@@ -13,33 +12,30 @@ import {
   CalendarArrowUp,
   ChartBarDecreasing,
   ChartBarIncreasing,
-  User,
 } from "lucide-react";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
-import { AssetImage } from "@/components/shared/asset-image";
 import { CollectionItemDetails } from "@/components/shared/collection-item-details";
 import { DimmedBackground } from "@/components/shared/dimmed_backdrop";
 import { ErrorMessage } from "@/components/shared/error-message";
-import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
 import { CollectionItemFilter } from "@/components/shared/filter-collection-item-sets";
 import Loader from "@/components/shared/loader";
 import { NoSetsMessage } from "@/components/shared/no-sets-message";
 import { PopoverHelp } from "@/components/shared/popover-help";
 import { ResponsiveGrid } from "@/components/shared/responsive-grid";
 import { SortControl } from "@/components/shared/select-sort";
-import { formatNumber } from "@/components/statistics/format";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Lead, P } from "@/components/ui/typography";
 
 import { cn } from "@/lib/cn";
 import { log } from "@/lib/logger";
 import { useCollectionStore } from "@/lib/stores/global-store-collection-store";
+import { useUserPreferencesStore } from "@/lib/stores/global-user-preferences";
 import { useCollectionItemPageStore } from "@/lib/stores/page-store-collection-item";
 import { useCollectionsPageStore } from "@/lib/stores/page-store-collections";
+
+import { usePinned } from "@/hooks/use-pinned";
 
 import type { APIResponse } from "@/types/api/api-response";
 import type { CollectionItemSetRef } from "@/types/media-and-posters/sets";
@@ -58,7 +54,6 @@ export default function CollectionItemPage() {
   const [filteredCollectionItemSets, setFilteredCollectionItemSets] = useState<CollectionItemSetRef[]>([]);
 
   // Followed and Hidden Creators
-  const [followedCreators, setFollowedCreators] = useState<MediuxCreatorInfo[]>([]);
   const [hiddenCreators, setHiddenCreators] = useState<MediuxCreatorInfo[]>([]);
 
   // Loading States
@@ -82,16 +77,22 @@ export default function CollectionItemPage() {
   // Double clicking the set count shows or hides each set's download count
   const [showDownloadCounts, setShowDownloadCounts] = useState(false);
 
+  // The toolbar looks different once it's pinned under the navbar
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const toolbarPinned = usePinned(toolbarRef);
+
   // UI States from Store
   const { sortOrder, setSortOrder, sortOption, setSortOption, showHiddenCreators, setShowHiddenCreators } =
     useCollectionItemPageStore();
+
+  const favoriteCreators = useUserPreferencesStore((state) => state.favoriteCreators);
 
   // Collections Page Store (for adjacent items)
   const { setNextCollectionItem, setPreviousCollectionItem, getAdjacentCollectionItem } = useCollectionsPageStore();
 
   // Set the default sort order and option on mount
   useEffect(() => {
-    if (sortOption !== "dateUpdated" && sortOption !== "username" && sortOption !== "downloadCount") {
+    if (sortOption !== "dateUpdated" && sortOption !== "creator" && sortOption !== "downloadCount") {
       setSortOption("dateUpdated");
       setSortOrder("desc");
     }
@@ -188,11 +189,9 @@ export default function CollectionItemPage() {
 
         if (followHide && Array.isArray(followHide)) {
           for (const info of followHide) {
-            if (info.follow) setFollowedCreators((prev) => [...prev, info]);
             if (info.hide) setHiddenCreators((prev) => [...prev, info]);
           }
         } else {
-          setFollowedCreators([]);
           setHiddenCreators([]);
         }
 
@@ -230,44 +229,33 @@ export default function CollectionItemPage() {
       return !isHidden;
     });
 
-    filtered.sort((a, b) => {
-      // The sets with saved collection images come first
-      const aSaved = (a.saved_collection_types?.length ?? 0) > 0;
-      const bSaved = (b.saved_collection_types?.length ?? 0) > 0;
-      if (aSaved !== bSaved) return aSaved ? -1 : 1;
-
-      const isAFollow = followedCreators.some((follow) => follow.username === a.creator);
-      const isBFollow = followedCreators.some((follow) => follow.username === b.creator);
-      if (isAFollow && !isBFollow) return -1;
-      if (!isAFollow && isBFollow) return 1;
-
-      if (sortOption === "creator") {
-        // If the creators are the same, sort by date updated
-        if (a.creator === b.creator) {
-          const dateA = new Date(a.date_updated || a.date_created || "");
-          const dateB = new Date(b.date_updated || b.date_created || "");
-          return dateB.getTime() - dateA.getTime();
-        }
-        // Otherwise, sort by creator
-        return sortOrder === "asc" ? a.creator.localeCompare(b.creator) : b.creator.localeCompare(a.creator);
+    // A favorite creator's place, everyone else after them
+    const favoriteRank = (creator: string) => {
+      const rank = favoriteCreators.findIndex((name) => name.toLowerCase() === creator.toLowerCase());
+      return rank === -1 ? favoriteCreators.length : rank;
+    };
+    const updatedAt = (set: CollectionItemSetRef) => new Date(set.date_updated || set.date_created || "").getTime();
+    const isSaved = (set: CollectionItemSetRef) => (set.saved_collection_types?.length ?? 0) > 0;
+    // The sort option alone, 0 when it's a tie
+    const bySortOption = (a: CollectionItemSetRef, b: CollectionItemSetRef) => {
+      switch (sortOption) {
+        case "creator":
+          return sortOrder === "asc" ? a.creator.localeCompare(b.creator) : b.creator.localeCompare(a.creator);
+        case "dateUpdated":
+          return sortOrder === "asc" ? updatedAt(a) - updatedAt(b) : updatedAt(b) - updatedAt(a);
+        case "downloadCount":
+          return compareDownloadCount(a.download_count, b.download_count, sortOrder);
       }
-
-      if (sortOption === "downloadCount") {
-        const byDownloads = compareDownloadCount(a.download_count, b.download_count, sortOrder);
-        if (byDownloads !== 0) return byDownloads;
-        const dateA = new Date(a.date_updated || a.date_created || "");
-        const dateB = new Date(b.date_updated || b.date_created || "");
-        return dateB.getTime() - dateA.getTime();
-      }
-
-      const dateA = new Date(a.date_updated || a.date_created || "");
-      const dateB = new Date(b.date_updated || b.date_created || "");
-      if (sortOption === "dateUpdated") {
-        return sortOrder === "asc" ? dateA.getTime() - dateB.getTime() : dateB.getTime() - dateA.getTime();
-      }
-
-      return dateB.getTime() - dateA.getTime();
-    });
+      return 0;
+    };
+    // Saved sets, then favorite creators by rank, then the sort option, then newest
+    filtered.sort(
+      (a, b) =>
+        Number(isSaved(b)) - Number(isSaved(a)) ||
+        favoriteRank(a.creator) - favoriteRank(b.creator) ||
+        bySortOption(a, b) ||
+        updatedAt(b) - updatedAt(a)
+    );
     log("INFO", "Collection Item Page", "Filter", "Filtered Collection Item Sets", { filtered });
     setFilteredCollectionItemSets(filtered);
   }, [
@@ -279,7 +267,7 @@ export default function CollectionItemPage() {
     sortOrder,
     showHiddenCreators,
     hiddenCreators,
-    followedCreators,
+    favoriteCreators,
   ]);
 
   // 4. Compute hiddenCount based on filtering
@@ -387,88 +375,84 @@ export default function CollectionItemPage() {
           {/* Render filtered poster sets */}
           {collectionItemSets && collectionItemSets.length > 0 && collectionItem && (
             <>
+              {/* Toolbar, it stays under the navbar while the sets scroll */}
               <div
-                className="flex flex-col w-full mb-4 gap-4 justify-center items-center sm:justify-between sm:items-center sm:flex-row"
-                style={{
-                  background: "oklch(0.16 0.0202 282.55)",
-                  opacity: "0.95",
-                  padding: "0.5rem",
-                }}
-              >
-                {/* Left column: Filters */}
-                <CollectionItemFilter
-                  hiddenCount={hiddenCount}
-                  showHiddenCreators={showHiddenCreators}
-                  handleShowHiddenCreators={handleShowHiddenCreators}
-                />
-
-                {/* Right column: sort options */}
-                <div className="flex items-center sm:justify-end sm:ml-4">
-                  <SortControl
-                    options={[
-                      {
-                        value: "dateUpdated",
-                        label: "Date Updated",
-                        ascIcon: <CalendarArrowUp />,
-                        descIcon: <CalendarArrowDown />,
-                        type: "date",
-                      },
-                      {
-                        value: "creator",
-                        label: "Creator",
-                        ascIcon: <ArrowDownAZ />,
-                        descIcon: <ArrowDownZA />,
-                        type: "string",
-                      },
-                      {
-                        value: "downloadCount",
-                        label: "Download Count",
-                        ascIcon: <ChartBarIncreasing />,
-                        descIcon: <ChartBarDecreasing />,
-                        type: "number" as const,
-                      },
-                    ]}
-                    sortOption={sortOption}
-                    sortOrder={sortOrder}
-                    setSortOption={setSortOption}
-                    setSortOrder={setSortOrder}
-                    showLabel={false}
-                  />
-                </div>
-              </div>
-
-              {/* Double clicking shows or hides each set's download count */}
-              <div
-                className="text-center mb-4 select-none"
-                onDoubleClick={() => setShowDownloadCounts(!showDownloadCounts)}
-              >
-                {filteredCollectionItemSets && filteredCollectionItemSets.length !== collectionItemSets.length ? (
-                  <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                    <span>
-                      Showing {filteredCollectionItemSets.length} of {collectionItemSets.length}{" "}
-                      {makePlural(collectionItemSets.length, "Collection Set")}
-                    </span>
-                    <PopoverHelp ariaLabel="help-filters">
-                      <p className="mb-2">
-                        Some of your {makePlural(collectionItemSets.length, "Collection Set")} are being hidden by{" "}
-                        {`${numberOfActiveFilters ? `${numberOfActiveFilters} active ${makePlural(numberOfActiveFilters, "filter")}` : "no filters"}`}
-                        .
-                      </p>
-                      <ul className="list-disc list-inside mb-2">
-                        {hiddenCount > 0 && (
-                          <li>
-                            You have {hiddenCount} {makePlural(hiddenCount, "hidden creator")}.
-                          </li>
-                        )}
-                      </ul>
-                      <p>You can adjust your filters using the checkboxes on this page.</p>
-                    </PopoverHelp>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    {collectionItemSets.length} {makePlural(collectionItemSets.length, "Collection Set")}
-                  </p>
+                ref={toolbarRef}
+                className={cn(
+                  "sticky top-(--navbar-height) z-30 -mx-4 mt-6 mb-6 border-b px-4 py-3 transition-[background-color,border-color] duration-200 lg:-mx-6 lg:px-6",
+                  toolbarPinned ? "border-border/60 bg-background/75 backdrop-blur-xl" : "border-transparent"
                 )}
+              >
+                <div className="flex items-center gap-x-2">
+                  {/* Double clicking shows or hides each set's download count */}
+                  <h2
+                    className="min-w-0 truncate text-lg font-semibold select-none sm:text-xl"
+                    onDoubleClick={() => setShowDownloadCounts(!showDownloadCounts)}
+                  >
+                    {filteredCollectionItemSets && filteredCollectionItemSets.length !== collectionItemSets.length
+                      ? `${filteredCollectionItemSets.length} of ${collectionItemSets.length}`
+                      : collectionItemSets.length}{" "}
+                    {makePlural(collectionItemSets.length, "set")}
+                  </h2>
+                  {filteredCollectionItemSets && filteredCollectionItemSets.length !== collectionItemSets.length && (
+                    <span className="flex shrink-0 items-center text-muted-foreground">
+                      <PopoverHelp ariaLabel="help-filters">
+                        <p className="mb-2">
+                          Some of your {makePlural(collectionItemSets.length, "Collection Set")} are being hidden by{" "}
+                          {`${numberOfActiveFilters ? `${numberOfActiveFilters} active ${makePlural(numberOfActiveFilters, "filter")}` : "no filters"}`}
+                          .
+                        </p>
+                        <ul className="list-disc list-inside mb-2">
+                          {hiddenCount > 0 && (
+                            <li>
+                              You have {hiddenCount} {makePlural(hiddenCount, "hidden creator")}.
+                            </li>
+                          )}
+                        </ul>
+                        <p>You can adjust your filters using the checkboxes on this page.</p>
+                      </PopoverHelp>
+                    </span>
+                  )}
+                  <div className="ml-auto flex shrink-0 items-center gap-2">
+                    <SortControl
+                      compact
+                      options={[
+                        {
+                          value: "dateUpdated",
+                          label: "Date Updated",
+                          ascIcon: <CalendarArrowUp />,
+                          descIcon: <CalendarArrowDown />,
+                          type: "date",
+                        },
+                        {
+                          value: "creator",
+                          label: "Creator",
+                          ascIcon: <ArrowDownAZ />,
+                          descIcon: <ArrowDownZA />,
+                          type: "string",
+                        },
+                        {
+                          value: "downloadCount",
+                          label: "Download Count",
+                          ascIcon: <ChartBarIncreasing />,
+                          descIcon: <ChartBarDecreasing />,
+                          type: "number" as const,
+                        },
+                      ]}
+                      sortOption={sortOption}
+                      sortOrder={sortOrder}
+                      setSortOption={setSortOption}
+                      setSortOrder={setSortOrder}
+                      showLabel={false}
+                      className="mb-0"
+                    />
+                    <CollectionItemFilter
+                      hiddenCount={hiddenCount}
+                      showHiddenCreators={showHiddenCreators}
+                      handleShowHiddenCreators={handleShowHiddenCreators}
+                    />
+                  </div>
+                </div>
               </div>
 
               {filteredCollectionItemSets &&
@@ -486,87 +470,14 @@ export default function CollectionItemPage() {
                   </div>
                 )}
 
-              <ResponsiveGrid size="regular">
+              <ResponsiveGrid size="regular" className="gap-4">
                 {filteredCollectionItemSets.map((set) => (
-                  <div
+                  <CollectionSetCard
                     key={set.id}
-                    className="relative flex flex-col items-center p-2 border rounded-md"
-                    style={{
-                      background: "oklch(0.16 0.0202 282.55)",
-                      opacity: "0.95",
-                      padding: "0.5rem",
-                    }}
-                  >
-                    <div className="relative w-full mb-1">
-                      {/* Download Button - absolute top right */}
-                      <div className="absolute top-0 right-0 z-10">
-                        <CollectionsDownloadModal item={collectionItem} set={set} />
-                      </div>
-                      {/* Set Name */}
-                      <P className="text-primary-dynamic text-sm font-semibold w-full mb-1 truncate pr-10">
-                        {set.title}
-                      </P>
-                      {/* The collection images saved from this set */}
-                      {(set.saved_collection_types?.length ?? 0) > 0 && (
-                        <span className="mb-1 inline-flex h-5 items-center rounded-full bg-[var(--primary-dynamic)] px-2 text-[11px] font-bold text-primary-foreground">
-                          Saved
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Set Creator */}
-                    <div className="flex items-center justify-start w-full mb-1">
-                      <div className="flex items-center gap-1">
-                        <Avatar className="rounded-lg mr-1 w-4 h-4">
-                          <AvatarImage src={`/api/images/mediux/avatar?username=${set.creator}`} className="w-4 h-4" />
-                          <AvatarFallback className="">
-                            <User className="w-4 h-4" />
-                          </AvatarFallback>
-                        </Avatar>
-                        <Link
-                          to={`/creator/${set.creator}`}
-                          className="text-sm hover:text-primary cursor-pointer underline truncate"
-                          style={{ wordBreak: "break-word" }}
-                        >
-                          {set.creator}
-                        </Link>
-                        <FavoriteRankBadge username={set.creator} className="ml-1.5" />
-                      </div>
-                    </div>
-
-                    {/* Last Update */}
-                    <Lead className="text-sm text-muted-foreground w-full mb-2">
-                      Last Update:{" "}
-                      {formatLastUpdatedDate(set.date_updated, set.date_created || set.images[0]?.modified || "")}
-                    </Lead>
-
-                    {/* How many times the set was downloaded on MediUX */}
-                    {showDownloadCounts && (
-                      <Lead className="text-sm text-muted-foreground w-full -mt-1 mb-2">
-                        {formatNumber(set.download_count)} {makePlural(set.download_count, "download")}
-                      </Lead>
-                    )}
-
-                    {/* Poster */}
-                    {set.images.find((image) => image.type === "collection_poster") && (
-                      <AssetImage
-                        image={set.images.find((image) => image.type === "collection_poster")!}
-                        imageType="mediux"
-                        aspect="poster"
-                        className="w-full mb-2"
-                      />
-                    )}
-
-                    {/* Backdrop */}
-                    {set.images.find((image) => image.type === "collection_backdrop") && (
-                      <AssetImage
-                        image={set.images.find((image) => image.type === "collection_backdrop")!}
-                        imageType="mediux"
-                        aspect="backdrop"
-                        className="w-full"
-                      />
-                    )}
-                  </div>
+                    collectionItem={collectionItem}
+                    set={set}
+                    showDownloadCount={showDownloadCounts}
+                  />
                 ))}
               </ResponsiveGrid>
             </>

@@ -154,7 +154,13 @@ export function MediaItemRatings({ guids, mediaItemType, title, serverType, item
   });
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 max-sm:flex-nowrap max-sm:items-start max-sm:justify-between max-sm:gap-x-2">
+    // A collection's few logos sit together on a phone, an item's spread across it
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-x-5 gap-y-2 max-sm:flex-nowrap max-sm:items-start",
+        mediaItemType === "collection" ? "max-sm:gap-x-5" : "max-sm:justify-between max-sm:gap-x-2"
+      )}
+    >
       {/* The media servers, set apart from the ratings on wider screens */}
       {servers.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:contents sm:border-r sm:border-border/60 sm:pr-5">
