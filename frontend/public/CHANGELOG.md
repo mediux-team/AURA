@@ -3,6 +3,7 @@
 ### Updated
 
 - aura uses MediUX's fonts, Figtree and Geist Mono.
+- The MediUX logo is MediUX's latest.
 - On New Sets, the title of a set for something not in your library opens its MediUX page with all its sets. The image still opens that exact set.
 - The Auto Download and Auto Upgrade icons on Saved Sets and Saved Collections show a plain tooltip on hover instead of the purple popup, and clicking one explains it like the ? buttons in Settings.
 
