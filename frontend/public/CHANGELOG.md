@@ -19,6 +19,7 @@
 ### Fixed
 
 - Fixed issue where "Also in" on the Media Item page didn't switch to the other library when using Silo, so downloads were saved for the first library.
+- Fixed issue where Setup's welcome said MediUX was required.
 
 ---
 

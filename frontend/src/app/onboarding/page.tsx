@@ -471,7 +471,7 @@ const OnboardingPage = () => {
               {status?.config_has_errors && (
                 <span className="text-destructive">Your configuration has some errors. </span>
               )}
-              Start with the required sections (<MediuxLink /> and your Media Server). The optional sections can be set
+              Start with the required section, your Media Server. The optional sections, like <MediuxLink />, can be set
               up now or later in Settings. A check mark shows each section that is done.
             </P>
             <Button onClick={next} className="cursor-pointer">
