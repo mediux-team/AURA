@@ -72,6 +72,9 @@ import type { APIResponse } from "@/types/api/api-response";
 import type { DBSavedItem } from "@/types/database/db-poster-set";
 import type { BackgroundTask } from "@/types/tasks";
 
+// The key Bulk Edit selects a saved set by
+const savedSetKey = (set: DBSavedItem) => `${set.media_item.tmdb_id}|||${set.media_item.library_title}`;
+
 const SavedSetsPage: React.FC = () => {
   // Saved sets, or the Saved Collections tab, the last one used
   const savedTab = useSavedSetsPageStore((state) => state.tab);
@@ -144,6 +147,23 @@ const SavedSetsPage: React.FC = () => {
   ]);
   const [bulkEditSelectedAction, setBulkEditSelectedAction] = useState<string>("");
   const [bulkEditSelectedItems, setBulkEditSelectedItems] = useState<Set<string>>(new Set());
+  // Every set shown since Bulk Edit started, so the sets picked on other pages are found when it runs
+  const seenSavedSets = useRef(new Map<string, DBSavedItem>());
+  useEffect(() => {
+    for (const set of savedSets) seenSavedSets.current.set(savedSetKey(set), set);
+  }, [savedSets]);
+  const allOnPageSelected =
+    savedSets.length > 0 && savedSets.every((set) => bulkEditSelectedItems.has(savedSetKey(set)));
+  // Selects or clears the sets on this page, picks on other pages are kept
+  const selectAllOnPage = (checked: boolean) =>
+    setBulkEditSelectedItems((prev) => {
+      const next = new Set(prev);
+      for (const set of savedSets) {
+        if (checked) next.add(savedSetKey(set));
+        else next.delete(savedSetKey(set));
+      }
+      return next;
+    });
 
   const {
     currentPage,
@@ -433,6 +453,7 @@ const SavedSetsPage: React.FC = () => {
 
   const handleBulkEditButtonToggleClick = () => {
     setBulkEditSelectedItems(new Set());
+    seenSavedSets.current = new Map(savedSets.map((set) => [savedSetKey(set), set]));
     setBulkEditSelectedAction("");
     setBulkEditMode(!bulkEditMode);
   };
@@ -445,15 +466,10 @@ const SavedSetsPage: React.FC = () => {
     // Get the Selected Keys from the Bulk Edit Selected Items (key: `TMDB ID|||Library Title`)
     const selectedKeys = Array.from(bulkEditSelectedItems);
 
-    // Find matching savedSets for each selected key
+    // The selected sets, from every page they were picked on
     const selectedSavedItems = selectedKeys
-      .map((key) => {
-        const [tmdbId, libraryTitle] = key.split("|||");
-        return savedSets.find(
-          (set) => String(set.media_item.tmdb_id) === tmdbId && set.media_item.library_title === libraryTitle
-        );
-      })
-      .filter(Boolean);
+      .map((key) => seenSavedSets.current.get(key))
+      .filter((set): set is DBSavedItem => set !== undefined);
 
     if (selectedSavedItems.length === 0) {
       toast.warning("No matching saved sets found for the selected items", {
@@ -474,9 +490,9 @@ const SavedSetsPage: React.FC = () => {
       "force-redownload": "redownload",
     };
     if (bulkActions[bulkEditSelectedAction]) {
-      void runBulkAction(bulkActions[bulkEditSelectedAction], selectedSavedItems as DBSavedItem[]);
+      void runBulkAction(bulkActions[bulkEditSelectedAction], selectedSavedItems);
     } else if (bulkEditSelectedAction === "upgrade-sets") {
-      actionUpgradeSets(selectedSavedItems as DBSavedItem[]);
+      actionUpgradeSets(selectedSavedItems);
     }
 
     // Set the Selected Action back to empty
@@ -663,22 +679,9 @@ const SavedSetsPage: React.FC = () => {
                   <TableHead className="w-[20px]">
                     {bulkEditMode && (
                       <Checkbox
-                        checked={bulkEditSelectedItems.size === savedSets.length && savedSets.length > 0}
-                        onCheckedChange={(checked) => {
-                          if (checked) {
-                            // Select all
-                            const allKeys = new Set(
-                              savedSets.map(
-                                (set) => `${set.media_item.tmdb_id}|||${set.media_item.library_title}` // Key format
-                              )
-                            );
-                            setBulkEditSelectedItems(allKeys);
-                          } else {
-                            // Deselect all
-                            setBulkEditSelectedItems(new Set());
-                          }
-                        }}
-                        aria-label="Select All Saved Sets"
+                        checked={allOnPageSelected}
+                        onCheckedChange={(checked) => selectAllOnPage(checked === true)}
+                        aria-label="Select All Saved Sets on Page"
                         className="cursor-pointer border-1 border-primary"
                       />
                     )}
@@ -822,19 +825,8 @@ const SavedSetsPage: React.FC = () => {
                 <div className="flex items-center">
                   <Checkbox
                     className="mr-2 mb-4"
-                    checked={savedSets.length > 0 && bulkEditSelectedItems.size === savedSets.length}
-                    onCheckedChange={(checked) => {
-                      if (checked) {
-                        // Select all items
-                        const allKeys = savedSets.map(
-                          (set) => `${set.media_item.tmdb_id}|||${set.media_item.library_title}`
-                        );
-                        setBulkEditSelectedItems(new Set(allKeys));
-                      } else {
-                        // Deselect all items
-                        setBulkEditSelectedItems(new Set());
-                      }
-                    }}
+                    checked={allOnPageSelected}
+                    onCheckedChange={(checked) => selectAllOnPage(checked === true)}
                   />
                   <Label className="mb-4 ml-1">Select All on Page</Label>
                 </div>

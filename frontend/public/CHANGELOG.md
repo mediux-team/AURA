@@ -4,6 +4,7 @@
 
 - Fixed issue where opening "Only In" on the Statistics page made the page wider.
 - Fixed issue where Select All in Bulk Edit on Saved Collections selected every saved collection instead of the ones on the page.
+- Fixed issue where Bulk Edit on Saved Sets only ran on the sets picked on the page you were on, and Select All on Page cleared the sets picked on other pages.
 
 ---
 
