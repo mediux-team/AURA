@@ -17,10 +17,24 @@ export interface ValidateMediaServerInfo_Response {
   message: string;
 }
 
+// The status code the media server answered with, when it answered
+export type ValidateMediaServerInfo_Result = ValidateMediaServerInfo_Response & { status_code?: number };
+
+// The error's message with its help, like why the connection was refused
+const errorText = (error?: { message?: string; help?: string }) => {
+  const message = error?.message || "Couldn't connect to media server. Check the URL and Token";
+  return error?.help ? `${message}. ${error.help}` : message;
+};
+
+const errorStatusCode = (error?: { detail?: unknown }) => {
+  const statusCode = (error?.detail as { status_code?: unknown } | null | undefined)?.status_code;
+  return typeof statusCode === "number" ? statusCode : undefined;
+};
+
 export const ValidateMediaServerInfo = async (
   mediaServerInfo: AppConfigMediaServer,
   showToast = true
-): Promise<ValidateMediaServerInfo_Response> => {
+): Promise<ValidateMediaServerInfo_Result> => {
   log("INFO", "API - Settings", "Media Server", "Validating media server connection info");
 
   let loadingToast: string | number | undefined;
@@ -38,9 +52,9 @@ export const ValidateMediaServerInfo = async (
 
     // API-level error wrapper
     if (response.data.status === "error") {
-      const msg = response.data.error?.message || "Couldn't connect to media server. Check the URL and Token";
+      const msg = errorText(response.data.error);
       if (showToast) toast.error(msg, { duration: 1000 });
-      return { valid: false, message: msg, media_server: undefined };
+      return { valid: false, message: msg, media_server: undefined, status_code: errorStatusCode(response.data.error) };
     }
 
     // Success wrapper but missing/invalid payload guard
@@ -70,7 +84,7 @@ export const ValidateMediaServerInfo = async (
     }
 
     const errorResponse = ReturnErrorMessage<ValidateMediaServerInfo_Response>(error);
-    const msg = errorResponse.error?.message || "Couldn't connect to media server. Check the URL and Token";
+    const msg = errorText(errorResponse.error);
 
     log(
       "ERROR",
@@ -81,6 +95,6 @@ export const ValidateMediaServerInfo = async (
     );
 
     if (showToast) toast.error(msg, { duration: 1000 });
-    return { valid: false, message: msg, media_server: undefined };
+    return { valid: false, message: msg, media_server: undefined, status_code: errorStatusCode(errorResponse.error) };
   }
 };

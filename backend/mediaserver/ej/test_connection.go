@@ -31,7 +31,7 @@ func (ej *EJ) TestConnection(ctx context.Context, msConfig config.Config_MediaSe
 	u.Path = path.Join(u.Path, "System", "Info")
 	URL := u.String()
 
-	var lastErrorMsg string
+	var lastErrorMsg, lastErrorHelp string
 	var lastErrorDetail map[string]any
 
 	// Try up to 3 times with a 5 second delay between attempts
@@ -40,7 +40,7 @@ func (ej *EJ) TestConnection(ctx context.Context, msConfig config.Config_MediaSe
 		resp, respBody, reqErr := makeRequest(ctx, msConfig, URL, "GET", nil)
 		if reqErr.Message != "" {
 			attemptAction.AppendWarning(fmt.Sprintf("attempt_%d", attempt), map[string]any{"error": reqErr.Message})
-			lastErrorMsg = reqErr.Message
+			lastErrorMsg, lastErrorHelp = reqErr.Message, reqErr.Help
 			lastErrorDetail = reqErr.Detail
 			if attempt < 3 {
 				time.Sleep(5 * time.Second)
@@ -58,7 +58,7 @@ func (ej *EJ) TestConnection(ctx context.Context, msConfig config.Config_MediaSe
 		reqErr = httpx.DecodeResponseToJSON(ctx, respBody, &statusResp, "Jellyfin Connection Info")
 		if reqErr.Message != "" {
 			attemptAction.AppendWarning(fmt.Sprintf("attempt_%d", attempt), map[string]any{"decode_error": reqErr.Message})
-			lastErrorMsg = reqErr.Message
+			lastErrorMsg, lastErrorHelp = reqErr.Message, reqErr.Help
 			lastErrorDetail = reqErr.Detail
 			if attempt < 3 {
 				time.Sleep(5 * time.Second)
@@ -74,6 +74,7 @@ func (ej *EJ) TestConnection(ctx context.Context, msConfig config.Config_MediaSe
 		if serverVersion == "" {
 			attemptAction.AppendWarning(fmt.Sprintf("attempt_%d", attempt), map[string]any{"error": "empty server version"})
 			lastErrorMsg = "Failed to retrieve Jellyfin server version"
+			lastErrorHelp = ""
 			lastErrorDetail = map[string]any{"URL": URL}
 			if attempt < 3 {
 				time.Sleep(5 * time.Second)
@@ -87,6 +88,6 @@ func (ej *EJ) TestConnection(ctx context.Context, msConfig config.Config_MediaSe
 	}
 
 	// All attempts failed
-	finalError := logging.LogErrorInfo{Message: lastErrorMsg, Detail: lastErrorDetail}
+	finalError := logging.LogErrorInfo{Message: lastErrorMsg, Help: lastErrorHelp, Detail: lastErrorDetail}
 	return connectionOK, serverName, serverVersion, finalError
 }

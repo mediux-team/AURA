@@ -118,7 +118,8 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
     }
   }, [onChange, value.libraries]);
 
-  const [remoteTokenError, setRemoteTokenError] = useState<string | null>(null);
+  // Why the connection check failed, under Token when the token was rejected and under URL otherwise
+  const [remoteError, setRemoteError] = useState<{ field: "url" | "api_token"; message: string } | null>(null);
   const [testingToken, setTestingToken] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<ConfigConnectionStatus>({
     status: "unknown",
@@ -157,6 +158,7 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
       const urlErr = ValidateURL(value.url.trim());
       if (urlErr) errs.url = urlErr;
     }
+    if (!errs.url && remoteError?.field === "url") errs.url = remoteError.message;
 
     // External URL, optional
     if (value.external_url?.trim()) {
@@ -166,7 +168,7 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
 
     // Token
     if (!value.api_token.trim()) errs.api_token = "Token is required.";
-    if (remoteTokenError) errs.api_token = remoteTokenError;
+    if (remoteError?.field === "api_token") errs.api_token = remoteError.message;
 
     // User ID requirement
     if (USER_ID_REQUIRED_TYPES.has(typeNormalized) && !value.user_id?.trim()) {
@@ -193,7 +195,7 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
     }
 
     return errs;
-  }, [typeNormalized, value.url, value.external_url, value.api_token, value.user_id, libraries, remoteTokenError]);
+  }, [typeNormalized, value.url, value.external_url, value.api_token, value.user_id, libraries, remoteError]);
 
   // Errors that turn the card red
   const displayErrors = React.useMemo(
@@ -211,9 +213,9 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
     errorsUpdate(errors);
   }, [errors, errorsUpdate]);
 
-  // Reset remote token error and connection status when URL or Token changes
+  // Reset the connection error and status when URL or Token changes
   useEffect(() => {
-    setRemoteTokenError(null);
+    setRemoteError(null);
     setConnectionStatus({ status: "unknown", color: GetConnectionColor("unknown") });
   }, [value.api_token, value.url]);
 
@@ -262,7 +264,7 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
       setTestingToken(true);
       const check = ++latestCheck.current;
       const start = Date.now();
-      const { valid, message, media_server } = await ValidateMediaServerInfo(current, showToast);
+      const { valid, message, media_server, status_code } = await ValidateMediaServerInfo(current, showToast);
       const elapsed = Date.now() - start;
       const minDelay = 400; // milliseconds
 
@@ -274,13 +276,18 @@ export const ConfigSectionMediaServer: React.FC<ConfigSectionMediaServerProps> =
       setTestingToken(false);
 
       if (valid) {
-        setRemoteTokenError(null);
+        setRemoteError(null);
         setConnectionStatus({ status: "ok", color: GetConnectionColor("ok") });
         if (media_server && media_server.user_id && media_server.user_id !== current.user_id) {
           onChange("user_id", media_server.user_id);
         }
       } else {
-        setRemoteTokenError(message || "Token invalid");
+        const tokenRejected = status_code === 401 || status_code === 403;
+        setRemoteError(
+          tokenRejected
+            ? { field: "api_token", message: `${current.type} rejected the token, check that it's right.` }
+            : { field: "url", message: message || "Couldn't connect to the media server." }
+        );
         setConnectionStatus({ status: "error", color: GetConnectionColor("error") });
       }
     },

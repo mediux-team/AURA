@@ -64,6 +64,8 @@ func ValidateMediaServerInfo(w http.ResponseWriter, r *http.Request) {
 
 	connectionOk, serverName, serverVersion, Err := mediaserver.TestConnection(ctx, &mediaServerInfo)
 	if Err.Message != "" {
+		// Some failures, like a rejected token, aren't recorded yet
+		logAction.SetErrorFromInfo(Err)
 		httpx.SendResponse(w, ld, response)
 		return
 	} else if !connectionOk {

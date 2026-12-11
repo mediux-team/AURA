@@ -31,7 +31,7 @@ func (p *Plex) TestConnection(ctx context.Context, msConfig config.Config_MediaS
 	u.Path = path.Join(u.Path, "/")
 	URL := u.String()
 
-	var lastErrorMsg string
+	var lastErrorMsg, lastErrorHelp string
 	var lastErrorDetail map[string]any
 
 	// Try up to 3 times with a 5 second delay between attempts
@@ -40,7 +40,7 @@ func (p *Plex) TestConnection(ctx context.Context, msConfig config.Config_MediaS
 		resp, respBody, reqErr := makeRequest(ctx, msConfig, URL, "GET", nil)
 		if reqErr.Message != "" {
 			attemptAction.AppendWarning(fmt.Sprintf("attempt_%d", attempt), map[string]any{"error": reqErr.Message})
-			lastErrorMsg = reqErr.Message
+			lastErrorMsg, lastErrorHelp = reqErr.Message, reqErr.Help
 			lastErrorDetail = reqErr.Detail
 			if attempt < 3 {
 				time.Sleep(5 * time.Second)
@@ -54,7 +54,7 @@ func (p *Plex) TestConnection(ctx context.Context, msConfig config.Config_MediaS
 		reqErr = httpx.DecodeResponseToJSON(ctx, respBody, &plexResp, "Plex Connection Info Wrapper")
 		if reqErr.Message != "" {
 			attemptAction.AppendWarning(fmt.Sprintf("attempt_%d", attempt), map[string]any{"decode_error": reqErr.Message})
-			lastErrorMsg = reqErr.Message
+			lastErrorMsg, lastErrorHelp = reqErr.Message, reqErr.Help
 			lastErrorDetail = reqErr.Detail
 			if attempt < 3 {
 				time.Sleep(5 * time.Second)
@@ -70,6 +70,7 @@ func (p *Plex) TestConnection(ctx context.Context, msConfig config.Config_MediaS
 		if serverVersion == "" {
 			attemptAction.AppendWarning(fmt.Sprintf("attempt_%d", attempt), map[string]any{"error": "empty server version"})
 			lastErrorMsg = "Failed to retrieve Plex server version"
+			lastErrorHelp = ""
 			lastErrorDetail = map[string]any{"URL": URL}
 			if attempt < 3 {
 				time.Sleep(5 * time.Second)
@@ -83,8 +84,6 @@ func (p *Plex) TestConnection(ctx context.Context, msConfig config.Config_MediaS
 	}
 
 	// All attempts failed
-	finalError := logging.LogErrorInfo{Message: lastErrorMsg,
-		Help:   "Failed to connect to Plex Media Server after 3 attempts",
-		Detail: lastErrorDetail}
+	finalError := logging.LogErrorInfo{Message: lastErrorMsg, Help: lastErrorHelp, Detail: lastErrorDetail}
 	return connectionOK, serverName, serverVersion, finalError
 }

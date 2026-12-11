@@ -20,6 +20,7 @@
 
 - Fixed issue where "Also in" on the Media Item page didn't switch to the other library when using Silo, so downloads were saved for the first library.
 - Fixed issue where Setup's welcome said MediUX was required.
+- Fixed issue where a media server connection that failed showed its error under Token without saying why. It now shows under URL with what to check, like a refused connection, or under Token when the media server rejected the token.
 
 ---
 
