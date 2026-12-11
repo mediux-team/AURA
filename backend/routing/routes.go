@@ -164,6 +164,7 @@ func AddRoutes(r *chi.Mux) {
 
 		// Image Routes
 		r.Route("/images", func(r chi.Router) {
+			r.Use(routes_images.ETag)   // The browser keeps images and only gets them again when they change
 			r.Use(routes_images.Resize) // ?w= sends a smaller copy for the web UI
 			r.Get("/media/item", routes_images.GetMediaItemImage)
 			r.Get("/media/collection", routes_images.GetCollectionItemImage)
