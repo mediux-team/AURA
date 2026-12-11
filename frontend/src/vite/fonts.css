@@ -1,61 +1,9 @@
-/* Gabarito, the same faces Next loaded, so text looks the same */
-@font-face {
-	font-family: "Gabarito";
-	src: url("/fonts/Gabarito/Gabarito-Black.ttf") format("truetype");
-	font-weight: 900;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Gabarito";
-	src: url("/fonts/Gabarito/Gabarito-Bold.ttf") format("truetype");
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Gabarito";
-	src: url("/fonts/Gabarito/Gabarito-ExtraBold.ttf") format("truetype");
-	font-weight: 800;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Gabarito";
-	src: url("/fonts/Gabarito/Gabarito-Medium.ttf") format("truetype");
-	font-weight: 500;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Gabarito";
-	src: url("/fonts/Gabarito/Gabarito-Regular.ttf") format("truetype");
-	font-weight: 400;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Gabarito";
-	src: url("/fonts/Gabarito/Gabarito-SemiBold.ttf") format("truetype");
-	font-weight: 600;
-	font-style: normal;
-	font-display: swap;
-}
-
-@font-face {
-	font-family: "Gabarito";
-	src: url("/fonts/Gabarito/Gabarito-VariableFont_wght.ttf") format("truetype");
-	font-weight: 100 900;
-	font-style: normal;
-	font-display: swap;
-}
+/* Figtree and Geist Mono, the same fonts as MediUX */
+@import "@fontsource-variable/figtree/wght.css";
+@import "@fontsource-variable/figtree/wght-italic.css";
+@import "@fontsource-variable/geist-mono/wght.css";
 
 /* On body, so menus and dialogs, which open outside #root, use it too */
 body {
-	font-family: "Gabarito", ui-sans-serif, system-ui, sans-serif;
+	font-family: var(--font-sans);
 }
