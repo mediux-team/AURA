@@ -11,7 +11,7 @@ Docker Compose is the easiest way to run aura and keep it up to date. The settin
 
 <Steps>
 
-1. **Create a folder for aura**, for example `/opt/aura` or `/mnt/user/appdata/aura`, and create a file named `docker-compose.yml` in it:
+1. **Create a folder for aura**, for example `/opt/aura` or `/mnt/cache/appdata/aura`, and create a file named `docker-compose.yml` in it:
 
    ```yaml title="docker-compose.yml"
    services:
@@ -28,7 +28,7 @@ Docker Compose is the easiest way to run aura and keep it up to date. The settin
          - "3000:3000" # Web interface
 
        volumes:
-         - /mnt/user/appdata/aura:/config # Database, logs and backups
+         - /mnt/cache/appdata/aura:/config # Database, logs and backups
          - /mnt/user/data/media:/data/media # Your media, the same paths as your media server
 
        environment:

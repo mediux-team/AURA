@@ -13,7 +13,7 @@ import { Aside, Steps } from "@astrojs/starlight/components";
 
 2. **Check the template settings:**
 
-   - **Config path** (`/config`): where aura keeps its database, logs and backups. The default, `/mnt/user/appdata/aura`, is fine.
+   - **Config path** (`/config`): where aura keeps its database, logs and backups. Use the pool path, like `/mnt/cache/appdata/aura`. The default, `/mnt/user/appdata/aura`, is only fine when `appdata` is an exclusive share (Unraid 6.12 and later), otherwise it goes through Unraid's FUSE layer, which can damage the database. aura warns in its log when the database is on FUSE or a network share.
    - **Media path**: only needed if you turn on [Save Images Locally](/aura/settings/images/). Map it the same way as in your media server's container, so aura sees your movies and shows at the same paths.
    - **Web UI port**: `3000` by default.
 

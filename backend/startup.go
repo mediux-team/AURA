@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"path/filepath"
 )
 
 // Whether the database was created on this startup
@@ -57,6 +58,13 @@ func runBootstrap() (success bool) {
 	config.SetStore(database.ConfigStore())
 	logAction.AppendResult("database", config.DatabasePath())
 	logAction.AppendResult("new_database", newDB)
+
+	// SQLite can damage a database on a network share or FUSE, like Unraid's /mnt/user
+	if filesystem := utils.SharedFilesystem(filepath.Dir(config.DatabasePath())); filesystem != "" {
+		logAction.AppendWarning("database_storage", fmt.Sprintf("The database is on a %s filesystem, which can damage it. "+
+			"Keep /config on a local disk. On Unraid use the pool path, like /mnt/cache/appdata/aura instead of /mnt/user/appdata/aura, or make appdata an exclusive share. "+
+			"If /config has to be on a network share, set %s to a file on a local disk.", filesystem, config.DatabasePathEnv))
+	}
 
 	// Load the config from the database
 	config.SetAppLoadingStep("Loading Configuration")
