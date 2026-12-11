@@ -1,5 +1,9 @@
 ## [1.0.11] - 2026-12-11
 
+### Updated
+
+- On New Sets, the title of a set for something not in your library opens its MediUX page with all its sets. The image still opens that exact set.
+
 ### Fixed
 
 - Fixed issue where opening "Only In" on the Statistics page made the page wider.

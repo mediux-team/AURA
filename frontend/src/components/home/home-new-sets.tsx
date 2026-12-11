@@ -1,5 +1,5 @@
 import { formatTimeAgo } from "@/helper/format-date-last-updates";
-import { mediuxSetURL, useMediuxSiteLink } from "@/helper/mediux-links";
+import { mediuxSetURL, mediuxTitleURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { ImageOff } from "lucide-react";
 
 import { type ReactNode, useId } from "react";
@@ -93,6 +93,23 @@ function NewSetLink({ set, children }: { set: HomeNewSet; children: ReactNode })
   );
 }
 
+// The title's page on MediUX with all its sets, for an item that isn't in the library
+function NewSetTitleLink({ set, children }: { set: HomeNewSet; children: ReactNode }) {
+  const site = useMediuxSiteLink();
+  if (!set.item_tmdb_id) return <NewSetLink set={set}>{children}</NewSetLink>;
+  return (
+    <a
+      href={mediuxTitleURL(site, set.set_type, set.item_tmdb_id)}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`All ${newSetTitle(set)} sets on MediUX`}
+      className={cardClass}
+    >
+      {children}
+    </a>
+  );
+}
+
 const badgeClass =
   "inline-flex h-5 items-center rounded-full bg-black/70 px-1.5 text-[11px] font-semibold backdrop-blur-sm";
 
@@ -100,40 +117,53 @@ const badgeClass =
 export function NewSetCard({ set }: { set: HomeNewSet }) {
   const title = newSetTitle(set);
 
+  const image = (
+    <div className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 transition duration-300 group-hover:-translate-y-1 group-hover:ring-[var(--primary-dynamic)]/60">
+      <NewSetImage set={set} />
+      <div className="absolute inset-x-1.5 top-1.5 flex flex-wrap gap-1">
+        {set.set_type === "collection" && <span className={cn(badgeClass, "text-violet-300")}>Collection Set</span>}
+        {set.saved && <span className={cn(badgeClass, "text-green-400")}>Saved</span>}
+        {!inLibrary(set) && <span className={cn(badgeClass, "text-amber-300")}>Not in library</span>}
+      </div>
+    </div>
+  );
+
+  const details = (
+    <div className="flex min-w-0 flex-col gap-1 px-0.5">
+      <span
+        title={title}
+        className="truncate text-[13px] font-semibold leading-snug transition-colors group-hover:text-[var(--primary-dynamic)] sm:text-sm"
+      >
+        {title}
+      </span>
+      <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+        <span
+          className={cn(
+            "inline-flex h-5 shrink-0 items-center rounded-full px-1.5 text-[11px] font-semibold",
+            set.new ? "bg-green-500/15 text-green-400" : "bg-sky-500/15 text-sky-400"
+          )}
+        >
+          {set.new ? "New" : "Updated"}
+        </span>
+        <span className="truncate">{formatTimeAgo(set.updated_at)}</span>
+      </span>
+    </div>
+  );
+
   return (
     <div className="flex w-full flex-col gap-1">
-      <NewSetLink set={set}>
-        {/* The set's image */}
-        <div className="relative overflow-hidden rounded-xl bg-secondary/40 shadow-md shadow-black/30 ring-1 ring-white/5 transition duration-300 group-hover:-translate-y-1 group-hover:ring-[var(--primary-dynamic)]/60">
-          <NewSetImage set={set} />
-          <div className="absolute inset-x-1.5 top-1.5 flex flex-wrap gap-1">
-            {set.set_type === "collection" && <span className={cn(badgeClass, "text-violet-300")}>Collection Set</span>}
-            {set.saved && <span className={cn(badgeClass, "text-green-400")}>Saved</span>}
-            {!inLibrary(set) && <span className={cn(badgeClass, "text-amber-300")}>Not in library</span>}
-          </div>
+      {/* The image and title open the set, or for an item not in the library the title opens all its sets */}
+      {inLibrary(set) ? (
+        <NewSetLink set={set}>
+          {image}
+          {details}
+        </NewSetLink>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <NewSetLink set={set}>{image}</NewSetLink>
+          <NewSetTitleLink set={set}>{details}</NewSetTitleLink>
         </div>
-
-        {/* Title, new or updated, and when */}
-        <div className="flex min-w-0 flex-col gap-1 px-0.5">
-          <span
-            title={title}
-            className="truncate text-[13px] font-semibold leading-snug transition-colors group-hover:text-[var(--primary-dynamic)] sm:text-sm"
-          >
-            {title}
-          </span>
-          <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-            <span
-              className={cn(
-                "inline-flex h-5 shrink-0 items-center rounded-full px-1.5 text-[11px] font-semibold",
-                set.new ? "bg-green-500/15 text-green-400" : "bg-sky-500/15 text-sky-400"
-              )}
-            >
-              {set.new ? "New" : "Updated"}
-            </span>
-            <span className="truncate">{formatTimeAgo(set.updated_at)}</span>
-          </span>
-        </div>
-      </NewSetLink>
+      )}
 
       {/* The creator, opening their page */}
       <Link
