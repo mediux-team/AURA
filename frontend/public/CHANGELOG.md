@@ -15,6 +15,7 @@
 - The Collection Item page orders sets like the Media Item page: saved sets, then your favorite creators by rank, then the sort you picked, with ties broken by date updated. Sorting by Creator is no longer reset when the page opens.
 - The Statistics page always lists your main media server first under Media servers.
 - The Statistics page's Over time graph starts just under your lowest number instead of at 0, so changes are easier to see, and the Library graph has room above its lines so they no longer look cut off.
+- Testing the media server connection in Setup or Settings answers right away instead of trying 3 times over 10 seconds. aura still tries 3 times when it starts, in case the media server is starting too.
 
 ### Fixed
 

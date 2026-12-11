@@ -22,8 +22,9 @@ func (s *Silo) TestConnection(ctx context.Context, msConfig config.Config_MediaS
 
 	var lastErr logging.LogErrorInfo
 
-	// Try up to 3 times with a 5 second delay between attempts
-	for attempt := 1; attempt <= 3; attempt++ {
+	// Try up to 3 times with a 5 second delay between attempts, once when someone is waiting
+	attempts := httpx.ConnectionAttempts(ctx)
+	for attempt := 1; attempt <= attempts; attempt++ {
 		attemptAction := logAction.AddSubAction(fmt.Sprintf("Attempt %d to connect to Silo", attempt), logging.LevelTrace)
 		serverName, serverVersion, lastErr = getServerInfo(ctx, msConfig)
 		if lastErr.Message == "" {
@@ -38,7 +39,7 @@ func (s *Silo) TestConnection(ctx context.Context, msConfig config.Config_MediaS
 			lastErr.Help = "Ensure the API Key is valid and has not been revoked"
 			break
 		}
-		if attempt < 3 {
+		if attempt < attempts {
 			time.Sleep(5 * time.Second)
 		}
 	}

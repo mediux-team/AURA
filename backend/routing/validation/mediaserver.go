@@ -62,7 +62,8 @@ func ValidateMediaServerInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	connectionOk, serverName, serverVersion, Err := mediaserver.TestConnection(ctx, &mediaServerInfo)
+	// Someone is waiting on the page, so it's tried once
+	connectionOk, serverName, serverVersion, Err := mediaserver.TestConnection(httpx.WithSingleAttempt(ctx), &mediaServerInfo)
 	if Err.Message != "" {
 		// Some failures, like a rejected token, aren't recorded yet
 		logAction.SetErrorFromInfo(Err)

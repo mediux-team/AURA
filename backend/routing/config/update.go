@@ -375,7 +375,8 @@ func checkConfigDifferences_MediaServer(ctx context.Context, oldMediaServer conf
 	}
 
 	// Check to see if we can connect to the Media Server with the new config
-	connectionOk, serverName, _, msErr := mediaserver.TestConnection(ctx, newMediaServer)
+	// Someone is waiting on the save, so it's tried once
+	connectionOk, serverName, _, msErr := mediaserver.TestConnection(httpx.WithSingleAttempt(ctx), newMediaServer)
 	if msErr.Message != "" || !connectionOk {
 		newValid = false
 		return changed, newValid, serverName
@@ -480,7 +481,7 @@ func checkMediaServerConnection(ctx context.Context, oldServer *config.Config_Me
 	}
 
 	if connectionChanged {
-		connectionOk, _, _, Err := mediaserver.TestConnection(ctx, server)
+		connectionOk, _, _, Err := mediaserver.TestConnection(httpx.WithSingleAttempt(ctx), server)
 		if Err.Message != "" || !connectionOk {
 			logAction.SetError(fmt.Sprintf("Could not connect to media server '%s'", server.Name),
 				"Check its URL and API token", map[string]any{"error": Err.Message})

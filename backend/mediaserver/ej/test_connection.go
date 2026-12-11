@@ -34,15 +34,16 @@ func (ej *EJ) TestConnection(ctx context.Context, msConfig config.Config_MediaSe
 	var lastErrorMsg, lastErrorHelp string
 	var lastErrorDetail map[string]any
 
-	// Try up to 3 times with a 5 second delay between attempts
-	for attempt := 1; attempt <= 3; attempt++ {
+	// Try up to 3 times with a 5 second delay between attempts, once when someone is waiting
+	attempts := httpx.ConnectionAttempts(ctx)
+	for attempt := 1; attempt <= attempts; attempt++ {
 		attemptAction := logAction.AddSubAction(fmt.Sprintf("Attempt %d to connect to %s", attempt, msConfig.Type), logging.LevelTrace)
 		resp, respBody, reqErr := makeRequest(ctx, msConfig, URL, "GET", nil)
 		if reqErr.Message != "" {
 			attemptAction.AppendWarning(fmt.Sprintf("attempt_%d", attempt), map[string]any{"error": reqErr.Message})
 			lastErrorMsg, lastErrorHelp = reqErr.Message, reqErr.Help
 			lastErrorDetail = reqErr.Detail
-			if attempt < 3 {
+			if attempt < attempts {
 				time.Sleep(5 * time.Second)
 			}
 			continue
@@ -60,7 +61,7 @@ func (ej *EJ) TestConnection(ctx context.Context, msConfig config.Config_MediaSe
 			attemptAction.AppendWarning(fmt.Sprintf("attempt_%d", attempt), map[string]any{"decode_error": reqErr.Message})
 			lastErrorMsg, lastErrorHelp = reqErr.Message, reqErr.Help
 			lastErrorDetail = reqErr.Detail
-			if attempt < 3 {
+			if attempt < attempts {
 				time.Sleep(5 * time.Second)
 			}
 			continue
@@ -76,7 +77,7 @@ func (ej *EJ) TestConnection(ctx context.Context, msConfig config.Config_MediaSe
 			lastErrorMsg = "Failed to retrieve Jellyfin server version"
 			lastErrorHelp = ""
 			lastErrorDetail = map[string]any{"URL": URL}
-			if attempt < 3 {
+			if attempt < attempts {
 				time.Sleep(5 * time.Second)
 			}
 			continue
