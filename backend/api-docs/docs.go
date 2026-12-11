@@ -9440,6 +9440,10 @@ const docTemplate = `{
         "models.BaseMediuxItemInfo": {
             "type": "object",
             "properties": {
+                "accent_color": {
+                    "description": "MediUX's accent colour from the item's backdrop, as #rrggbb, empty when it has none",
+                    "type": "string"
+                },
                 "backdrop_url": {
                     "description": "The item's own backdrop on MediUX",
                     "type": "string"

@@ -5,6 +5,8 @@
 - aura uses MediUX's fonts, Figtree and Geist Mono.
 - The MediUX logo is MediUX's latest.
 - Like the aura logo, the MediUX logo takes the page's colour.
+- A media item's page takes its colour from its poster or backdrop with MediUX's BEAM colour engine, the same way MediUX colours its pages.
+- When a media item's poster and backdrop have no colour to theme its page with, aura uses MediUX's accent colour for it.
 - On New Sets, the title of a set for something not in your library opens its MediUX page with all its sets. The image still opens that exact set.
 - The Auto Download and Auto Upgrade icons on Saved Sets and Saved Collections show a plain tooltip on hover instead of the purple popup, and clicking one explains it like the ? buttons in Settings.
 

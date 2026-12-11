@@ -12,7 +12,7 @@ export default [
      Global ignores
      ========================= */
   {
-    ignores: ["node_modules/**", "dist/**", "coverage/**", "*.config.*"],
+    ignores: ["node_modules/**", "dist/**", "coverage/**", "*.config.*", "src/lib/beam/**"],
   },
 
   /* =========================

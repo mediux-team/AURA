@@ -3,6 +3,7 @@ package mediux
 import (
 	"aura/cache"
 	"aura/models"
+	"encoding/json"
 	"testing"
 )
 
@@ -163,6 +164,24 @@ func TestGetCollectionImagesByMovieTMDBIDs(t *testing.T) {
 	}
 	if none, Err := GetCollectionImagesByTMDBID(testContext(), "404"); Err.Message != "" || len(none) != 0 {
 		t.Errorf("a collection MediUX doesn't have = %+v, %q, want no sets and no error", none, Err.Message)
+	}
+}
+
+func TestAccentColor(t *testing.T) {
+	for raw, want := range map[string]string{
+		`{"id":"b","extension":"jpg","accent":{"color":"#E05A3B"}}`: "#e05a3b",
+		`{"id":"b","extension":"jpg","accent":null}`:                "",
+		`{"id":"b","extension":"jpg"}`:                              "",
+		`{"id":"b","extension":"jpg","accent":{"color":"red;x"}}`:   "",
+		`null`: "",
+	} {
+		var image *apiImage
+		if err := json.Unmarshal([]byte(raw), &image); err != nil {
+			t.Fatal(err)
+		}
+		if got := accentColor(image); got != want {
+			t.Errorf("accentColor(%s) = %q, want %q", raw, got, want)
+		}
 	}
 }
 

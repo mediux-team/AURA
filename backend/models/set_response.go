@@ -15,6 +15,7 @@ type BaseMediuxItemInfo struct {
 	TraktID     string    `json:"trakt_id"`     // Trakt ID of the item
 	PosterURL   string    `json:"poster_url"`   // The item's own poster on MediUX
 	BackdropURL string    `json:"backdrop_url"` // The item's own backdrop on MediUX
+	AccentColor string    `json:"accent_color"` // MediUX's accent colour from the item's backdrop, as #rrggbb, empty when it has none
 }
 
 type BaseSetInfo struct {

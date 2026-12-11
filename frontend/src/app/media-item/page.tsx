@@ -144,13 +144,14 @@ const MediaItemPage = () => {
   // Image Version State (for forcing image reloads)
   const [imageVersion, setImageVersion] = useState(Date.now());
 
-  // Test: the page takes its colours from the backdrop, or the poster without one, until MediUX sends them
+  // The page takes its colours from the poster, else the backdrop, else MediUX's accent for the item
   useImageTheme(
     mediaItem?.rating_key
       ? ["poster", "backdrop"].map(
           (type) => `/api/images/media/item?rating_key=${mediaItem.rating_key}&image_type=${type}&cb=${imageVersion}`
         )
-      : []
+      : [],
+    posterSetsIncludedItems?.[String(mediaItem?.tmdb_id)]?.mediux_info.accent_color
   );
 
   // A download from anywhere, like Silo using an image through the aura plugin, marks its set as saved here.

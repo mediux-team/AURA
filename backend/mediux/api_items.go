@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -140,6 +141,7 @@ func titleItemInfo(info apiTitleInfo, itemType string) models.BaseMediuxItemInfo
 		Tagline:     stringOrEmpty(info.Tagline),
 		PosterURL:   metadataImageURL(info.MetadataImages.Poster),
 		BackdropURL: metadataImageURL(info.MetadataImages.Backdrop),
+		AccentColor: accentColor(info.MetadataImages.Backdrop),
 	}
 	if itemType == "show" {
 		itemInfo.ReleaseDate = info.FirstAirDate
@@ -154,6 +156,16 @@ func metadataImageURL(image *apiImage) string {
 	}
 	return fillImageTemplate(imageTemplatesFor().Original, "metadata", "", image.ID, image.Extension)
 }
+
+// accentColor is the image's accent as #rrggbb, empty when it has none or it isn't a plain colour
+func accentColor(image *apiImage) string {
+	if image == nil || image.Accent == nil || !hexColor.MatchString(image.Accent.Color) {
+		return ""
+	}
+	return strings.ToLower(image.Accent.Color)
+}
+
+var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 // statusName turns MediUX's status, like returningSeries, into words, like Returning Series
 func statusName(status string) string {

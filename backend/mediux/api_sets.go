@@ -63,6 +63,10 @@ type apiImage struct {
 	Width     int       `json:"width"`
 	Height    int       `json:"height"`
 	UpdatedAt time.Time `json:"updatedAt"`
+	// A title's own backdrop has MediUX's accent colour for it, from its BEAM engine
+	Accent *struct {
+		Color string `json:"color"`
+	} `json:"accent"`
 }
 
 // getAPISet reads a Set by its ID, family is show-set, movie-set or collection-set

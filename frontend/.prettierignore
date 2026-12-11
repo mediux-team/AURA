@@ -7,3 +7,6 @@ public/*
 !public/CHANGELOG.md
 
 coverage
+
+# MediUX's BEAM, kept the same as their copy
+src/lib/beam

@@ -20,6 +20,7 @@ export interface BaseMediuxItemInfo {
   trakt_id: string;
   poster_url: string; // The item's own poster on MediUX
   backdrop_url: string; // The item's own backdrop on MediUX
+  accent_color?: string; // MediUX's accent colour from the item's backdrop, as #rrggbb, empty when it has none
 }
 
 export interface BaseSetInfo {
