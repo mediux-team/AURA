@@ -3,6 +3,7 @@
 ### Fixed
 
 - Fixed issue where opening "Only In" on the Statistics page made the page wider.
+- Fixed issue where Select All in Bulk Edit on Saved Collections selected every saved collection instead of the ones on the page.
 
 ---
 

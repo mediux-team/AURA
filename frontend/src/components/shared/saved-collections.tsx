@@ -326,17 +326,24 @@ export function SavedCollections() {
       </div>
       <Separator className="my-4 mt-0 w-full" />
 
-      {/* Selects every collection the filters and search show, on every page */}
-      {bulkEditMode && shown.length > 0 && (
+      {/* Selects the collections on this page, picks on other pages are kept */}
+      {bulkEditMode && paginated.length > 0 && (
         <div className="mb-4 flex items-center">
           <Checkbox
             className="mr-2"
-            checked={shown.every((c) => selected.has(keyOf(c)))}
-            onCheckedChange={(checked) => setSelected(checked ? new Set(shown.map(keyOf)) : new Set())}
+            checked={paginated.every((c) => selected.has(keyOf(c)))}
+            onCheckedChange={(checked) =>
+              setSelected((prev) => {
+                const next = new Set(prev);
+                for (const c of paginated) {
+                  if (checked) next.add(keyOf(c));
+                  else next.delete(keyOf(c));
+                }
+                return next;
+              })
+            }
           />
-          <Label className="ml-1">
-            Select all {shown.length} {makePlural(shown.length, "collection")}
-          </Label>
+          <Label className="ml-1">Select All on Page</Label>
         </div>
       )}
 
