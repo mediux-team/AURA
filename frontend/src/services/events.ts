@@ -1,6 +1,7 @@
 import type { LibraryProgress } from "@/services/mediaserver/library-items";
 
 import { log } from "@/lib/logger";
+import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 
 import type { LogStreamEvent } from "@/types/api/api-response";
 import type { DownloadQueueEvent } from "@/types/database/download-queue";
@@ -83,10 +84,12 @@ const dispatch = <S extends Source>(source: S, event: AppEvents[S]) => {
 
 const hasListeners = () => Object.values(listeners).some((set) => set.size > 0);
 const pageVisible = () => typeof document === "undefined" || document.visibilityState === "visible";
+// The stream isn't there until aura is set up
+const setupNeeded = () => useOnboardingStore.getState().status?.needs_setup === true;
 
 const connect = () => {
   clearTimeout(retry);
-  if (es || !hasListeners() || !pageVisible()) return;
+  if (es || !hasListeners() || !pageVisible() || setupNeeded()) return;
   es = new EventSource(`/api/events`, { withCredentials: true });
   es.onmessage = (message: MessageEvent<string>) => {
     try {
@@ -127,6 +130,10 @@ const addPageEvents = () => {
   document.addEventListener("visibilitychange", onPageChange);
   window.addEventListener("pagehide", disconnect);
   window.addEventListener("pageshow", onPageChange);
+  // Connects once setup is done
+  useOnboardingStore.subscribe((state, previous) => {
+    if (previous.status?.needs_setup && !state.status?.needs_setup) connect();
+  });
 };
 
 // Listens to one source of the app's events. Returns a function that stops listening.
