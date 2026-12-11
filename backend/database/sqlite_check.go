@@ -4,6 +4,8 @@ import (
 	"aura/logging"
 	"context"
 	"fmt"
+	"regexp"
+	"slices"
 )
 
 // jsonColumns are the columns that hold JSON. SQLite's integrity check doesn't read inside values, so they're checked on their own.
@@ -109,4 +111,40 @@ func (s *SQliteDB) CheckDatabase(ctx context.Context) (check DatabaseCheck, Err 
 	logAction.AppendResult("problems", len(check.Problems))
 	logAction.AppendResult("damaged_json_columns", len(check.DamagedJSON))
 	return check, logging.LogErrorInfo{}
+}
+
+// indexProblem names the index in a problem about one, like "row 5 missing from index idx_name"
+var indexProblem = regexp.MustCompile(`(?:missing from index|wrong # of entries in index|non-unique entry in index) ([A-Za-z0-9_]+)$`)
+
+// DamagedIndexes returns the indexes the problems are about, and false when a problem isn't about an index
+func DamagedIndexes(problems []string) (indexes []string, onlyIndexes bool) {
+	for _, problem := range problems {
+		match := indexProblem.FindStringSubmatch(problem)
+		if match == nil {
+			return nil, false
+		}
+		if !slices.Contains(indexes, match[1]) {
+			indexes = append(indexes, match[1])
+		}
+	}
+	return indexes, len(indexes) > 0
+}
+
+// RebuildIndexes rebuilds indexes from their tables' rows, which fixes a damaged index without losing anything
+func (s *SQliteDB) RebuildIndexes(ctx context.Context, indexes []string) (Err logging.LogErrorInfo) {
+	ctx, logAction := logging.AddSubActionToContext(ctx, "Rebuild Indexes", logging.LevelDebug)
+	defer logAction.Complete()
+
+	if s == nil || s.conn == nil {
+		logAction.SetError("DB: connection is nil", "", map[string]any{})
+		return *logAction.Error
+	}
+	for _, index := range indexes {
+		if _, err := s.conn.ExecContext(ctx, fmt.Sprintf(`REINDEX "%s";`, index)); err != nil {
+			logAction.SetError("DB: rebuilding an index failed", err.Error(), map[string]any{"error": err.Error(), "index": index})
+			return *logAction.Error
+		}
+	}
+	logAction.AppendResult("indexes", indexes)
+	return logging.LogErrorInfo{}
 }

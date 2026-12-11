@@ -7,6 +7,7 @@
 - The Collection Item page's media server logo opens the collection on your main media server.
 - Collections aura creates get their description from the TMDB collection's overview on MediUX.
 - Added "Update Collection Overview" to Bulk Edit on Saved Collections, which sets each collection's description on your media server to its TMDB collection's overview from MediUX.
+- aura rebuilds damaged database indexes when it starts.
 
 ### Updated
 

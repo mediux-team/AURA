@@ -52,6 +52,7 @@ type DB interface {
 
 	// Check the database file and the JSON it holds for damage
 	CheckDatabase(ctx context.Context) (check DatabaseCheck, Err logging.LogErrorInfo)
+	RebuildIndexes(ctx context.Context, indexes []string) (Err logging.LogErrorInfo)
 
 	// Update the VERSION table to newVersion
 	UpdateVersionTable(ctx context.Context, newVersion int) (Err logging.LogErrorInfo)
@@ -311,6 +312,13 @@ func CheckDatabase(ctx context.Context) (check DatabaseCheck, Err logging.LogErr
 		return check, logging.Error_DBClientNotInitialized()
 	}
 	return Client.CheckDatabase(ctx)
+}
+
+func RebuildIndexes(ctx context.Context, indexes []string) (Err logging.LogErrorInfo) {
+	if Client == nil {
+		return logging.Error_DBClientNotInitialized()
+	}
+	return Client.RebuildIndexes(ctx, indexes)
 }
 
 func UpdateVersionTable(ctx context.Context, newVersion int) (Err logging.LogErrorInfo) {
