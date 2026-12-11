@@ -38,7 +38,7 @@ export function Section({
   className?: string;
 }) {
   return (
-    <Card className={cn("gap-4", className)}>
+    <Card className={cn("min-w-0 gap-4", className)}>
       <CardHeader className="px-4 sm:px-6">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="space-y-1">
@@ -146,7 +146,7 @@ export function MediaServerCard({
 }) {
   const notLoaded = !server.main && server.counts.items === 0;
   return (
-    <div className="space-y-3 rounded-lg border p-3 sm:p-4">
+    <div className="min-w-0 space-y-3 rounded-lg border p-3 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Server className="h-4 w-4 text-muted-foreground" />
         <span className="font-medium">{server.name}</span>

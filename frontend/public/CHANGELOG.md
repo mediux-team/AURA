@@ -1,3 +1,11 @@
+## [1.0.11] - 2026-12-11
+
+### Fixed
+
+- Fixed issue where opening "Only In" on the Statistics page made the page wider.
+
+---
+
 ## [1.0.10] - 2026-12-10
 
 ### Added

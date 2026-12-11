@@ -285,7 +285,8 @@ export default function StatisticsPage() {
               description="Each media server's items, and what's only in one of them."
               className="lg:col-span-2"
             >
-              <div className="grid gap-3 md:grid-cols-2">
+              {/* Each card keeps its own height, so opening a list doesn't stretch the card next to it */}
+              <div className="grid items-start gap-3 md:grid-cols-2">
                 {stats.media_servers.map((server) => (
                   <MediaServerCard
                     key={server.id}
