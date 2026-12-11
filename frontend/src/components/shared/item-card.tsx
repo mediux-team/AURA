@@ -4,8 +4,8 @@ import React, { useState } from "react";
 import { Link } from "react-router";
 
 import { FavoriteRankBadge } from "@/components/shared/favorite-rank-badge";
+import { PopoverHelp } from "@/components/shared/popover-help";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { cn } from "@/lib/cn";
 
@@ -121,24 +121,30 @@ const iconTones: Record<NonNullable<ItemCardIcon["tone"]>, string> = {
   muted: "text-muted-foreground/70",
 };
 
-// ItemCardIcons are small status icons, each explained on hover
+// ItemCardIcons are small status icons, each explained in a tooltip and on click
 export function ItemCardIcons({ icons, className }: { icons: ItemCardIcon[]; className?: string }) {
   if (icons.length === 0) return null;
   return (
     <div className={cn("flex items-center gap-2", className)}>
       {icons.map(({ key, icon: Icon, label, tone }) => (
-        <Tooltip key={key}>
-          <TooltipTrigger asChild>
-            <span
-              tabIndex={0}
+        <PopoverHelp
+          key={key}
+          ariaLabel={label}
+          side="top"
+          className="w-60 text-sm leading-snug"
+          trigger={
+            <button
+              type="button"
+              title={label}
               aria-label={label}
-              className="inline-flex rounded outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex cursor-help rounded outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Icon className={cn("h-4 w-4", iconTones[tone ?? "muted"])} />
-            </span>
-          </TooltipTrigger>
-          <TooltipContent className="max-w-60">{label}</TooltipContent>
-        </Tooltip>
+            </button>
+          }
+        >
+          {label}
+        </PopoverHelp>
       ))}
     </div>
   );
