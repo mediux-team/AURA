@@ -66,8 +66,8 @@ const oklchChroma = (rgb: RGB) => {
   return Math.hypot(a, bb);
 };
 
-// A grey says nothing about the image, so the next colour is used instead
-const isGrey = (hex: string) => oklchChroma(fromHex(hex) as RGB) < 0.04;
+// A grey says nothing about the image, so the next colour is used instead. Muted colours like taupe still count.
+const isGrey = (hex: string) => oklchChroma(fromHex(hex) as RGB) < 0.03;
 
 const loadImage = (url: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
@@ -78,14 +78,25 @@ const loadImage = (url: string) =>
     img.src = url;
   });
 
+// A small colour has to cover this share of the image, so a speck of colour isn't used
+const SMALL_COLOR_COVERAGE = 0.05;
+
+// An image's colours: BEAM's pick, and a smaller colourful part for when BEAM's pick is grey. Each is null without one.
+export interface ImageColorChoices {
+  main: ImageColors | null;
+  small: ImageColors | null;
+}
+
+const NO_COLORS: ImageColorChoices = { main: null, small: null };
+
 // extractImageColors picks an image's colour with MediUX's BEAM, the same way MediUX colours a page from a backdrop.
-// It's null when the image can't be loaded or has no colour, like a black and white image.
-export const extractImageColors = async (url: string): Promise<ImageColors | null> => {
+// small is the biggest of the image's colourful parts, for when BEAM's pick is grey, like a mostly black poster.
+export const extractImageColors = async (url: string): Promise<ImageColorChoices> => {
   let img: HTMLImageElement;
   try {
     img = await loadImage(url);
   } catch {
-    return null;
+    return NO_COLORS;
   }
   const scale = Math.min(1, SAMPLE_SIZE / Math.max(img.naturalWidth, img.naturalHeight));
   const width = Math.max(1, Math.round(img.naturalWidth * scale));
@@ -94,7 +105,7 @@ export const extractImageColors = async (url: string): Promise<ImageColors | nul
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return null;
+  if (!ctx) return NO_COLORS;
   ctx.drawImage(img, 0, 0, width, height);
   const { data } = ctx.getImageData(0, 0, width, height);
 
@@ -104,12 +115,16 @@ export const extractImageColors = async (url: string): Promise<ImageColors | nul
     mutedRescue: true,
     target: TARGET,
   });
-  if (analysis.status !== "image-derived" || !analysis.verified || analysis.palette.length === 0) return null;
+  if (analysis.status !== "image-derived" || !analysis.verified || analysis.palette.length === 0) return NO_COLORS;
   const { candidate } = selectAccentCandidate(analysis.palette, analysis.options.selection, true, {
     target: TARGET,
     surfaces: SURFACES,
   });
-  if (!candidate || isGrey(candidate.color)) return null;
+  const main = candidate && !isGrey(candidate.color) ? candidate.color : null;
+  // BEAM's palette is sorted biggest first
+  const small =
+    analysis.palette.find((entry) => entry.coverage >= SMALL_COLOR_COVERAGE && !isGrey(entry.color))?.color ?? null;
+  if (!main && !small) return NO_COLORS;
 
   // The image's dark colours, for the page's dark tint
   const dark = { weight: 0, r: 0, g: 0, b: 0 };
@@ -126,7 +141,8 @@ export const extractImageColors = async (url: string): Promise<ImageColors | nul
   }
   const darkMuted: RGB =
     dark.weight > 0 ? [dark.r / dark.weight, dark.g / dark.weight, dark.b / dark.weight] : [20, 20, 30];
-  return { accent: candidate.color.toLowerCase(), darkMuted };
+  const colors = (accent: string | null) => (accent ? { accent: accent.toLowerCase(), darkMuted } : null);
+  return { main: colors(main), small: colors(small) };
 };
 
 // colorsFromHex themes with one colour, like MediUX's accent for an item. It's null for a grey, like an image with no colour.
