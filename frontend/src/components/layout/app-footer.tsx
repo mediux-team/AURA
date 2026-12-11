@@ -3,6 +3,7 @@ import { FaDiscord, FaGithub } from "react-icons/fa";
 import { Link } from "react-router";
 
 import { MediuxLink } from "@/components/shared/mediux-link";
+import { MediuxLogo } from "@/components/shared/mediux-logo";
 
 import { BUILD_COMMIT_SHORT, BUILD_INFO } from "@/lib/build-info";
 
@@ -68,9 +69,7 @@ export function AppFooter({ version = "dev" }: AppFooterProps) {
           {/* Links */}
           <div className="flex items-center gap-0.5">
             <FooterIconLink href="https://mediux.io" label="MediUX">
-              <span className="relative h-4 w-4">
-                <img src="/mediux_logo.svg" alt="" className="absolute inset-0 size-full object-contain" />
-              </span>
+              <MediuxLogo className="size-4" />
             </FooterIconLink>
             <FooterIconLink href="https://discord.gg/YAKzwKPwyw" label="Discord">
               <FaDiscord className="h-4 w-4" />

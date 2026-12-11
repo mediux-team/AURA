@@ -1,6 +1,7 @@
 import { mediuxTitleURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import { ImageOff } from "lucide-react";
 
+import { MediuxLogo } from "@/components/shared/mediux-logo";
 import { Button } from "@/components/ui/button";
 import { H3, Lead } from "@/components/ui/typography";
 
@@ -53,7 +54,7 @@ export function NoSetsMessage({
       {tmdbID && (
         <Button asChild variant="outline" className="mt-4">
           <a href={mediuxTitleURL(site, itemType, tmdbID)} target="_blank" rel="noopener noreferrer">
-            <img src="/mediux_logo.svg" alt="" className="h-3.5 w-auto" />
+            <MediuxLogo className="size-3.5" />
             Check on MediUX
           </a>
         </Button>

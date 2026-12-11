@@ -1,6 +1,8 @@
 import { mediuxTitleURL, useMediuxSiteLink } from "@/helper/mediux-links";
 import type { ItemPageLink } from "@/services/mediaserver/get-media-item-details";
 
+import { MediuxLogo } from "@/components/shared/mediux-logo";
+
 import { cn } from "@/lib/cn";
 import { useOnboardingStore } from "@/lib/stores/global-store-onboarding";
 
@@ -69,17 +71,23 @@ const LOGO_RATIOS: { [logoUrl: string]: number } = {
   "/silo-logo.svg": 1,
   "/emby-logo.svg": 1,
   "/jellyfin-logo.svg": 1,
-  "/mediux_logo.svg": 2.31,
 };
 
 // Every logo covers about the same area, so wide and square logos look the same size
 const LOGO_AREA = 480;
 
+// The size a logo is drawn at so it covers about LOGO_AREA, like the others
+const logoSize = (ratio: number) => {
+  const height = Math.min(22, Math.max(13, Math.sqrt(LOGO_AREA / ratio)));
+  return { width: height * ratio, height };
+};
+
+// The MediUX mark's width for its height, without the space above and below it
+const MEDIUX_LOGO_RATIO = 85.124537 / 37;
+
 // RatingLogo is a logo sized to look like the others
 function RatingLogo({ src, alt }: { src: string; alt: string }) {
-  const ratio = LOGO_RATIOS[src] ?? 1;
-  const height = Math.min(22, Math.max(13, Math.sqrt(LOGO_AREA / ratio)));
-  const width = height * ratio;
+  const { width, height } = logoSize(LOGO_RATIOS[src] ?? 1);
   return (
     <img
       src={src}
@@ -222,9 +230,9 @@ export function MediaItemRatings({ guids, mediaItemType, title, serverType, item
       ))}
 
       {tmdbID && mediuxURL && (
-        <a href={mediuxURL} target="_blank" rel="noopener noreferrer" className={RATING}>
+        <a href={mediuxURL} target="_blank" rel="noopener noreferrer" aria-label="MediUX" className={RATING}>
           <span className={LOGO_BOX}>
-            <RatingLogo src="/mediux_logo.svg" alt="MediUX" />
+            <MediuxLogo tight className="select-none" style={logoSize(MEDIUX_LOGO_RATIO)} />
           </span>
         </a>
       )}
